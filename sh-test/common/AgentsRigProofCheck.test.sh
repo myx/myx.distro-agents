@@ -5,7 +5,8 @@
 ##      and the rig accepts the signature for the client and its contact
 ##   2. refused, with the one answer `refused`, and the same answer for each: a signature over another session id, another nonce, another rig name, or another namespace; a nonce
 ##      used already, or expired; a key no client holds; a signature that is no signature
-##   3. a client revoked with a valid signature answers `revoked`, and a key no client holds still answers `refused`: the answer does not show whether a key exists
+##   3. a client revoked with a valid signature answers `revoked`, and a key no client holds still answers `refused`: the answer does not show whether a key exists.
+##      A valid signature for a contact who is suspended answers `refused`, and the same client is accepted once the contact is let in again
 ##   4. the client has no key, so it signs nothing and prints nothing; nothing printed anywhere holds the private key or a body of a signature
 ## Offline; only the rig’s own trees are written.
 set -u
@@ -123,7 +124,14 @@ rigEnv=()
 rigVerify s9 "$rigNonce" rig.example "$rigPrint" "$rigTmp/sig.late"
 rigAssert "a session the rig made no challenge for" "$rigRc $( cat "$rigOut" )" "1 refused"
 
-echo "-- 3. revoked, and the answer that hides nothing --"
+echo "-- 3. suspended, revoked, and the answer that hides nothing --"
+for rigWord in yes no ; do
+	rigAs rig team-rig bash "$rigTool" --collect-contact --id ada --suspended "$rigWord" --reached-by keeper-x < /dev/null
+	rigChallenge s1
+	rigSign s1 "$rigNonce" rig.example > "$rigTmp/sig.held"
+	rigVerify s1 "$rigNonce" rig.example "$rigPrint" "$rigTmp/sig.held"
+	rigAssert "a valid signature for a contact with suspended: $rigWord" "$rigRc $( cat "$rigOut" )" "$( [ "$rigWord" = yes ] && echo '1 refused' || echo '0 ok ada-laptop-2 ada' )"
+done
 rigAs rig team-rig bash "$rigTool" --revoke-rig-client ada-laptop-2 < /dev/null
 rigChallenge s1
 rigSign s1 "$rigNonce" rig.example > "$rigTmp/sig.rev"

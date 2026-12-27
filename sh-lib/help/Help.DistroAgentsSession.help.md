@@ -13,6 +13,7 @@
 📘 syntax: DistroAgentsSession.fn.sh --get-dispatch-text [--team-member <team-member>]
 📘 syntax: DistroAgentsSession.fn.sh --get-uninvited-participants [--team-member <team-member>]
 📘 syntax: DistroAgentsSession.fn.sh --get-session-projects [--team-member <team-member>]
+📘 syntax: DistroAgentsSession.fn.sh --get-session-project-info [--team-member <team-member>] <lookup>
 📘 syntax: DistroAgentsSession.fn.sh --add-session-projects [--team-member <team-member>] <project selector words...>
 📘 syntax: DistroAgentsSession.fn.sh --add-session-products [--team-member <team-member>] <ids, comma list>
 📘 syntax: DistroAgentsSession.fn.sh --update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]
@@ -166,6 +167,13 @@
 			registration prints nothing and returns 0. Refused, nothing printed, from
 			a call of no member's session or no session, and with any word after the
 			operation.
+
+		--get-session-project-info <lookup>
+			What the distro prints for the projects this call's session registered. The lookup is one
+			of names, declares, provides, merged-provides, keywords, merged-keywords, required,
+			affected or sequence. A session with no registration prints nothing and returns 0. The
+			registration is never changed. The tool ThisSession takes it as the operation
+			`get-session-project-info`, with the lookup in the parameter `message`.
 
 		--add-session-projects <project selector words...>
 			Appends the given project selector words to the calling session's own

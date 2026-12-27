@@ -743,9 +743,12 @@ AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), 
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	[ -z "$gateRecord" ] || AgentsToolsSessionStoreSessionRunHeadersInto "${gateRun%.spawn.md}" gateSession=session-id || :
 	[ -n "$gateSession" ] || [ -n "$gateQuestion" ] || gateSession="$gateOriginal"
-	! AgentsToolsAuthorityHolds "$gateHolder" "$gateSession" || return 0
-	## Whom a question is asked of answers it: the address it names (its `address-to`).
-	[ -z "$gateQuestion" ] || ! AgentsToolsAuthorityAddressHeld "$( AgentsToolsAuthority "$gateQuestion" address-to )" || return 0
+	## An escalation word asks the next rung even where the caller could act itself.
+	if [ -z "${agentsAuthorityMode:-}" ] ; then
+		! AgentsToolsAuthorityHolds "$gateHolder" "$gateSession" || return 0
+		## Whom a question is asked of answers it: the address it names (its `address-to`).
+		[ -z "$gateQuestion" ] || ! AgentsToolsAuthorityAddressHeld "$( AgentsToolsAuthority "$gateQuestion" address-to )" || return 0
+	fi
 	## A console account mapped to an owner: the owner confirms, in its own channel.
 	! AgentsToolsAuthorityOwnerMapped || gateConfirm="yes"
 	## agentsAuthorityForceConfirm: a verdict only the human-owner gives is a confirmation, never a refusal.

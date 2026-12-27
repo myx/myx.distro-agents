@@ -52,6 +52,8 @@
 				${reviewBySaid:+--header:upsert:review-by:"$reviewBySaid"} \
 				${spawnDescriptionKept:+--header:upsert:description:"$spawnDescriptionKept"} \
 				${sessionCommentKept:+--header:upsert:session-comment:"$sessionCommentKept"} \
+				${spawnWordsIds:+--header:upsert:mdsc-project-selector:"${sessionSelectorWords[*]}"} \
+				${spawnIdsList:+--header:upsert:mdsc-select-projects:"$spawnIdsList"} \
 				--log-verb:created || {
 				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: could not create dispatch tracking item $dispatchItemName" >&2
 				type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"

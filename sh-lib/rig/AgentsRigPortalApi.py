@@ -10,7 +10,7 @@
 ## It follows one output, that of its last ask. After a new connection it asks from the `next` it had, and misses nothing.
 ## `setup-read` answers `setup-data` before any sign-in: the look of the Hub for everyone, out of `setup.json` in the state folder, and its `stamp`. Who names the stamp it has, or got that setup on this connection, gets the stamp alone.
 ## `access-request` keeps the address that a refused sign-in proved, with a `note`, until a contact holds it. It stands in the inbox of tier-admin and above, who may dismiss it (`access-request-drop`). The stranger is told nothing of either.
-## An act of `person-save`, `person-drop` or `person-keyword` that the tool answers with `person-request` waits for the admins. It is kept with their answers and stands in the inbox of tier-admin and above. `person-request-answer` {request, answer: yes|no}
+## An act of `person-save`, `person-drop`, `person-suspend` or `person-keyword` that the tool answers with `person-request` waits for the admins. It is kept with their answers and stands in the inbox of tier-admin and above. `person-request-answer` {request, answer: yes|no}
 ## asks the tool for the act again, with `answers` and `stamp` beside its arguments, and the tool decides. What is closed stays with its asker, who drops it with `person-request-drop`, an open one too.
 ## `feature-request` {feature, note} asks for a feature that `parts-read` shows the person in the role they act in. It stands in the inbox of tier-admin and above, until the feature is given or one of them dismisses it (`feature-request-drop` {request}).
 ## `parts-read` says `asked`, waiting or dismissed, beside such a feature.
@@ -615,7 +615,7 @@ class PortalApi:
         accountName, argumentData = inputData["person"]["account"], inputData["arguments"]
         answerWord = argumentData.get("answer")
         with self.requestLock:
-            if commandName in ("person-save", "person-drop", "person-keyword"):
+            if commandName in ("person-save", "person-drop", "person-suspend", "person-keyword"):
                 ## who asks for the same as another agrees with it
                 requestId, answerWord = "person-request:" + hashToken(json.dumps([commandName, argumentData], sort_keys=True))[:16], "yes"
                 newRequest = {"command": commandName, "arguments": argumentData, "by": accountName, "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "state": "open", "stamp": "", "answers": {}}
@@ -701,7 +701,7 @@ class PortalApi:
 
     def runTool(self, apiPeer, sequenceNumber, commandName, inputData):
         try:
-            if commandName in ("person-save", "person-drop", "person-keyword", "person-request-answer", "person-request-drop"):
+            if commandName in ("person-save", "person-drop", "person-suspend", "person-keyword", "person-request-answer", "person-request-drop"):
                 answerData = self.runRequest(commandName, inputData)
             elif commandName in ("access-request-drop", "feature-request-drop"):
                 answerData = self.runDismissal(commandName, inputData)

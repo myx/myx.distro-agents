@@ -50,7 +50,7 @@ AgentsToolsContactsRecordListDrop(){ ## list, item
 AgentsToolsContactsRecordPersonRead(){ ## file
 	local readLine readState="" readKey readValue
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
-	crId="" crName="" crOrg="" crRole="" crRel="" crOwner="" crTier="" crScopeTiers="" crReached="" crSlackId="" crSlackHandle="" crSlackConv="" crEmail="" crKeywords="" crHow="" crLanguage="" crAllows="" crExtra="" crLog=""
+	crId="" crName="" crOrg="" crRole="" crRel="" crOwner="" crSuspended="" crTier="" crScopeTiers="" crReached="" crSlackId="" crSlackHandle="" crSlackConv="" crEmail="" crKeywords="" crHow="" crLanguage="" crAllows="" crExtra="" crLog=""
 	[ -f "$1" ] || return 1
 	while IFS= read -r readLine || [ -n "$readLine" ] ; do
 		case "$readState:$readLine" in
@@ -67,6 +67,7 @@ AgentsToolsContactsRecordPersonRead(){ ## file
 					role) crRole="$readValue" ;;
 					relationship) crRel="$readValue" ;;
 					is-owner) crOwner="$readValue" ;;
+					is-suspended) crSuspended="$readValue" ;;
 					tier) crTier="$( AgentsToolsContactsTiers "$readValue" )" || crTier="$readValue" ;;
 					scope-tiers) crScopeTiers="$readValue" ;;
 					reached-by) crReached="$readValue" ;;
@@ -96,6 +97,7 @@ AgentsToolsContactsRecordPersonText(){
 	[ -z "$crRole" ] || printf 'role: %s\n' "$crRole"
 	[ -z "$crRel" ] || printf 'relationship: %s\n' "$crRel"
 	[ -z "$crOwner" ] || printf 'is-owner: %s\n' "$crOwner"
+	[ -z "$crSuspended" ] || printf 'is-suspended: %s\n' "$crSuspended"
 	[ -z "$crTier" ] || printf 'tier: %s\n' "$crTier"
 	[ -z "$crScopeTiers" ] || printf 'scope-tiers: %s\n' "$crScopeTiers"
 	[ -z "$crReached" ] || printf 'reached-by: %s\n' "$crReached"

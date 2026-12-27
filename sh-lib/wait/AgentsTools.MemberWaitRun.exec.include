@@ -113,7 +113,8 @@
 		done
 		## A Slack look is served from the comms cache at the age waitCacheTtl, so a Wait never re-reads a long thread whole.
 		local waitCacheTtl=1
-		case "${MDAT_SLACK_THREAD_CACHE_SECONDS:-1}" in 0) waitCacheTtl=0 ;; esac
+		## TTL 0 takes no cached thread, so the wait reads Slack itself: cache-only, it would read none.
+		case "${MDAT_SLACK_THREAD_CACHE_SECONDS:-1}" in 0) waitCacheTtl=0 waitCacheOnly="${MDAT_WAIT_CACHE_ONLY:-false}" ;; esac
 		while : ; do
 			waitRound=$(( waitRound + 1 ))
 			## A caller that is gone takes its wait with it: signal 0 asks about the starting process and forks nothing.

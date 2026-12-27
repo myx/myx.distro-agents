@@ -38,7 +38,7 @@ rigNow="$( date +%s )"
 ## One read of the channel, in a process of its own, with the given TTL. The caller's environment is cleared but for what
 ## the cache needs, so the process's own memory of the hour starts empty every time.
 rigRead(){ ## TTL
-	env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	env -i MDAT_COMMS_READER=off PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash -c '. "$1" ; AgentsToolsCommsCacheInterest "$2" "$3" "$4"' _ \
 		"$rigInclude" "$rigDir" "$rigNow" "$1"
 }
@@ -68,7 +68,7 @@ rigAssert "control: a longer TTL under the hour still leaves it" "$( rigMarkWort
 
 echo "-- 4. the rig's own puller keeps no mark at all --"
 rm -f "$rigMark"
-env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_COMMS_CACHE_PULLER=true \
+env -i MDAT_COMMS_READER=off PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_COMMS_CACHE_PULLER=true \
 	bash -c '. "$1" ; AgentsToolsCommsCacheInterest "$2" "$3" 15' _ "$rigInclude" "$rigDir" "$rigNow"
 rigAssert "the puller's own read writes no mark" "$( [ -f "$rigMark" ] && echo written || echo none )" none
 

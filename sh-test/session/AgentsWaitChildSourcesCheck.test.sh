@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on a plain Wait of a session that started others, and on the stored wait once an ask closes: a plain Wait's default sources hold the session thread and, after it, the session thread of every child that still runs, one `slack:<thread>:conversation` each, a child the parent's index lists twice given once, a record that says its run started with no process behind it or that says it ended watched by no call, and a caller with no child keeping what it had (a chat-file kind session keeps `chat:<session>`).
 ## An open ask stays in the stored wait and is carried by a plain call, a closed ask leaves it (a withdrawn one at the close, one closed with a verdict after the one call that shows its closed note), a named source is added to the stored wait and a replace keeps an open ask only beside the new ones, a round with an arrival in hand reads every source it holds, a source inside its slow gap is not one never read, a read that outlasts the bound is detached and named in WAIT-NEVER-READ while the round goes on, and a closed ask's later reply reaches the asker from `replies:<session>` by the session floor.
-## Offline: a Slack-shaped fake curl answers every read from the scenario folder, every workspace is a folder of this rig's own, and no model CLI is started.
+## Offline: no comms reader, so each wait reads Slack itself; a Slack-shaped fake curl answers every read from the scenario folder, every workspace is a folder of this rig's own, and no model CLI is started.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -114,7 +114,7 @@ rigWaitEcho(){ ## output basename, then the operation's arguments after the memb
 	local waitPid waitWatch
 	env -i "PATH=$rigWaitPath" "RIG_SCENARIO=$rigTmp/asks" "HOME=$rigTmp" "MMDAPP=$rigTmp/asks/ws" "MDAT_DATA_ROOT=$rigTmp/asks/data" \
 		"MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SESSION_ID=$rigSess" "RIG_TMP=$rigTmp" \
-		"MDAT_SPAWN_LAUNCH_MARKER=$rigTmp/asks/launch.marker" "MDAT_WAIT_POLL_SECONDS=${rigPollSeconds-1}" MDAT_WAIT_SETTLE_SECONDS=1 MDAT_WAIT_REMIND=off \
+		"MDAT_SPAWN_LAUNCH_MARKER=$rigTmp/asks/launch.marker" "MDAT_WAIT_POLL_SECONDS=${rigPollSeconds-1}" MDAT_WAIT_SETTLE_SECONDS=1 MDAT_WAIT_REMIND=off MDAT_COMMS_READER=off \
 		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$rigMember" "${@:2}" > "$rigTmp/asks/$1.out" 2> "$rigTmp/asks/$1.err" &
 	waitPid=$!
 	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2> /dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
@@ -142,7 +142,7 @@ rigNeverRead(){ ## call name -- none|named, the sources that call could not read
 }
 rigSettle(){ ## pending id, reason, extra flag -- closes the record the way its asker does
 	env -i "PATH=$rigWaitPath" "RIG_SCENARIO=$rigTmp/asks" "HOME=$rigTmp" "MMDAPP=$rigTmp/asks/ws" "MDAT_DATA_ROOT=$rigTmp/asks/data" \
-		"MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SESSION_ID=$rigSess" "MDAT_SPAWN_AGENT=$rigMember" \
+		"MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SESSION_ID=$rigSess" "MDAT_SPAWN_AGENT=$rigMember" MDAT_COMMS_READER=off \
 		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --settle-pending-reply --team-member "$rigMember" "$1" --reason "$2" $3 2>&1
 }
 

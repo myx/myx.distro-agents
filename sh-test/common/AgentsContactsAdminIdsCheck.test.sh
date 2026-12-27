@@ -5,6 +5,7 @@
 ##   1. A tier-admin contact's account and a tier-owner contact's account are answered, one a line.
 ##   2. REFUSING ROWS: a tier-client contact's account and a tier-contact contact's account are not.
 ##   3. A store with no contact answers nothing, and ends 0.
+##   4. A contact who is suspended is not answered, whatever its tier.
 ## Red where the function is not there: the call ends in a missing function and answers nothing.
 ## Offline: the rig's own workspace and store, no Slack call is made.
 set -u
@@ -53,6 +54,10 @@ for rigWord in "tier-admin UADMIN001" "tier-owner UOWNER002" "tier-client UCLIEN
 done
 rigAdminIds
 rigAssert "the accounts of the tier-admin and tier-owner contacts, and no other" "$rigAdminList" "UADMIN001 UOWNER002"
+echo "-- 4. nor is one who is suspended --"
+rigEnv bash "$rigTool" --collect-contact --id c-tier-admin --suspended yes > "$rigTmp/collect.out" 2>&1 < /dev/null || echo "  the contact was not suspended: $( tail -1 "$rigTmp/collect.out" )"
+rigAdminIds
+rigAssert "the account of the owner alone" "$rigAdminList" "UOWNER002"
 
 if [ "$rigFails" -ne 0 ] ; then
 	printf 'CONTACTS ADMIN IDS: FAILED, %d of %d assertions red\n' "$rigFails" "$(( rigPasses + rigFails ))" >&2

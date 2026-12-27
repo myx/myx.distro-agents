@@ -38,7 +38,7 @@ Read this when operating the `myx.distro-*` tool family (source/deploy/system/re
 ## After a source change
 
 - Run the workspace task `🛫 Ingest Source Changes...`, which is `DistroSourcePrepare.fn.sh --ingest-distro-index-from-source`. It is the one step that picks up a source edit.
-- After a value change, run that ingest alone. Run no later build stage.
+- After a value change, run that ingest alone. Run no later build stage, except where a builder generates something from the value.
 - A change that affects what an image-prepare builder generates, such as a list, needs `BuildDistroFromSource.fn.sh` after the ingest. It runs the whole repository set, having no project scoping (`recipe-driven-deploy.md`).
 - A value that still reads old afterwards goes to the workspace task `📥 Re-Build Source Index Snapshot (cached from source)...`, which is `BuildCachedFromSource.fn.sh`.
 - Never open, measure, edit or rebuild an index or cache file by any other route. The tools own them.

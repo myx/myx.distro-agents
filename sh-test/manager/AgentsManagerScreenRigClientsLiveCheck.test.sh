@@ -40,7 +40,7 @@ rigDrive(){ ## tag, root -- the screen at that root of the Magic Team block, its
 
 echo "-- 1. nothing recorded --"
 rigDrive rcnone rigclients
-rigAssert "Team-Rig Clients stands after Contacts and before Products" "$( rigIds rcnone KIDS )" ".. activity launch team teamdata contacts rigclients products routines planning schedule"
+rigAssert "Team-Rig Clients stands after Contacts and before Products" "$( rigIds rcnone KIDS )" ".. activity launch team teamdata contacts rigclients products tools routines planning schedule"
 rigAssert "the page is the root magic-team/rigclients, with the label Team-Rig Clients" "$( rigLiveVal PAGE path rcnone ) $( rigLiveVal PAGE title rcnone )" "magic-team/rigclients Team-Rig Clients [wrap]"
 rigAssert "with no client registered it says so, in one sentence" "$( rigLiveHolds rcnone 'No rig client is registered in this team data.' )" "yes"
 rigDrive prnone products

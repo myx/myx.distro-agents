@@ -7,12 +7,13 @@
 ## A Slack token answers as the account URIG plus its last dash-separated word, a bot token as URIGBOT01.
 set -u
 rigHeader="$( cat )"
-rigMethod="" rigPrevArg="" rigUrl="" rigTs=""
+rigMethod="" rigPrevArg="" rigUrl="" rigTs="" rigChan=""
 for rigArg in "$@" ; do
 	case "$rigArg" in
 		https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ; rigUrl="$rigArg" ;;
 		https://*) rigUrl="$rigArg" ;;
 		ts@*) IFS= read -r rigTs < "${rigArg#ts@}" || : ;;
+		channel@*) IFS= read -r rigChan < "${rigArg#channel@}" || : ;;
 	esac
 	[ "$rigPrevArg" != "--data-binary" ] || { cat "${rigArg#@}" ; echo ; } >> "$RIG_SCENARIO/bodies"
 	rigPrevArg="$rigArg"
@@ -44,7 +45,7 @@ case "$rigMethod" in
 	conversations.history) printf '{"ok":true,"messages":[]}\n' ;;
 	## A reaction in the team's channel: the team's bot is a member of it, a user identity of another Slack is not, and the reaction is then made once under the bot. A COTHER conversation is another Slack's, so no identity reaches it.
 	reactions.add)
-		case "$rigToken:$*:$( tail -n 1 "$RIG_SCENARIO/bodies" 2> /dev/null )" in
+		case "$rigToken:$rigChan:$*:$( tail -n 1 "$RIG_SCENARIO/bodies" 2> /dev/null )" in
 			rig-bot-*COTHER*) printf '{"ok":false,"error":"channel_not_found"}\n' ;;
 			rig-bot-*) printf '{"ok":true}\n' ;;
 			*) printf '{"ok":false,"error":"channel_not_found"}\n' ;;

@@ -4,7 +4,9 @@
 ## writes the tier in the paying workspace; --manager-scope-unset removes it from the paying workspace and the payer's team
 ## tier is then chosen; the executing workspace's member file stays unchanged. A tier the payer does not hold is refused
 ## with the scope-has-no-key refusal, and a key that is no tier still comes out of the executing workspace's member file.
-## Red before the change: the unset pre-check read the executing workspace's scope file, which held no such key.
+## Held also: the team's SPAWN_TIER_HIGH is set and unset in the paying workspace, and the executing team file stays unchanged.
+## Held also: D17 already routes the agents:magic-team scope file to the payer, so the team witness held before the change.
+## Red before the change (member tier): the unset pre-check read the executing workspace's scope file, which held no such key.
 ## Guards: myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerScope.include
 ## Offline: rig workspaces under the workspace's scratch folder; no model is called.
 set -u
@@ -26,6 +28,7 @@ printf '# rig armed\n' > "$rigTmp/skills/magic-coordinator/magic-coordinator.arm
 printf '%s\n' "$rigPayer" > "$rigTmp/home/.agents/magic-team/known-workspaces.registry"
 printf 'PRESET_CLI_SERVICE=rig-paid-cli\n' > "$rigPayer/.local/.agents/preset-rig-paid-member-normal.agent.env"
 printf 'PRESET_CLI_SERVICE=rig-paid-cli\n' > "$rigPayer/.local/.agents/preset-rig-paid-team-normal.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-paid-cli\n' > "$rigPayer/.local/.agents/preset-rig-paid-team-high.agent.env"
 printf 'SPAWN_TIER_NORMAL=rig-paid-team-normal\n' > "$rigPayer/.local/.agents/magic-team.agent.env"
 printf 'SPAWN_SETTINGS_WORKSPACE=payer\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'HARNESS_STREAM_ATTEMPTS=3\n' > "$rigWs/.local/.agents/magic-coordinator.agent.env"
@@ -48,7 +51,7 @@ rigRun(){ ## the console's arguments -- one call from the rig workspace, its val
 }
 rigChosen(){ ## member, tier asked -- the preset the spawner chooses, as the spawn proxy takes it
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDSC_CMD=rig-check \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" ; AgentsToolsPresetChosen "$1"' rig "$1" 2> /dev/null )
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" ; AgentsToolsPresetChosen "$@"' rig "$@" 2> /dev/null )
 }
 
 rigWsBefore="$( cksum < "$rigWs/.local/.agents/magic-coordinator.agent.env" )"
@@ -64,6 +67,19 @@ rigAssert "the console removes the member tier from the paying workspace" "$rigR
 rigAssert "the console reports the removal of the tier from its scope" "$( LC_ALL=C tr '\t' ' ' < "$rigTmp/run.out" )" "removed agents:magic-coordinator SPAWN_TIER_NORMAL"
 rigAssert "the executing workspace's member file is unchanged by the removal" "$( cksum < "$rigWs/.local/.agents/magic-coordinator.agent.env" )" "$rigWsBefore"
 rigAssert "with the member tier gone, the payer's team tier answers the tier asked" "$( rigChosen magic-coordinator normal )" "rig-paid-team-normal"
+
+echo "-- the team's tier is written, then removed, in the paying workspace --"
+rigWsTeamBefore="$( cksum < "$rigWs/.local/.agents/magic-team.agent.env" )"
+rigInput="rig-paid-team-high" ; rigRun --manager-scope-set agents:magic-team SPAWN_TIER_HIGH
+rigAssert "the console saves the team tier in the paying workspace" "$rigRc $( grep -c '^SPAWN_TIER_HIGH=rig-paid-team-high$' "$rigPayer/.local/.agents/magic-team.agent.env" || : )" "0 1"
+rigAssert "the executing workspace's team file is unchanged by the save" "$( cksum < "$rigWs/.local/.agents/magic-team.agent.env" )" "$rigWsTeamBefore"
+rigAssert "the payer's team high tier answers the tier asked" "$( rigChosen magic-coordinator high )" "rig-paid-team-high"
+
+rigInput="" ; rigRun --manager-scope-unset agents:magic-team SPAWN_TIER_HIGH
+rigAssert "the console removes the team tier from the paying workspace" "$rigRc $( grep -c '^SPAWN_TIER_HIGH=' "$rigPayer/.local/.agents/magic-team.agent.env" || : )" "0 0"
+rigAssert "the console reports the removal of the team tier from its scope" "$( LC_ALL=C tr '\t' ' ' < "$rigTmp/run.out" )" "removed agents:magic-team SPAWN_TIER_HIGH"
+rigAssert "the executing workspace's team file is unchanged by the removal" "$( cksum < "$rigWs/.local/.agents/magic-team.agent.env" )" "$rigWsTeamBefore"
+rigAssert "with the team high tier gone, the payer's team normal tier answers the tier asked" "$( rigChosen magic-coordinator high )" "rig-paid-team-normal"
 
 echo "-- a tier the payer does not hold is refused --"
 rigPayerAfterUnset="$( cksum < "$rigPayer/.local/.agents/magic-coordinator.agent.env" 2> /dev/null || : )"

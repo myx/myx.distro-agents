@@ -4,7 +4,8 @@
 ##      acting member of a call in that session is that identity, never empty, while a call from no session (a human at the console) still acts as nobody
 ##   2. before the proof every call of the session is `unauthenticated`
 ##   3. authenticated by a registered, active client: the state is `authenticated` with its client, contact and fingerprint, and the identity is `contact:<id>`, which is no human-owner
-##   4. a revoke of the client ends the live session at its next call: `revoked`, the state `closed`, the end mark of the session written, and the identity of a closed session is still a word
+##   4. a revoke of the client ends the live session at its next call: `revoked`, the state `closed`, the end mark of the session written, and the identity of a closed session is still a word.
+##      A contact who is suspended ends its live session the same way, with `unauthenticated`, and that session does not come back when the contact is let in again
 ##   5. a second authenticated session of one client supersedes the first: the first answers `superseded` at its next call and is closed, the second goes on
 ##   6. refused, and the session as it was: an unknown client, a revoked client, a session already authenticated, a session already closed
 ##   7. no record of any state has an empty identity
@@ -90,6 +91,12 @@ rigAssert "the session is closed for that reason, and its end mark is written" "
 rigSession="$rigOne"
 rigAssert "a closed session still acts as a word" "$( rigActing )" "rig-client-closed"
 rigSession=""
+rigHeld="$( rigSessionFn AgentsToolsRigSession wss )"
+rigCode AgentsToolsRigSessionAuthenticate "$rigHeld" ada-desktop > /dev/null
+for rigWord in yes no ; do
+	rigEnv bash "$rigTool" --collect-contact --id ada --suspended "$rigWord" --reached-by keeper-x > /dev/null
+	rigAssert "the live session of a contact, once suspended: $rigWord" "$( rigCode AgentsToolsRigSessionRequest "$rigHeld" ) $( rigRecord "$rigHeld" state ) $( rigRecord "$rigHeld" closed-reason )" "1|unauthenticated closed refused"
+done
 
 echo "-- 5. a second session of one client --"
 rigThree="$( rigSessionFn AgentsToolsRigSession wss )"

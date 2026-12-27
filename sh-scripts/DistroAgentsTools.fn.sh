@@ -116,7 +116,7 @@ DistroAgentsTools(){
 	if [ -z "${agentsCommonFronted:-}" ] ; then
 		case "$1:${2:-}" in
 			## The --intern-mcp-* operations take a process id second, never a member.
-			--intern-op-agent-spawn-proxy:*|--intern-op-routine-lock-*:*|--intern-merge-md-files:*|--intern-mcp-*:*|--intern-op-decisions-append:*|--intern-op-review-*:*|--intern-directory-*:*|--owner-workspace-*:*|--make-*:*|--manager-*:*|--session-floor-remove:*|--camunda-diagram-sync-stale:*|*:|*:-*) ;;
+			--intern-op-agent-spawn-proxy:*|--intern-op-routine-lock-*:*|--intern-merge-md-files:*|--intern-mcp-*:*|--intern-op-decisions-append:*|--intern-op-review-*:*|--intern-directory-*:*|--owner-workspace-*:*|--make-*:*|--manager-*:*|--part-call:*|--session-floor-remove:*|--camunda-diagram-sync-stale:*|*:|*:-*) ;;
 			--*:*)
 				type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 				## nothing carries the member's folder: each reader resolves it from the member registries
@@ -195,6 +195,12 @@ DistroAgentsTools(){
 
 		--rig-*|--intern-rig-*)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.RouteRig.exec.include"
+			return $?
+		;;
+
+		## the parts of projects for who is at this console
+		--part-list|--part-call)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.OpPart.exec.include"
 			return $?
 		;;
 

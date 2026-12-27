@@ -599,6 +599,9 @@ try:
     writeParts(dim="shown", oil="shown")
     gusClient.ask("feature-request", {"feature": "oil"})
     check("and so do those of a person who is removed", (len(featuresFor("ivy")), bossClient.ask("person-drop", {"id": "gus"})["command"], featuresFor("ivy")), (1, "command-done", []))
+    gusClient.readNotices(1)
+    os.unlink(scratchPath("person-gus.json"))
+    check("a person who is suspended is signed out at once", (ivyClient.ask("person-suspend", {"id": "gus", "act": "suspend"})["command"], [noticeData["command"] for noticeData in gusClient.readNotices(8) if noticeData["command"] == "account-expected"]), ("command-done", ["account-expected"]))
 
     print("-- 13. the Hub looked at as another --")
     modelData["members"].append({"account": "ada", "group": "g1", "role": "admin"})

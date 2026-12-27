@@ -194,6 +194,11 @@ rigAssert "a tier-client contact goes through, whatever learning says, and asks 
 rigCreate "$rigTmp/l4" --assignee alice
 rigAssert "and a contact below tier-client beside it still asks, joining no other ask" \
 	"$rigRc:$( rigPendings )" "1:2"
+## the word is the human-owner’s to set, as the tier is: here the text of the store’s owner is written with it
+( set +u ; . "$rigPackage/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" ; AgentsToolsContactsRecordPersonRead "$rigData/contacts/persons/erin.md" && crSuspended=yes && AgentsToolsContactsRecordPersonText ) > "$rigData/contacts/persons/erin.md.new" \
+	&& mv -f "$rigData/contacts/persons/erin.md.new" "$rigData/contacts/persons/erin.md" || rigRefuse "the suspended record could not be written"
+rigCreate "$rigTmp/l7" --assignee erin
+rigAssert "a tier-client contact who is suspended asks as one with no tier" "$rigRc:$( rigPendings )" "1:3"
 
 ## 6b. HIS ANSWER PERFORMS THE CREATE, ONCE (S20.8, the defect keeper-myx's review found). The ask keeps the refused call
 ## as its action, so the answer runs that call: the ticket is created, with that contact as its assignee, and the same answer

@@ -91,7 +91,7 @@ rigWorld(){ ## -- a fresh machine: this workspace holds nothing for the client
 }
 rigRun(){ ## args... -- one dispatcher call from ws-here, the call logs emptied first; stdout in out, stderr in err, its status returned
 	: > "$rigTmp/calls" ; : > "$rigTmp/envs"
-	( cd "$rigWork/ws-here" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_REAL_PYTHON3="$rigRealPython" \
+	( cd "$rigWork/ws-here" && env -i MDAT_COMMS_READER=off HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_REAL_PYTHON3="$rigRealPython" \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
 rigHoldingLines(){ ## file, fixed text -- how many lines hold it
@@ -273,7 +273,7 @@ rigAssert "what the line says holds: the sweep of the client's Slack finds no to
 rigRun --agents-config-option client-nrt --upsert SLACK_CONVERSATIONS CHERE0009 && rigRc=0 || rigRc=$?
 rigAssert "a further setting of a system already held here says nothing: nothing changes hands" "$rigRc $( rigKeyHere client-nrt SLACK_CONVERSATIONS ) $( rigEnded )" "0 1 0"
 : > "$rigTmp/calls" ; : > "$rigTmp/envs"
-( cd "$rigWork/ws-here" && printf '%s' 'rig-mail-secret-NRTHERE' | env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_REAL_PYTHON3="$rigRealPython" \
+( cd "$rigWork/ws-here" && printf '%s' 'rig-mail-secret-NRTHERE' | env -i MDAT_COMMS_READER=off HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_REAL_PYTHON3="$rigRealPython" \
 	bash "$rigTool" --agents-config-option client-nrt --upsert-from-stdin EMAIL_APP_PASSWORD ) > "$rigTmp/out" 2> "$rigTmp/err" && rigRc=0 || rigRc=$?
 rigAssert "a setting written from stdin is the same: mail is read here alone from now on, the other workspace's mail settings named, and neither value shown" "$rigRc $( rigKeyHere client-nrt EMAIL_APP_PASSWORD ) $( rigEndedFor client-nrt EMAIL_APP_PASSWORD EMAIL_ 'EMAIL_IMAP_HOST, EMAIL_SMTP_HOST, EMAIL_SMTP_PORT, EMAIL_USER' ) $( cat "$rigTmp/err" "$rigTmp/out" | grep -c -e 'rig-mail-secret' -e 'nrtthere' || : )" "0 1 1 0"
 rigRun --agents-config-option client-nrt --upsert-if TRELLO_KEY rig-trello-key-NRTHERE rig-not-the-value-held && rigRc=0 || rigRc=$?

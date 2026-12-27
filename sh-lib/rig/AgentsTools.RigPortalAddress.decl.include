@@ -12,6 +12,7 @@ AgentsToolsRigPortalAddress(){ ## address, provider, account it must be (optiona
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || return 2
 	AgentsToolsContactsRecord rig-portal || return 2
 	AgentsToolsContactsRecordPersonRead "$contactsPersons/$addressContact.md" || { echo "the contact is not known" >&2 ; return 1 ; }
+	[ "$crSuspended" != yes ] || { echo "the account is suspended" >&2 ; return 1 ; }
 	type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include" || return 2
 	addressAccess="$( set +u ; AgentsToolsContactsKeywordAccess --access-read "$addressContact" )" || return 2
 	printf '%s\n' "$addressContact" "$crName" "$1" "$2" "$crKeywords" "$addressAccess" \

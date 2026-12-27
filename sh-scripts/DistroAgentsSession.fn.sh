@@ -268,6 +268,11 @@ DistroAgentsSession(){
 			return $?
 		;;
 
+		--get-session-project-info)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpGetSessionProjectInfo.exec.include"
+			return $?
+		;;
+
 		## Appends project selector words to the calling session's registration and its scope record: <words>.
 		--add-session-projects)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpAddSessionProjects.exec.include"

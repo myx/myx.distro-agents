@@ -1,7 +1,7 @@
 # AgentsContactsIndex.awk -- the one reader of the contact records, over the person files of the store given as the input
 # files. One row a record that is asked for, TAB-separated:
-#   contact <id> <display-name> <organisation> <reached-by> <matched-on> <scope-tiers> <language> <tier>
-#   tier is the record's own `tier:` word, `-` with none, so a reader of a row never has to guess it.
+#   contact <id> <display-name> <organisation> <reached-by> <matched-on> <scope-tiers> <language> <tier> <suspended>
+#   tier is the record's own `tier:` word, `-` with none, so a reader of a row never has to guess it. suspended is that word for a contact with `is-suspended: yes`, else `-`.
 #   scope-tiers is the record's `scope=tier,...` list, `-` with none. ENVIRON scopeFilter=<scope> or <scope>=<tier> keeps the records holding that entry.
 # The mode (-v lookupMode=):
 #   all      every record; ENVIRON orgFilter=<slug> keeps one organisation's, ENVIRON memberName=<name> the ones that member holds. matched-on is `-`.
@@ -58,7 +58,7 @@ function scopeHas(listText, textValue,    partCount, partList, partAt, entryText
 	return 0
 }
 function resetRecord() {
-	scopeTiers = "" ; recTier = "" ; contactId = "" ; contactName = "" ; recOrg = "" ; reachedBy = "" ; slackId = "" ; slackHandle = "" ; slackConv = "" ; emailList = "" ; languageText = ""
+	scopeTiers = "" ; recTier = "" ; recSuspended = "" ; contactId = "" ; contactName = "" ; recOrg = "" ; reachedBy = "" ; slackId = "" ; slackHandle = "" ; slackConv = "" ; emailList = "" ; languageText = ""
 	frontState = 0 ; recordSeen = 0
 }
 function flushRecord(    matchedOn, partCount, partList, partAt) {
@@ -89,8 +89,8 @@ function flushRecord(    matchedOn, partCount, partList, partAt) {
 		else if (listHas(emailList, wantText)) matchedOn = "email"
 		if (matchedOn == "") return
 	}
-	## The language the person prefers (- for none recorded) and the tier the record holds (- for none) come last, so every reader of the columns before them is unchanged.
-	printf "contact\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", contactId, contactName, orgOf(), reachedBy, matchedOn, (scopeTiers == "" ? "-" : scopeTiers), (languageText == "" ? "-" : languageText), (recTier == "" ? "-" : recTier)
+	## The language the person prefers (- for none recorded), the tier the record holds (- for none) and whether the person is suspended come last, so every reader of the columns before them is unchanged.
+	printf "contact\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", contactId, contactName, orgOf(), reachedBy, matchedOn, (scopeTiers == "" ? "-" : scopeTiers), (languageText == "" ? "-" : languageText), (recTier == "" ? "-" : recTier), (recSuspended == "yes" ? "suspended" : "-")
 }
 function orgOf() { return (recOrg == "none" ? "" : recOrg) ; }
 BEGIN { lookupMode = (lookupMode == "" ? "all" : lookupMode) ; wantText = lowerText(ENVIRON["wantText"]) ; teamScope = ENVIRON["teamScope"] ; memberName = ENVIRON["memberName"] ; orgFilter = ENVIRON["orgFilter"] ; scopeFilter = ENVIRON["scopeFilter"] ; resetRecord() ; }
@@ -109,6 +109,7 @@ FNR == 1 { flushRecord() ; resetRecord() ; }
 		else if (keyText == "reached-by") reachedBy = valueText
 		else if (keyText == "scope-tiers") scopeTiers = valueText
 		else if (keyText == "tier") recTier = valueText
+		else if (keyText == "is-suspended") recSuspended = valueText
 		else if (keyText == "slack-id") slackId = valueText
 		else if (keyText == "slack-handle") slackHandle = valueText
 		else if (keyText == "slack-conversation") slackConv = valueText

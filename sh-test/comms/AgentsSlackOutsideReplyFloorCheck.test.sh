@@ -49,7 +49,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSend(){ ## result file, target, body, [extra options...]
-	printf '%s' "$3" | ( cd "$rigWs" && env -i MDAT_SEND_FLOOR="hold" HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	printf '%s' "$3" | ( cd "$rigWs" && env -i MDAT_COMMS_READER=off MDAT_SEND_FLOOR="hold" HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigTmp/data" RIG_SCENARIO="$rigTmp/scenario" ${RIG_CONV:+MDAT_CONVERSATION_THREADS="$RIG_CONV" MDAT_SESSION_THREAD="$RIG_CONV"} ${RIG_DUTY:+MDAT_SPAWN_SESSION_ID=rig-duty MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/spawn"} \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --slack-send-message --team-member magic-team "$2" --identity-bot "${@:4}" --from-stdin ) > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"

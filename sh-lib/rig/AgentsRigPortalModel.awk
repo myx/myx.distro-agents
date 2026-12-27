@@ -2,7 +2,7 @@
 ## A person sees the groups they are a member of, so who stands in `members` decides who sees what:
 ##   groups   the workspace, each product and each organisation: {id, kind, name}
 ##   members  {group, account, kind, name, tier, note}. A contact stands in its organisation; in a product where its tier for that product is tier-client or higher; in the workspace where its team tier is tier-admin or higher.
-##            For a product its own entry counts, even where it is lower than the team tier. A team member stands in the workspace, and in a product where it has a run in a session of it.
+##            For a product its own entry counts, even where it is lower than the team tier. A team member stands in the workspace, and in a product where it has a run in a session of it. `note` of a contact is `suspended` where it is, and nothing waits for one who is.
 ##   links    {group, device, name}: a session, in the workspace and in each product it records
 ##   status   {device, state, member, members, started, chapter, waiting}: one a session
 ##   inbox    {id, account, kind, name, note, device, since, item}: what waits for one contact, in no order. `item` is the board item of a question to the human-owner, and empty for every other entry: names of items are the team's own words. A question to the human-owner, and a session that waits for its acceptance, wait for every contact at tier-owner.
@@ -38,7 +38,7 @@ function emitObject( fieldNames, fieldValues,   nameList, nameCount, nameIndex )
 	printf "}"
 }
 
-$1 == "contact" { contactIds[++contactCount] = $2 ; contactName[$2] = $3 ; contactOrg[$2] = $4 ; contactScopes[$2] = $7 ; contactTier[$2] = ( $9 in tierRank ? $9 : "tier-moot" ) ; next ; }
+$1 == "contact" { contactIds[++contactCount] = $2 ; contactName[$2] = $3 ; contactOrg[$2] = $4 ; contactScopes[$2] = $7 ; contactTier[$2] = ( $9 in tierRank ? $9 : "tier-moot" ) ; contactNote[$2] = ( $10 == "suspended" ? "suspended" : "" ) ; next ; }
 $1 == "address" { addressTexts[++addressCount] = $2 ; next ; }
 $1 == "organisation" { addGroup( "organisation:" $2, "organisation", $3 ) ; next ; }
 $1 == "product" { productIds[++productCount] = $2 ; addGroup( "product:" $2, "product", $3 ) ; next ; }
@@ -68,14 +68,14 @@ index( $0, "PENDING-REPLY: " ) == 1 { split( "", askField ) ; askField["id"] = s
 END {
 	for ( contactIndex = 1 ; contactIndex <= contactCount ; contactIndex++ ) {
 		contactId = contactIds[contactIndex] ; teamTier = contactTier[contactId]
-		if ( contactOrg[contactId] != "-" && contactOrg[contactId] != "" ) { addMember( "organisation:" contactOrg[contactId], contactId, "contact", contactName[contactId], teamTier, "" ) ; }
-		if ( tierRank[teamTier] >= tierRank["tier-admin"] ) { addMember( "workspace", contactId, "contact", contactName[contactId], teamTier, "" ) ; }
-		if ( teamTier == "tier-owner" ) { ownerIds[++ownerCount] = contactId ; }
+		if ( contactOrg[contactId] != "-" && contactOrg[contactId] != "" ) { addMember( "organisation:" contactOrg[contactId], contactId, "contact", contactName[contactId], teamTier, contactNote[contactId] ) ; }
+		if ( tierRank[teamTier] >= tierRank["tier-admin"] ) { addMember( "workspace", contactId, "contact", contactName[contactId], teamTier, contactNote[contactId] ) ; }
+		if ( teamTier == "tier-owner" && contactNote[contactId] == "" ) { ownerIds[++ownerCount] = contactId ; }
 		scopeCount = split( contactScopes[contactId], scopeEntries, "," ) ; split( "", ownTier )
 		for ( scopeIndex = 1 ; scopeIndex <= scopeCount ; scopeIndex++ ) { if ( split( scopeEntries[scopeIndex], scopePair, "=" ) == 2 ) { ownTier[scopePair[1]] = scopePair[2] ; } ; }
 		for ( productIndex = 1 ; productIndex <= productCount ; productIndex++ ) {
 			productTier = ( productIds[productIndex] in ownTier ? ownTier[productIds[productIndex]] : teamTier )
-			if ( tierRank[productTier] >= tierRank["tier-client"] ) { addMember( "product:" productIds[productIndex], contactId, "contact", contactName[contactId], productTier, "" ) ; }
+			if ( tierRank[productTier] >= tierRank["tier-client"] ) { addMember( "product:" productIds[productIndex], contactId, "contact", contactName[contactId], productTier, contactNote[contactId] ) ; }
 		}
 	}
 	printf "{\"links\":["

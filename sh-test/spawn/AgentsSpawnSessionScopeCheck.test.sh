@@ -4,7 +4,7 @@
 ## session's registration as one line, and the record joins the kept scope index. A start with none of them writes neither line and no
 ## index row. Held:
 ##   1. --session-products camunda,ndls: the record carries `item-products: camunda,ndls`, and is named in the index
-##   2. selector words `--select-projects myx.proj --filter-projects 'util.*'`: the record carries `mdsc-project-selector:` with the
+##   2. selector words `--select-projects myx.proj --filter-projects 'util.'`: the record carries `mdsc-project-selector:` with the
 ##      words, and the session's `projects.selector` holds them as one line
 ##   3. a bad product id is refused and starts nothing; a value-taking selector word with no value is refused and starts nothing
 ## Offline: a fake console runs no model, a fake curl opens no socket, and every run is an `env -i` child of this rig's own trees.
@@ -44,6 +44,11 @@ printf '%s\n' "$MDAT_SPAWN_SESSION_ID" > "$RIG_SCENARIO/last-spawn"
 printf '   📦 PostHandback rig-outcome\n'
 RIGCONSOLE
 chmod +x "$rigWs/DistroAgentsConsole.sh"
+## the start resolves its selector words, so the rig holds one project they select
+. "$rigTest/check-fixtures/rig-distro-workspace.include.sh" || rigRefuse "the rig's distro workspace fixture is missing from the package"
+rigDistroWorkspace "$rigWs" util.repository-rig || rigRefuse "the rig's distro workspace could not be built"
+rigDistroProject "$rigWs" util.repository-rig myx.proj "Declares: a rig project
+"
 
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
@@ -99,13 +104,13 @@ rigAssert "the record carries the products line" "$( rigHeader "$rigRecord" item
 rigAssert "the record is named in the kept index" "$( grep -c -F -x ".local/agents/spawned/${rigRecord#*/.local/agents/spawned/}" "$rigWs/.local/agents/session-scopes.index" 2> /dev/null || printf 0 )" 1
 
 echo "-- 2. selector words reach the record and the registration --"
-rigSpawn keeper-myx --select-projects myx.proj --filter-projects 'util.*'
+rigSpawn keeper-myx --select-projects myx.proj --filter-projects 'util.'
 rigRecord="$( find "$rigWs/.local/agents/spawned" -name "$( cat "$rigTmp/last-spawn" ).spawn.md" 2> /dev/null | head -1 )"
 [ -n "$rigRecord" ] || rigRefuse "the second spawn wrote no record"
 rigSpawnSession="$( cat "$rigTmp/last-spawn" )"
 rigAssert "it started" "$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : )" 1
-rigAssert "the record carries the selector scope line" "$( rigHeader "$rigRecord" mdsc-project-selector )" "--select-projects myx.proj --filter-projects util.*"
-rigAssert "the registration holds the words as one line" "$( cat "$rigWs/.local/agents/sessions/$rigSpawnSession/projects.selector" 2> /dev/null || printf none )" "--select-projects myx.proj --filter-projects util.*"
+rigAssert "the record carries the selector scope line" "$( rigHeader "$rigRecord" mdsc-project-selector )" "--select-projects myx.proj --filter-projects util."
+rigAssert "the registration holds the words as one line" "$( cat "$rigWs/.local/agents/sessions/$rigSpawnSession/projects.selector" 2> /dev/null || printf none )" "--select-projects myx.proj --filter-projects util."
 rigAssert "the record is named in the kept index" "$( grep -c -F -x ".local/agents/spawned/${rigRecord#*/.local/agents/spawned/}" "$rigWs/.local/agents/session-scopes.index" 2> /dev/null || printf 0 )" 1
 
 echo "-- 3. refused values start nothing --"

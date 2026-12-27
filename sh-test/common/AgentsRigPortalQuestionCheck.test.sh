@@ -29,6 +29,7 @@ rigContacts --collect-contact --id boss --name "The Owner" --organisation acme -
 rigContacts --collect-contact --id vice --name "The Second" --organisation acme --tier tier-owner --reached-by keeper-x
 rigContacts --collect-contact --id fake --name "Only Marked" --organisation acme --tier tier-admin --owner yes --reached-by keeper-x
 rigContacts --collect-contact --id ada --name "Ada Contact" --organisation acme --reached-by keeper-x
+rigContacts --collect-contact --id sid --name "Kept Out" --organisation acme --tier tier-owner --suspended yes --reached-by keeper-x
 
 rigAsk(){ ## file for the id, addressee, further words of the open... -- the question on stdin
 	local askFile="$1" askTo="$2"

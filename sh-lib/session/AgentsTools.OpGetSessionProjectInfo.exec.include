@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.OpGetSessionProjectInfo.exec.include -- the --get-session-project-info operation. Its body, sourced from its own arm
+## of DistroAgentsSession.fn.sh. One word, the lookup: what the distro prints for the projects the call's session registered. A
+## session with no registration prints nothing and returns 0. The registration is never changed.
+##
+
+shift
+case "$#:${1:-}" in
+	1:names|1:declares|1:provides|1:merged-provides|1:keywords|1:merged-keywords|1:required|1:affected|1:sequence) ;;
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: --get-session-project-info: syntax is one of names, declares, provides, merged-provides, keywords, merged-keywords, required, affected, sequence. Nothing was done." >&2
+		set +e ; return 1
+	;;
+esac
+local projLookup="$1"
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+local projMember=""
+AgentsToolsActingMemberInto projMember
+if [ -z "$projMember" ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --get-session-project-info: a call from no member's session -- the operation acts as the member whose session it is called from. Nothing was done." >&2
+	set +e ; return 1
+fi
+local projSession=""
+type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
+AgentsToolsThisSessionNeedSession --get-session-project-info projSession || { set +e ; return 1 ; }
+type AgentsToolsSessionProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include"
+local projIds=""
+projIds="$( AgentsToolsSessionProjectsRebuilt "$projSession" )" || return $?
+[ -n "$projIds" ] || return 0
+if [ "$projLookup" = names ] ; then
+	printf '%s\n' "$projIds"
+	return 0
+fi
+(
+	set +e
+	type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" || exit 1
+	AgentsContext --distro-from-source || { echo "$MDSC_CMD: ⛔ ERROR: --get-session-project-info: cannot establish an input spec for workspace ${MMDAPP:-}" >&2 ; exit 1 ; }
+	case "$projLookup" in
+		declares) projTool=ListDistroDeclares projWords="" ;;
+		provides) projTool=ListDistroProvides projWords="" ;;
+		merged-provides) projTool=ListDistroProvides projWords=--merge-sequence ;;
+		keywords) projTool=ListDistroKeywords projWords="" ;;
+		merged-keywords) projTool=ListDistroKeywords projWords=--merge-sequence ;;
+		required|affected) projTool=ListDistroProjects projWords="--$projLookup" ;;
+		sequence) projTool=ListDistroSequence projWords="" ;;
+	esac
+	Require ListDistroProjects || :
+	Require "$projTool" || :
+	MDSC_SELECT_PROJECTS="$projIds" Distro "$projTool" --select-from-env $projWords < /dev/null
+)

@@ -18,9 +18,9 @@ AgentsToolsContactsTiers(){ ## word
 	return 1
 }
 
-## A person's record read into crId, crName, crOrg, crRole, crRel, crOwner, crTier, crReached, crSlackId, crSlackHandle, crSlackConv, crEmail, crHow,
+## A person's record read into crId, crName, crOrg, crRole, crRel, crOwner, crSuspended, crTier, crReached, crSlackId, crSlackHandle, crSlackConv, crEmail, crHow,
 ## crAllows; crExtra holds the front matter lines this file does not know (kept as they stand), crLog the log lines. rc 1 for no file.
-crId="" crName="" crOrg="" crRole="" crRel="" crOwner="" crTier="" crScopeTiers="" crReached="" crSlackId="" crSlackHandle="" crSlackConv="" crEmail="" crHow="" crLanguage="" crAllows="" crExtra="" crLog=""
+crId="" crName="" crOrg="" crRole="" crRel="" crOwner="" crSuspended="" crTier="" crScopeTiers="" crReached="" crSlackId="" crSlackHandle="" crSlackConv="" crEmail="" crHow="" crLanguage="" crAllows="" crExtra="" crLog=""
 ## Whether this call is the human-owner's: his own member name, or the console account mapped to him. rc 0 where it is.
 AgentsToolsContactsTiersCallerIsOwner(){
 	local ownerBy
@@ -81,9 +81,10 @@ AgentsToolsContactsTiersGiverMay(){ ## contact id, the tiers to give, plain or a
 }
 
 ## The tier a record stands at for a scope: the scope's own entry of `scope-tiers` (`<scope>=<tier>,...`) where there is one, else the record's tier,
-## else tier-contact for a member of an organisation (every member of a contact's organisation holds it without an ask), else none. Printed.
-AgentsToolsContactsTiersTierFor(){ ## scope (may be empty); reads crTier, crOrg, crScopeTiers
+## else tier-contact for a member of an organisation (every member of a contact's organisation holds it without an ask), else none. A suspended contact stands at none. Printed.
+AgentsToolsContactsTiersTierFor(){ ## scope (may be empty); reads crTier, crOrg, crScopeTiers, crSuspended
 	local forScope="${1:-}" forEntry forTier=""
+	[ "$crSuspended" != yes ] || return 0
 	if [ -n "$forScope" ] && [ -n "$crScopeTiers" ] ; then
 		while IFS= read -r forEntry ; do
 			[ "${forEntry%%=*}" = "$forScope" ] && forTier="${forEntry#*=}"

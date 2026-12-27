@@ -39,7 +39,7 @@ rigIds(){ ## tag -- the ids the driver printed on its `<tag>=` line
 }
 
 rigAssert "Products stands beside Planning and Progress, after Team-Rig Clients and before Routines" \
-	"$( rigIds KIDS )" ".. activity launch team teamdata contacts rigclients products routines planning schedule"
+	"$( rigIds KIDS )" ".. activity launch team teamdata contacts rigclients products tools routines planning schedule"
 rigAssert "the Products page is the root magic-team/products, carrying the label Products" \
 	"$( rigLiveVal PRODUCTS path products ) $( rigLiveVal PRODUCTS title products )" "magic-team/products Products [wrap]"
 rigAssert "the Products root says that no product is recorded, with the way to record one in a hint, and has no document rows" \

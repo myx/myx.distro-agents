@@ -81,7 +81,7 @@ rigRun(){ ## args... -- one dispatcher call from ws-here, its stdin from rigStdi
 	: > "$rigTmp/calls" ; : > "$rigTmp/envs"
 	## A Slack read is served from the comms cache for its TTL, so each row starts with none and measures its own call.
 	rm -rf -- "$rigWork/ws-here/.local/cache/comms"
-	( cd "$rigWork/ws-here" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_REAL_PYTHON3="$rigRealPython" ${rigPre[@]+"${rigPre[@]}"} \
+	( cd "$rigWork/ws-here" && env -i MDAT_COMMS_READER=off HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_REAL_PYTHON3="$rigRealPython" ${rigPre[@]+"${rigPre[@]}"} \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < "$rigStdin"
 }
 rigHoldingLines(){ ## file, fixed text -- how many lines hold it

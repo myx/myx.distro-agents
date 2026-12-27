@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpPart.exec.include -- the operations `--part-list` and `--part-call <part> <call> [--from-stdin]`: the parts of projects for who is at this console, as the frames the Hub gets. `--from-stdin` takes the values, one JSON object.
+## Who that is: the contact of the rig client, where a rig client makes the call on the rig, else the one contact with the keyword `login:<login account>`. A write goes under that name.
+## For anyone else, a member of the team included, a part reads as for an owner and writes nothing. Sourced from an arm of DistroAgentsTools.fn.sh.
+local consoleContact="" consoleName="" consoleTier=tier-owner consoleWhy="" consoleValues="{}" consoleRc=0 toolInput
+case "$1:$#:${4:-}" in
+	--part-list:1:|--part-call:3:) ;;
+	--part-call:4:--from-stdin)
+		consoleValues="$( < /dev/stdin )"
+		## 3 is a whole object without the field that is asked for. Text after the object would be read as fields of the frame
+		LC_ALL=C awk -v jsonPath=anyValue -v readMode=keys -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$consoleValues" > /dev/null 2>&1 || [ "$?" = 3 ] || { echo "⛔ ERROR: $MDSC_CMD $1: the values are one JSON object" >&2 ; set +e ; return 1 ; }
+	;;
+	--part-list:*) echo "⛔ ERROR: $MDSC_CMD $1: it takes no words" >&2 ; set +e ; return 1 ;;
+	*) echo "⛔ ERROR: $MDSC_CMD $1: syntax is <part> <call> [--from-stdin]" >&2 ; set +e ; return 1 ;;
+esac
+case "${2:-}${3:-}" in *[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD $1: the name of a part or a call is small letters, digits and hyphens" >&2 ; set +e ; return 1 ;; esac
+if [ -n "${MDAT_SESSION_ID:-}" ] ; then
+	type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
+	if AgentsToolsRigSessionRead "$MDAT_SESSION_ID" ; then
+		[ "$rssState" = authenticated ] || { echo "⛔ ERROR: $MDSC_CMD $1: this connection of a rig client is not signed in" >&2 ; set +e ; return 1 ; }
+		consoleContact="$rssContact"
+	fi
+fi
+if [ -z "$consoleContact" ] ; then
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	AgentsToolsActingMemberInto consoleName
+	if [ -n "$consoleName" ] ; then
+		consoleWhy="a member of the team only reads the parts of projects"
+	else
+		consoleName="$( AgentsToolsConsoleAccount )" || :
+		consoleWhy="this workspace keeps no contacts, so the parts of projects only read here"
+		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		if AgentsToolsTeamDataGateOpen ; then
+			consoleWhy="no contact, or more than one, is named for the account $consoleName: the keyword login:$consoleName names it"
+			type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+			consoleContact="$( AgentsToolsContactsKeywordAccess --access-holders "login:$consoleName" )" || { set +e ; return 1 ; }
+			## the holders of a word that ends with a colon are those of every word that begins so. A suspended contact is no holder
+			consoleContact="$( LOGIN_WORD="login:$consoleName" awk -F'\t' '$1 == "holder" && $4 == ENVIRON["LOGIN_WORD"] && ! ( $2 in holderIds ) { holderIds[$2] ; holderCount++ ; holderId = $2 ; } END { if ( holderCount == 1 ) print holderId ; }' <<< "$consoleContact" )"
+		fi
+	fi
+fi
+if [ -n "$consoleContact" ] ; then
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "$1" || { set +e ; return 1 ; }
+	AgentsToolsContactsRecordPersonRead "$contactsPersons/$consoleContact.md" || { echo "⛔ ERROR: $MDSC_CMD $1: the contact $consoleContact cannot be read" >&2 ; set +e ; return 1 ; }
+	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	consoleTier="$( AgentsToolsContactsTiersTierFor "" )" consoleName="$crName" consoleWhy=""
+fi
+type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
+AgentsHarnessJsonEscape consoleName "$consoleName"
+if [ -n "$consoleWhy" ] ; then
+	AgentsHarnessJsonEscape consoleWhy "$consoleWhy"
+	consoleWhy=",\"looker\":{\"tier\":\"tier-owner\",\"why\":\"$consoleWhy\"}"
+fi
+printf -v toolInput '{"person":{"account":"%s","name":"%s","tier":"%s"%s},"role":"","keywordRole":"","arguments":{"part":"%s","call":"%s","values":%s}}' "${consoleContact:-tier:tier-owner}" "$consoleName" "${consoleTier:-tier-moot}" "$consoleWhy" "${2:-}" "${3:-}" "$consoleValues"
+case "$1" in
+	--part-list) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.exec.include" || consoleRc=$? ;;
+	*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartCall.exec.include" || consoleRc=$? ;;
+esac
+set +e
+return "$consoleRc"

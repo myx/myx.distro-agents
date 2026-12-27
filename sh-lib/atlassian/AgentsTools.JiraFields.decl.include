@@ -36,7 +36,7 @@ AgentsToolsJiraAssigneeLearningAllowed() { ## <team-member>, <contact>, <project
 	AgentsToolsContactsRecord "$learnContext" || return 1
 	[ -f "$contactsPersons/$learnContact.md" ] || return 0
 	learnTier="$( AgentsToolsFrontmatterKey "$contactsPersons/$learnContact.md" tier )"
-	case "$learnTier" in tier-client|tier-admin) return 0 ;; esac
+	case "$( AgentsToolsFrontmatterKey "$contactsPersons/$learnContact.md" is-suspended ):$learnTier" in yes:*) ;; *:tier-client|*:tier-admin) return 0 ;; esac
 	[ "$( AgentsToolsFrontmatterKey "$contactsPersons/$learnContact.md" is-owner )" != yes ] || return 0
 	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
 	[ "$( AgentsToolsScheduleMemberFlags MDAT_SCHEDULE_LEARNING )" = on ] || return 0

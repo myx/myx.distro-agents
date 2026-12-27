@@ -5741,6 +5741,20 @@
 			member whose workspace cannot be reached, or a part that
 			cannot be read.
 
+		--part-list
+		--part-call <part> <call> [--from-stdin]
+			The parts that projects declare with `Declares: magic-team:part:<id>:<folder>`,
+			for who is at this console. `--part-list` prints the parts this person may open,
+			each with its calls and their fields. `--part-call` makes one call of a part and
+			prints its answer, a list of blocks; `--from-stdin` takes the values of its fields,
+			one JSON object. Both print what the Hub gets, one line of JSON.
+			The person is the one contact with the keyword `login:<account>`, `<account>` being
+			the login account of this console, and a write goes under that name. A rig client’s
+			call is that of its contact. Where no contact, or more than one, is named, and for
+			a member of the team, a part reads as for an owner and writes nothing.
+			Exit 1, nothing printed, for a call that is refused or that failed, with the reason
+			on stderr.
+
 		--grooming-to-backlog [--team-member <team-member>] <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--recheck-in <minutes>[±<jitter-minutes>]] [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]
 			Moves a board item to board/backlog/ and/or patches its
 			frontmatter, one call -- no full-content rewrite required.
@@ -7597,6 +7611,13 @@
 			with any word after the operation. The tool of the same name, ThisSession, takes
 			it as the operation `get-session-projects` with no parameter.
 
+		--get-session-project-info <lookup>
+			What the distro prints for the projects this call's session registered. The lookup is one
+			of names, declares, provides, merged-provides, keywords, merged-keywords, required,
+			affected or sequence. A session with no registration prints nothing and returns 0. The
+			registration is never changed. The tool ThisSession takes it as the operation
+			`get-session-project-info`, with the lookup in the parameter `message`.
+
 		--add-session-projects <project selector words...>
 			ThisSession's operation (DistroAgentsSession.fn.sh). Appends the given project
 			selector words to the calling session's own registration, unchanged, and adds
@@ -7605,6 +7626,8 @@
 			its value as the next word. A word or a value that holds a newline or a
 			carriage return is refused. The session's own registration is what
 			`--get-session-projects` rebuilds.
+
+			The tool of the same name, ThisSession, takes it as the operation `add-session-projects` with the parameter `message`.
 
 		--add-session-products <ids, comma list>
 			ThisSession's operation (DistroAgentsSession.fn.sh). Adds the given product ids
@@ -7935,7 +7958,7 @@
 			when no team data root is set. Prints `built: <n> section(s), <n>
 			embedded, <n> deleted`. Takes no arguments.
 
-		--collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct] [--reached-by <member>]
+		--collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--suspended yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct] [--reached-by <member>]
 			Contacts' operation (DistroAgentsContacts.fn.sh), the people subsystem: every
 			member uses it, the coordinator and the client-* members most. Records a person,
 			or fills the record of one recorded already, in the team data root's

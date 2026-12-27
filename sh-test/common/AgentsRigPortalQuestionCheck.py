@@ -61,6 +61,7 @@ check("a question that takes several says so", wordsOf(readQuestion("boss", "ask
 check("a readback gives its words", wordsOf(readQuestion("boss", "ask-readback")), ("one", ["yes", "no", "correct"]))
 check("a review gives its words to the owner", wordsOf(readQuestion("boss", "ask-review")), ("one", ["accept", "return", "reject"]))
 check("another of the owner tier sees that it is not theirs", (readQuestion("vice", "ask-one"), answerQuestion("vice", "ask-one", "keep")), ((1, "this question was put to the owner of the rig"), (1, "this question was put to the owner of the rig")))
+check("one of the owner tier who is suspended sees no question", (readQuestion("sid", "ask-one"), answerQuestion("sid", "ask-one", "keep")), ((1, "no such question"), (1, "no such question")))
 check("the mark of the owner without the tier is nothing", answerQuestion("fake", "ask-one", "keep"), (1, "no such question"))
 check("a contact grants no permission", (readQuestion("ada", "ask-foreign"), answerQuestion("ada", "ask-foreign", "allow-once")), ((1, "only the owner of the rig gives this answer"), (1, "only the owner of the rig gives this answer")))
 

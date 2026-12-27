@@ -3,7 +3,8 @@
 ##
 ## AgentsTools.OpAddSessionProjects.exec.include -- the --add-session-projects operation. Its body, sourced from its own arm of
 ## DistroAgentsSession.fn.sh. Words: the project selector words to append to the calling session's own registration, unchanged, and
-## to its record as the project scope.
+## to its record as the project scope. A project whose folder the member's session does not hold Read on refuses the whole call
+## with one recorded refusal and the words of the request that lifts it: nothing is registered.
 ##
 
 shift
@@ -26,6 +27,38 @@ AgentsToolsProjectSelectorWordsOk "$@" || {
 	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: not a project selector (a word of ListDistroProjects, a value-taking word followed by its value): $* -- nothing was done" >&2
 	set +e ; return 1
 }
+## The ids the words select, as the distro itself answers them. A selection that fails is one error line and nothing done, with no
+## refusal recorded. Words that select no project name nothing to hold, so they are registered as given.
+type AgentsToolsDistroDoorSelect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
+local projIds="" projRc=0
+projIds="$( AgentsToolsDistroDoorSelect "${MMDAPP:-/nonexistent}" "$@" )" || projRc=$?
+if [ "$projRc" -ne 0 ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: the project selection of '$*' failed with status $projRc, its own error is above -- nothing was done" >&2
+	set +e ; return 1
+fi
+projIds="$( printf '%s\n' "$projIds" | awk 'NF && !seenProj[$0]++' )"
+## The one question the registration is gated on: the member's session holds Read on every selected project folder, the way the
+## permission set's ask tests an entry. The first folder it does not hold ends the call whole: one refusal recorded, one error
+## line carrying the REFUSAL-ID and the words of the request that lifts it, nothing registered.
+type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+local projId="" projUnheld=""
+while IFS= read -r projId ; do
+	[ -n "$projId" ] || continue
+	if ! AgentsToolsPermissionHolds "$projMember" Read "$MMDAPP/source/$projId/**" "$projSession" > /dev/null 2> /dev/null ; then
+		projUnheld="$projId"
+		break
+	fi
+done <<< "$projIds"
+if [ -n "$projUnheld" ] ; then
+	local projRefusalId=""
+	projRefusalId="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-refusal-log "$projMember" \
+		--session-id "$projSession" \
+		--tool Read --target "$MMDAPP/source/$projUnheld/" \
+		--reason "--add-session-projects '$*' selects $projUnheld, whose folder the member's session does not hold Read on: the registration of the whole call is refused" \
+		| LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; q; }' )" || projRefusalId=""
+	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: REFUSED -- the session holds no Read on $MMDAPP/source/$projUnheld/, so the words '$*' register no project and stand in no chapter. REFUSAL-ID: ${projRefusalId:-none}. To register: RequestPermission with refusal_id ${projRefusalId:-none}, entries Read,Grep,Glob:project:$*, and a reason, then run this call again." >&2
+	set +e ; return 1
+fi
 type AgentsToolsSessionProjectsAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include"
 AgentsToolsSessionProjectsAppend "$projSession" "$@" || {
 	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: the session's registration could not be written -- nothing was done" >&2
@@ -36,3 +69,6 @@ AgentsToolsSessionScopeRecordAdd "$projSession" mdsc-project-selector "$*" || {
 	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: the session has no spawn record to carry its scope -- nothing was done" >&2
 	set +e ; return 1
 }
+## The registration stays whatever the chapter says: a gate that fails warns on its own line, and the call is still a success.
+AgentsToolsSessionProjectsChapter $projIds
+return 0

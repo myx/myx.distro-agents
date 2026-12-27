@@ -8,7 +8,7 @@ AgentsToolsRigPortalQuorum(){ ## contact id, the tiers to give
 	local quorumStamp quorumKnown quorumRows quorumWords quorumState
 	contactsTiersQuorum="$1"
 	AgentsToolsContactsTiersGiverMay "$@" || { echo "only the owner of the rig may do that" >&2 ; return 1 ; }
-	quorumStamp="$( cksum <<< "$crName|$crOrg|$crRole|$crLanguage|$crEmail|$crTier|$crScopeTiers|$crKeywords" )" ; quorumStamp="${quorumStamp%% *}"
+	quorumStamp="$( cksum <<< "$crName|$crOrg|$crRole|$crLanguage|$crEmail|$crTier|$crScopeTiers|$crKeywords|$crSuspended" )" ; quorumStamp="${quorumStamp%% *}"
 	quorumKnown="$( AgentsToolsRigPortalField stamp )"
 	[ "${quorumKnown:-$quorumStamp}" = "$quorumStamp" ] || { echo "the person was changed after this was asked" >&2 ; return 1 ; }
 	type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"

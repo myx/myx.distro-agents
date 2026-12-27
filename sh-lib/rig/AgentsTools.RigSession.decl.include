@@ -93,7 +93,7 @@ AgentsToolsRigSessionAuthenticate(){ ## session id, client id
 }
 
 ## A call of the session: `ok <identity>`, else the code that ends it. A session that is not authenticated is `unauthenticated`; one the client replaced is `superseded`; one whose client is
-## revoked is `revoked`, found where a write to the contacts store since the last call moved its stamp, and closed.
+## revoked is `revoked`, found where a write to the contacts store since the last call moved its stamp, and closed. One whose contact is suspended is found and closed there too, and is `unauthenticated`.
 AgentsToolsRigSessionRequest(){ ## session id
 	local reqLive="" reqPath reqWanted="${MMDAPP:-/nonexistent}/.local/agents/contacts-index.wanted"
 	AgentsToolsRigSessionRead "$1" || { echo "unauthenticated" ; return 1 ; }
@@ -115,6 +115,7 @@ AgentsToolsRigSessionRequest(){ ## session id
 			echo "revoked"
 			return 1
 		fi
+		AgentsToolsContactsRecordPersonRead "$contactsPersons/$rclContact.md" && [ "$crSuspended" != yes ] || { AgentsToolsRigSessionClose "$1" refused || : ; echo "unauthenticated" ; return 1 ; }
 		AgentsToolsRigSessionRead "$1" && AgentsToolsRigSessionWrite "$1" || return 1
 	fi
 	printf 'ok %s\n' "$rssIdentity"

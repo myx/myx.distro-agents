@@ -52,17 +52,27 @@ rigDropScript="$rigTmp/rig-drop.sh"
 cat > "$rigDropScript" <<'RIG_DROP_SCRIPT'
 #!/usr/bin/env bash
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || exit 1
 AgentsToolsSessionStoreSessionRunRecordInto(){ printf '%s\n' "${2:-}" >> "$RIG_LOOKUP_LOG" ; return 1 ; }
 AgentsToolsTrackingDrop "$1" < "$2"
 RIG_DROP_SCRIPT
-rigDrop(){ ## member, rendering file, stdout file, stderr file
+rigPlainScript="$rigTmp/rig-drop-plain.sh"
+cat > "$rigPlainScript" <<'RIG_PLAIN_SCRIPT'
+#!/usr/bin/env bash
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include" || exit 1
+AgentsToolsTrackingDrop "$1" < "$2"
+RIG_PLAIN_SCRIPT
+rigDropCall(){ ## runner script, member, rendering file, stdout file, stderr file
 	( cd "$rigWs" || exit 1
 		exec env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" \
 			MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" \
 			MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 			RIG_LOOKUP_LOG="$rigTmp/lookup.called" \
-			bash "$rigDropScript" "$1" "$2"
-	) > "$3" 2> "$4"
+			bash "$1" "$2" "$3"
+	) > "$4" 2> "$5"
+}
+rigDrop(){ ## member, rendering file, stdout file, stderr file
+	rigDropCall "$rigDropScript" "$1" "$2" "$3" "$4"
 }
 
 ## The owner's record writer puts one record at the path its folder names.
@@ -181,7 +191,7 @@ echo "-- 2. 500 distinct ids, resumed ids among them, under one small budget --"
 rigBudgetSeconds=30
 rigStartMs="$( rigMillis )" || exit 1
 SECONDS=0
-rigDrop keeper-rig "$rigBigRender" "$rigTmp/big.out" "$rigTmp/big.err" &
+rigDropCall "$rigPlainScript" keeper-rig "$rigBigRender" "$rigTmp/big.out" "$rigTmp/big.err" &
 rigBigPid=$!
 rigTimedOut=0
 while kill -0 "$rigBigPid" 2> /dev/null ; do
@@ -203,6 +213,12 @@ printf '  MEASURED  tracking drop over 500 distinct ids: %s seconds (budget: les
 rigAssert "the 500-id drop finishes inside its budget" "$rigTimedOut" 0
 rigAssert "the 500-id drop succeeds" "$rigBigRc" 0
 rigAssert "all 500 resolved away handback lines are dropped" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/big.out" )" 0
+## The same 500 ids under the instrument that records a per-id lookup.
+: > "$rigTmp/lookup.called"
+rigGuardRc=0
+rigDrop keeper-rig "$rigBigRender" "$rigTmp/big.guard.out" "$rigTmp/big.guard.err" || rigGuardRc=$?
+rigAssert "the guarded 500-id drop succeeds" "$rigGuardRc" 0
+rigAssert "all 500 resolved away handback lines are dropped under the guard too" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/big.guard.out" )" 0
 rigAssert "the 500-id drop made no per-id lookup" "$( [ ! -s "$rigTmp/lookup.called" ] && echo none || echo called )" none
 
 if [ "$rigFail" -ne 0 ] ; then

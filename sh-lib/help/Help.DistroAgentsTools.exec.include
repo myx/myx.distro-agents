@@ -209,6 +209,8 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --make-workspace-integrations [--quie
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-check-run [--seconds <n>] [<domain>...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-digest [--full] [<subject>...]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --part-list" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --part-call <part> <call> [--from-stdin]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-client-mail [<message-id>|--ack <message-id>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-link start|stop|status" >&2
@@ -429,6 +431,7 @@ echo "📘 syntax: DistroAgentsSession.fn.sh --wait-session-channel [--team-memb
 echo "📘 syntax: DistroAgentsSession.fn.sh --get-dispatch-text [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --get-uninvited-participants [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --get-session-projects [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsSession.fn.sh --get-session-project-info [--team-member <team-member>] <lookup>" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --add-session-projects [--team-member <team-member>] <project selector words...>" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --add-session-products [--team-member <team-member>] <ids, comma list>" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]" >&2
@@ -468,7 +471,7 @@ echo "📘 syntax: DistroAgentsDispatcher.fn.sh --run-stats [--team-member <team
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --run-history [--team-member <team-member>] [--member <m>] [--routine <r>] [--since <YYYY-MM-DD>] [--limit <n>]" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --routine-stats [--team-member <team-member>] [<routine>]" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --token-stats [--team-member <team-member>] --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]" >&2
-echo "📘 syntax: DistroAgentsContacts.fn.sh --collect-contact [--team-member <team-member>] --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --collect-contact [--team-member <team-member>] --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--owner yes|no] [--suspended yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --collect-organisation [--team-member <team-member>] --id <slug> [--name <text>] [--domain <text>] [--note <text>] [--correct]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --find-contact [--team-member <team-member>] <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --all-contacts [--team-member <team-member>] [--organisation <slug>] [--reached-by <member>] [--scope <scope>[=<tier>]]" >&2
@@ -499,7 +502,7 @@ echo "📘 syntax: DistroAgentsContacts.fn.sh --product-sessions [--team-member 
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-inbox [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]] [--include-processed]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --keyword-holders [--team-member <team-member>] <start>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]" >&2
-echo "📘 syntax: DistroAgentsContacts.fn.sh --access-read [--team-member <team-member>] <contact-id> [--role role:<id>|product:<id>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --access-read [--team-member <team-member>] <contact-id>|role:<id>|tier:<tier> [--role role:<id>|product:<id>] [--seen-by <tier>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-why [--team-member <team-member>] <contact-id> <keyword>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-card [--team-member <team-member>] <contact-id>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-giver [--team-member <team-member>] <keyword>" >&2

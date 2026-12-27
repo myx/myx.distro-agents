@@ -8,6 +8,8 @@
 ##   5. who may give a keyword: a feature, a former id, a star, a role by what it brings, a circle, two declarations that differ, a word nobody declares
 ##   6. the operations: a file that is gone counts as last read, a path outside its project is passed over, a contact or a role that is not there is refused
 ##   7. who has a keyword, by whatever way: on the record, by a role, a team or a row on the person, by its start and by a star, and not where it is cut or the person has no tier
+##   8. what one of a lower tier sees of it, who looks at the Hub as that person or as a role
+##   9. a person who is suspended has what one with no tier has, no keyword, and is no holder of one
 ## Offline; only the rig’s own trees are written.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -225,12 +227,21 @@ rigAssert "a keyword that only the owner gives, or that nobody declares, is not 
 rigRows rig roles 'role:chief\trequires\tfeature:power hide:feature:reset\n'
 rigAssert "a role that brings what only the owner gives is not told either, and what hides is" "$( rigPerson tier-client "" "role:chief" "" "" keyword tier-admin ) $( rigPerson tier-client "" "role:chief" "" "" keyword tier-owner )" \
 	"keyword hide:feature:reset| keyword role:chief|keyword feature:power|keyword hide:feature:reset|"
+rigAssert "a tier stands for somebody who has it alone, and only to be read" \
+	"$( rigContacts --access-read tier:tier-client ) $? $( rigContacts --access-read tier:tier-contact ) $? $( rigContacts --access-read tier:tier-none ) $? $( rigContacts --access-card tier:tier-owner ) $? $( rigContacts --access-why tier:tier-owner role:support ) $?" \
+	"tier team tier-client|held farm/web-one tier-client|feature gauge-set open farm/web-one Set the gauge Sets it| 0 tier team tier-contact|held farm/web-one tier-contact|feature gauge-set hidden farm/web-one Set the gauge Sets it| 0  1  1  1"
 rigAssert "a role stands for somebody at the lowest tier who has it alone" "$( rigContacts --access-read role:muted ) $?" \
 	"tier team tier-contact|held farm/web-one tier-contact|role muted muted|role support Support line|keyword role:muted|keyword role:support|keyword hide:feature:gauge-set|keyword feature:gauge-*|feature gauge-set hidden farm/web-one Set the gauge Sets it| 0"
 rigLooked="tier team tier-client|tier rmm2 tier-contact|held farm/web-one tier-contact|role support Support line|keyword hide:feature:gauge-set|feature gauge-set hidden farm/web-one Set the gauge Sets it| 0"
 rigAssert "the operation takes the tier of one who looks, beside a role too" "$( rigContacts --access-read hal --seen-by tier-admin ) $? $( rigContacts --access-read hal --role role:support --seen-by tier-admin ) $?" "$rigLooked $rigLooked"
 rigAssert "a word that is no tier, none at all, another option beside a role, and a role that is no keyword, are refused" \
 	"$( rigContacts --access-read hal --seen-by boss ) $? $( rigContacts --access-read hal --seen-by "" ) $? $( rigContacts --access-read hal --role role:support --none tier-admin ) $? $( rigContacts --access-read "role:a b" ) $? $( rigContacts --access-read role: ) $?" " 1  1  1  1  1"
+
+echo "-- 9. a person who is suspended --"
+rigContacts --collect-contact --id noa --name Noa --reached-by keeper-x > /dev/null || rigRefuse "the contact could not be recorded: $( < "$rigTmp/err" )"
+rigLooked="$( rigContacts --access-read noa )"
+rigAssert "the owner suspends one, who then has what a person with no tier has, and no keyword" \
+	"$( rigContacts --collect-contact --id hal --suspended yes --reached-by keeper-x ) $? $( rigContacts --access-read hal ) $? $( rigContacts --access-holders x:user-id:7 ) $?" "CONTACT: hal updated| 0 $rigLooked 0  0"
 
 printf 'AgentsContactsKeywordAccessCheck: %s passed, %s failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

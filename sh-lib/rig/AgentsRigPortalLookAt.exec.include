@@ -27,6 +27,7 @@ case "$lookPerson" in
 	;;
 	*)
 		AgentsToolsContactsRecordSlug "$lookPerson" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$lookPerson.md" || { echo "no such person" >&2 ; return 1 ; }
+		[ "$crSuspended" != yes ] || { echo "the person is suspended" >&2 ; return 1 ; }
 		lookRows="$( AgentsToolsContactsKeywordAccess --access-card "$lookPerson" )" || return 2
 		## a tier stands at the end of its row, for the team and for a project
 		case "$lookTier:$crOwner:$lookRows"$'\n' in

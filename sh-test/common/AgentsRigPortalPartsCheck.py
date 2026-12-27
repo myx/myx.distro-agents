@@ -121,6 +121,30 @@ check("both lines have the moment it started", [rowData[1] == logRows(0)[0][0] f
 check("a refusal gives its reason, and is logged", (callPart("hal", "tier-client", "gauge", "set", {"line": "please-refuse"}), logRows()[-1:]), ((1, 'the gauge is "sealed"'), [["refused", "hal", "-", "gauge", "set", "-", "-"]]))
 check("a program that breaks is a fault, and is logged", (callPart("hal", "tier-client", "gauge", "set", {"line": "please-break"})[0], logRows()[-1:]), (2, [["failed", "hal", "-", "gauge", "set", "-", "-"]]))
 
+
+def askConsole(accountName, toolWords, valuesText="", **toolSettings):
+    ## the arguments of the frame that the operation answers at the console of a login account, or the exit status and the last line of the reason
+    runResult = subprocess.run(["bash", os.path.join(sys.argv[1], "sh-scripts/DistroAgentsTools.fn.sh"), *toolWords],
+                               input=valuesText, env={**os.environ, "SUDO_USER": accountName, **toolSettings}, capture_output=True, text=True)
+    if runResult.returncode != 0:
+        return runResult.returncode, (runResult.stderr.strip().splitlines() or [""])[-1].split("⛔ ERROR: ")[-1]
+    return json.loads(runResult.stdout)["arguments"]
+
+
+GAUGE_SET, MEMBER_CALL = ["--part-call", "gauge", "set", "--from-stdin"], {"MDAT_SPAWN_AGENT": "keeper-x"}
+ownerFrame, loggedBefore = askTool("parts-read", "boss", "tier-owner", {}), logRows()
+check("at the console an account that no contact is named for, one that two are, and a member of the team get the parts of an owner", [askConsole("guest", ["--part-list"]), askConsole("shared-mac", ["--part-list"]), askConsole("pat-mac", ["--part-list"], **MEMBER_CALL)], [ownerFrame] * 3)
+check("they call what reads", askConsole("guest", ["--part-call", "gauge", "home"]), {"blocks": [{"kind": "text", "text": "home tier-owner"}], "given": {"person": {"account": "tier:tier-owner", "name": "guest", "tier": "tier-owner", "keywords": [], "meta": [], "features": {}}, "role": "", "arguments": {"part": "gauge", "call": "home", "values": {}}}, "log": "gauge\tset"})
+check("and nothing that writes, with the reason, and nothing of it is logged", [askConsole("guest", GAUGE_SET, "{}"), askConsole("shared-mac", GAUGE_SET, "{}"), askConsole("pat-mac", GAUGE_SET, "{}", **MEMBER_CALL), logRows()], [
+    (1, "no contact, or more than one, is named for the account guest: the keyword login:guest names it"), (1, "no contact, or more than one, is named for the account shared-mac: the keyword login:shared-mac names it"), (1, "a member of the team only reads the parts of projects"), loggedBefore])
+check("the one contact whose keyword names the account gets the parts they may open", askConsole("pat-mac", ["--part-list"]), askTool("parts-read", "pat", "tier-client", {}))
+check("and writes under their name, with the values as data", askConsole("pat-mac", GAUGE_SET, '{"level": "low",\n"note": "$( touch x ) \\""}'), {"blocks": [{"kind": "text", "text": "set tier-client"}], "log": "gauge\tset", "given": {"person": {"account": "pat", "name": 'Pat "Console"', "tier": "tier-client", "keywords": ["role:lighting", "login:pat-mac", "feature:lamp-dim", "x:lamp:7"], "meta": [], "features": {}}, "role": "", "arguments": {"part": "gauge", "call": "set", "values": {"level": "low", "note": '$( touch x ) "'}}}})
+check("which the log says", logRows()[len(loggedBefore):], [["asked", "pat", "-", "gauge", "set", "-", "-"], ["done", "pat", "-", "gauge", "set", "-", "gauge set"]])
+check("an account whose contact is suspended has none, so nothing is written under that name", askConsole("sue-mac", GAUGE_SET, "{}"), (1, "no contact, or more than one, is named for the account sue-mac: the keyword login:sue-mac names it"))
+check("a call that a rig client makes on the rig is that of its contact, whatever member it acts as, and is none before the proof", [askConsole("boss", ["--part-list"], MDAT_SESSION_ID=os.environ["RIG_LIVE_SESSION"], MDAT_RIG_ACTS_AS="keeper-x"), askConsole("boss", ["--part-list"], MDAT_SESSION_ID=os.environ["RIG_OPEN_SESSION"], MDAT_RIG_ACTS_AS="keeper-x")], [askTool("parts-read", "hal", "tier-client", {}), (1, "DistroAgentsTools --part-list: this connection of a rig client is not signed in")])
+check("a workspace that keeps no contacts reads as an owner does, and writes nothing", [askConsole("pat-mac", ["--part-list"], MDAT_WORKSPACE_MODE="just-agents"), askConsole("pat-mac", GAUGE_SET, "{}", MDAT_WORKSPACE_MODE="just-agents")], [ownerFrame, (1, "this workspace keeps no contacts, so the parts of projects only read here")])
+check("values that are no one JSON object are refused, and so is a name that holds more than a name", [askConsole("pat-mac", GAUGE_SET, valuesText) for valuesText in ('{}},"actor":{"account":"boss"},"x":{"y":{}', "[]", "")] + [askConsole("pat-mac", ["--part-call", 'gauge","call":"set', "home"])[0], askConsole("pat-mac", ["--part-call", "gauge"])[0], askConsole("pat-mac", ["--part-list", "gauge"])[0]], [(1, "DistroAgentsTools --part-call: the values are one JSON object")] * 3 + [1] * 3)
+
 declareFile = os.path.join(sourceFolder, "web-two/project.inf")
 with open(declareFile, encoding="utf-8") as declareStream:
     declareText = declareStream.read()

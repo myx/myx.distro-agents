@@ -187,7 +187,7 @@ AgentsHarnessToolAgent(){ ## agent name, prompt, cli service, session name or co
 		;;
 	esac
 	printf '%s' "$toolPrompt" | "$@" >"$harnessScratch/spawn.out" 2>&1 || spawnRc=$?
-	[ -z "$toolBriefNote" ] || printf '%s\n' "$toolBriefNote" >> "$harnessScratch/spawn.out"
+	[ -z "$toolBriefNote" ] || [ "$spawnRc" != "0" ] || printf '%s\n' "$toolBriefNote" >> "$harnessScratch/spawn.out"
 	if [ "$spawnRc" != "0" ] ; then
 		printf 'ERROR: the spawn failed (rc=%s) and NO helper session is running. What the operation reported follows:\n' "$spawnRc"
 		cat "$harnessScratch/spawn.out"

@@ -59,3 +59,31 @@ AgentsToolsSessionProjectsRebuilt(){ ## session
 		[ "$projStatus" = 0 ] || exit "$projStatus"
 	)
 }
+
+## Ensures the duty note chapter in the project folders the given ids name: `CLAUDE.md` and `AGENTS.md` of each project folder, and,
+## once per namespace, `CLAUDE.md` and `AGENTS.md` of `source/<namespace>/util.repository-<namespace>` where that folder exists. A gate that fails
+## is one `🙋 WARNING` line on standard error, the run goes on, and the function returns 0. Prints nothing on standard output.
+AgentsToolsSessionProjectsChapter(){ ## project ids...
+	local projId="" projNs="" projSeenNs="" projGateOut="" projGateFile="" projNsFile=""
+	type AgentsToolsDutyNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.DutyNote.decl.include"
+	for projId in "$@" ; do
+		for projGateFile in "$MMDAPP/source/$projId/CLAUDE.md" "$MMDAPP/source/$projId/AGENTS.md" ; do
+			projGateOut="$( AgentsToolsDutyNote "$projGateFile" )" || {
+				echo "🙋 WARNING: AgentsToolsSessionProjectsChapter: the duty note could not be ensured in $projGateFile, its error is above" >&2
+				continue
+			}
+		done
+		projNs="${projId%%/*}"
+		case " $projSeenNs " in *" $projNs "*) continue ;; esac
+		projSeenNs="$projSeenNs $projNs"
+		projGateFile="$MMDAPP/source/$projNs/util.repository-$projNs"
+		if [ -d "$projGateFile" ] ; then
+			for projNsFile in "$projGateFile/CLAUDE.md" "$projGateFile/AGENTS.md" ; do
+				projGateOut="$( AgentsToolsDutyNote "$projNsFile" )" || {
+					echo "🙋 WARNING: AgentsToolsSessionProjectsChapter: the duty note could not be ensured in $projNsFile, its error is above" >&2
+				}
+			done
+		fi
+	done
+	return 0
+}

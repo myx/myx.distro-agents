@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the tiers of the Contacts root of the console’s Magic Team block, run rather than read: its per-scope tier table and the page of one contact, both shown read-only and made from the rows
 ## `--manager-team-data-contacts` already returns (the tier of each contact for the team, and its project and product tiers).
-## Held: the page of Contacts carries a table of scope tiers, a row a scope entry with the scope, the contact and the tier, and names no holder derived from them; with no scope tier recorded it carries no such table; the page of
+## Held: the page of Contacts carries a table of scope tiers, a row a scope entry with the scope, the contact and the tier, and names no holder derived from them; with no scope tier recorded it carries no such table; a suspended contact has that word for its tier and no scope tier; the page of
 ## a selected contact says its tier for the team and its tier at each scope; the Holders by scope level of Contacts lists the team and each scope with an entry, and the page of a scope is the table of the holders
 ## `--manager-team-data-holders <scope>` names, asked once, never the tool of the contacts. The tiers of the first three are read from `--manager-team-data-contacts`, asked once.
 ## Offline: a rig workspace and team-data store of this check’s own, the real dispatcher, and no session of this machine.
@@ -51,11 +51,13 @@ rigAssert "the page holds the contact and its team tier, and no table of scope t
 echo "-- 2. scope tiers recorded: a table of them, a row each --"
 printf -- '---\ntype: contact\ncontact-id: ada\ndisplay-name: Ada\ntier: tier-admin\nscope-tiers: rmm2=tier-client,farm=tier-owner\n---\n# Ada\n' > "$rigStore/contacts/persons/ada.md"
 printf -- '---\ntype: contact\ncontact-id: eve\ndisplay-name: Eve\nscope-tiers: rmm2=tier-admin\n---\n# Eve\n' > "$rigStore/contacts/persons/eve.md"
+( set +u ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" ; AgentsToolsContactsRecordPersonRead none || : ; crId=zoe crName=Zoe crSuspended=yes crTier=tier-owner crScopeTiers=yard=tier-client ; AgentsToolsContactsRecordPersonText ) > "$rigStore/contacts/persons/zoe.md"
 rigDrive ctrows ""
 rigAssert "the page holds one table of scope tiers, headed SCOPE, CONTACT and TIER" "$( rigLines ctrows 'SCOPE +CONTACT +TIER' )" "1"
 rigAssert "a row a scope entry, in the order of the scopes then of the contacts: the scope, the contact, the tier" \
 	"$( rigLines ctrows 'farm +Ada +tier-owner' ) $( rigLines ctrows 'rmm2 +Ada +tier-client' ) $( rigLines ctrows 'rmm2 +Eve +tier-admin' )" "1 1 1"
 rigAssert "a contact with no scope tier has its one row of the people table, and none in the table of scope tiers" "$( rigLines ctrows 'Boss +- +- +tier-owner' ) $( rigLines ctrows 'Boss +tier-owner +-' )" "1 0"
+rigAssert "a suspended contact has that word for its tier, and no scope of it is there" "$( rigLines ctrows 'Zoe +- +- +suspended +-' ) $( rigLines ctrows 'yard' )" "1 0"
 rigAssert "the page asked the operation of the real dispatcher once, and no other operation about contacts" "$( rigLiveCalls '^--manager-team-data-contacts$' ctrows ) $( rigLiveCalls 'contact|holder|tier' ctrows )" "1 1"
 
 echo "-- 3. the page of one contact: its tier for the team and at each scope --"

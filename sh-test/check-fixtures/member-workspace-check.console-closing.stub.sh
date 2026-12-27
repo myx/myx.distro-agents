@@ -12,6 +12,8 @@ rigTranscript=""
 [ -n "$rigTranscript" ] && [ -f "$rigTranscript" ] && printf 'yes\n' > "$RIG_SCENARIO/transcript.seen"
 case "${RIG_CLOSE:-open}" in
 	record)
+		## The start's own stamp is compare-then-move: a closer writing inside it can be lost, so it goes first.
+		rigStampLeft=10 ; while [ "$rigStampLeft" -gt 0 ] && ! grep -q '^run-process: ' "$rigRecord" ; do sleep 1 ; rigStampLeft=$(( rigStampLeft - 1 )) ; done
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionStore.Paths.decl.include
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionStore.Write.decl.include
 		sed 's/^status: spawn-started$/status: spawn-ended-without-close/' "$rigRecord" | AgentsSpawnRecordWrite "$rigRecord"

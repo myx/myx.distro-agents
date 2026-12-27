@@ -50,5 +50,18 @@ rigContacts --collect-contact --id ben --name "Ben Contact" --organisation acme 
 rigContacts --collect-contact --id kim --name "Kim Lowered" --organisation acme --tier tier-admin --scope-tier rmm2=tier-client --reached-by keeper-x
 rigContacts --collect-contact --id lil --name "Lil Light" --organisation acme --tier tier-client --keyword role:lighting --keyword role:shopper --reached-by keeper-x
 rigContacts --collect-contact --id sam --name "Sam Shopper" --organisation acme --tier tier-client --keyword role:shopper --reached-by keeper-x
+rigContacts --collect-contact --id pat --name 'Pat "Console"' --organisation acme --tier tier-client --keyword role:lighting --keyword login:pat-mac --reached-by keeper-x
+rigContacts --collect-contact --id dot --name "Dot Shared" --organisation acme --tier tier-admin --keyword login:shared-mac --reached-by keeper-x
+rigContacts --collect-contact --id dan --name "Dan Shared" --organisation acme --tier tier-client --keyword login:shared-mac --reached-by keeper-x
+rigContacts --collect-contact --id sue --name "Sue Away" --organisation acme --tier tier-client --keyword login:sue-mac --suspended yes --reached-by keeper-x
 
-"${rigEnv[@]}" python3 -B "$rigPackage/sh-test/common/AgentsRigPortalPartsCheck.py" "$rigPackage"
+ssh-keygen -q -t ed25519 -N '' -C rig-client -f "$rigTmp/key" < /dev/null > /dev/null 2>&1 || rigRefuse "a key could not be made"
+rigContacts --collect-rig-client --contact hal --workspace Laptop < "$rigTmp/key.pub"
+rigSession(){ ## the operation of the session owner, its words...
+	"${rigEnv[@]}" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include" && "$@"' rig "$@" || rigRefuse "$1 failed"
+}
+rigOpen="$( rigSession AgentsToolsRigSession ssh )" || exit 1
+rigLive="$( rigSession AgentsToolsRigSession ssh )" || exit 1
+rigSession AgentsToolsRigSessionAuthenticate "$rigLive" hal-laptop > /dev/null
+
+"${rigEnv[@]}" RIG_OPEN_SESSION="$rigOpen" RIG_LIVE_SESSION="$rigLive" python3 -B "$rigPackage/sh-test/common/AgentsRigPortalPartsCheck.py" "$rigPackage"

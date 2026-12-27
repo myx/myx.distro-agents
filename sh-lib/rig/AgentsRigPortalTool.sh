@@ -14,6 +14,7 @@
 ##   account-save, account-key-add, account-key-drop, drop-account   the own name and language, an own key, the own account (AgentsRigPortalAccountSave, …AccountKey, …PersonDrop.exec.include)
 ##   person-read, person-save, person-drop   a contact for its box, added or changed, and its access taken away (AgentsRigPortalPersonRead, …PersonSave, …PersonDrop.exec.include)
 ##   person-keyword     one keyword given to a contact, or taken away (AgentsRigPortalPersonKeyword.exec.include)
+##   person-suspend     a contact kept out of every sign-in, or let in again (AgentsRigPortalPersonSuspend.exec.include)
 ##   person-access      what a contact has, and the way each came, the own for anyone (AgentsRigPortalPersonAccess.exec.include)
 ##   access-holders     everyone who has one keyword, and each way it came (AgentsRigPortalAccessHolders.exec.include)
 ##   look-at, look-check   the person whose Hub the one who asks looks at, and the same again for the API, which is not logged (AgentsRigPortalLookAt.exec.include)
@@ -100,6 +101,7 @@ case "${1:-}" in
 	person-save) ToolWrite AgentsRigPortalPersonSave.exec.include "$1" id tier name ;;
 	person-keyword) ToolWrite AgentsRigPortalPersonKeyword.exec.include "$1" id act keyword ;;
 	person-drop) ToolWrite AgentsRigPortalPersonDrop.exec.include "$1" id ;;
+	person-suspend) ToolWrite AgentsRigPortalPersonSuspend.exec.include "$1" id act ;;
 	drop-account) ToolWrite AgentsRigPortalPersonDrop.exec.include "$1" ;;
 	access-request-drop) ToolWrite - "$1" address ;;
 	feature-request) ToolWrite - "$1" - feature ;;

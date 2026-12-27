@@ -6,6 +6,8 @@
 ##   3. A failing check: the iteration fails (rc 1, state failed, one failure counted), says each FAIL line with its reason, says that the schedule's starts are
 ##      skipped; and it is run again in each iteration until it passes. Once it passes, the iteration passes and the failure count is back to 0.
 ##   4. The loop (--run) with a failing check backs off as for a failed pass (the delay doubles), and one interrupt ends it with nothing left running.
+##   5. With no Slack key and no Slack token the check passes in a just-agents workspace; a team rig with the same settings
+##      is refused, and its loop does not start.
 ## Guard: every tooling call goes through one `env -i` whose child refuses to start unless MMDAPP and MDAT_DATA_ROOT sit under this rig's temp tree,
 ## and PATH holds no agent CLI. Offline, rig tree only.
 set -u
@@ -155,7 +157,13 @@ rigMode=just-agents
 rigEnv --config-check > "$rigDir/agents.out" 2>&1 < /dev/null
 rigOneRc=$?
 rigMode=
-rigAssert "the configuration check of a just-agents workspace with no Slack key, no Slack token and no team data directory passes: rc 0, no FAIL line, and no refusal for want of team data" "$rigOneRc:$( grep -c -F ': FAIL' "$rigDir/agents.out" || : ):$( grep -c -F 'keeps no team data' "$rigDir/agents.out" || : )" "0:0:0"
+rigAssert "the configuration check of a just-agents workspace with no Slack key and no Slack token passes: rc 0, no FAIL line, and no refusal for want of team data" "$rigOneRc:$( grep -c -F ': FAIL' "$rigDir/agents.out" || : ):$( grep -c -F 'keeps no team data' "$rigDir/agents.out" || : )" "0:0:0"
+## The same settings, the mode alone changed.
+rigEnv --config-check > "$rigDir/team.out" 2>&1 < /dev/null
+rigOneRc=$?
+rigAssert "a team rig with the same settings is refused: rc 1, and a FAIL for each team Slack channel and for the Slack token" "$rigOneRc:$( grep -c -x -F -e 'SLACK_CHANNEL_MAGIC_TEAM: FAIL' -e 'SLACK_CHANNEL_HUMAN_OWNER: FAIL' -e 'SLACK_TOKEN: FAIL' "$rigDir/team.out" || : )" "1:3"
+rigOneRun floor
+rigAssert "its main loop does not start: rc 1, the readiness report says NOT READY, and no state is written" "$rigOneRc:$( rigSaid floor 'NOT READY' ):$( [ -e "$rigDir/ws/.local/agents/main-loop.state" ] && printf written || printf none )" "1:1:none"
 
 rigAssert "no request left for a real host" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | grep -v -c 'slack.com/api/' || : )" "0"
 

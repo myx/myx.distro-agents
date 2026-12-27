@@ -19,7 +19,7 @@ case "$askTo" in
 	human-owner)
 		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 		AgentsToolsContactsRecord "$1" || return 2
-		! AgentsToolsContactsRecordPersonRead "$contactsPersons/$askAccount.md" || askStanding="$crTier:$crOwner"
+		! AgentsToolsContactsRecordPersonRead "$contactsPersons/$askAccount.md" || [ "$crSuspended" = yes ] || askStanding="$crTier:$crOwner"
 		case "$askStanding" in
 			tier-owner:yes) askStanding="human-owner" ;;
 			tier-owner:*) askRefused="this question was put to the owner of the rig" ;;

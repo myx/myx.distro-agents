@@ -102,6 +102,7 @@ rigSettle(){
 
 rigRecord run-a spawn-succeeded || rigRefuse "the record of run-a could not be written"
 rigRecord run-b spawn-succeeded || rigRefuse "the record of run-b could not be written"
+sleep 1
 rigKept agents 600 > /dev/null || rigRefuse "the kept render of the rig could not be made"
 [ -s "$rigKeep" ] || rigRefuse "the kept render wrote no copy at $rigKeep"
 rigSeedAt="$( rigMtime )"
@@ -113,10 +114,12 @@ rigSettle || rigRefuse "the rig's kept copy never settled into a current young c
 echo "-- 1. a young current cache validates and returns its cached rows --"
 rigCached="$( cat "$rigKeep" )"
 rigYoungAt="$( rigMtime )"
+: > "$rigTmp/find.calls"
 rigYoung="$( rigKept agents 600 )"
 sleep 1
 rigAssert "a young current cache returns its cached rows" "$( [ "$rigYoung" = "$rigCached" ] && printf same || printf differs )" same
 rigAssert "a young current cache is served without a refresh" "$( rigMtime )" "$rigYoungAt"
+rigAssert "a young current cache makes no record-tree find" "$( LC_ALL=C grep -c -F -- "$rigWs/.local/agents/spawned" "$rigTmp/find.calls" 2> /dev/null || : )" 0
 
 echo "-- 2. a changed registry makes a young cache take the rebuild path --"
 rigRecord run-c spawn-succeeded || rigRefuse "the record of run-c could not be written"

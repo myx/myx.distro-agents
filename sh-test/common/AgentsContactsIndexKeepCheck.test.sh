@@ -6,7 +6,7 @@
 ##   2. a lookup reads the record it names and no other: with another client’s record unreadable it answers, and the control, the record read of that client, is refused
 ##   3. a tier or a scope tier set through --collect-contact shows in the next lookup; a revoke shows in the next lookup
 ##   4. a record edited in place is seen at the next lookup of its client; a person’s tier edited in place is seen once the age bound MDAT_CONTACTS_INDEX_SECONDS has passed
-##   5. the Slack index follows the same rules: a tier edited in place in a person’s record is seen after the bound
+##   5. the Slack index follows the same rules: a tier edited in place in a person’s record is seen after the bound. A contact who is suspended stands in neither index with a tier, and its mark says so
 ##   6. an index file that cannot be read is rebuilt once, and the lookup answers; where it cannot be rebuilt either, the lookup is refused and prints no row
 ##   8. --keyword-holders gives the keywords with the start asked for and no other, each with its contact, from its own kept index; one taken away is gone at the next call
 ## Offline; only the rig’s own tree is written.
@@ -112,6 +112,13 @@ rigEdit "$rigData/contacts/persons/bob.md" '$0 == "tier: tier-contact" { print "
 sleep 3
 rigAssert "a tier edited in place is seen once the age bound has passed" "$( rigSlackIndex | LC_ALL=C cut -f 1,3 | tr '\t' ' ' )" "UBOB000001 tier-admin"
 rigEnv=()
+rigRun --collect-contact --id bob --suspended yes --scope-tier rmm2=tier-client --reached-by keeper-x
+sleep 1
+rigAssert "a suspended contact has the lowest tier there, no scope tier, and a mark that says it" "$( rigSlackIndex | LC_ALL=C cut -f 2-4 | tr '\t' '|' )" "Bob, no organisation, contact bob, suspended|tier-moot|-"
+rigRun --collect-contact --id ada --suspended yes --reached-by keeper-x
+rigRun --find-rig-client "$rigPrintB"
+rigAssert "and the row of its rig client no tier either" "$rigRc $( rigFlat "$rigTmp/out" | LC_ALL=C cut -d ' ' -f 7-8 )" "0 - -/"
+rigRun --collect-contact --id ada --suspended no --reached-by keeper-x
 
 echo "-- 6. an index that cannot be read --"
 sleep 1

@@ -359,7 +359,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 
 - `main-loop-call-contract`: `--intern-main-loop (--run|--one)` takes no member argument; anything else prints syntax and exits 1. `--one` runs the iteration body once, with no sleep or backoff state. Everything the loop says goes to stderr.
-- `main-loop-readiness-gate`: Readiness is checked once, before the loop: `--intern-op-check-configs` probes the four `SLACK_CHANNEL_*` keys and `SPAWN_CLI_SERVICE`, and the exit of `AgentsMainLoopReadinessReport.awk` is the gate. A floor item probed but missing from the awk's `addItem` list lets the loop start and fail every iteration. `SPAWN_CLI_AUTHENTICATED` is reported and never gates.
+- `main-loop-readiness-gate`: Readiness is checked once, before the loop: `--intern-op-check-configs` probes the four `SLACK_CHANNEL_*` keys and `SPAWN_TIER_NORMAL`, and the exit of `AgentsMainLoopReadinessReport.awk` is the gate. A floor item probed but missing from the awk's `addItem` list lets the loop start and fail every iteration. `SPAWN_CLI_AUTHENTICATED` is reported and never gates.
 - `main-loop-iteration-order`: An iteration runs team-data sync (when `TEAM_DATA_GIT_REMOTE` is set), children index rebuild, board housekeeping (`AgentsToolsAdvanceSpawnHousekeeping`), pending-reply collect and remind, the control-thread check, the source collector, `--config-check`, then the schedule's steps. The loop starts no agent itself: the spawner starts what the schedule declares.
 - `main-loop-backoff-silent`: The restart delay starts at `MAIN_LOOP_RESTART_DELAY_SECONDS` (29), doubles on failure and caps at `MAIN_LOOP_RESTART_DELAY_MAX_SECONDS` (1200). A permanent misconfiguration shows as failures then silence, never a loud exit.
 - `main-loop-config-check`: `--config-check` is a script, no agent. It runs at most once in 30 minutes while it passes and every iteration while it fails; `.local/agents/main-loop.config-check.last` holds the answer, then the epoch. A failure fails the iteration and skips the schedule's starts.
@@ -914,7 +914,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - Slack is read in every mode, and the comms machinery is the same in all of them. The mode only switches parts of it off.
   - `team-rig`: the proactive reader starts, the sweep ingests the recent sources, and the hand-over into member inboxes runs. Only a team rig hands anything into an inbox.
   - `rig-client`: the reader starts and pulls only the channels read in the last five minutes. No recent source is swept.
-  - `just-agents`: no reader runs. A read asks the comms service and ingests in line, and the TTLs of the cache apply as everywhere.
+  - `just-agents`: the reader starts on demand, at a read of a channel, and pulls only watched channels, read in the last hour. No recent source is swept.
 - The children index, the knowledge index, session control and the sweeps are four service threads: `--intern-service <kind> --run`, each with a folder of its own, `.local/agents/service-thread-<kind>/`.
   - `AgentsToolsScheduleThreadAskDue` asks them in every mode. A live one is left as it is, and each ends by itself once idle.
   - None of them depends on the schedule thread, so a workspace that is no team rig needs no schedule thread.

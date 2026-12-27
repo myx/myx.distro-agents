@@ -52,22 +52,22 @@ AgentsToolsContactsCollect(){ ## the operation, its arguments...
 }
 
 ## --collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>]
-##   [--owner yes|no] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]...
+##   [--owner yes|no] [--suspended yes|no] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]...
 ##   [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct] [--reached-by <member>]
 ## Adds the calling member to `reached-by`; --reached-by names the member only for a call from no member's session (the console, a migration).
 AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
-	local colOp="$1" colId="" colName="" colOrg="" colRole="" colRel="" colHow="" colLanguage="" colOwner="" colTier="" colNote="" colCorrect="" colMember="" colSlack="" colHandle="" colConv="" colMail="" colDrop="" colKeyword="" colKeywordDrop=""
+	local colOp="$1" colId="" colName="" colOrg="" colRole="" colRel="" colHow="" colLanguage="" colOwner="" colSuspended="" colTier="" colNote="" colCorrect="" colMember="" colSlack="" colHandle="" colConv="" colMail="" colDrop="" colKeyword="" colKeywordDrop=""
 	local colBy colFile colNew=no colStamp colNow colItem colKeptLine colSyntax colTierAnswered colScopeTier="" colScopeAllowed="" colScopeEntry colScopeName="" colScopeAnswered="" colScopeOld colScopeNew colBefore colDropped=""
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	type AgentsToolsContactsCoordinates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.decl.include"
-	colSyntax="syntax is --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct]"
+	colSyntax="syntax is --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--suspended yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct]"
 	shift
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	while [ $# -gt 0 ] ; do
 		case "$1" in
-			--id|--name|--organisation|--role|--relationship|--how-to-meet|--language|--owner|--tier|--scope-tier|--slack|--slack-handle|--slack-conversation|--email|--keyword|--drop-keyword|--drop|--note|--reached-by)
+			--id|--name|--organisation|--role|--relationship|--how-to-meet|--language|--owner|--suspended|--tier|--scope-tier|--slack|--slack-handle|--slack-conversation|--email|--keyword|--drop-keyword|--drop|--note|--reached-by)
 				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $1 takes a value" >&2 ; return 1 ; }
 				case "$1" in
 					--id) colId="$2" ;;
@@ -82,6 +82,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 						colLanguage="$2"
 					;;
 					--owner) colOwner="$2" ;;
+					--suspended) colSuspended="$2" ;;
 					--tier) colTier="$2" ;;
 					--scope-tier)
 						## <scope>=<tier>: a project, product or team scope, and the tier the contact holds there. Each is the human-owner's to set, as --tier is.
@@ -122,6 +123,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	done
 	AgentsToolsContactsRecordSlug "$colId" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --id is the contact's id, lowercase letters, digits and hyphens (at most 64): ${colId:-<nothing>}" >&2 ; return 1 ; }
 	case "$colOwner" in ''|yes|no) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $colOp: --owner is yes or no: $colOwner" >&2 ; return 1 ;; esac
+	case "$colSuspended" in ''|yes|no) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $colOp: --suspended is yes or no: $colSuspended" >&2 ; return 1 ;; esac
 	## A contact's tier is the human-owner's to set, whoever else holds the record: his own member name, or the console account
 	## mapped to him. The four words are the ladder, lowest first, and each includes the ones before it.
 	if [ -n "$colTier" ] ; then
@@ -174,12 +176,17 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 		colItem="$colKeyword$colKeywordDrop"
 		AgentsToolsContactsKeywordMay "$colId" "${colItem%$'\n'}" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: --keyword and --drop-keyword are the human-owner's to set, as --tier is" >&2 ; return 1 ; }
 	fi
+	if [ -n "$colSuspended" ] ; then
+		AgentsToolsContactsRecord "$colOp" || return 1
+		AgentsToolsContactsTiersCallerIsOwner || AgentsToolsContactsTiersActorOwns "" || { [ "$colId" != "$contactsTiersGiver" ] && AgentsToolsContactsTiersGiverMay "$colId" ; } \
+			|| { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: --suspended is the human-owner's to set, as --tier is" >&2 ; return 1 ; }
+	fi
 	[ -z "$colOrg" ] || AgentsToolsContactsRecordSlug "$colOrg" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --organisation is an organisation's id: $colOrg" >&2 ; return 1 ; }
 	if [ "${#colName}" -gt 200 ] || [ "${#colRole}" -gt 200 ] || [ "${#colRel}" -gt 300 ] || [ "${#colHow}" -gt 500 ] || [ "${#colNote}" -gt 500 ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $colOp: --name and --role are at most 200 characters, --relationship 300, --how-to-meet and --note 500" >&2
 		return 1
 	fi
-	[ -z "$colSlack$colHandle$colConv$colMail$colDrop$colKeyword$colKeywordDrop$colName$colOrg$colRole$colRel$colHow$colLanguage$colOwner$colTier$colScopeTier$colNote" ] \
+	[ -z "$colSlack$colHandle$colConv$colMail$colDrop$colKeyword$colKeywordDrop$colName$colOrg$colRole$colRel$colHow$colLanguage$colOwner$colSuspended$colTier$colScopeTier$colNote" ] \
 		&& { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing is given to record -- $colSyntax" >&2 ; return 1 ; }
 	colBy="$( AgentsToolsActingMember )"
 	if [ -n "$colBy" ] ; then
@@ -211,6 +218,15 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	AgentsToolsContactsRecordMerge crRole "role" "$colRole" "$colCorrect"
 	AgentsToolsContactsRecordMerge crRel "relationship" "$colRel" "$colCorrect"
 	AgentsToolsContactsRecordMerge crOwner "is-owner" "$colOwner" "$colCorrect"
+	if [ "$crOwner:${colSuspended:-$crSuspended}" = yes:yes ] ; then
+		AgentsToolsContactsRecordUnlock
+		echo "$MDSC_CMD: ⛔ ERROR: $colOp: the contact with is-owner: yes is not suspended -- nothing was written" >&2
+		return 1
+	fi
+	## as the tier, each set replaces the word it stands at
+	if [ -n "$colSuspended" ] && [ "${crSuspended:-no}" != "$colSuspended" ] ; then
+		crSuspended="$colSuspended" ; collectChanged="${collectChanged:+$collectChanged, }is-suspended: $colSuspended"
+	fi
 	## The tier is the human-owner's own act, not a correction: each set replaces the word it stands at, and the log says which.
 	if [ -n "$colTier" ] && [ "$crTier" != "$colTier" ] ; then
 		if [ -z "$crTier" ] ; then

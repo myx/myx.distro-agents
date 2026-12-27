@@ -199,7 +199,7 @@ rigAssert "a name that is not one path segment: refused through the tool, nothin
 
 echo "-- 9. get-session-projects, offered on this one tool --"
 rigScene projects
-rigAssert "the operation is declared, and takes no parameter" "$( grep -c -F -- '"idle-wait","state-line","get-session-projects"]' "$rigWire" ):$( grep -c -F -- 'operation get-session-projects lists' "$rigWire" )" "1:1"
+rigAssert "the operation is declared, and takes no parameter" "$( grep -c -F -- '"get-session-projects"' "$rigWire" ):$( grep -c -F -- 'operation get-session-projects lists' "$rigWire" )" "1:1"
 rigCall p-1 '{"operation":"get-session-projects"}' nomember
 rigAssert "from no member's session: refused at the tool file, and the operation is known" "$rigRc:$( rigOutHolds 'no member' ):$( rigOutHolds 'unknown operation' )" "1:1:0"
 

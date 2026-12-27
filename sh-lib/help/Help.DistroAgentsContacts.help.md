@@ -1,5 +1,5 @@
 📘 syntax: DistroAgentsContacts.fn.sh --send-contact-digest [--team-member <team-member>] [<origin team-member>] (--resolved|--needs-ruling) <text...>
-📘 syntax: DistroAgentsContacts.fn.sh --collect-contact [--team-member <team-member>] --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct]
+📘 syntax: DistroAgentsContacts.fn.sh --collect-contact [--team-member <team-member>] --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--suspended yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct]
 📘 syntax: DistroAgentsContacts.fn.sh --collect-organisation [--team-member <team-member>] --id <slug> [--name <text>] [--domain <text>] [--note <text>] [--correct]
 📘 syntax: DistroAgentsContacts.fn.sh --find-contact [--team-member <team-member>] <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]
 📘 syntax: DistroAgentsContacts.fn.sh --all-contacts [--team-member <team-member>] [--organisation <slug>] [--reached-by <member>] [--scope <scope>[=<tier>]]
@@ -54,7 +54,7 @@
 			One digest of the contacts' open questions into the contacts' channel,
 			said as resolved or as needing the human-owner's ruling.
 
-		--collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct]
+		--collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--suspended yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct]
 			A contact recorded, or filled where it is recorded already. The calling
 			member is added to who holds it. A coordinate is dropped with
 			`--drop`, and `--correct` says the record was wrong rather than merely
@@ -76,6 +76,9 @@
 			`ASKED <contact> <scope>=<tier> <ask>`; his word, used once, is the scope's
 			tier. A contact of an
 			organisation, given no tier, holds `tier-contact` at once, without an ask.
+			`--suspended yes` keeps a contact out: it stands at no tier, has no keyword and signs in nowhere. The record
+			keeps all of them, and `--suspended no` brings them back. It is set by whoever may change the tier of the
+			contact, and refused for the contact with `is-owner: yes`.
 			`--contacted-by <value> --team <scope>` reads the tier of that scope.
 			`--keyword <keyword>` gives the contact a keyword, as `x:user-id:1007`, and `--drop-keyword` takes one away. One
 			that begins with `feature:`, `show:feature:` or `hide:feature:` may end with a `*`, for all that begin so. The
@@ -221,7 +224,7 @@
 			else at tier-contact where it belongs to an organisation and has no tier. With `--item` the scope words of
 			the board item are added: its projects and the products those declare. It reads only.
 
-		--access-read <contact-id> [--role role:<id>|product:<id>]
+		--access-read <contact-id>|role:<id>|tier:<tier> [--role role:<id>|product:<id>] [--seen-by <tier>]
 			What one contact has, a row each with a TAB between: `tier <team or scope> <tier>`, `held <project> <tier>`,
 			`meta <text>`, `role <id> <title>`, `keyword <keyword>` and
 			`feature <id> <open|shown|hidden> <project> <title> <purpose>`. The keywords come from the contact itself and from
@@ -231,7 +234,10 @@
 			hide a feature, a `*` at the end naming all that begin so. What stands on the contact counts before its roles,
 			the most open role before the others, and the default of the project last. With `--role` only what that role
 			gives counts, beside what stands on the contact. As `product:<id>` no role counts, and a project without that
-			product is held at `-` with its features hidden. rc 1 for a `role:<id>` the contact does not hold. It reads only.
+			product is held at `-` with its features hidden. rc 1 for a `role:<id>` the contact does not hold. In place of the
+			contact, `role:<id>` is somebody at `tier-contact` who has that role alone, and
+			`tier:<tier>` somebody at that tier with nothing else. With `--seen-by` a keyword that this
+			tier may not give is left out, with each role that brings it, and a feature it opens is `shown`. It reads only.
 
 		--access-why <contact-id> <keyword>
 			The ways one keyword came to a contact: `way <keyword> <projects|directory|rig> <source> <holders>`, and

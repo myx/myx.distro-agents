@@ -305,6 +305,8 @@ case "$1" in
 				set +e ; return 1
 			fi
 			AgentsToolsTeamRegistryStartCheck "$spawnCheckMember" "$spawnCheckFolder" "--spawn-session" || { set +e ; return 1 ; }
+			type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include" || { set +e ; return 1 ; }
+			AgentsToolsMemberWorkspaceResolve "$spawnCheckMember" "--spawn-session" > /dev/null || { set +e ; return 1 ; }
 		done
 
 		## the participants given, by the invitees roster

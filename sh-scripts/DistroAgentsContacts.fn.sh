@@ -122,7 +122,7 @@ DistroAgentsContacts(){
 	type AgentsToolsContactsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.decl.include"
 	case "$1" in
 
-		## --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--owner yes|no]
+		## --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--owner yes|no] [--suspended yes|no]
 		## [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]...
 		## [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct]: a contact recorded, or filled where it is recorded
 		## already; the calling member is added to who holds it, and --tier, the human-owner's alone, is the record's tier.

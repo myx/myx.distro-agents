@@ -97,13 +97,9 @@ AgentsToolsCommsCacheInterest(){ ## cache folder, now, the reader's TTL (optiona
 	if { [ -z "$interestWas" ] || [ $(( $2 - interestWas )) -lt 172800 ] ; } ; then
 		{ [ -d "${interestMark%/*}" ] || mkdir -p "${interestMark%/*}" ; } 2> /dev/null && printf '%s %s\n' "$2" "${interestTtl:-$interestWasTtl}" > "$interestMark" 2> /dev/null || :
 	fi
-	## On a team rig and in a rig client the reader that pulls what is read lately is started here where it is not running.
-	case "$agentsCommsRigMode" in
-		team-rig*|rig-client*)
-			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
-			AgentsToolsSessionCommsStart > /dev/null 2>&1 || :
-		;;
-	esac
+	## In every mode the reader that pulls what is read lately is started here on demand, where it is not running.
+	type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+	AgentsToolsSessionCommsStart > /dev/null 2>&1 || :
 	return 0
 }
 

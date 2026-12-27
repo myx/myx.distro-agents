@@ -13,22 +13,68 @@
 ##
 
 ## A rendering on stdin for a member, its tooling's own posts taken out, on stdout.
-## ONLY THE RUNS THE RENDERING NAMES ARE LOOKED UP: the `[session: <spawn id>]` marks in it, each one's own record read, never every
-## record the member ever launched (251 on MDV: 261 s for one 9-line rendering, on every read of every Wait round).
+## ONLY THE RUNS THE RENDERING NAMES ARE LOOKED UP: its distinct `[session: <spawn id>]` marks are resolved in one spawned-sessions registry
+## pass to each record's exact path, never by a glob over every spawn folder.
 AgentsToolsTrackingDrop(){ ## member
 	local dropText="" dropId dropRecord dropRoute dropMember dropAway="" dropParent=""
+	local dropIds dropRegistry="" dropRecordPaths="" dropHopPaths="" dropHop dropAgentless="" dropAgentlessHops=""
+	local dropIdList=() dropPathList=() dropHopList=() dropCount=0 dropAt
 	IFS= read -r -d '' dropText || :
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-	for dropId in $( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitTrackingIds.awk" <<< "$dropText" ) ; do
-		AgentsToolsSessionStoreSessionRunRecordInto dropRecord "$dropId" || continue
+	dropIds="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitTrackingIds.awk" <<< "$dropText" )"
+	if [ -n "$dropIds" ] ; then
+		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+		AgentsToolsSpawnedRegistryFileInto dropRegistry || :
+		if [ -n "$dropRegistry" ] && [ -f "$dropRegistry" ] ; then
+			dropRecordPaths="$( LC_ALL=C awk -v storeRoot="${MMDAPP%/}/.local/agents/spawned" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTrackingDropRecords.awk" - "$dropRegistry" <<< "$dropIds" )" || :
+		fi
+	fi
+	if [ -n "$dropRecordPaths" ] ; then
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-		AgentsToolsFrontmatterKeyInto dropParent "$dropRecord" parent-member
-		[ "$dropParent" = "$1" ] || continue
-		dropRoute="$( AgentsToolsRunRoute "$dropRecord" 2> /dev/null )" || :
-		dropMember="$( AgentsToolsRunRouteMember "$dropRoute" 2> /dev/null )" || :
-		[ "$dropMember" = "$1" ] || dropAway="$dropAway $dropId"
-	done
+		while IFS=$'\t' read -r dropId dropRecord ; do
+			[ -n "$dropRecord" ] || continue
+			AgentsToolsFrontmatterKeyInto dropParent "$dropRecord" parent-member
+			[ "$dropParent" = "$1" ] || continue
+			dropHop="$( AgentsToolsFrontmatterKey "$dropRecord" reports-to )"
+			AgentsToolsRunRouteValid "$dropHop" 2> /dev/null || dropHop="$( AgentsToolsFrontmatterKey "$dropRecord" parent-session-id )"
+			dropHop="${dropHop%%:*}"
+			dropIdList[dropCount]="$dropId"
+			dropPathList[dropCount]="$dropRecord"
+			dropHopList[dropCount]="$dropHop"
+			dropCount=$(( dropCount + 1 ))
+		done <<< "$dropRecordPaths"
+	fi
+	if [ "$dropCount" -gt 0 ] ; then
+		## The route's agent-less-parent hop resolves its address through the session store; skip that lookup where the address names no agent-less record.
+		dropAt=0
+		while [ "$dropAt" -lt "$dropCount" ] ; do
+			dropHop="${dropHopList[$dropAt]}"
+			[ -z "$dropHop" ] || dropHopPaths="$dropHopPaths$dropHop"$'\n'
+			dropAt=$(( dropAt + 1 ))
+		done
+		if [ -n "$dropHopPaths" ] ; then
+			dropHopPaths="$( LC_ALL=C awk -v storeRoot="${MMDAPP%/}/.local/agents/spawned" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTrackingDropRecords.awk" - "$dropRegistry" <<< "$dropHopPaths" )" || :
+			while IFS=$'\t' read -r dropHop dropRecord ; do
+				[ -n "$dropRecord" ] || continue
+				dropAgentless="$( AgentsToolsFrontmatterKey "$dropRecord" agent-less )"
+				[ "$dropAgentless" != true ] || dropAgentlessHops="$dropAgentlessHops $dropHop "
+			done <<< "$dropHopPaths"
+		fi
+		dropAt=0
+		while [ "$dropAt" -lt "$dropCount" ] ; do
+			dropId="${dropIdList[$dropAt]}"
+			dropRecord="${dropPathList[$dropAt]}"
+			dropHop="${dropHopList[$dropAt]}"
+			case "$dropAgentlessHops" in
+				*" $dropHop "*) dropRoute="$( AgentsToolsRunRoute "$dropRecord" 2> /dev/null )" || : ;;
+				*) dropRoute="$( agentsRunRouteHopped=1 AgentsToolsRunRoute "$dropRecord" 2> /dev/null )" || : ;;
+			esac
+			dropMember="$( AgentsToolsRunRouteMember "$dropRoute" 2> /dev/null )" || :
+			[ "$dropMember" = "$1" ] || dropAway="$dropAway $dropId"
+			dropAt=$(( dropAt + 1 ))
+		done
+	fi
 	printf '%s' "$dropText" | LC_ALL=C awk -v readingMember="$1" -v awayIdText="${dropAway# }" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTrackingDrop.awk"
 }
 

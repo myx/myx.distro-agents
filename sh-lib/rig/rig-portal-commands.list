@@ -60,5 +60,6 @@ look-end	api	tier-moot	rig	look
 person-save	tool	tier-admin	rig	own
 person-drop	tool	tier-admin	rig	own
 person-keyword	tool	tier-admin	rig	own
+person-suspend	tool	tier-admin	rig	own
 person-request-answer	tool	tier-admin	rig	own
 person-request-drop	tool	tier-admin	rig	own

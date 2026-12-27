@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalPersonSuspend.exec.include -- the command `person-suspend` {id, act} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: a contact kept out of every sign-in, or let in again. `act` is suspend or admit.
+## The tiers, the keywords, the addresses and the keys stay on the record. An admin is suspended and let in by the admins together (AgentsToolsRigPortalQuorum), and the frame `person-request` says what it waits for. Nothing is printed for what is done.
+local suspendId suspendWord suspendDone suspendAgreed=""
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+suspendId="$( AgentsToolsRigPortalField arguments.id )"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
+type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+AgentsToolsContactsRecord "$1" || return 2
+AgentsToolsContactsRecordSlug "$suspendId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$suspendId.md" || { echo "no such person" >&2 ; return 1 ; }
+case "$( AgentsToolsRigPortalField arguments.act ):${crSuspended:-no}" in
+	suspend:yes) echo "the person is suspended already" >&2 ; return 1 ;;
+	suspend:*) suspendWord=yes suspendDone=suspended ;;
+	admit:yes) suspendWord=no suspendDone="let in" ;;
+	admit:*) echo "the person is not suspended" >&2 ; return 1 ;;
+	*) echo "a person is suspended or let in" >&2 ; return 1 ;;
+esac
+[ "$crOwner" != yes ] || { echo "the owner of the rig is not suspended" >&2 ; return 1 ; }
+[ "$suspendId" != "$contactsTiersGiver" ] || { echo "your own account is suspended by another person" >&2 ; return 1 ; }
+if ! AgentsToolsContactsTiersGiverMay "$suspendId" ; then
+	type AgentsToolsRigPortalQuorum > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalQuorum.decl.include"
+	suspendAgreed="$( AgentsToolsRigPortalQuorum "$suspendId" )" || return
+	case "$suspendAgreed" in yes\ *) contactsTiersQuorum="$suspendId" ;; *) printf '%s\n' "$suspendAgreed" ; return 0 ;; esac
+fi
+type AgentsToolsContactsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.decl.include"
+AgentsToolsContactsCollectContact --collect-contact --id "$suspendId" --suspended "$suspendWord" --note "$suspendDone by $contactsTiersGiver in the Hub${suspendAgreed:+, the admins: ${suspendAgreed#yes }}" --reached-by magic-coordinator > /dev/null || return 2

@@ -27,7 +27,7 @@
 ##      where the contact has none).
 ##   9. THE TIERS OF --contacted-by (S6.17, S6.36): a record with no `tier:` gets the four tiers, each including the ones before it, a `partner` gets what partner adds
 ##      and every tier below it, a `recorded` gets that and the three below it, and neither names a tier the record does not give. What the contact
-##      holds standing says the same tiers.
+##      holds standing says the same tiers. A suspended contact gets Moot alone, and its tier stays on the record.
 ## Offline, rig tree only: a fake curl answers every request, so nothing here reaches Slack or any endpoint.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -275,6 +275,9 @@ rigTool "$rigTmp/t5" --contacted-by bare@nrt.example
 rigAssert "tier-admin: the tiers below it, and what admin adds" "$( rigHas 'This contact is an admin. Every tier below is open to it, and Admin besides.' "$rigTmp/t5.out" ) $( rigHas '- Admin: what affects the board, dispatches jobs or asks for internal information, and only what the access above names.' "$rigTmp/t5.out" ) $( rigHas 'nothing standing, so Moot, Contact, Client and Admin only' "$rigTmp/t5.out" ) $( rigHas 'This contact is a client.' "$rigTmp/t5.out" )" "1 1 1 0"
 rigTool "$rigTmp/t6" --collect-contact --id bare-one --tier gold --reached-by client-nrt
 rigAssert "a value that is neither: refused, and the tier it has stays" "$rigRc $( sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "1 tier-admin"
+rigTool "$rigTmp/t7" --collect-contact --id bare-one --suspended yes --reached-by client-nrt
+rigTool "$rigTmp/t8" --contacted-by bare@nrt.example
+rigAssert "suspended: Moot alone, no word of the tier, which stays on the record" "$( rigHas 'nothing standing, so Moot only' "$rigTmp/t8.out" ) $( rigHas 'This contact is an admin.' "$rigTmp/t8.out" ) $( sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "1 0 tier-admin"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONTACTS ACCESS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
