@@ -23,9 +23,12 @@ drop-device	tool	tier-client	device
 device-status	tool	tier-contact	device
 try-manage	tool	tier-contact	device
 knowledge-search	tool	tier-contact	role
+question-words	tool	tier-client	role
 talk-search	tool	tier-owner	role
+outside-search	tool	tier-admin	rig
 dispatch-read	tool	tier-contact	role
 dispatch-open	tool	tier-admin	role
+dispatch-ask	tool	tier-admin	role
 parts-read	tool	tier-moot	rig
 part-call	tool	tier-moot	rig
 tasks-read	tool	tier-admin	rig
@@ -39,5 +42,7 @@ execute-action:stop	tool	tier-owner	device
 api-tokens	tool	tier-contact	rig
 api-token-add	tool	tier-contact	rig
 api-token-drop	tool	tier-contact	rig
+question-read	tool	tier-moot	rig
+question-answer	tool	tier-moot	rig
 account-keys	tool	tier-contact	rig
 drop-account	tool	tier-contact	rig

@@ -6,11 +6,16 @@
 ##   talk-search        what was said in the sessions of the rig, by words, for tier-owner of the team or of the project (AgentsRigPortalTalk.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
 ##   dispatch-open      the text of one board item, from tier-admin of the team or of its product (AgentsRigPortalDispatchOpen.exec.include)
+##   dispatch-ask       planned work asked for, its order or its end, left with the coordinator (AgentsRigPortalDispatchAsk.exec.include)
 ##   parts-read         the parts that projects offer to the portal, those the person may open (AgentsRigPortalParts.exec.include)
 ##   part-call          one call of one part (AgentsRigPortalPartCall.exec.include)
 ##   tasks-read, task-output, task-stop   the tasks of the rig, the output of one, and its end under the name of the person (AgentsRigPortalTasks.exec.include)
 ##   account-keys       the keys registered for the person, and for nobody else (AgentsRigPortalKeys.exec.include)
-## Every other command writes under a name, and the console’s operations sign with the account that runs them. Such a command is refused until a person’s own name reaches the record.
+##   question-read, question-answer   the answers a question takes, and one answer under the name of the person it was put to (AgentsRigPortalQuestionAnswer.exec.include)
+##   question-words     words to search by for a question, of the local model (AgentsRigPortalQuestionWords.exec.include)
+##   outside-search     what Jira or Confluence holds on some words (AgentsRigPortalOutside.exec.include)
+##   execute-action     a session started, spoken to, paused, resumed or stopped under the name of the person (AgentsRigPortalSessionAct.exec.include)
+## A command that writes takes its author from `person`, which the API fills from the signed-in session, never from the arguments.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}" "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -36,11 +41,16 @@ ToolInclude(){ ## the command as an operation, its include
 case "${1:-}" in
 	knowledge-search) ToolInclude --knowledge-search AgentsRigPortalSearch.exec.include ;;
 	talk-search) ToolInclude --talk-search AgentsRigPortalTalk.exec.include ;;
+	question-words) ToolInclude --question-words AgentsRigPortalQuestionWords.exec.include ;;
+	outside-search) ToolInclude --outside-search AgentsRigPortalOutside.exec.include ;;
 	dispatch-read) ToolInclude --dispatch-read AgentsRigPortalDispatch.exec.include ;;
 	dispatch-open) ToolInclude --dispatch-open AgentsRigPortalDispatchOpen.exec.include ;;
+	dispatch-ask) ToolInclude --dispatch-ask AgentsRigPortalDispatchAsk.exec.include ;;
 	parts-read) ToolInclude --parts-read AgentsRigPortalParts.exec.include ;;
 	part-call) ToolInclude --part-call AgentsRigPortalPartCall.exec.include ;;
 	tasks-read|task-output|task-stop) ToolInclude "--$1" AgentsRigPortalTasks.exec.include ;;
+	question-read|question-answer) ToolInclude "--$1" AgentsRigPortalQuestionAnswer.exec.include ;;
+	execute-action) ToolInclude --execute-action AgentsRigPortalSessionAct.exec.include ;;
 	account-keys) ToolInclude --account-keys AgentsRigPortalKeys.exec.include ;;
 	try-manage)
 		type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"

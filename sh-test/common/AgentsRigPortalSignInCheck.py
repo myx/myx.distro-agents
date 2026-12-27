@@ -205,9 +205,22 @@ def readCodes(wantCount):
         time.sleep(0.2)
 
 
+def waitLog(wantText):
+    ## whether a sending said the text
+    stopTime = time.time() + 30
+    while time.time() < stopTime:
+        for fileName in os.listdir(mailFolder):
+            if fileName.endswith(".log"):
+                with open(os.path.join(mailFolder, fileName), encoding="utf-8") as fileStream:
+                    if wantText in fileStream.read():
+                        return True
+        time.sleep(0.2)
+    return False
+
+
 mailFolder = scratchPath("ws/.local/agents/rig-portal-mail")
 mailEnvironment = dict(os.environ, AGENTS_EMAIL_SEND_BUILD_ONLY="true", EMAIL_USER="rig@rig.invalid", EMAIL_APP_PASSWORD="none", EMAIL_SMTP_HOST="smtp.rig.invalid", EMAIL_SMTP_PORT="465")
-writeText("providers/email.conf", "from-member: keeper-x\n")
+check("the coordinator holds the contact, as a member mails only those it holds", contacts("--collect-contact", "--id", "ada", "--email", "ada@example.org", "--reached-by", "magic-coordinator")[0], 0)
 firstRequest = runMailProgram("challenge", {"email": "Ada@Example.org"})
 check("a code is asked for, and the answer is a token alone", [sorted(firstRequest), len(firstRequest["request"])] if isinstance(firstRequest, dict) else firstRequest, [["request"], 32])
 firstCodes = readCodes(1)
@@ -217,6 +230,10 @@ firstRequest = firstRequest if isinstance(firstRequest, dict) else {"request": "
 strangerRequest = runMailProgram("challenge", {"email": "eve@example.org"})
 check("an address no contact holds gets the same answer", [sorted(strangerRequest), len(strangerRequest["request"])] if isinstance(strangerRequest, dict) else strangerRequest, [["request"], 32])
 check("and no mail", len(readCodes(1)), 1)
+contacts("--collect-contact", "--id", "cyd", "--name", "Cyd", "--email", "cyd@example.org", "--reached-by", "keeper-x")
+othersRequest = runMailProgram("challenge", {"email": "cyd@example.org"})
+check("a contact only another member holds gets the same answer", [sorted(othersRequest), len(othersRequest["request"])] if isinstance(othersRequest, dict) else othersRequest, [["request"], 32])
+check("and no mail, and the log says why", waitLog("'cyd@example.org' is not a known contact"), True)
 check("a wrong code is refused", runMailProgram("verify", dict(firstRequest, email="ada@example.org", code="x" + mailCode)), 1)
 check("the code of another request is refused", runMailProgram("verify", {"request": "f" * 32, "email": "ada@example.org", "code": mailCode}), 1)
 mailPerson = runMailProgram("verify", dict(firstRequest, email="ada@example.org", code=" %s %s " % (mailCode[:4], mailCode[4:])))

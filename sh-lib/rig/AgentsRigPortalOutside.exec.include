@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalOutside.exec.include -- the command `outside-search` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"source": jira|confluence, "query"} answers the frame `outside-found` (AgentsRigPortalOutsideFound.awk).
+## The account of the rig sees more there than a person may, so the command is for tier-owner and tier-admin of the team, and in the role of one product nothing is searched.
+## A question in plain words is looked up by any of its own words, any other text by all of them.
+local outsideSource outsideText outsideAsked outsideQuery outsideKey outsideSite="" outsideRows="" outsideRc=0
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+outsideSource="$( AgentsToolsRigPortalField arguments.source )"
+case "$outsideSource" in jira|confluence) ;; *) echo "no such source" >&2 ; return 1 ;; esac
+outsideText="$( AgentsToolsRigPortalField arguments.query )"
+case "$outsideText" in *$'\n'*) echo "the search is one line" >&2 ; return 1 ;; esac
+if [ "${#outsideText}" -lt 3 ] || [ "${#outsideText}" -gt 200 ] ; then echo "the search takes 3 to 200 characters" >&2 ; return 1 ; fi
+case "$( AgentsToolsRigPortalField role )" in
+	''|workspace)
+		outsideAsked="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalQuestion.awk" <<< "$outsideText" )" || return 2
+		outsideQuery="$( LC_ALL=C awk -v sourceName="$outsideSource" -v joinWord="${outsideAsked:+OR}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalOutsideAsk.awk" <<< "${outsideAsked:-$outsideText}" )" || return 2
+		[ -n "$outsideQuery" ] || { echo "the search has no word in it" >&2 ; return 1 ; }
+		## the source tooling reads names that may be unset
+		set +u
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+		case "$outsideSource" in
+			jira) outsideKey=JIRA_SITE ; set -- --intern-op-atlassian-jira-issue-search --jql ;;
+			confluence) outsideKey=CONFLUENCE_SITE ; set -- --intern-op-atlassian-confluence-page-search --cql ;;
+		esac
+		outsideRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include" "$@" "$outsideQuery" --member magic-coordinator --limit 20 --context outside-search )" || outsideRc=$?
+		## 6 is a rig that holds no account there
+		case "$outsideRc" in 0) outsideSite="${!outsideKey:-}" ;; 6) ;; *) echo "$outsideSource did not answer" >&2 ; return 1 ;; esac
+		if [ "$outsideRc" = 0 ] && [ -z "$outsideSite" ] ; then
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+			outsideSite="$( AgentsToolsConfigOption "$( AgentsToolsCommsScopeOf magic-coordinator "${outsideKey%SITE}" )" --select "$outsideKey" )" || return 2
+		fi
+	;;
+esac
+SEARCH_TEXT="$outsideText" LC_ALL=C awk -F '\t' -v sourceName="$outsideSource" -v siteHost="$outsideSite" \
+	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalOutsideFound.awk" <<< "$outsideRows"

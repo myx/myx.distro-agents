@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalQuestionWords.exec.include -- the command `question-words` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"query"} answers the frame `question-worded` (AgentsRigPortalQuestionWords.awk).
+## The local model of the rig names words to search by. It gets the question alone, and only words are taken of its answer, by the rule for the words of a question.
+## No words come for a text that is no question, on a rig with no local chat model, or where the model fails.
+local wordsText wordsAsked wordsModel="" wordsReply=""
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+wordsText="$( AgentsToolsRigPortalField arguments.query )"
+case "$wordsText" in *$'\n'*) echo "the search is one line" >&2 ; return 1 ;; esac
+if [ "${#wordsText}" -lt 3 ] || [ "${#wordsText}" -gt 200 ] ; then echo "the search takes 3 to 200 characters" >&2 ; return 1 ; fi
+wordsAsked="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalQuestion.awk" <<< "$wordsText" )" || return 2
+if [ -n "$wordsAsked" ] ; then
+	## the feature tooling reads names that may be unset
+	set +u
+	type AgentsToolsManagerFeature > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
+	wordsModel="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai | awk -F ': ' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalChatModel.awk" )" || return 2
+fi
+if [ -n "$wordsModel" ] ; then
+	wordsReply="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerFeatureAsk.exec.include" --manager-feature-ask "$wordsModel" --from-stdin <<< "Name 3 to 6 single words to search project documents by, to answer the question below. Take its main nouns and verbs in their plain form, and their usual synonyms in technical writing. Write them in the language of the question, and in English where that is another one. Answer with the words alone, separated by spaces.
+
+Question: $wordsText" )" || wordsReply=""
+	## what a model puts before the closing mark is its thinking
+	wordsReply="${wordsReply##*</think>}"
+fi
+[ -z "$wordsReply" ] || wordsReply="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalQuestion.awk" <<< "${wordsReply//$'\n'/ } ?" )" || return 2
+SEARCH_TEXT="$wordsText" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalQuestionWords.awk" <<< "$wordsReply"

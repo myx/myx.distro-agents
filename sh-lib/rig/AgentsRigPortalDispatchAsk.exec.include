@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalDispatchAsk.exec.include -- the command `dispatch-ask` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: planned work asked for by a person, left as one inquiry with the coordinator, who writes the board.
+##   {ask: give, member, text}             new work, `member` is the one wished or empty
+##   {ask: order|withdraw, item, text}     another order of an open item, or its end
+## Who may open an item may ask about it (`dispatch-open`). Nothing is printed for what is left.
+local askKind askText askMember askTitle askBy askTier askRole askAccount askBody
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+askKind="$( AgentsToolsRigPortalField arguments.ask )"
+case "$askKind" in
+	give) askTitle="Work asked for in the Hub" ;;
+	order) askTitle="Another order of work asked for in the Hub" ;;
+	withdraw) askTitle="Work asked back in the Hub" ;;
+	*) echo "this rig does not take that yet" >&2 ; return 1 ;;
+esac
+askText="$( AgentsToolsRigPortalField arguments.text )"
+case "$askText" in *[![:space:]]*) ;; *) echo "the text is empty" >&2 ; return 1 ;; esac
+askTier="$( AgentsToolsRigPortalField person.tier )"
+askRole="$( AgentsToolsRigPortalField role )"
+askAccount="$( AgentsToolsRigPortalField person.account )"
+[ -n "$askAccount" ] || return 2
+case "$askTier:$askRole" in
+	tier-owner:|tier-admin:) askBy="$askTier of the team" ;;
+	*:) askBy="an admin of a product of this item" ;;
+	*) askBy="an admin of $askRole" ;;
+esac
+if [ "$askKind" = give ] ; then
+	## with no role chosen the service lets an admin of any one product through
+	[ "$askBy" != "an admin of a product of this item" ] || { echo "choose the role this work is for" >&2 ; return 1 ; }
+	## the source tooling reads names that may be unset
+	set +u
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+	askMember="$( AgentsToolsRigPortalField arguments.member )"
+	case "$askMember" in
+		'') ;;
+		[-.]*|*[!A-Za-z0-9._-]*) echo "no such member" >&2 ; return 1 ;;
+		*)
+			type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+			AgentsToolsTeamRegistryDirectory "$askMember" > /dev/null 2>&1 || { echo "no such member" >&2 ; return 1 ; }
+		;;
+	esac
+	askBody="Member wished: ${askMember:-none}"
+else
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDispatchOpen.exec.include" > /dev/null || return $?
+	askBody="Board item: $( AgentsToolsRigPortalField arguments.item )"
+fi
+printf -v askBody '# %s\n\nAsked by: the contact %s, %s.\n%s\nAnswer: ask or write to the contact %s, then mark this inquiry processed. A person has no inbox.\n\nTheir words:\n\n%s\n' "$askTitle" "$askAccount" "$askBy" "$askBody" "$askAccount" "$askText"
+set -- --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-portal-$askAccount-$$.md" --from-member "user-portal-$askAccount"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include" > /dev/null <<< "$askBody" || return 2
+return 0

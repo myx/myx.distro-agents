@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalQuestionAnswer.exec.include -- the commands `question-read` and `question-answer` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: what answers a question takes, and one answer to it.
+##   question-read {question}                      the frame `question-answers` (AgentsRigPortalQuestionAnswer.awk)
+##   question-answer {question, answer, comment}   the frame `question-answered`: {question}
+## A question is answered by the person it was put to, and by nobody for them. The human-owner is the contact with the team’s tier-owner that the rig marks as its owner: the tier is his to give, and the mark alone is not guarded.
+local askAccount askId askRows askStatus askKind askSelect askTo askPlain askStanding="" askRefused="" askPath askAnswer askRole askError askMark
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+askAccount="$( AgentsToolsRigPortalField person.account )"
+askId="$( AgentsToolsRigPortalField arguments.question )"
+case "$askId" in ''|[-.]*|*[!A-Za-z0-9._-]*) echo "no such question" >&2 ; return 1 ;; esac
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+askRows="$( set -- --manager-pending-reply-read --id "$askId" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPendingReply.decl.include" )" || { echo "no such question" >&2 ; return 1 ; }
+IFS=$'\t' read -r askMark askMark askStatus askKind askSelect askMark askTo askMark askPlain askMark <<< "$askRows"
+case "$askTo" in
+	human-owner)
+		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+		AgentsToolsContactsRecord "$1" || return 2
+		! AgentsToolsContactsRecordPersonRead "$contactsPersons/$askAccount.md" || askStanding="$crTier:$crOwner"
+		case "$askStanding" in
+			tier-owner:yes) askStanding="human-owner" ;;
+			tier-owner:*) askRefused="this question was put to the owner of the rig" ;;
+			*) echo "no such question" >&2 ; return 1 ;;
+		esac
+	;;
+	"$askAccount")
+		askStanding="$askAccount"
+		case "$askKind" in -|question|decision|readback) ;; *) askRefused="only the owner of the rig gives this answer" ;; esac
+	;;
+	*) echo "no such question" >&2 ; return 1 ;;
+esac
+## a request for the authority over a run has a quorum and addressees of its own, which the console alone reads
+type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+AgentsToolsPendingPathsRecordPathInto askPath "$askId" || return 2
+type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+[ -z "$( AgentsToolsEscalation "$askPath" request-of )" ] || askRefused="this request is answered in the console"
+[ "$askStatus" = reply-pending ] || { echo "the question is answered already" >&2 ; return 1 ; }
+[ -z "$askRefused" ] || { echo "$askRefused" >&2 ; return 1 ; }
+if [ "$1" = --question-read ] ; then
+	case "$askPlain:$askSelect" in
+		answer:*) askSelect="words" ;;
+		*:many) ;;
+		*) askSelect="one" ;;
+	esac
+	QUESTION_ID="$askId" QUESTION_FORM="$askSelect" LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalQuestionAnswer.awk" <<< "$askRows"
+	return $?
+fi
+askAnswer="$( AgentsToolsRigPortalField arguments.answer )"
+[ -n "$askAnswer" ] || { echo "no answer is given" >&2 ; return 1 ; }
+askRole="$( AgentsToolsRigPortalField role )"
+askError="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.exec.include" \
+	--manager-pending-reply-answer "$askStanding" "$askId" "$askAnswer" "$( AgentsToolsRigPortalField arguments.comment )" "portal:$askAccount${askRole:+/$askRole}" 2>&1 )" || {
+	case "$askError" in
+		*'is not an answer of'*) echo "that is no answer of this question" >&2 ; return 1 ;;
+		*'VERDICT-REASON: '*) askError="${askError##*VERDICT-REASON: }" ; echo "${askError%%$'\n'*}" >&2 ; return 1 ;;
+	esac
+	printf '%s\n' "$askError" >&2
+	return 2
+}
+printf '{"command":"question-answered","arguments":{"question":"%s"}}\n' "$askId"

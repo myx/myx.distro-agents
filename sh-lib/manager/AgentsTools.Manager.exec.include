@@ -19,6 +19,9 @@
 ## program reads: its exact form stands in the operation's help entry.
 ##
 
+## the name of a person of the rig portal is given by the program of the portal alone, never by the environment of a console call
+unset managerPortalAccount
+
 case "$1" in
 
 	## What the owner's own check of the setup says, domain by domain, as rows.

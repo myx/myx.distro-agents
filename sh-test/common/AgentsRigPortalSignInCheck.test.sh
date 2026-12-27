@@ -13,11 +13,14 @@ for rigTool in python3 openssl ssh-keygen curl ; do command -v "$rigTool" > /dev
 rigTmp="$( rigTempDir AgentsRigPortalSignInCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
-## the scratch rig: this account is its owner, and a member holds its contacts
-mkdir -p "$rigTmp/ws/.local/.agents" "$rigTmp/ws/.local/agents/members/keeper-x" "$rigTmp/ws/.local/temp" "$rigTmp/home" "$rigTmp/data" "$rigTmp/providers"
+## the scratch rig: this account is its owner, one member holds its contacts, and the coordinator sends the mail
+mkdir -p "$rigTmp/ws/.local/.agents" "$rigTmp/ws/.local/temp" "$rigTmp/home" "$rigTmp/data" "$rigTmp/providers"
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
-printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigTmp/ws/.local/agents/members/keeper-x/SKILL.md"
-printf 'rig\n' > "$rigTmp/ws/.local/agents/members/keeper-x/keeper-x.basic.md"
+for rigMember in keeper-x magic-coordinator ; do
+	mkdir -p "$rigTmp/ws/.local/agents/members/$rigMember"
+	printf '%s\n' '---' "name: $rigMember" 'description: rig member' '---' > "$rigTmp/ws/.local/agents/members/$rigMember/SKILL.md"
+	printf 'rig\n' > "$rigTmp/ws/.local/agents/members/$rigMember/$rigMember.basic.md"
+done
 cd "$rigTmp/ws" || exit 1
 env -i MDAT_WORKSPACE_MODE=team-rig MDAT_RIG_CALL_MEMBER=keeper-x HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" \
 	MDAT_RIG_PORTAL_NAME=rig.example MDAT_RIG_PORTAL_PROVIDERS="$rigTmp/providers" python3 "$rigPackage/sh-test/common/AgentsRigPortalSignInCheck.py" "$rigPackage" "$rigTmp"

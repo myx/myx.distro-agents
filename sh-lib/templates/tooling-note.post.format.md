@@ -47,6 +47,7 @@ Not a member/routine contract — these are the fixed texts of the short lines t
   - console-answered
   - console-rejected
   - console-dismissed
+  - portal-answered
 - Schedule
   - chain-broken
   - learning-inquiry
@@ -322,6 +323,12 @@ A permission request asked by {{member}} is now yours to answer, {{address-to}}.
 ```
 🖥️ Dismissed from the console by {{by}}[[: {{reason}}]]
 This question no longer needs an answer, and nothing waits on one. An answer or a criticism is still welcome here, and it will be read.
+```
+
+## portal-answered
+
+```
+🖥️ Answered in the Magic Hub by {{by}}: `{{option}}`[[ -- {{text}}]]
 ```
 
 # Schedule

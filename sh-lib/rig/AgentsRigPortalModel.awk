@@ -61,6 +61,7 @@ index( $0, "PENDING-REPLY: " ) == 1 { split( "", askField ) ; askField["id"] = s
 	if ( index( $0, "question: " ) != 1 ) { next ; }
 	askCount++ ; askIds[askCount] = askField["id"] ; askTexts[askCount] = askField["question"] ; askAddressees[askCount] = askField["address-to"] ; askOwners[askCount] = askField["owner"]
 	askSessions[askCount] = askField["session-id"] ; askSinces[askCount] = askField["asked-at"] ; askKinds[askCount] = askField["kind"] ; askItems[askCount] = askField["item"] ; askWaiting[askField["session-id"]]++
+	if ( askField["kind"] == "review" && askField["address-to"] == "human-owner" ) { reviewAsked[askField["session-id"]] = 1 ; }
 	split( "", askField )
 }
 
@@ -90,7 +91,7 @@ END {
 				for ( runIndex = 1 ; runIndex <= runCount ; runIndex++ ) { addMember( objectValues[1], "member:" runList[runIndex], "member", runList[runIndex], "", "" ) ; }
 			}
 		}
-		if ( sessionState[sessionId] == "awaiting-review" ) {
+		if ( sessionState[sessionId] == "awaiting-review" && ! ( sessionId in reviewAsked ) ) {
 			for ( ownerIndex = 1 ; ownerIndex <= ownerCount ; ownerIndex++ ) { addWaiting( "review:" sessionId, ownerIds[ownerIndex], "review", objectValues[3], sessionFounder[sessionId], sessionId, sessionStarted[sessionId] ) ; }
 		}
 	}

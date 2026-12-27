@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 ## AgentsRigPortalDispatchCheck.py <package> -- the cases of AgentsRigPortalDispatchCheck.test.sh, which makes the scratch rig. One line a case, and exit 1 with any failed.
 
+import glob
 import json
 import os
 import subprocess
@@ -35,6 +36,20 @@ def readBoard(accountName, tierName, stateName="", roleName="", afterItem=""):
 
 def openItem(accountName, tierName, itemName, roleName=""):
     return askBoard("dispatch-open", "dispatch-item", accountName, tierName, roleName, {"item": itemName})
+
+
+def askWork(accountName, tierName, roleName="", **askedValues):
+    ## what is answered, and the text of each inquiry the coordinator has more than before
+    inboxPattern = os.path.join(os.environ["MDAT_DATA_ROOT"], "inboxes/magic-coordinator/incoming/inquiry-*.md")
+    earlierFiles = set(glob.glob(inboxPattern))
+    runResult = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "dispatch-ask"],
+                               input=json.dumps({"person": {"account": accountName, "tier": tierName}, "role": roleName, "arguments": askedValues}), capture_output=True, text=True)
+    newFiles = sorted(set(glob.glob(inboxPattern)) - earlierFiles)
+    return (runResult.returncode, runResult.stdout, (runResult.stderr.strip().splitlines() or [""])[-1] if runResult.returncode else ""), [open(filePath, encoding="utf-8").read() for filePath in newFiles]
+
+
+def bodyOf(itemText):
+    return itemText.split("\n---\n", 1)[1].strip()
 
 
 def namesOf(boardData):
@@ -81,6 +96,31 @@ check("an item that is not there, and a path, are refused", [openItem("boss", "t
 longText = "---\ntype: task\n---\n\n" + "a" * 9 + "\n---\n" + "b" * 9 + "\nc\n"
 cutItem = json.loads(subprocess.run(["awk", "-v", "textLimit=14", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalDispatchItem.awk")], input=longText, capture_output=True, text=True, check=True).stdout)["arguments"]
 check("a long text is cut at a line, nothing after the cut, and it says so", (cutItem["text"], cutItem["more"]), ("a" * 9 + "\n---\n", True))
+
+def answerLine(accountName):
+    return "Answer: ask or write to the contact " + accountName + ", then mark this inquiry processed. A person has no inbox.\n\nTheir words:\n\n"
+
+
+WORK_TEXT = "Light the \"hall\" $(id) `id`\n---\nand the office, 100% \\n"
+workAnswer, workItems = askWork("ivy", "tier-admin", ask="give", member="keeper-x", text=WORK_TEXT)
+check("work is asked of the coordinator, once, and nothing else is answered", (workAnswer, len(workItems)), ((0, "", ""), 1))
+workItems = workItems or ["\n---\n"]
+check("under the name of the person", [headerLine for headerLine in workItems[0].splitlines() if headerLine.startswith(("type: ", "from: ", "owner: "))], ["type: inquiry", "from: user-portal-ivy", "owner: magic-coordinator"])
+check("with the member wished, who asks by what right, and the words whole", bodyOf(workItems[0]),
+      "# Work asked for in the Hub\n\nAsked by: the contact ivy, tier-admin of the team.\nMember wished: keeper-x\n" + answerLine("ivy") + WORK_TEXT)
+check("a second work on the same day stands by itself", len(askWork("ivy", "tier-admin", ask="give", member="", text="Light the hall")[1]), 1)
+orderAnswer, orderItems = askWork("kim", "tier-contact", "product:rmm2", ask="order", item=FLEET, text="Before the others")
+check("an admin of one product asks for another order of its item, in that role", (orderAnswer, [bodyOf(itemText) for itemText in orderItems]),
+      ((0, "", ""), ["# Another order of work asked for in the Hub\n\nAsked by: the contact kim, an admin of product:rmm2.\nBoard item: " + FLEET + "\n" + answerLine("kim") + "Before the others"]))
+check("an item is asked back", [bodyOf(itemText) for itemText in askWork("boss", "tier-owner", ask="withdraw", item=ZETA, text="Not needed")[1]],
+      ["# Work asked back in the Hub\n\nAsked by: the contact boss, tier-owner of the team.\nBoard item: " + ZETA + "\n" + answerLine("boss") + "Not needed"])
+check("with no role chosen an admin of one product asks about its item, and gives no work to the team", [(askAnswer, len(askItems)) for askAnswer, askItems in (askWork("kim", "tier-contact", ask="order", item=FLEET, text="Before the others"), askWork("kim", "tier-contact", ask="give", member="", text="Light the hall"))],
+      [((0, "", ""), 1), ((1, "", "choose the role this work is for"), 0)])
+check("who may not open an item asks nothing about it", [askWork(accountName, tierName, roleName, ask="withdraw", item=itemName, text="Not needed") for accountName, tierName, roleName, itemName in (("kim", "tier-contact", "product:rmm2", ZETA), ("ivy", "tier-admin", "product:zeta", FLEET))],
+      [((1, "", "the text of an item is open to the team alone"), [])] * 2)
+check("a wrong ask, member or item, and one with no words, leave nothing", [askWork("boss", "tier-owner", **askedValues) for askedValues in (
+    {"ask": "drop", "item": FLEET, "text": "x"}, {"ask": "give", "member": "nobody-here", "text": "x"}, {"ask": "give", "member": "../keeper-x", "text": "x"}, {"ask": "order", "item": "task-none", "text": "x"}, {"ask": "give", "member": "", "text": " \n "})],
+      [((1, "", reasonText), []) for reasonText in ("this rig does not take that yet", "no such member", "no such member", "no such item", "the text is empty")])
 
 manyRows = "".join("show\t%03d\titem-%d\tbacklog\t\n" % (rowNumber, rowNumber) for rowNumber in range(4)) + "count\tbacklog\t4\n" + "".join("card\titem-%d\tTitle\ttask\tkeeper-x\t\t\t\t\n" % rowNumber for rowNumber in range(3))
 cutFrame = json.loads(subprocess.run(["awk", "-v", "shownLimit=3", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalDispatchFrame.awk")], input=manyRows, capture_output=True, text=True, check=True).stdout)["arguments"]

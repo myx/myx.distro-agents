@@ -22,9 +22,11 @@
 		local answerMember="$1" answerId="$2" answerVerdict="$3" answerText="${4:-}" answerFile answerKind answerOwner answerTo answerFound=""
 		## From the console: the fifth word is the account at the console, the sixth `reject`
 		## where the answer is the kind's own negative one.
-		local answerConsole="" answerBlock="console-answered"
+		local answerConsole="" answerPlace="console" answerBlock="console-answered"
 		if [ "$answerOp" = "--manager-pending-reply-answer" ] ; then
 			answerConsole="${5:-unknown}"
+			## `portal:<contact>[/<role>]` is a person signed in to the rig portal, named by its tool program alone, which has checked whom the question was put to (AgentsRigPortalQuestionAnswer.exec.include).
+			case "$answerConsole" in portal:*) answerPlace="portal" ; answerBlock="portal-answered" ; answerConsole="${answerConsole#portal:}" ;; esac
 			[ "${6:-}" != "reject" ] || answerBlock="console-rejected"
 		fi
 		if [ -z "$answerMember" ] || [ -z "$answerId" ] || [ -z "$answerVerdict" ] ; then
@@ -69,7 +71,7 @@
 		## place names the console and the account, `console:<account>`: so the asking run's
 		## Wait takes the answer from the record, as it takes any answer given through an
 		## operation (AgentsToolsMemberWaitAsk), and a question pinned to one session is no bar to it.
-		[ -z "$answerConsole" ] || answerSession="console:$answerConsole"
+		[ -z "$answerConsole" ] || answerSession="$answerPlace:$answerConsole"
 		if [ -z "$answerSession" ] ; then
 			## A console answers with no session of its own: a direct --answer-escalation, the raw
 			## answer op the manager's own answer reaches too, is applied without a session. A member's

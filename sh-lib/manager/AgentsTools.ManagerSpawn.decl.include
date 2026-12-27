@@ -169,6 +169,8 @@ case "$1" in
 			spawnArgs=( "$spawnEach" --from-stdin --dispatch-doc:create )
 			if [ -z "$spawnSession" ] ; then spawnArgs+=( --session-new ) ; else spawnArgs+=( --session-id "$spawnSession" ) ; fi
 			spawnArgs+=( ${spawnRoutineArgs[@]+"${spawnRoutineArgs[@]}"} )
+			## a start from the rig portal reports to its person, and not to the user its service runs as
+			[ -z "${managerPortalAccount:-}" ] || spawnArgs+=( --reports-to "user-portal-$managerPortalAccount" )
 			[ -z "$spawnName" ] || spawnArgs+=( --session-name-or-comment "$spawnName" )
 			[ -z "$spawnDescription" ] || spawnArgs+=( --description "$spawnDescription" )
 			declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"

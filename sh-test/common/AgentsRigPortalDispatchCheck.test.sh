@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## AgentsRigPortalDispatchCheck -- the board as the rig portal shows it, run on a scratch rig: which items each person sees, and what is told of them.
+## AgentsRigPortalDispatchCheck -- the board as the rig portal shows it, run on a scratch rig: which items each person sees, what is told of them, and what is asked of the coordinator.
 ## The cases are in AgentsRigPortalDispatchCheck.py, beside this file. This part makes the scratch rig through the stores’ own writers. Offline.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -14,10 +14,12 @@ command -v python3 > /dev/null || rigRefuse "this machine has no python3"
 rigTmp="$( rigTempDir AgentsRigPortalDispatchCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigHome="$rigTmp/home"
-mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/members/keeper-x" "$rigWs/.local/temp" "$rigHome" "$rigData" || exit 1
+mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/members/keeper-x" "$rigWs/.local/agents/members/magic-coordinator" "$rigWs/.local/temp" "$rigHome" "$rigData" || exit 1
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
-printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigWs/.local/agents/members/keeper-x/SKILL.md"
-printf 'rig\n' > "$rigWs/.local/agents/members/keeper-x/keeper-x.basic.md"
+for rigName in keeper-x magic-coordinator ; do
+	printf '%s\n' '---' "name: $rigName" 'description: rig member' '---' > "$rigWs/.local/agents/members/$rigName/SKILL.md"
+	printf 'rig\n' > "$rigWs/.local/agents/members/$rigName/$rigName.basic.md"
+done
 cd "$rigWs" || exit 1
 rigEnv=( env -i MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" )
 rigContacts(){ ## the operation, its words...

@@ -2,7 +2,7 @@
 
 ## AgentsTools.InternRigPortal.exec.include -- the operation `--intern-rig-portal --listen <loopback host:port> --rig-name <name> --allow-origin <origin> [--path <path>] [--static-root <folder>]`: the service of the rig portal
 ## (AgentsRigPortalService.py), run by a service of the rig host behind its web server, which ends TLS. The path is /rig/portal by default. `--static-root` is the folder of the page.
-## Its folder is `.local/agents/rig-portal`: `state`, and `providers` with a file `<provider>.conf` for each single sign-on, and `email.conf` for codes by e-mail. A browser key always signs in. It runs with or without the daemon of the team.
+## Its folder is `.local/agents/rig-portal`: `state`, and `providers` with a file `<provider>.conf` for each single sign-on. A browser key always signs in, and codes by e-mail where the settings of magic-coordinator hold a mail account. It runs with or without the daemon of the team.
 ## Sourced from the `--intern-rig-portal` arm of DistroAgentsTools.fn.sh. Stays in the foreground until it is ended.
 case "$1" in
 
@@ -36,11 +36,11 @@ case "$1" in
 		command -v python3 > /dev/null 2>&1 || { echo "⛔ ERROR: $MDSC_CMD --intern-rig-portal: python3 is not on the path" >&2 ; set +e ; return 1 ; }
 		rigPortalWays=( --sign-in "key=$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalSignInKey.sh" )
 		for rigPortalFile in "$MMDAPP/.local/agents/rig-portal/providers"/*.conf ; do
-			case "$rigPortalFile" in
-				*/email.conf) rigPortalWays+=( --sign-in "email=$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalSignInMail.sh" ) ;;
-				*) [ ! -f "$rigPortalFile" ] || { rigPortalFile="${rigPortalFile##*/}" ; rigPortalWays+=( --sign-in "${rigPortalFile%.conf}=$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalSignInOidc.sh" ) ; } ;;
-			esac
+			[ ! -f "$rigPortalFile" ] || { rigPortalFile="${rigPortalFile##*/}" ; rigPortalWays+=( --sign-in "${rigPortalFile%.conf}=$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalSignInOidc.sh" ) ; }
 		done
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+		[ -z "$( AgentsToolsConfigOption magic-coordinator --select EMAIL_USER 2> /dev/null )" ] || [ -z "$( AgentsToolsConfigOption magic-coordinator --select EMAIL_APP_PASSWORD 2> /dev/null )" ] \
+			|| rigPortalWays+=( --sign-in "email=$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalSignInMail.sh" )
 		export MDAT_RIG_PORTAL_NAME="$rigPortalName" MDAT_RIG_PORTAL_PROVIDERS="$MMDAPP/.local/agents/rig-portal/providers"
 		set +e +u
 		exec python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalService.py" --listen "$rigPortalListen" --path "$rigPortalPath" --allow-origin "$rigPortalOrigin" \

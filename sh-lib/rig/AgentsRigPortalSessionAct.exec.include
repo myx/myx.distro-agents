@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalSessionAct.exec.include -- the command `execute-action` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: an act on one session, by the operation the console has for it.
+##   {action: message, device, text}   the words are left for everyone in the session
+##   {action: pause|resume|stop, device}
+##   {action: launch, member, goal}    a new session of that member, whose id is answered as `device`
+## Nothing is printed for another act that is done. The operations take the person from `managerPortalAccount` (AgentsToolsManagerConsoleIdentityMember).
+local actName actDevice actMember actText actRows managerPortalAccount
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+actName="$( AgentsToolsRigPortalField arguments.action )"
+case "$actName" in
+	launch)
+		actMember="$( AgentsToolsRigPortalField arguments.member )"
+		case "$actMember" in ''|[-.]*|*[!A-Za-z0-9._-]*) echo "no such member" >&2 ; return 1 ;; esac
+		actText="$( AgentsToolsRigPortalField arguments.goal )"
+		case "$actText" in *[![:space:]]*) ;; *) echo "the goal is empty" >&2 ; return 1 ;; esac
+	;;
+	message|pause|resume|stop)
+		actDevice="$( AgentsToolsRigPortalField arguments.device )"
+		case "$actDevice" in ''|[-.]*|*[!A-Za-z0-9._-]*) echo "no such session" >&2 ; return 1 ;; esac
+		if [ "$actName" = message ] ; then
+			actText="$( AgentsToolsRigPortalField arguments.text )"
+			case "$actText" in *[![:space:]]*) ;; *) echo "the message is empty" >&2 ; return 1 ;; esac
+		fi
+	;;
+	*) echo "this rig does not take that action yet" >&2 ; return 1 ;;
+esac
+managerPortalAccount="$( AgentsToolsRigPortalField person.account )"
+[ -n "$managerPortalAccount" ] || return 2
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+if [ "$actName" = launch ] ; then
+	export MDAT_SPAWN_STARTED_BY="user-portal-$managerPortalAccount"
+	set -- --manager-spawn-member "$actMember"
+	## its last line on stderr is the reason nothing was started
+	actRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSpawn.decl.include" <<< "$actText" )" || return 1
+	IFS=$'\t' read -r _ actDevice _ <<< "$actRows"
+	printf '{"command":"action-done","arguments":{"action":"launch","device":"%s"}}\n' "$actDevice"
+	return 0
+fi
+set -- "--manager-session-$actName" --session-id "$actDevice"
+if [ "$actName" = message ] ; then
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionTalk.exec.include" > /dev/null <<< "$actText" || { echo "the message could not be left in this session" >&2 ; return 1 ; }
+	return 0
+fi
+actRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSession.exec.include" )" || return 2
+case "$actRows" in
+	none$'\t'*) echo "nothing goes on in this session" >&2 ; return 1 ;;
+	stop$'\t'*$'\tfailed'*) printf '%s\n' "$actRows" >&2 ; return 2 ;;
+esac
+return 0

@@ -94,6 +94,8 @@ os.remove(disabledMarker)
 reviewRows = "contact\tboss\tThe Owner\tacme\t-\t-\t-\t-\ttier-owner\ncontact\tben\tBen\tacme\t-\t-\t-\t-\ttier-contact\nsession\ts-three\tDone_work\tawaiting-review\t2026-11-21_09:00_+0200\nrun\ts-three\tbox3\tkeeper-x\n"
 reviewModel = json.loads(subprocess.run(["awk", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalModel.awk")], input=reviewRows, capture_output=True, text=True, check=True).stdout)
 check("a session that waits for its acceptance waits for the owner", [(entryData["account"], entryData["kind"], entryData["name"], entryData["device"]) for entryData in reviewModel["inbox"]], [("boss", "review", "Done work", "s-three")])
+askedModel = json.loads(subprocess.run(["awk", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalModel.awk")], input=reviewRows + "PENDING-REPLY: ask-1\nowner: keeper-x\nkind: review\naddress-to: human-owner\nsession-id: s-three\nquestion: Is the work good?\n", capture_output=True, text=True, check=True).stdout)
+check("and once only, by the question where its verdict is asked", [(entryData["id"], entryData["kind"], entryData["device"]) for entryData in askedModel["inbox"]], [("ask-1", "review", "s-three")])
 
 ownerFrame = runTool("try-manage", "tier-owner", {"device": "s-one"})
 check("an opened session is the frame management-start", (ownerFrame["command"], ownerFrame["arguments"]["device"], ownerFrame["arguments"]["members"]), ("management-start", "s-one", "keeper-x"))
@@ -105,7 +107,7 @@ check("what was said is for the owner alone", saidFrames, [[["keeper-x", "fed", 
 clientFrame = runTool("try-manage", "tier-client", {"device": "s-one"})
 check("and nobody else", (clientFrame["arguments"]["members"], clientFrame["arguments"]["steps"], clientFrame["arguments"]["said"]), ("keeper-x", [], []))
 check("a device that is no name is refused", runTool("try-manage", "tier-owner", {"device": "../ws"}), (1, "no such device"))
-check("a command that would write under a wrong name is refused", [runTool(commandName, "tier-owner", {"device": "s-one", "action": "message"}) for commandName in ("execute-action", "create-group")], [(1, "this rig does not take that command yet")] * 2)
+check("a command that would write under a wrong name is refused", [runTool(commandName, "tier-owner", {"device": "s-one", "action": "message"}) for commandName in ("leave-group", "create-group")], [(1, "this rig does not take that command yet")] * 2)
 
 def talkOf(queryText, roleName=""):
     ## the session and the speaker of each find

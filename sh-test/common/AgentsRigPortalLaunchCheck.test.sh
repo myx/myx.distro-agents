@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+## AgentsRigPortalLaunchCheck -- a session started from the rig portal, run on a scratch rig: the prompt, whose name the start carries, the answer, and what is refused with nothing started.
+## A stand-in console records what it is given and a fake curl answers Slack; no real CLI is started. Offline.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+set -u
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
+rigTest="$rigPackage/sh-test"
+rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" ] || rigRefuse "the tool program is not at the origin this workspace resolves"
+command -v python3 > /dev/null || rigRefuse "this machine has no python3"
+. "$rigTest/check-fixtures/rig-processes.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-control-threads.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRigPortalLaunchCheck )" || exit 1
+rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
+rigWs="$rigTmp/ws" ; rigSkills="$rigWs/.local/agents/members" ; rigSc="$rigTmp/sc"
+trap ': > "$rigSc/release" ; rigProcSignalKept KILL "$rigSc"/began.* ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp" 2> /dev/null || { sleep 3 ; rm -rf -- "$rigTmp" ; }' EXIT
+mkdir -p "$rigTmp/bin" "$rigSc" "$rigTmp/data/board" "$rigTmp/home/.agents/magic-team" "$rigWs/.local/.agents" "$rigSkills/magic-team" "$rigSkills/keeper-x" "$rigSkills/keeper-ref" || exit 1
+cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "the fake curl could not be placed"
+cp "$rigTest/check-fixtures/manager-spawn-member.console.stub.sh" "$rigWs/DistroAgentsConsole.sh" && chmod +x "$rigWs/DistroAgentsConsole.sh" || rigRefuse "the stand-in console could not be placed"
+cp "$rigTest/check-fixtures/rig-processes.include.sh" "$rigSc/rig-processes.include.sh" || rigRefuse "the process helper of the stand-in console could not be placed"
+for rigName in magic-team keeper-x keeper-ref ; do
+	printf -- '---\nname: %s\nstatus: %s\ninvocation_mode: auto\n---\n\n# %s\n' "$rigName" "$( [ "$rigName" = keeper-ref ] && echo reference-only || echo active )" "$rigName" > "$rigSkills/$rigName/SKILL.md"
+	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/$rigName/$rigName.basic.md"
+	printf '# rig armed\n' > "$rigSkills/$rigName/$rigName.armed.md"
+done
+printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\ninvitees: magic-team\nrequires-session-kind: coworking\n---\n# rig coworking routine fixture\n' > "$rigSkills/magic-team/magic-team.coworking.routine.md"
+printf 'keeper-x\t%s\tsource-symlink\tmyx/pkg/skillset/keeper-x\t%s\n' "$rigWs" "$rigSkills/keeper-x" > "$rigTmp/home/.agents/magic-team/members.registry"
+printf 'ws\t%s\n' "$rigWs" > "$rigTmp/home/.agents/magic-team/directories.registry"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+cd "$rigWs" || exit 1
+
+rigFails=0 rigPasses=0
+rigAssert(){ ## what is asserted, got, want
+	if [ "$2" = "$3" ] ; then
+		printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
+	else
+		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
+	fi
+}
+## The answer is taken through a pipe, as the service takes it, while the stand-in console is still running.
+rigLaunch(){ ## member, goal
+	rigStatus=0
+	rigAnswer="$( python3 -c 'import json, sys; print(json.dumps({"person": {"account": "ada", "tier": "tier-owner"}, "role": "", "arguments": {"action": "launch", "member": sys.argv[1], "goal": sys.argv[2]}}))' "$1" "$2" \
+		| env -i MDAT_SCHEDULE_THREAD=off MDAT_COMMS_READER=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+			MDAT_DATA_ROOT="$rigTmp/data" RIG_SCENARIO="$rigSc" RIG_RUN=120 bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" execute-action 2> "$rigTmp/err" )" || rigStatus=$?
+}
+rigStarted(){ ls "$rigWs/.local/agents/spawned" 2> /dev/null | grep -c . || : ; }
+rigHeader(){ ## header of the record of the run started
+	LC_ALL=C awk -v wantHeader="$1" '$0 == "---" { if ( ++dashCount > 1 ) { exit ; } next ; } index( $0, wantHeader ": " ) == 1 { print substr( $0, length( wantHeader ) + 3 ) ; exit ; }' "$rigWs/.local/agents/spawned/$rigId/$rigId.spawn.md" 2> /dev/null
+}
+
+rigLaunch nobody-here "Light the hall"
+rigAssert "a member nobody has is refused, and nothing is started" "$rigStatus $( grep -c 'no such team member: nobody-here' "$rigTmp/err" ) $( rigStarted )" "1 1 0"
+rigLaunch keeper-ref "Light the hall"
+rigAssert "a member that is a record only is refused, and nothing is started" "$rigStatus $( rigStarted )" "1 0"
+rigLaunch "../keeper-x" "Light the hall"
+rigAssert "a name that is no name of a member is refused" "$rigStatus $( tail -n 1 "$rigTmp/err" ) $( rigStarted )" "1 no such member 0"
+rigLaunch "--kind" "Light the hall"
+rigAssert "an option is no member" "$rigStatus $( tail -n 1 "$rigTmp/err" ) $( rigStarted )" "1 no such member 0"
+rigLaunch keeper-x $' \n '
+rigAssert "a start with nothing to do is refused" "$rigStatus $( tail -n 1 "$rigTmp/err" ) $( rigStarted )" "1 the goal is empty 0"
+
+rigGoal=$'Light the "hall" $(id) `id`\nand the office, 100% \\n'
+rigLaunch keeper-x "$rigGoal"
+rigId="$( printf '%s\n' "$rigAnswer" | python3 -c 'import json, sys; print(json.load(sys.stdin)["arguments"]["device"])' 2> /dev/null )"
+rigAssert "a start answers with the session it made" "$rigStatus $( printf '%s\n' "$rigAnswer" | sed "s/${rigId:-none}/ID/" )" '0 {"command":"action-done","arguments":{"action":"launch","device":"ID"}}'
+rigAssert "one run is started" "$( rigStarted )" "1"
+rigLeft=30 ; while [ -n "$rigId" ] && [ ! -s "$rigSc/pid.$rigId" ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigAssert "the answer does not wait for the run" "$( [ -s "$rigSc/pid.$rigId" ] && [ ! -e "$rigSc/done.$rigId" ] && echo running )" "running"
+rigAssert "the member is given the goal, whole" "$( awk -f "$rigTest/manager/AgentsManagerSpawnMemberPrompt.awk" "$rigSc/brief.$rigId" 2> /dev/null )" "$rigGoal"
+rigAssert "the record names the member, its routine and the person" "$( rigHeader owner ) $( rigHeader routine ) $( rigHeader reports-to )" "keeper-x magic-team.coworking.routine.md user-portal-ada"
+
+## the run writes its close into the rig, so the rig is removed after it
+: > "$rigSc/release"
+rigLeft=60 ; while [ -n "$rigId" ] && [ "$( rigHeader status )" = spawn-started ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigAssert "the run closes by itself" "$( rigHeader status )" "spawn-succeeded"
+
+echo "AgentsRigPortalLaunchCheck: $rigPasses passed, $rigFails failed"
+[ "$rigFails" = 0 ]
