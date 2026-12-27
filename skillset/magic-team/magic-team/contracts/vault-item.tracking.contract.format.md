@@ -89,6 +89,7 @@ Each section after the preface has one role:
 - [judged] The document states what holds and what waits. A design parameter, such as a bound or a limit, is allowed.
 - [judged] The document is read whole before it is used or updated. A search or grep does not replace the read.
 - [judged] A correction, a gotcha or a spec detail is merged into the text it changes. It is never appended at the end, and no log is kept.
+- [judged] A new or corrected requirement replaces the text it supersedes, in place. An overriding correction is never appended after the old text it contradicts, so no reader meets cancelled text first. This holds for every writer of the document.
 - [judged] A done part is a short present-tense requirement sentence, nested under its requirement. It holds no history, narration, example, extra explanation, count or measurement. It is rephrased to its meaning and never contradicts a correction already merged.
 - [judged] A pending part holds what an implementer needs to create the task, and no done work.
 - [judged] A finished run reads as compact release notes.

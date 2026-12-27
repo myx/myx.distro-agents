@@ -173,8 +173,13 @@ printf 'rig-duty\n' > "$rigWs/.local/agents/schedule/duty-session/magic-coordina
 git -C "$rigTmp/adv" pull -q --no-rebase 2> /dev/null || rigRefuse "could not refresh the second clone"
 printf 'changed there\n' >> "$rigTmp/adv/batch-one.md"
 git -C "$rigTmp/adv" commit -q -a -m "changed there" && git -C "$rigTmp/adv" push -q origin main 2> /dev/null || rigRefuse "could not push the conflicting change"
-rigRun "$rigTmp/p10" 'git -C "$MDAT_DATA_ROOT" rm -q batch-one.md && git -C "$MDAT_DATA_ROOT" commit -q -m "deleted here"
+mkdir -p "$rigStore/.git/hooks"
+printf '#!/bin/sh\nexit 1\n' > "$rigStore/.git/hooks/pre-commit"
+cp "$rigStore/.git/hooks/pre-commit" "$rigStore/.git/hooks/pre-merge-commit"
+chmod +x "$rigStore/.git/hooks/pre-commit" "$rigStore/.git/hooks/pre-merge-commit"
+rigRun "$rigTmp/p10" 'git -C "$MDAT_DATA_ROOT" rm -q batch-one.md && git -C "$MDAT_DATA_ROOT" commit --no-verify -q -m "deleted here"
 	AgentsToolsTeamDataPushIfAhead "the check close six" ; AgentsToolsTeamDataPushIfAhead "the check close seven"'
+grep -F 'WARNING' "$rigTmp/p10.err"
 rigAssert "one emergency message waits for the duty session" "$( cat "$rigWs/.local/agents/sessions/rig-duty/chat.inbox"/*.msg 2> /dev/null | grep -c 'team-data conflict' )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
