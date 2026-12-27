@@ -46,3 +46,9 @@ question-read	tool	tier-moot	rig
 question-answer	tool	tier-moot	rig
 account-keys	tool	tier-contact	rig
 drop-account	tool	tier-contact	rig
+account-save	tool	tier-contact	rig
+account-key-add	tool	tier-contact	rig
+account-key-drop	tool	tier-contact	rig
+person-read	tool	tier-admin	rig
+person-save	tool	tier-admin	rig
+person-drop	tool	tier-admin	rig

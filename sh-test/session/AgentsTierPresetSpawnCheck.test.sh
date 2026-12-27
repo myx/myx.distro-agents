@@ -99,12 +99,10 @@ rigSeen(){ ## key -- a line of what the console recorded; a variable that was no
 }
 rigOuter=""
 
-echo "-- 1. no tier setting --"
+echo "-- 1. no tier setting: the spawn refuses before the console --"
 rigTeam ; rigMember
-rigOut="$( rigSpawn keeper-myx )"
-grep -q 'RIG-TASK-TEXT' "$rigTmp/brief" || rigRefuse "the fake console never received the context: $( printf '%s\n' "$rigOut" | grep ERROR | head -1 )"
-rigAssert "no preset is chosen: the console's is empty"                      "$( rigSeen preset )" ""
-rigAssert "and it reads no CLI service, the old line of the team scope not being read, and holds no Claude credential"  "$( rigSeen cli ) $( rigSeen key )" " empty"
+rigOut="$( rigSpawn keeper-myx ; printf 'rc=%s' "$?" )"
+rigAssert "no tier setting refuses with the console's no-tier error and reaches no console" "$( [ -s "$rigTmp/brief" ] && echo started || echo refused ):$( printf '%s' "$rigOut" | grep -c -F 'no tier is set in this workspace (SPAWN_TIER_NORMAL)' )" "refused:1"
 
 echo "-- 2. a team tier setting --"
 rigTeam "SPAWN_TIER_NORMAL=rig-ext"
@@ -192,8 +190,8 @@ rigTeam "SPAWN_TIER_NORMAL=rig-ext"
 rigSpawn keeper-myx > /dev/null
 rigAssert "a preset that asks nothing: the console reads none, the provider's own"  "$( rigSeen cachetime )" ""
 rigTeam
-rigSpawn keeper-myx > /dev/null
-rigAssert "and with no tier setting at all"                                  "$( rigSeen cachetime )" ""
+rigOut="$( rigSpawn keeper-myx ; printf 'rc=%s' "$?" )"
+rigAssert "and with no tier setting at all: refused before the console, with the no-tier error" "$( [ -s "$rigTmp/brief" ] && echo started || echo refused ):$( printf '%s' "$rigOut" | grep -c -F 'no tier is set in this workspace (SPAWN_TIER_NORMAL)' )" "refused:1"
 rigTeam "SPAWN_TIER_NORMAL=rig-bad"
 rigOut="$( rigSpawn keeper-myx ; printf 'rc=%s' "$?" )"
 rigAssert "a preset that holds another lifetime (written by hand, past the write check) refuses the spawn: nothing reaches the console, and the reason names the preset and the key"  "$( [ -s "$rigTmp/brief" ] && echo started || echo refused ):$( printf '%s' "$rigOut" | grep -c 'preset rig-bad asks the input cache for a lifetime that is none of 5m, 1h' )" refused:1

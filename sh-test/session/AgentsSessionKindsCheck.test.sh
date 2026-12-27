@@ -61,6 +61,8 @@ for rigMember in rig-member-a magic-coordinator ; do
 	printf '# rig armed\n' > "$rigSkills/$rigMember/$rigMember.armed.md"
 done
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 ## The package's own kind routines, as the rig's skillset carries them.
 for rigKind in coworking standalone ; do
 	[ ! -f "$rigTeam/magic-team.$rigKind.routine.md" ] || cp "$rigTeam/magic-team.$rigKind.routine.md" "$rigSkills/magic-team/"

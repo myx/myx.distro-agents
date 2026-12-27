@@ -232,6 +232,8 @@ rigMakeWorkspace(){ ## kind -- makes the workspace, its settings and its fake co
 		## A session records the tier its start settles, and the tier names the channel before the kind does: the full kind is the shared tier, its session thread.
 		[ "$rigMakeKind" != "full" ] || printf 'SECURITY_TIER_DEFAULT=shared\n'
 	} > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 	## The console the spawn proxy launches records the dispatch and starts no model.
 	printf '%s\n' '#!/usr/bin/env bash' '## --cli-configured stand-in: records the dispatch and marks the launch.' \
 		'cat > "$RIG_SCENARIO/dispatch"' 'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"

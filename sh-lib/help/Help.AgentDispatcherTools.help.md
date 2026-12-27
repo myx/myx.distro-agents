@@ -30,6 +30,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --epic-list [<folder>]
 📘 syntax: AgentDispatcherTools.fn.sh --request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target|[<tool[,tool...]>:]project:<selector words>>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
 📘 syntax: AgentDispatcherTools.fn.sh --spawn-run [--select-workspace <place-name>] (--routine <selector>|--routine-default) [<DistroAgentsDispatcher.fn.sh --spawn-session options>]
+📘 note: AgentDispatcherTools.fn.sh --spawn-run: --spawn-settings-workspace <name> may appear before or after --routine <selector>; both orders are equivalent.
 📘 syntax: AgentDispatcherTools.fn.sh --supervise-scan [--workspace <path>]... [--since <epoch>]
 📘 syntax: AgentDispatcherTools.fn.sh --supervise-epics [--workspace <path>] [--member <name>]
 📘 syntax: AgentDispatcherTools.fn.sh --supervise-resume [--workspace <path>]...

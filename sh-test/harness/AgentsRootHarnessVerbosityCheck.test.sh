@@ -376,7 +376,9 @@ rigValueWorkspace(){ ## value -- makes the workspace and its settings, keeps the
 		## The tooling thread exists only where an event-track conversation is configured: `none` has none,
 		## so its spawn has no thread of any kind to open and no Slack call to make.
 		[ "$rigValue" = "none" ] || printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n'
+		printf 'SPAWN_TIER_NORMAL=rig-cli\n'
 	} > "$rigValueWs/.local/.agents/magic-team.agent.env"
+	printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigValueWs/.local/.agents/preset-rig-cli.agent.env"
 	## The console the spawn proxy launches: it records the dispatch it is handed and starts no model. It names
 	## --cli-configured and MDAT_SPAWN_LAUNCH_MARKER, which the proxy greps for before it launches anything.
 	printf '%s\n' '#!/usr/bin/env bash' \

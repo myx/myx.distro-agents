@@ -75,6 +75,8 @@ mkdir -p "$rigSkills/keeper-rig"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/keeper-rig/keeper-rig.basic.md"
 printf '# rig armed\n' > "$rigSkills/keeper-rig/keeper-rig.armed.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 {
 	printf -- '---\ntype: routine\nexecutors: keeper-rig\nmaintainers: magic-coordinator\nrequires-session-kind: standalone\n'
 	printf 'input-scan-def: permission-escalation\n'

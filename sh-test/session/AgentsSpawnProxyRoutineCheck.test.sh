@@ -131,6 +131,8 @@ rigAssert(){ ## what is asserted, got, want
 ## Posting succeeds, so a launch is never also blocked on Slack config. Both channels:
 ## --intern-root-harness picks magic-team when interactive, event-track when not.
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
 echo "-- --routine-default, stdin source: block, one blank line, then the task text --"
 rigOut="$( rigSpawn "RIG-TASK-TEXT" --routine-default )"

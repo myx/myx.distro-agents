@@ -49,6 +49,34 @@ AgentsToolsContactsTiersActorOwns(){ ## scope
 	[ -n "$( LC_ALL=C awk -v tierNeeded=tier-owner -v scopeWords="${1:-}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHolders.awk" "$ownFile" )" ]
 }
 
+## The contact that is signed in to the rig portal. Its program sets it after this file is loaded, and a value of the environment is dropped here.
+contactsTiersGiver=""
+## Whether the person of the rig portal may write a contact and give it the tiers named, by the TEAM tier recorded for that person: tier-owner any, tier-admin below admin and to a contact all below admin.
+## The own record is written with no tier, or removed with tier-moot. The human-owner's record is nobody else's to write. rc 1 for a call from anywhere else.
+AgentsToolsContactsTiersGiverMay(){ ## contact id, the tiers to give, plain or as <scope>=<tier>...
+	local mayId="$1" mayTier mayTarget
+	[ -n "$contactsTiersGiver" ] || return 1
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	[ -z "$( AgentsToolsActingMember )" ] || return 1
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord rig-portal && AgentsToolsContactsRecordSlug "$contactsTiersGiver" && AgentsToolsContactsRecordSlug "$mayId" || return 1
+	mayTier="$( AgentsToolsContactsRecordPersonRead "$contactsPersons/$contactsTiersGiver.md" && AgentsToolsContactsTiersTierFor "" )"
+	mayTarget="$( AgentsToolsContactsRecordPersonRead "$contactsPersons/$mayId.md" && printf '%s %s %s' "${crOwner:-no}" "$crTier" "$crScopeTiers" )"
+	shift
+	case "$mayTier" in ''|tier-moot) return 1 ;; esac
+	if [ "$mayId" = "$contactsTiersGiver" ] ; then
+		case "${mayTarget%% *}:$*" in yes:*tier-*|*tier-[!m]*) return 1 ;; esac
+		return 0
+	fi
+	case "$mayTier:$mayTarget $*" in
+		*:yes\ *) return 1 ;;
+		tier-owner:*) return 0 ;;
+		tier-admin:*tier-admin*|tier-admin:*tier-owner*) return 1 ;;
+		tier-admin:*) return 0 ;;
+	esac
+	return 1
+}
+
 ## The tier a record stands at for a scope: the scope's own entry of `scope-tiers` (`<scope>=<tier>,...`) where there is one, else the record's tier,
 ## else tier-contact for a member of an organisation (every member of a contact's organisation holds it without an ask), else none. Printed.
 AgentsToolsContactsTiersTierFor(){ ## scope (may be empty); reads crTier, crOrg, crScopeTiers

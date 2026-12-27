@@ -49,15 +49,22 @@ AgentsToolsCoordinatorSpawnGate(){ ## operation, arguments...
 	AgentsToolsCoordinatorSpawnRefuse "no workspace is named"
 }
 
-## Which form a call is: `--routine <selector>` or `--routine-default` first is `session` (--spawn-session); a member name first is `prompt` (--spawn-prompt, stdin is its prompt).
-## Prints `session` or `prompt`; rc 1, nothing printed, where the call is neither.
+## Which form a call is: `--routine <selector>` or `--routine-default`, first or after `--spawn-settings-workspace <name>`, is `session`
+## (--spawn-session); a member name first is `prompt` (--spawn-prompt, stdin is its prompt). Prints `session` or `prompt`; rc 1 where the call is neither.
 AgentsToolsCoordinatorSpawnForm(){ ## operation, arguments...
 	shift
-	case "${1:-}" in
-		--routine|--routine-default) printf 'session' ;;
-		''|-*) return 1 ;;
-		*) printf 'prompt' ;;
-	esac
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--routine|--routine-default) printf 'session' ; return 0 ;;
+			--spawn-settings-workspace)
+				[ $# -ge 2 ] || return 1
+				shift 2
+			;;
+			-*) return 1 ;;
+			*) printf 'prompt' ; return 0 ;;
+		esac
+	done
+	return 1
 }
 
 ## Whether the member this call is made as may use the tool: a run of a member needs an `allow-tool:AgentDispatcherTools` row (the coordinator has one standing in

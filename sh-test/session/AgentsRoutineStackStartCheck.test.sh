@@ -80,6 +80,8 @@ rigRoutine rig-d.routine.md "routine-chain: rig-d.routine.md,rig-b.routine.md"
 
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_WORKSPACE_DOMAIN=rig.slack.com\n' \
 	> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
 ## One spawn from a bare command line, in its own workspace tree; prints the proxy's own output, both streams.
 rigSpawn(){ ## extra --intern-op-agent-spawn-proxy arguments...

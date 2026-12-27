@@ -43,6 +43,8 @@ PATH="$trackTmp/bin:$PATH"
 [ "$( command -v curl )" = "$trackTmp/bin/curl" ] || trackRefuse "the fake curl is not first on PATH, so this check would issue real requests"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIGTEAM1\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK1\nSLACK_CHANNEL_EVENT_ALERT=CRIGALERT\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' \
 	> "$trackWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$trackWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$trackWs/.local/.agents/preset-rig-cli.agent.env"
 printf -- '---\nname: keeper-rig\ndescription: rig member\n---\n' > "$trackSkills/keeper-rig/SKILL.md"
 printf '# rig armed\n' > "$trackSkills/keeper-rig/keeper-rig.armed.md"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$trackSkills/keeper-rig/keeper-rig.basic.md"

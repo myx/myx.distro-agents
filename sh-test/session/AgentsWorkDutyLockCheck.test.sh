@@ -54,6 +54,8 @@ for rigMember in rig-keeper rig-other ; do
 	printf '# rig armed\n' > "$rigSkills/$rigMember/$rigMember.armed.md"
 done
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\nMDAT_WORKSPACE_MODE=team-rig\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ ## what is asserted, got, want
@@ -152,6 +154,7 @@ rigAssert "and the failed start's whole output is kept" "$( [ -f "$rigStore/work
 
 echo "-- 5. a Just Agents workspace has no board for the duty to work: the start is refused --"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\nMDAT_WORKSPACE_MODE=just-agents\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 rm -rf "$rigData" ; mkdir -p "$rigData" ; rm -f "$rigTmp"/live.* "$rigTmp"/brief.*
 chmod -R u+w -- "$rigWs/.local/agents" 2> /dev/null ; rm -rf "$rigWs/.local/agents/spawned"
 rigModeEnv=just-agents

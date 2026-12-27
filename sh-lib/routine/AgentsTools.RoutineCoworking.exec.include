@@ -73,6 +73,7 @@ case "$1" in
 		if [ ${#names[@]} -gt 0 ] ; then
 			for nameOne in ${names[@]+"${names[@]}"} ; do phaseAArgs+=( --item "$nameOne" ) ; done
 		fi
+		phaseAArgs+=( --board-no-held-tokens --board-no-handler-line )
 
 		[ -z "$scanNote" ] || printf '%s\n' "$scanNote"
 		phaseAOutput="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include" --intern-op-session-context-scan "$callingMember" ${phaseAArgs[@]+"${phaseAArgs[@]}"} \
@@ -106,6 +107,7 @@ case "$1" in
 		phaseBArgs=()
 		for s in ${allStates[@]+"${allStates[@]}"} ; do phaseBArgs+=( --state "$s" ) ; done
 		for nameOne in ${unionNames[@]+"${unionNames[@]}"} ; do phaseBArgs+=( --item "$nameOne" ) ; done
+		phaseBArgs+=( --board-no-held-tokens --board-no-handler-line )
 
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include" --intern-op-session-context-scan "$callingMember" ${phaseBArgs[@]+"${phaseBArgs[@]}"} \
 			--all-types --item-include-inbox \

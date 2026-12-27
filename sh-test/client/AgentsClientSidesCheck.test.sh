@@ -151,7 +151,8 @@ for rigMemberName in magic-team human-owner magic-coordinator keeper-here client
 for rigMemberName in magic-team client-acme ; do rigMemberAt ws-there "$rigMemberName" ; done
 printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there" > "$rigHome/.agents/magic-team/known-workspaces.registry"
 ## our own team, in the workspace everything is run from
-rigScopeOf ws-here magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UHEREOWNER' 'SLACK_CHANNEL_EVENT_TRACK=CHERETRCK' 'SLACK_CHANNEL_EVENT_ALERT=CHEREALRT' 'SLACK_BOT_TOKEN=rig-bot-token-HERE' 'SLACK_WORKSPACE_DOMAIN=here.slack.invalid'
+rigScopeOf ws-here magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UHEREOWNER' 'SLACK_CHANNEL_EVENT_TRACK=CHERETRCK' 'SLACK_CHANNEL_EVENT_ALERT=CHEREALRT' 'SLACK_BOT_TOKEN=rig-bot-token-HERE' 'SLACK_WORKSPACE_DOMAIN=here.slack.invalid' 'SPAWN_TIER_NORMAL=rig-cli'
+rigScopeOf ws-here preset-rig-cli 'PRESET_CLI_SERVICE=rig-cli'
 rigScopeOf ws-here magic-coordinator 'SLACK_USER_TOKEN=rig-user-token-COORD'
 rigScopeOf ws-here keeper-here 'SLACK_USER_TOKEN=rig-user-token-KHERE'
 ## what each client holds for its other organisation, configured in the workspace everything is run from

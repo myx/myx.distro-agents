@@ -39,6 +39,8 @@ rigTeam="CRIGTEAM1"
 rigTrackChannel="CRIGTRACK"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=%s\nSLACK_CHANNEL_EVENT_TRACK=%s\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' "$rigTeam" "$rigTrackChannel" \
 	> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
 ## The console the proxy launches records the brief, its own spawn id and the session it was handed, and runs no model; it names --cli-configured and MDAT_SPAWN_LAUNCH_MARKER, which the proxy greps for before it launches anything. What a run does is the scenario's: with console.handback it says it handed back, as a harness run does; with console.question it leaves one question of its own open; a run resumed for its handback (MDAT_SPAWN_RESUME) says only that it was.
 cat > "$rigWs/DistroAgentsConsole.sh" <<'RIGCONSOLE'

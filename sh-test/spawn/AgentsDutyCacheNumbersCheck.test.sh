@@ -33,6 +33,8 @@ cp "$rigPackage/sh-test/check-fixtures/work-duty.curl.stub.sh" "$rigTmp/bin/curl
 	|| rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIGTEAM1\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK1\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 ## The console the proxy launches: both marks it checks before launching, the brief recorded, and an immediate handback
 ## that keeps the missing-handback retry out of this rig.
 printf '%s\n' '#!/bin/sh' \

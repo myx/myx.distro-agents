@@ -31,10 +31,11 @@ Answer each question for every line written or changed. An answer of "I did not 
 1. Which path runs this line, and how often does that path run? (`own-path-only`)
 2. For each loop: how many turns, and what does one turn load, scan or start? (`loop-body-holds-only-its-own-work`)
 3. Is the answer one record? Then is it one lookup? (`one-lookup-not-a-scan`)
-4. What does this call make the interpreter parse, and does the call use all of it? (`load-right-before-use`, `one-operation-one-file`, `insert-short-or-own-file`)
-5. Is any function called from one place, or any variable read once? (`no-single-caller-function`, `no-single-use-variable`)
-6. Does every failure reach the caller as a failure? (`failure-ends-run`, `error-exits-nonzero`)
-7. Was every new check watched to fail? (`red-before-green`)
+4. Does it load or read the smallest sufficient set — the relevant layer, subset, partition or shard — and never a larger overlay? (`smallest-relevant-set`)
+5. What does this call make the interpreter parse, and does the call use all of it? (`load-right-before-use`, `one-operation-one-file`, `insert-short-or-own-file`)
+6. Is any function called from one place, or any variable read once? (`no-single-caller-function`, `no-single-use-variable`)
+7. Does every failure reach the caller as a failure? (`failure-ends-run`, `error-exits-nonzero`)
+8. Was every new check watched to fail? (`red-before-green`)
 
 ## The habit this exists to break
 
@@ -70,6 +71,7 @@ The algorithm is chosen before the code is written. Nothing here is found by mea
 - `loop-body-holds-only-its-own-work`: for every loop, say how many turns it takes and what one turn costs. A load, a scan or a process inside the body is paid on every turn. Whatever does not change between turns is done once, outside the loop.
 - `no-nested-scans`: a scan inside a scan, or inside the loop that grows what it scans, costs the square of the size or worse. Keep an index, or make one pass that serves every item.
 - `kept-index-not-walk`: a call path takes a kept measure or an index, never a walk of a store. A new walk on a call path is listed with its reason in the project's own check of them, or it does not land.
+- `smallest-relevant-set`: read the smallest sufficient set of source and data. Where source or data is splittable by meaning — a layer, subset, partition or shard — load or read only the part the question needs; leave the rest unread and unparsed. Source: load only the files this path calls. Data: read only the layer, partition or shard this question needs. The active set is much smaller than the historical overlay and may contain terminal records: the cleaner leaves every terminal record younger than 60 seconds. An all-records listing scans the active set, terminal records included; there is no separate historical scan. Each operation filters the scanned set for its intent. An active-session question never opens, scans or rebuilds the historical overlay; only non-active thread or session machinery reads it. The same rule applies to every other meaningful split: removing unneeded reads and parsing is the call-path work.
 
 The shape to refuse, and the shape that replaces it:
 

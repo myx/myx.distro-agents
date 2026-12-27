@@ -122,6 +122,8 @@ rigAssert(){ ## what is asserted, got, want
 
 ## the post succeeds
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 rigOut="$( rigSpawn )"
 ## the subject is reached before anything is asserted about it
 grep -q 'RIG-BRIEF-MARKER' "$rigTmp/brief" || rigRefuse "the fake console never received the brief, so nothing below would be measured: $( printf '%s\n' "$rigOut" | grep 'ERROR' | sed -n 1p )"
@@ -142,6 +144,7 @@ rigAssert "the brief hands over session_thread_ts as <channel>:<ts>" \
 
 ## the post fails: magic-team names no channel
 printf 'SLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 ## a resolved address is kept a day in dot files, so they go with the setting this scenario takes away
 rm -f "$rigWs/.local/cache/comms/slack/".resolve-*.txt
 rigOut="$( rigSpawn )"
@@ -154,6 +157,7 @@ rigAssert "a failed post hands over no thread" \
 echo "-- the session that spawns is the coworking session --"
 ## DRIG00001 answers as the owner's direct conversation: with no owner channel set the joined lines are refused
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_WORKSPACE_DOMAIN=rig.slack.com\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 ## a native caller: a session of its own, never spawned by the proxy, acting as a member
 rigCaller=( CLAUDE_CODE_SESSION_ID=rig-native-one MDAT_SPAWN_AGENT=magic-coordinator )
 rigOut="$( rigSpawn keeper-myx --description "change the loader code" --session-name-or-comment "rework the vars loader" )"

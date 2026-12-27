@@ -80,7 +80,8 @@ AgentsToolsContactsRigClients(){ ## the operation, its arguments...
 		|| { echo "$MDSC_CMD: ⛔ ERROR: $regOp: --workspace is needed, at most 80 characters, and --access and --note at most 300" >&2 ; return 1 ; }
 	regSlug="$( printf '%s' "$regWorkspace" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -cs 'a-z0-9' '-' )" ; regSlug="${regSlug#-}" ; regSlug="${regSlug%-}"
 	AgentsToolsContactsRecordSlug "$regContact-$regSlug" && [ -n "$regSlug" ] || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: --workspace gives no client id with the contact’s id: it needs letters or digits, and the id is at most 64 characters" >&2 ; return 1 ; }
-	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: registering a rig client is the human-owner’s: nothing was written" >&2 ; return 1 ; }
+	## a person signed in to the rig portal registers a key for the own contact alone
+	AgentsToolsContactsTiersCallerIsOwner || { [ "$regContact" = "$contactsTiersGiver" ] && AgentsToolsContactsTiersGiverMay "$regContact" ; } || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: registering a rig client is the human-owner’s: nothing was written" >&2 ; return 1 ; }
 	type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
 	AgentsToolsPublicKeysTrustedLine || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: the standard input is not exactly one public key line -- nothing was written" >&2 ; return 1 ; }
 	case "$keysType" in ssh-ed25519|sk-ecdsa-sha2-nistp256@openssh.com) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $regOp: the key is neither an ssh-ed25519 key nor a passkey -- nothing was written" >&2 ; return 1 ;; esac
@@ -102,7 +103,7 @@ AgentsToolsContactsRigClients(){ ## the operation, its arguments...
 		return 1
 	fi
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-	regBy="$( AgentsToolsActingMember )"
+	regBy="$( AgentsToolsActingMember )" ; regBy="${regBy:-${contactsTiersGiver:+user-portal-$contactsTiersGiver}}"
 	rclId="$regContact-$regSlug" rclContact="$regContact" rclWorkspace="$regWorkspace" rclKey="$keysType $keysText" rclState="active" rclAccess="$regAccess" rclNote="$regNote" rclExtra=""
 	rclBy="${regBy:-user-$( AgentsToolsConsoleAccount )}" rclAt="$( date '+%Y-%m-%d %H:%M %z' )"
 	rclLog="- $rclAt -- $rclBy -- registered: $regWorkspace of $regContact, $rclPrint"$'\n'
@@ -129,7 +130,7 @@ AgentsToolsContactsRigClientsRevoke(){ ## the operation, its arguments...
 		esac
 	done
 	AgentsToolsContactsRecordSlug "$revId" && [ "${#revNote}" -le 300 ] || { echo "$MDSC_CMD: ⛔ ERROR: $revOp: syntax is <client-id> [--note <text>], the note at most 300 characters" >&2 ; return 1 ; }
-	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: $revOp: revoking a rig client is the human-owner’s: nothing was changed" >&2 ; return 1 ; }
+	AgentsToolsContactsTiersCallerIsOwner || { AgentsToolsContactsRecord "$revOp" && AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$revId.md" && AgentsToolsContactsTiersGiverMay "$rclContact" ; } || { echo "$MDSC_CMD: ⛔ ERROR: $revOp: revoking a rig client is the human-owner’s: nothing was changed" >&2 ; return 1 ; }
 	AgentsToolsContactsRecord "$revOp" || return 1
 	revFile="$contactsRoot/rig-clients/$revId.md"
 	[ -f "$revFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: $revOp: no rig client $revId is recorded -- find one with --all-rig-clients" >&2 ; return 1 ; }
@@ -141,7 +142,7 @@ AgentsToolsContactsRigClientsRevoke(){ ## the operation, its arguments...
 		return 0
 	fi
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-	revBy="$( AgentsToolsActingMember )" ; revBy="${revBy:-user-$( AgentsToolsConsoleAccount )}"
+	revBy="$( AgentsToolsActingMember )" ; revBy="${revBy:-${contactsTiersGiver:+user-portal-$contactsTiersGiver}}" ; revBy="${revBy:-user-$( AgentsToolsConsoleAccount )}"
 	rclState="revoked"
 	rclLog="$rclLog- $( date '+%Y-%m-%d %H:%M %z' ) -- $revBy -- revoked${revNote:+: $revNote}"$'\n'
 	AgentsToolsContactsRecordWriteFile "$revOp" "$revFile" AgentsToolsContactsRigClientsText || { AgentsToolsContactsRecordUnlock ; return 1 ; }

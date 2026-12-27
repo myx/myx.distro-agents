@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+## AgentsRigPortalPeopleCheck.py <package> <scratch folder> -- the cases of AgentsRigPortalPeopleCheck.test.sh, which makes the scratch rig. One line a case, and exit 1 with any failed.
+
+import json
+import os
+import subprocess
+import sys
+
+packageFolder, scratchFolder = sys.argv[1:3]
+caseCounts = {"PASS": 0, "FAIL": 0}
+TEAM_TIERS = {"boss": "tier-owner", "olga": "tier-owner", "ivy": "tier-admin", "ian": "tier-admin", "kim": "tier-contact", "hal": "tier-client"}
+NOT_YOURS = "only the owner of the rig may do that"
+DONE = (0, "", "")
+
+
+def check(caseText, gotValue, wantValue):
+    caseWord = "PASS" if gotValue == wantValue else "FAIL"
+    caseCounts[caseWord] += 1
+    print("  %s  %s" % (caseWord, caseText) + ("" if caseWord == "PASS" else "\n        got:  %r\n        want: %r" % (gotValue, wantValue)), flush=True)
+
+
+def contacts(*operationWords, callerWords={}):
+    return subprocess.run(["bash", os.path.join(packageFolder, "sh-scripts/DistroAgentsContacts.fn.sh"), *operationWords], capture_output=True, text=True, env={**os.environ, **callerWords})
+
+
+def recordOf(contactId):
+    ## the fields of a record, and the lines of its log
+    recordText = contacts("--contact-record", contactId).stdout
+    if not recordText:
+        return {}
+    return {**dict(recordLine.split(": ", 1) for recordLine in recordText.split("---\n")[1].splitlines()), "log": recordText.split("## Log")[1].strip().splitlines()}
+
+
+def fieldsOf(contactId, *fieldNames):
+    return [recordOf(contactId).get(fieldName, "") for fieldName in fieldNames]
+
+
+def act(commandName, accountName, **commandArguments):
+    ## the arguments of a frame, or the exit status, the output and the reason
+    runResult = subprocess.run(["bash", os.path.join(packageFolder, "sh-lib/rig/AgentsRigPortalTool.sh"), commandName], capture_output=True, text=True,
+                               input=json.dumps({"person": {"account": accountName, "tier": TEAM_TIERS.get(accountName, "tier-admin")}, "role": "", "arguments": commandArguments}))
+    if runResult.returncode == 0 and runResult.stdout:
+        return json.loads(runResult.stdout)["arguments"]
+    return runResult.returncode, runResult.stdout, (runResult.stderr.strip().splitlines() or [""])[-1] if runResult.returncode else ""
+
+
+def mayChange(accountName, *contactIds):
+    ## the answer as it came where the command is refused, so a red run counts its failures
+    readAnswers = [act("person-read", accountName, id=contactId) for contactId in contactIds]
+    return [readAnswer["mayChange"] if isinstance(readAnswer, dict) else readAnswer for readAnswer in readAnswers]
+
+
+def makeKey(keyName):
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", os.path.join(scratchFolder, keyName)], check=True)
+    with open(os.path.join(scratchFolder, keyName + ".pub"), encoding="ascii") as publicStream:
+        return publicStream.read().strip()
+
+
+def keysOf(accountName):
+    return sorted((keyData["id"], keyData["state"]) for keyData in act("account-keys", accountName)["keys"])
+
+
+NEW_PERSON = {"id": "", "name": "Nina Novak", "organisation": "acme", "position": "", "language": "", "email": "Nina@Example.org", "tier": "tier-client", "scopes": ""}
+HAL = {"id": "hal", "name": "Hal Client", "organisation": "acme", "position": "Buyer", "language": "", "email": "hal@example.org, hal.two@example.org", "tier": "tier-client", "scopes": "rmm2=tier-client"}
+
+print("-- 1. a person read --")
+check("an admin reads a person as the box needs it", act("person-read", "ivy", id="hal"), {**HAL, "mayChange": True})
+check("and is told of whom it may change nothing", mayChange("ivy", "boss", "ian", "kim"), [False, False, False])
+check("an owner may change them, and not the human-owner, who changes the own record", mayChange("olga", "boss", "ian", "kim") + mayChange("boss", "boss"), [False, True, True, True])
+check("one who is not recorded, and a path, are refused", [act("person-read", "ivy", id=contactId) for contactId in ("nobody", "../persons/hal", "")], [(1, "", "no such person")] * 3)
+
+print("-- 2. a person added --")
+check("an admin adds a person", act("person-save", "ivy", **NEW_PERSON), DONE)
+check("with the ID out of the name, the address in small letters, and held by the coordinator", fieldsOf("nina-novak", "display-name", "organisation", "tier", "email", "reached-by"), ["Nina Novak", "acme", "tier-client", "nina@example.org", "magic-coordinator"])
+check("and the record says who did it", any("ivy" in logLine and "in the Hub" in logLine for logLine in recordOf("nina-novak").get("log", [])), True)
+check("a name with no Latin letter takes the ID from the address", (act("person-save", "ivy", **{**NEW_PERSON, "name": "Олег", "email": "oleg.l@example.org"}), fieldsOf("oleg-l", "display-name")), (DONE, ["Олег"]))
+check("the same name again is refused, and the first record stays", (act("person-save", "ivy", **{**NEW_PERSON, "email": "other@example.org"}), fieldsOf("nina-novak", "email")), ((1, "", "a person with the ID nina-novak is recorded already"), ["nina@example.org"]))
+check("an address that another person holds is refused, in any case of letters", (act("person-save", "ivy", **{**NEW_PERSON, "name": "Bad One", "email": "BOSS@example.org"}), recordOf("bad-one")), ((1, "", "another person holds the address boss@example.org"), {}))
+check("no name, no organisation, one not recorded, and a wrong address leave nothing", [act("person-save", "ivy", **{**NEW_PERSON, "name": "Bad Two", "email": "two@example.org", **wrongValues})[0] for wrongValues in ({"name": " "}, {"organisation": ""}, {"organisation": "nowhere"}, {"email": "no-address"}, {"email": "a@b@c"})] + [recordOf("bad-two")], [1] * 5 + [{}])
+check("an admin gives no tier of its own height or above, for the team or a project", [act("person-save", "ivy", **{**NEW_PERSON, "name": "Bad Three", "email": "three@example.org", **wrongValues}) for wrongValues in ({"tier": "tier-admin"}, {"tier": "tier-owner"}, {"scopes": "rmm2=tier-admin"}, {"scopes": "rmm2=tier-client,rmm2=tier-owner"})] + [recordOf("bad-three")], [(1, "", NOT_YOURS)] * 4 + [{}])
+check("an owner makes an admin", (act("person-save", "olga", **{**NEW_PERSON, "name": "Ada New", "email": "ada@example.org", "tier": "tier-admin"}), fieldsOf("ada-new", "tier")), (DONE, ["tier-admin"]))
+
+print("-- 3. a person changed --")
+check("an admin changes what is known, and takes an address away", (act("person-save", "ivy", **{**HAL, "name": "Hal New", "organisation": "lamps", "position": "Seller", "language": "ru", "email": "hal.two@example.org\nhal.three@example.org", "tier": "tier-contact", "scopes": "rmm2=tier-contact"}), fieldsOf("hal", "display-name", "organisation", "role", "language", "email", "tier", "scope-tiers")),
+      (DONE, ["Hal New", "lamps", "Seller", "ru", "hal.two@example.org, hal.three@example.org", "tier-contact", "rmm2=tier-contact"]))
+check("a known role is not emptied, and nothing else is written either", (act("person-save", "ivy", **{**HAL, "position": "", "name": "Hal Last"}), fieldsOf("hal", "role", "display-name")), ((1, "", "the role can be changed here, and not emptied"), ["Seller", "Hal New"]))
+check("an admin changes no owner, no other admin and no admin of a project", [act("person-save", "ivy", **{**NEW_PERSON, "id": contactId, "name": "Taken", "email": "taken@example.org", "tier": ""}) for contactId in ("boss", "olga", "ian", "kim")] + fieldsOf("ian", "display-name", "email"), [(1, "", NOT_YOURS)] * 4 + ["Ian Admin", "ian@example.org"])
+check("nobody raises or lowers the own tier", [act("person-save", accountName, **{**NEW_PERSON, "id": accountName, "name": "Same", "email": accountName + "@example.org", "tier": tierName}) for accountName, tierName in (("ivy", "tier-owner"), ("ivy", "tier-client"), ("olga", "tier-client"))] + fieldsOf("ivy", "tier") + fieldsOf("olga", "tier"), [(1, "", "your own tier is changed by another person")] * 3 + ["tier-admin", "tier-owner"])
+check("what the tier says in the frame counts for nothing: the record does", [act(commandName, "hal", **commandArguments) for commandName, commandArguments in (("person-save", {**NEW_PERSON, "name": "Bad Four", "email": "four@example.org"}), ("person-save", {**NEW_PERSON, "id": "oleg-l"}), ("person-drop", {"id": "oleg-l"}))], [(1, "", NOT_YOURS)] * 3)
+
+check("nobody else writes the record of the human-owner", (act("person-save", "olga", **{**NEW_PERSON, "id": "boss", "name": "Taken", "email": "olga.two@example.org", "tier": ""}), fieldsOf("boss", "display-name", "email")), ((1, "", NOT_YOURS), ["The Owner", "boss@example.org"]))
+check("a tier for a project is not lost by leaving it out", (act("person-save", "ivy", **{**HAL, "scopes": ""}), fieldsOf("hal", "scope-tiers", "display-name")), ((1, "", "the tier for rmm2 can be lowered here, and not taken out"), ["rmm2=tier-contact", "Hal New"]))
+
+print("-- 4. the guard outside of the Hub --")
+check("a call from a shell gives no tier, whatever variable it carries", [(contacts("--collect-contact", "--id", "hal", "--tier", "tier-owner", "--reached-by", "keeper-x", callerWords={"contactsTiersGiver": "boss", "managerPortalAccount": "boss"}).returncode, fieldsOf("hal", "tier"))], [(1, ["tier-contact"])])
+
+print("-- 5. the own account --")
+ninaKey, ninaOther = makeKey("nina"), makeKey("other")
+check("a person writes the own name and language, and nothing else", (act("account-save", "nina-novak", name="Nina N.", language="en", tier="tier-owner", email="x@example.org", id="hal"), fieldsOf("nina-novak", "display-name", "language", "tier", "email"), fieldsOf("hal", "display-name")), (DONE, ["Nina N.", "en", "tier-client", "nina@example.org"], ["Hal New"]))
+check("an own key is added", (act("account-key-add", "nina-novak", name="Phone", key=ninaKey), keysOf("nina-novak")), (DONE, [("nina-novak-phone", "active")]))
+check("under the name of the person", "added-by: user-portal-nina-novak" in contacts("--rig-client-record", "nina-novak-phone").stdout, True)
+check("the same key again, a text that is no key, and no name are refused", [act("account-key-add", "nina-novak", name=keyName, key=keyLine)[0] for keyName, keyLine in (("Second", ninaKey), ("Second", "words"), ("", ninaOther))] + keysOf("nina-novak"), [1, 1, 1, ("nina-novak-phone", "active")])
+check("nobody ends the key of another, not even an admin", [act("account-key-drop", accountName, key="nina-novak-phone") for accountName in ("hal", "ivy")] + keysOf("nina-novak"), [(1, "", "no such key")] * 2 + [("nina-novak-phone", "active")])
+check("an own key is ended", (act("account-key-add", "nina-novak", name="Desk", key=ninaOther), act("account-key-drop", "nina-novak", key="nina-novak-phone"), keysOf("nina-novak")), (DONE, DONE, [("nina-novak-desk", "active"), ("nina-novak-phone", "revoked")]))
+
+print("-- 6. a person removed --")
+check("an admin removes a person: no tier, no address and no key stay, and the record does", (act("person-drop", "ivy", id="nina-novak"), fieldsOf("nina-novak", "display-name", "tier", "email"), keysOf("nina-novak")), (DONE, ["Nina N.", "tier-moot", ""], [("nina-novak-desk", "revoked"), ("nina-novak-phone", "revoked")]))
+check("a tier for a project goes too", (act("person-drop", "ivy", id="hal"), fieldsOf("hal", "tier", "scope-tiers", "email")), (DONE, ["tier-moot", "rmm2=tier-moot", ""]))
+check("an admin removes no owner and no admin", [act("person-drop", "ivy", id=contactId) for contactId in ("olga", "ian", "kim")] + fieldsOf("ian", "tier"), [(1, "", NOT_YOURS)] * 3 + ["tier-admin"])
+check("nobody removes the human-owner, and nobody the own account by this way", [act("person-drop", "olga", id=contactId) for contactId in ("boss", "olga")] + fieldsOf("boss", "tier"), [(1, "", "the owner of the rig is not removed here"), (1, "", "your own account is removed in the menu of your account"), "tier-owner"])
+check("a person removes the own account", (act("drop-account", "oleg-l"), fieldsOf("oleg-l", "tier", "email")), (DONE, ["tier-moot", ""]))
+check("an admin too, and the human-owner does not", (act("drop-account", "ian"), fieldsOf("ian", "tier"), act("drop-account", "boss"), fieldsOf("boss", "tier")), (DONE, ["tier-moot"], (1, "", "the owner of the rig is not removed here"), ["tier-owner"]))
+check("one who was removed is given access again", (act("person-save", "ivy", **{**HAL, "position": "Seller", "language": "ru", "scopes": ""}), fieldsOf("hal", "tier", "email")), (DONE, ["tier-client", "hal@example.org, hal.two@example.org"]))
+
+print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
+sys.exit(1 if caseCounts["FAIL"] else 0)

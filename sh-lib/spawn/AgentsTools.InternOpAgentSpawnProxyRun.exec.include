@@ -113,6 +113,13 @@ else
 fi
 [ -n "$MDAT_SPAWN_EFFORT" ] || MDAT_SPAWN_EFFORT="$routineDeclEffort"
 AgentsToolsPresetCacheTimeCheck "$MDAT_SPAWN_PRESET" || { set +e ; return 1 ; }
+## The console's own CLI resolution, before this start writes its records, thread or scan.
+type AgentsToolsReviewFlowReviewCliSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include"
+spawnCliResolved="$( AgentsToolsReviewFlowReviewCliResolved "" )" || spawnCliResolved="none"
+if [ "$spawnCliResolved" = "none" ] ; then
+	echo "⛔ ERROR: DistroAgentsConsole: no tier is set in this workspace (SPAWN_TIER_NORMAL), so no preset names the CLI service a spawn runs on. rc=5 means exactly this -- nothing was chosen to start, which is distinct from rc=1 (something was chosen and could not be started). Spawn an internal agent instead, or choose one of the spawn services and select it with --apply: DistroAgentsTools.fn.sh --owner-setup-claude --apply (this package's own Claude harness), or --owner-setup-claude-native (the vendor claude CLI as installed on this machine), or --owner-setup-copilot, or --owner-setup-copilot-native (the vendor copilot CLI as installed on this machine), or --owner-setup-grok (this package's own xAI Grok harness), or --owner-setup-scaleway. executing=${MMDAPP}; spawn settings=${MDAT_SPAWN_SETTINGS_WORKSPACE:-this workspace}" >&2
+	set +e ; return 5
+fi
 spawnPresetRecorded="" ; spawnCredentialRecorded=""
 case "$MDAT_SPAWN_PRESET" in
 	''|-*) ;;
@@ -898,11 +905,7 @@ if [ "$sessionId" != "$sessionOwnId" ] && [ -z "$sessionTrack" ] && [ -z "$workD
 	fi
 fi
 
-spawnCliResolved="none" ; spawnCliKind="none" ; spawnCliTier=""
-type AgentsToolsReviewFlowReviewCliSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include"
-spawnCliResolved="$(
-	AgentsToolsReviewFlowReviewCliResolved "$spawnCliService"
-)" || spawnCliResolved="none"
+spawnCliKind="none" ; spawnCliTier=""
 type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
 spawnCliKind="$( AgentsToolsSpawnProxyLaunchCliKind "$spawnCliResolved" )"
 if [ "$spawnCliKind" = "harness" ] ; then

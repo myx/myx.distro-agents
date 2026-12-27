@@ -29,6 +29,8 @@ chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
 ## The member set and the board of the scenarios that start a whole session: two members and a routine of the rig's own, as AgentsMagicSpawnSessionCoordinatorCheck.test.sh makes them.
 rigSkills="$rigTmp/skills"
@@ -119,6 +121,7 @@ rigSessionClosedAre(){ [ "$( rigSessionClosed )" = "$1" ] ; }
 ## The tracking channel of the rig workspace: with it a session has its tracking thread, and each run its feed and the poster of that feed; only the scenarios that look at a poster have it on.
 rigTracking(){ ## on or off
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 	[ "$1" != on ] || printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 }
 ## The copies of the proxy under the subshell it started (PID= of its receipt): the poster of the run's feed, and beside it, until the launch is seen, the launch poller.

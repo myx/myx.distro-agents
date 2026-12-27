@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalPersonDrop.exec.include -- the commands `person-drop` {id} and `drop-account`, the own one, of the rig portal, sourced by AgentsRigPortalTool.sh inside its function.
+## The keys are revoked, the addresses go and every tier falls to `tier-moot`, so nobody signs in as the contact. The record stays, and `person-save` gives access again. Nothing is printed.
+local dropId dropRow dropRows dropKeys dropItem dropItems dropArgs
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+dropId="$( AgentsToolsRigPortalField arguments.id )"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
+type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+AgentsToolsContactsRecord "$1" || return 2
+[ "$1" != --drop-account ] || dropId="$contactsTiersGiver"
+AgentsToolsContactsRecordSlug "$dropId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$dropId.md" || { echo "no such person" >&2 ; return 1 ; }
+[ "$crOwner" != yes ] || { echo "the owner of the rig is not removed here" >&2 ; return 1 ; }
+[ "$1:$dropId" != "--person-drop:$contactsTiersGiver" ] || { echo "your own account is removed in the menu of your account" >&2 ; return 1 ; }
+AgentsToolsContactsTiersGiverMay "$dropId" tier-moot || { echo "only the owner of the rig may do that" >&2 ; return 1 ; }
+dropArgs=( --id "$dropId" --tier tier-moot --note "removed by $contactsTiersGiver in the Hub" --reached-by magic-coordinator )
+IFS=, read -r -a dropItems <<< "$crScopeTiers"
+for dropItem in "${dropItems[@]}" ; do dropArgs+=( --scope-tier "${dropItem%%=*}=tier-moot" ) ; done
+IFS=, read -r -a dropItems <<< "${crEmail// /}"
+for dropItem in "${dropItems[@]}" ; do dropArgs+=( --drop "$dropItem" ) ; done
+type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+dropRows="$( AgentsToolsContactsRigClientsAll "$1" --contact "$dropId" )" || return 2
+dropKeys="$( awk -F'\t' '$1 == "rig-client" && $4 != "revoked" { print $2 ; }' <<< "$dropRows" )"
+## the keys first: a removed person has no right left to end them
+while IFS= read -r dropRow ; do
+	[ -z "$dropRow" ] || AgentsToolsContactsRigClientsRevoke --revoke-rig-client "$dropRow" --note "the account is removed" > /dev/null || return 2
+done <<< "$dropKeys"
+type AgentsToolsContactsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.decl.include"
+AgentsToolsContactsCollectContact --collect-contact "${dropArgs[@]}" > /dev/null || return 2

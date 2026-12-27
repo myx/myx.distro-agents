@@ -49,6 +49,8 @@ mkdir -p "$rigSkills/magic-coordinator"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 printf '# rig armed\n' > "$rigSkills/magic-coordinator/magic-coordinator.armed.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 rigNote(){ ## note name, state
 	printf -- '---\ntype: note\nfrom: magic-coordinator\nowner: magic-coordinator\nstate: %s\n---\n\nThe state of %s.\n' "$2" "$1" > "$rigInbox/$1"
 }

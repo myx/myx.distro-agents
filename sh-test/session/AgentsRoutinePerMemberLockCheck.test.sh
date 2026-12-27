@@ -49,6 +49,8 @@ for rigMember in magic-coordinator rig-keeper ; do
 	printf '# rig armed\n' > "$rigSkills/$rigMember/$rigMember.armed.md"
 done
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 rigNote(){ ## inbox dir, member, state, body word, [note name: the standing lock's own, where the lock ops are used]
 	mkdir -p "$1"
 	printf -- '---\ntype: note\nfrom: %s\nowner: %s\nstate: %s\n---\n\n%s\n' "$2" "$2" "$3" "$4" > "$1/${5:-$rigAdvance}"

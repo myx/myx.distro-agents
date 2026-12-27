@@ -87,6 +87,8 @@ AgentsToolsMemberWaitRound(){
 			case "${waitTimeout:-}" in ''|*[!0-9]*) ;; *) [ "$waitTimeout" -gt "${waitRoundTtl[$roundIndex]:-0}" ] || roundStaleOk="true" ;; esac
 			[ "$waitRound" = "1" ] || [ -z "$waitDeadline" ] || [ $(( waitDeadline - sourceNow )) -ge 2 ] || roundStaleOk="true"
 		;; esac
+		## A wake-triggered re-read must see changed costly sources, never a stale cache.
+		[ -z "${waitWakeReread:-}" ] || roundStaleOk=""
 		## A probe past the bound is never cut short, but it no longer holds the call: a costly probe is handed to the task wrapper.
 		roundProbeTimeout=""
 		## A source not yet read in this call gets its whole read bound; one read already gets what is left.

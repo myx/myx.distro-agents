@@ -28,6 +28,8 @@ rigTmp="$( cd "$rigTmp" && pwd -P )"
 export GIT_AUTHOR_NAME=rig GIT_AUTHOR_EMAIL=rig@example.invalid GIT_COMMITTER_NAME=rig GIT_COMMITTER_EMAIL=rig@example.invalid
 rigStore="$rigTmp/store"
 mkdir -p "$rigTmp/ws/.local/.agents" "$rigStore"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigTmp/ws/.local/.agents/preset-rig-cli.agent.env"
 git -C "$rigStore" init -q || rigRefuse "could not init the temp store"
 printf 'seed\n' > "$rigStore/README.md"
 git -C "$rigStore" add -A && git -C "$rigStore" commit -q -m seed || rigRefuse "could not seed the temp store"

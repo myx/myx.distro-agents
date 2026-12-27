@@ -202,6 +202,8 @@ rigWorkspace(){ ## kind -- makes the workspace, its settings and its fake consol
 		## Every workspace keeps the team's tracking channel: the spawn's handback check, which records the end notice, runs only where a tracking thread exists.
 		printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n'
 	} > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 	## The console the spawn proxy launches records the dispatch and starts no model; it names --cli-configured and MDAT_SPAWN_LAUNCH_MARKER, which the proxy greps for before it launches anything.
 	printf '%s\n' '#!/usr/bin/env bash' '## --cli-configured stand-in: records the dispatch and marks the launch.' \
 		'cat > "$RIG_SCENARIO/dispatch"' 'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"

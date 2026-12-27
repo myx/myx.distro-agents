@@ -40,6 +40,8 @@ rigAudit="$rigTmp/data/audit"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned/rig-session" "$rigTmp/home" "$rigTmp/skills/magic-tester" "$rigTmp/bin" "$rigAudit/2026-09" "$rigAudit/2026-10" "$rigTmp/data/vault"
 printf 'rig\n' > "$rigTmp/skills/magic-tester/magic-tester.basic.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 ## The console the spawn proxy launches: it records the brief, and runs no model.
 printf '%s\n' '#!/usr/bin/env bash' '## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the brief.' \

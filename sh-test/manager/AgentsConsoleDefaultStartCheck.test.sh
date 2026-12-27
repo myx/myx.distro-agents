@@ -234,10 +234,16 @@ rigAssert "a plain start opens the manager screen"                      "$( rigM
 rigEntryPty - - --cli claude-native
 rigAssert "a vendor CLI that is named and not installed is an error, status 1, and the screen does not start in its place" "$rigRc $( rigManager ) $( printf '%s\n' "$rigPty" | sed -n "s/^pty\.error=//p" | sed -n 1p | grep -c -F -- "'claude-native' CLI not found in PATH" || : )" "1 0 [] 1"
 
-echo "-- a spawn with no tier is refused, naming SPAWN_TIER_NORMAL --"
+echo "-- a spawn with no tier is refused, naming SPAWN_TIER_NORMAL and the workspaces read --"
 rigScenario bare-spawn ""
 rigEntry --cli-configured --non-interactive RIG-PROMPT
 rigAssert "no tier: status 5, the reason names SPAWN_TIER_NORMAL, and no CLI is started" "$rigRc $( grep -c 'SPAWN_TIER_NORMAL' "$rigDir/err" ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "5 1 0"
+rigAssert "it names the executing workspace and this workspace as the spawn settings workspace" "$( grep -c -F -- "executing=$rigDir/ws; spawn settings=this workspace" "$rigDir/err" || : )" 1
+mkdir -p "$rigDir/payer/.local/.agents"
+rigPre=( "MDAT_SPAWN_SETTINGS_WORKSPACE=$rigDir/payer" )
+rigEntry --cli-configured --non-interactive RIG-PROMPT
+rigPre=()
+rigAssert "an explicit spawn settings workspace is named in place of this workspace, with nothing started" "$rigRc $( grep -c -F -- "executing=$rigDir/ws; spawn settings=$rigDir/payer" "$rigDir/err" || : ) $( grep -c . "$rigDir/cli.log" || : ) $( rigManager )" "5 1 0 0 []"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CONSOLE DEFAULT START CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -127,7 +127,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	if [ -n "$colTier" ] ; then
 		[ -n "$( AgentsToolsContactsTiers "$colTier" )" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: $colTier" >&2 ; return 1 ; }
 		AgentsToolsContactsRecord "$colOp" || return 1
-		if ! AgentsToolsContactsTiersCallerIsOwner && ! AgentsToolsContactsTiersActorOwns "" ; then
+		if ! AgentsToolsContactsTiersCallerIsOwner && ! AgentsToolsContactsTiersActorOwns "" && ! AgentsToolsContactsTiersGiverMay "$colId" "$colTier" ; then
 			## A member's call writes a tier only where he has answered one ask about this contact and no tier has been set from that answer yet:
 			## the word he chose is the tier that is written, whatever word the caller proposed. Anything else asks him and writes nothing. The whole
 			## call is refused, so no other field of it is written either. That is said once, here, whatever the ask did. THE ANSWER IS MARKED AS USED
@@ -144,7 +144,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	if [ -n "$colScopeTier" ] ; then
 		AgentsToolsContactsRecord "$colOp" || return 1
 		## The human-owner writes a scope tier. So does a contact that owns every scope the call names, in its authenticated rig-client session: any number of contacts own scopes, each only its own.
-		if AgentsToolsContactsTiersCallerIsOwner ; then
+		if AgentsToolsContactsTiersCallerIsOwner || AgentsToolsContactsTiersGiverMay "$colId" "$colScopeTier" ; then
 			colScopeAllowed=yes
 		else
 			colScopeAllowed=yes

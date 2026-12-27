@@ -80,6 +80,8 @@ rigAssert(){ ## what is asserted, got, want
 ## The team channel the session roots go to, the duty's own session thread's conversation in the owner's
 ## conversation (S23.4), and the duty routines of two members.
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIG00002\nSLACK_CHANNEL_HUMAN_OWNER=CRIG00003\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 mkdir -p "$rigSkills/keeper-rig2"
 printf '# rig armed\n' > "$rigSkills/keeper-rig2/keeper-rig2.armed.md"
 for rigMember in keeper-myx keeper-rig2 ; do

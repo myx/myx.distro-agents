@@ -152,7 +152,8 @@ rigAssert "a just-agents workspace with a remote set clones nothing: no store is
 rigMode=team-rig ; rm -rf -- "$rigData"
 rigRun "$rigTool" --intern-op-vault-item-read rig-none.md
 rigAssert "a team rig with the same remote clones it" "$( [ -d "$rigData/.git" ] && printf yes || printf no ):$( cat "$rigData/README.md" 2> /dev/null )" yes:seed
-rigSettingsMore=""
+rigSettingsMore=$'SPAWN_TIER_NORMAL=rig-cli\n'
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
 echo "-- 4c. a session the spawn proxy starts --"
 rigMode=just-agents rigModeEnv="" ; rigFresh

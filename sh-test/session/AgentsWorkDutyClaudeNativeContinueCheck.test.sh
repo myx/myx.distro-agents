@@ -67,6 +67,8 @@ printf '# rig armed\n' > "$rigSkills/magic-coordinator/magic-coordinator.armed.m
 printf -- '---\nexecutors: keeper-myx\nmaintainers: keeper-myx\nrequires-session-kind: standalone\n---\n# rig work-duty routine fixture\n' \
 	> "$rigSkills/keeper-myx/keeper-myx.work-duty.routine.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
 rigPasses=0 rigFails=0
 rigAssert(){ ## what is asserted, got, want

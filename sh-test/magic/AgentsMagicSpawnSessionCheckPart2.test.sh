@@ -99,6 +99,8 @@ AgentsToolsSessionStore "$1"' rig "$1"
 
 ## Posting succeeds, so a spawn is never also blocked on Slack config.
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
 rigLeftBehind(){ printf '%s %s %s %s' "$( ls "$rigTmp" | grep -c '^brief\.' )" "$( ls "$rigWs/.local/agents/spawned" 2> /dev/null | grep -c . )" "$( find "$rigData/board" -type f 2> /dev/null | grep -c . )" "$( grep -c '^chat.postMessage ' "$rigTmp/calls" 2> /dev/null )" ; }
 
@@ -221,6 +223,7 @@ rigSpawnLimitRecord rig-run-one "$( hostname -s 2> /dev/null || echo unknown )" 
 rigSpawnLimitRegistry || rigRefuse "the registry could not be rebuilt from the rig's own records"
 rm -f "$rigTmp/brief.rig-member-a"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_LIMIT=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 rigOut="$( PATH="$rigTmp/bin:$PATH" rigRun "RIG-QUEUED-TASK" --routine-default rig-member-a )"
 sleep 2
 rigAssert "at the limit: the start is answered as queued, with its inquiry named, and no session id" \
@@ -228,11 +231,13 @@ rigAssert "at the limit: the start is answered as queued, with its inquiry named
 rigAssert "and nobody was started: the member's console never received a brief" "$( [ -e "$rigTmp/brief.rig-member-a" ] && printf started || printf none )" "none"
 rigAssert "the request waits in the coordinator's inbox, with its task in it" "$( grep -l -F 'RIG-QUEUED-TASK' "$rigData/inboxes/magic-coordinator/incoming"/inquiry-*-queued-spawn-*.md 2> /dev/null | grep -c . )" "1"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_LIMIT=2\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 rigOut="$( PATH="$rigTmp/bin:$PATH" rigRun "RIG-TASK-TEXT" --routine-default rig-member-a )"
 rigAssert "a limit not reached: the session starts, nothing is queued" "$( printf '%s\n' "$rigOut" | grep -c '^SESSION_ID=' ):$( printf '%s\n' "$rigOut" | grep -c '^SPAWN_QUEUED=' )" "1:0"
 sleep 3
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2> /dev/null ; rm -rf "$rigWs/.local/agents/spawned"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 
 echo "-- the run whose handback started a session is named on the session's record --"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --handed-over-by rig-run-one rig-member-a )"

@@ -56,6 +56,8 @@ for rigMember in keeper-rig keeper-other magic-coordinator ; do
 	printf '# rig armed\n' > "$rigSkills/$rigMember/$rigMember.armed.md"
 done
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 ## Each member's lock note, as the advance's own is written, and a routine that names it.
 rigLocking(){ ## member, short name
 	local lockNote="note-20261019T0000Z-$2-state-and-lock.md"

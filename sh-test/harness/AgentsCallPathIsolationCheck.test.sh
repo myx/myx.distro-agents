@@ -97,6 +97,8 @@ rigSaidSchedule="$( rigPathCall DistroAgentsDispatcher.fn.sh schedule "$rigSched
 rigStartBudget=128000
 rigStartStore="$rigTmp/store.start"
 mkdir -p "$rigStartStore/ws/.local/.agents" "$rigStartStore/bin" "$rigStartStore/skills/magic-team" "$rigStartStore/skills/keeper-myx" "$rigStartStore/skills/magic-coordinator" || exit 1
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' > "$rigStartStore/ws/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigStartStore/ws/.local/.agents/preset-rig-cli.agent.env"
 rigBoardStates "$rigStartStore/data" backlog
 cp "$rigPackage/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigStartStore/bin/curl" && chmod +x "$rigStartStore/bin/curl" || exit 1
 printf '%s\n' '#!/usr/bin/env bash' '## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' 'cat > "$RIG_SCENARIO/brief"' 'printf "📦 PostHandback\n"' 'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigStartStore/ws/DistroAgentsConsole.sh"

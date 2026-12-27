@@ -26,6 +26,9 @@ rigTmp="$( rigTempDir AgentsHarnessUnattendedScopeCheck )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigTmp="$( cd "$rigTmp" && pwd -P )"
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/ws/.local"
+mkdir -p "$rigTmp/ws/.local/.agents"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigTmp/ws/.local/.agents/preset-rig-cli.agent.env"
 printf 'MDLT_CONSOLE_ORIGIN=%s\n' "$MDLT_ORIGIN" > "$rigTmp/ws/.local/MDLT.settings.env"
 ## Every request is logged and refused; the closing assertion reads the log.
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/curl.log"\nexit 7\n' "$rigTmp" > "$rigTmp/bin/curl"

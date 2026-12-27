@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalPersonSave.exec.include -- the command `person-save` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: a contact added, where `id` is empty, or changed.
+##   {id, name, organisation, position, language, email, tier, scopes}   `position` is the role on record, `email` a list by commas or lines, `scopes` one of <product>=<tier>, and an empty `tier` keeps what is known
+## Who may write whom is AgentsToolsContactsTiersGiverMay. Everything is checked before the one write, and nothing is printed for what is saved.
+local saveId saveName saveOrg saveRole saveLanguage saveTier saveScopes saveMail saveMails saveKnown saveItem saveGiven="" saveNew="" saveArgs saveWhy
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+saveId="$( AgentsToolsRigPortalField arguments.id )"
+saveOrg="$( AgentsToolsRigPortalField arguments.organisation )"
+saveLanguage="$( AgentsToolsRigPortalField arguments.language )"
+saveTier="$( AgentsToolsRigPortalField arguments.tier )"
+saveScopes="$( AgentsToolsRigPortalField arguments.scopes )" ; saveScopes="${saveScopes//$'\n'/,}" ; saveScopes="${saveScopes//[[:space:]]/}"
+saveMail="$( AgentsToolsRigPortalField arguments.email | LC_ALL=C tr 'A-Z\n' 'a-z,' )" ; saveMail="${saveMail//[[:space:]]/}"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
+type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+AgentsToolsContactsRecord "$1" || return 2
+saveName="$( AgentsToolsContactsRecordOneLine "$( AgentsToolsRigPortalField arguments.name )" )"
+saveRole="$( AgentsToolsContactsRecordOneLine "$( AgentsToolsRigPortalField arguments.position )" )"
+[ -n "$saveName" ] || { echo "the name is empty" >&2 ; return 1 ; }
+if [ -n "$saveId" ] ; then
+	AgentsToolsContactsRecordSlug "$saveId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$saveId.md" || { echo "no such person" >&2 ; return 1 ; }
+else
+	[ -n "$saveMail" ] || { echo "the address is empty: the person signs in with it" >&2 ; return 1 ; }
+	for saveItem in "$saveName" "${saveMail%%@*}" ; do
+		saveId="$( printf '%s' "$saveItem" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -cs 'a-z0-9' '-' )"
+		saveId="${saveId#-}" ; saveId="${saveId:0:64}" ; saveId="${saveId%-}"
+		case "$saveId" in *[a-z]*) break ;; esac
+	done
+	AgentsToolsContactsRecordSlug "$saveId" || { echo "the name or the address needs a Latin letter: the ID is made of it" >&2 ; return 1 ; }
+	! AgentsToolsContactsRecordPersonRead "$contactsPersons/$saveId.md" || { echo "a person with the ID $saveId is recorded already" >&2 ; return 1 ; }
+fi
+saveArgs=( --id "$saveId" --name "$saveName" --note "saved by $contactsTiersGiver in the Hub" --reached-by magic-coordinator --correct )
+if [ -n "$saveTier" ] && [ "$saveTier" != "$crTier" ] ; then
+	AgentsToolsContactsTiers "$saveTier" > /dev/null || { echo "no such tier" >&2 ; return 1 ; }
+	saveGiven="$saveTier" ; saveArgs+=( --tier "$saveTier" )
+fi
+IFS=, read -r -a saveMails <<< "$saveScopes"
+for saveItem in "${saveMails[@]}" ; do
+	case ",$crScopeTiers," in *",$saveItem,"*) continue ;; esac
+	[ -z "$saveItem" ] || { saveGiven="$saveGiven $saveItem" ; saveArgs+=( --scope-tier "$saveItem" ) ; }
+done
+[ "$saveId" != "$contactsTiersGiver" ] || [ -z "$saveGiven" ] || { echo "your own tier is changed by another person" >&2 ; return 1 ; }
+AgentsToolsContactsTiersGiverMay "$saveId" "$saveGiven" || { echo "only the owner of the rig may do that" >&2 ; return 1 ; }
+IFS=, read -r -a saveMails <<< "$crScopeTiers"
+for saveItem in "${saveMails[@]}" ; do
+	case "$saveItem:,$saveScopes" in *=tier-moot:*|*:*",${saveItem%%=*}="*) ;; *) echo "the tier for ${saveItem%%=*} can be lowered here, and not taken out" >&2 ; return 1 ;; esac
+done
+if [ -n "$saveOrg$crOrg" ] || [ -z "$crId" ] ; then
+	AgentsToolsContactsRecordSlug "$saveOrg" && [ -f "$contactsOrgs/$saveOrg.md" ] || { echo "no such organisation" >&2 ; return 1 ; }
+	saveArgs+=( --organisation "$saveOrg" )
+fi
+[ -n "$saveRole" ] || [ -z "$crRole" ] || { echo "the role can be changed here, and not emptied" >&2 ; return 1 ; }
+[ -n "$saveLanguage" ] || [ -z "$crLanguage" ] || { echo "the language can be changed here, and not emptied" >&2 ; return 1 ; }
+[ -z "$saveRole" ] || saveArgs+=( --role "$saveRole" )
+[ -z "$saveLanguage" ] || saveArgs+=( --language "$saveLanguage" )
+type AgentsToolsContactsCoordinates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.decl.include"
+type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+saveKnown="$( printf '%s' "$crEmail" | LC_ALL=C tr 'A-Z' 'a-z' )" ; saveKnown="${saveKnown// /}"
+IFS=, read -r -a saveMails <<< "$saveMail"
+for saveItem in "${saveMails[@]}" ; do
+	[ -n "$saveItem" ] || continue
+	case ",$saveKnown," in *",$saveItem,"*) continue ;; esac
+	AgentsToolsContactsCoordinatesCoordinateCheck email "$saveItem" || { echo "this is no e-mail address: $saveItem" >&2 ; return 1 ; }
+	saveNew="$( AgentsToolsContactsQueryFind "$1" "$saveItem" 2> /dev/null | awk -F'\t' -v ownId="$saveId" '$6 == "email" && $2 != ownId { print $2 ; }' )"
+	## an address of two contacts signs neither of them in
+	[ -z "$saveNew" ] || { echo "another person holds the address $saveItem" >&2 ; return 1 ; }
+	saveArgs+=( --email "$saveItem" )
+done
+IFS=, read -r -a saveMails <<< "$saveKnown"
+for saveItem in "${saveMails[@]}" ; do
+	case ",$saveMail," in *",$saveItem,"*) ;; *) saveArgs+=( --drop "$saveItem" ) ;; esac
+done
+type AgentsToolsContactsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.decl.include"
+saveWhy="$( AgentsToolsContactsCollectContact --collect-contact "${saveArgs[@]}" 2>&1 > /dev/null )" || { echo "${saveWhy##*ERROR: --collect-contact: }" >&2 ; return 1 ; }

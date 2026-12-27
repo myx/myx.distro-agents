@@ -86,7 +86,7 @@
 			{ exec 6<> "$waitDir/nap.fifo" ; } 2> /dev/null && waitNapFifo="yes"
 		fi
 		## A session's wait folder is outside .local/temp, so a pointer there names its nap fifo for the writers that poke it.
-		if [ -n "$waitNapFifo" ] ; then
+		if [ -n "$waitNapFifo" ] && [ -n "$waitSessionId" ] ; then
 			waitNapPointer="$MMDAPP/.local/temp/mdat-member-wait.$memberName/nap.run.${waitSessionId:-${waitDir##*/}}"
 			{ mkdir -p "${waitNapPointer%/*}" && printf '%s\n' "$waitDir/nap.fifo" > "$waitNapPointer" ; } 2> /dev/null || waitNapPointer=""
 		fi
@@ -94,7 +94,7 @@
 		## A probe that falls back to a live Slack read is bound by this base, and by the wait's deadline once read.
 		local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
 		case "$waitReadBoundBase" in ''|*[!0-9]*) waitReadBoundBase=120 ;; esac
-		local waitRound=0 waitOutcome="TIMEOUT" waitHits=""
+		local waitRound=0 waitOutcome="TIMEOUT" waitHits="" waitWakeReread=""
 		## This wait's own: a process that runs several waits never carries one wait's answer into the next.
 		local waitCacheOnly="" waitProbedDirty="" waitProbedFlushedAt=""
 		local waitProbeFailures="" waitReadAt=() waitRemindNext=0 waitProbedAt=() waitDeferred="" waitReturned="" waitPermissionErrors="" waitDetachedTask=""
@@ -138,6 +138,7 @@
 				type AgentsToolsMemberWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRound.decl.include"
 				AgentsToolsMemberWaitRound
 			fi
+			waitWakeReread=""
 			if [ -n "$waitDeferred" ] ; then
 				local deferOne deferKept=""
 				for deferOne in $waitDeferred ; do
@@ -159,6 +160,9 @@
 			if [ -n "$waitWakeSeen" ] && { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || [ -z "${waitWakeGraced:-}" ] ; } ; then
 				[ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || waitWakeGraced=1
 				waitWakeSeen=""
+				waitWakeReread=1
+				## The re-read belongs to the round that saw the marker.
+				waitRound=$(( waitRound - 1 ))
 				local waitWakeAt=0 waitWakeSource
 				for waitWakeSource in $waitSources ; do
 					waitWakeAt=$(( waitWakeAt + 1 ))

@@ -45,6 +45,8 @@ printf -- '---\nname: %s\n---\nrig root member\n' "$rigRootMember" > "$rigSkills
 printf -- '---\nname: %s\n---\nrig helper member\n' "$rigHelperMember" > "$rigSkills/$rigHelperMember/$rigHelperMember.basic.md"
 ## Slack settings stand on purpose: a Slack path taken would reach the fake curl, whose log is asserted absent
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 ## the stand-in console keeps the dispatch and starts no model; the proxy greps it for the two names before launching
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: records the dispatch and marks the launch.' \
@@ -381,6 +383,8 @@ rigConvScn="$rigTmp/conv-slack"
 rigConvThread="CRIG00001:1760000000.000101"
 mkdir -p "$rigConvWs/.local/.agents" "$rigConvWs/.local/temp" "$rigConvScn" || rigRefuse "cannot make the conversation fixture's workspace"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigConvWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigConvWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigConvWs/.local/.agents/preset-rig-cli.agent.env"
 rigConvWire="$rigTmp/wire-conv-mint"
 : > "$rigConvWire"
 rigServerWire="$rigConvWire"

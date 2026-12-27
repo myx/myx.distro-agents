@@ -34,6 +34,8 @@ exit 0
 RIGCONSOLE
 chmod +x "$rigWs/DistroAgentsConsole.sh" || exit 1
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 printf -- '---\nname: %s\ndescription: rig member\n---\n' "$rigMember" > "$rigWs/.local/agents/members/$rigMember/SKILL.md"
 printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember/$rigMember.basic.md"
 printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember/$rigMember.armed.md"

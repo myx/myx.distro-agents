@@ -26,7 +26,8 @@ chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
 rigEnvFile="$rigWs/.local/.agents/magic-team.agent.env"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIGTEAM1\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK1\nSLACK_CHANNEL_EVENT_ALERT=CRIGALERT\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigEnvFile"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIGTEAM1\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK1\nSLACK_CHANNEL_EVENT_ALERT=CRIGALERT\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigEnvFile"
 printf -- '---\nname: keeper-myx\ndescription: rig member\n---\n' > "$rigSkills/keeper-myx/SKILL.md"
 printf '# rig armed\n' > "$rigSkills/keeper-myx/keeper-myx.armed.md"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/keeper-myx/keeper-myx.basic.md"
@@ -206,13 +207,13 @@ rigAssert "a post found in its thread is kept, and nothing is deleted" "$( rigTh
 rigAssert "and conversations.replies was read twice: the history of the thread for the brief, and the proof that the post is in it" "$( rigCalls conversations.replies )" "2"
 
 echo "-- 5. no bot token: said, and the spawn still starts --"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIGTEAM1\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK1\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' > "$rigEnvFile"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIGTEAM1\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK1\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigEnvFile"
 rm -f "$rigWs/.local/cache/comms/slack/".resolve-*.txt
 rigReset
 rigSpawn keeper-myx --conversation CRIGREQ01:1700000000.000500
 rigAssert "it is said on stderr, and the spawn started" "$( [ "$( rigSaid 'no bot token resolves for keeper-myx' )" -ge 1 ] && printf said || printf silent ):$( rigSaid 'LAUNCHED=true' )" "said:1"
 rigAssert "the brief says the request was not used" "$( rigMark )" "1"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIGTEAM1\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK1\nSLACK_CHANNEL_EVENT_ALERT=CRIGALERT\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigEnvFile"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIGTEAM1\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK1\nSLACK_CHANNEL_EVENT_ALERT=CRIGALERT\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigEnvFile"
 rm -f "$rigWs/.local/cache/comms/slack/".resolve-*.txt
 
 echo "-- 6. several conversations name no request, and an event-track thread is dropped --"

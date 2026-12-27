@@ -30,6 +30,8 @@ export GIT_AUTHOR_NAME=rig GIT_AUTHOR_EMAIL=rig@example.invalid GIT_COMMITTER_NA
 rigWs="$rigTmp/ws"
 rigStore="$rigWs/.local/store"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigTmp/home"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 rigBoardStates "$rigStore" running review backlog
 git -C "$rigStore" init -q || rigRefuse "could not init the temp store"
 printf 'seed\n' > "$rigStore/README.md"

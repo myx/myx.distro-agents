@@ -68,6 +68,8 @@ rigRoutine(){ ## file name, extra frontmatter block (may be empty)
 rigScope(){ ## extra settings lines (may be empty)
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n%b' "$1" \
 		> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 }
 printf 'SLACK_USER_TOKEN=rig-user-magic-coordinator\n' > "$rigWs/.local/.agents/magic-coordinator.agent.env"
 rigRoutine magic-team.coworking.routine.md ""

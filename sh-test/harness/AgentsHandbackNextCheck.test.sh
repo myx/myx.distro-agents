@@ -76,6 +76,8 @@ rigScene(){ ## scenario directory name, the routine the run was started on (empt
 	rigScenarioDir="$rigTmp/$1" ; rigSpawnFail="" ; rigRun="rig-child-id"
 	mkdir -p "$rigScenarioDir/ws/.local/.agents" "$rigScenarioDir/ws/.local/agents/spawned/child-folder/output" "$rigScenarioDir/data" "$rigScenarioDir/ws/source/myx/todo-sketchpad/rig-pad/backlog"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigScenarioDir/ws/.local/.agents/preset-rig-cli.agent.env"
 	RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
@@ -271,6 +273,7 @@ rigAssert "a chain that comes back gives a row" "$( rigHandsRows rig-cyc-a.routi
 echo "-- 10. a hold --"
 rigScene held rig-pred.routine.md
 printf 'MDAT_SCHEDULE_HOLDING=on\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 rigCall "Done.
 next-routine: rig-succ.routine.md $rigGood"
 rigWaitStarts 1

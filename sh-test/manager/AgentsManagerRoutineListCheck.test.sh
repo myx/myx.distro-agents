@@ -89,6 +89,8 @@ printf -- '---\nexecutors: keeper-rig\nmaintainers: keeper-rig\n---\n# not a rou
 } > "$rigHome/.agents/magic-team/members.registry"
 printf 'ws-here\t%s\nws-far\t%s\n' "$rigWs" "$rigFar" > "$rigHome/.agents/magic-team/directories.registry"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 ## The console a start runs: it records which member it was started as, and hands back.
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records who was started.' \

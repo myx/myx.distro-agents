@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalAccountSave.exec.include -- the command `account-save` {name, language} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the own name and language of the signed-in person, and nothing else of any record.
+local ownName ownLanguage ownAccount ownArgs ownWhy
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+ownAccount="$( AgentsToolsRigPortalField person.account )"
+[ -n "$ownAccount" ] || return 2
+ownName="$( AgentsToolsRigPortalField arguments.name )"
+case "$ownName" in *[![:space:]]*) ;; *) echo "the name is empty" >&2 ; return 1 ;; esac
+ownLanguage="$( AgentsToolsRigPortalField arguments.language )"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+ownArgs=( --id "$ownAccount" --name "$ownName" --note "saved by $ownAccount in the Hub" --reached-by magic-coordinator --correct )
+[ -z "$ownLanguage" ] || ownArgs+=( --language "$ownLanguage" )
+type AgentsToolsContactsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.decl.include"
+ownWhy="$( AgentsToolsContactsCollectContact --collect-contact "${ownArgs[@]}" 2>&1 > /dev/null )" || { echo "${ownWhy##*ERROR: --collect-contact: }" >&2 ; return 1 ; }

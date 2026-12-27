@@ -166,6 +166,7 @@ rigAssert "the waited line names a tick, so the cadence below is read from the c
 rigAssert "an inbox item dropped 8s in is woken on within one tick"  "$( rigAtMost "$( printf '%s' "$rigEarly" | LC_ALL=C cut -d'|' -f1 )" "$( rigDeadline "$rigTick" )" )" "at-most-$( rigDeadline "$rigTick" )"
 rigAssert "and the call it wakes on is the arrival"              "$( printf '%s' "$rigEarly" | LC_ALL=C cut -d'|' -f4 )" "WAIT-RESULT: RECEIVED"
 rigAssert "the waited line names the tick that woke it"          "$( rigHolds "$rigScenarioDir/inbox-early.out" "poll round(s) at ${rigTick}s tick for local sources" )" "yes"
+rigStart inbox-late
 rigLate="$( rigMeasure inbox-late 60 40 rigDropLate --wait-source "inbox:$rigMember" )"
 printf '  measured: an inbox item dropped 40s into the wait, woken on in %ss (%s poll rounds)\n' "$( printf '%s' "$rigLate" | LC_ALL=C cut -d'|' -f1 )" "$( printf '%s' "$rigLate" | LC_ALL=C cut -d'|' -f2 )"
 rigAssert "an inbox item dropped 40s in is woken on within one tick"   "$( rigAtMost "$( printf '%s' "$rigLate" | LC_ALL=C cut -d'|' -f1 )" "$( rigDeadline "$rigTick" )" )" "at-most-$( rigDeadline "$rigTick" )"
@@ -211,7 +212,8 @@ echo "-- the tick is no Slack spin, and the marker brings a costly look forward 
 rigStart costly
 rigCostlySources=( --wait-source "slack:$rigChannel:$rigThread:conversation" --wait-source "wake:$rigMember" --wait-since-utime "$rigFloor" )
 rigQuiet="$( rigMeasure costly-quiet 12 0 "" "${rigCostlySources[@]}" )"
-: > "$RIG_CURL_LOG"
+## A fresh scenario gives the touched wait the same empty cache as the quiet one.
+rigStart costly-touched
 rigTouched="$( rigMeasure costly-touched 12 2 rigTouchMany "${rigCostlySources[@]}" )"
 printf '  measured: 12 quiet seconds = %s poll rounds, %s Slack reads; the same with 8 marker touches = %s rounds, %s reads\n' \
 	"$( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f2 )" "$( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f3 )" "$( printf '%s' "$rigTouched" | LC_ALL=C cut -d'|' -f2 )" "$( printf '%s' "$rigTouched" | LC_ALL=C cut -d'|' -f3 )"

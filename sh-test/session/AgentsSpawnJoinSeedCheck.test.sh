@@ -40,6 +40,8 @@ printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/keeper-myx/
 printf '# rig armed\n' > "$rigSkills/magic-coordinator/magic-coordinator.armed.md"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
 ## A routine of two executor-only steps and two stated for all participants, in the wording the routine
 ## uses for a step every participant runs.

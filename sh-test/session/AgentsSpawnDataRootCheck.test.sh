@@ -60,6 +60,8 @@ chmod +x "$rigWs/DistroAgentsConsole.sh"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\nMDAT_WORKSPACE_MODE=team-rig\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 ## The other workspace's store holds one item of its own, so a write of this start's into it is visible as a new path and the
 ## state it was found in is a thing this check can compare against.
 printf -- '---\ntype: task\nowner: keeper-other\n---\n\n# the other rig own item\n' | rigStoreItem "$rigOtherStore" board running task-20261112T0000Z-other-rig-only.md || rigRefuse "the other store's item could not be written"

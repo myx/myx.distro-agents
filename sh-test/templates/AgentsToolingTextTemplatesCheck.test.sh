@@ -185,6 +185,8 @@ rigStart(){ ## scenario directory name, origin (the package as it is, or the mar
 	## It keeps a list that holds nothing open, so no handback of it says that no list was kept.
 	: > "$rigScenarioDir/ws/.local/agents/sessions/rig-tool-session/$rigMember.checklist.md"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigScenarioDir/ws/.local/.agents/preset-rig-cli.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-TESTER\n' > "$rigScenarioDir/ws/.local/.agents/$rigMember.agent.env"
 	RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	export RIG_CURL_LOG

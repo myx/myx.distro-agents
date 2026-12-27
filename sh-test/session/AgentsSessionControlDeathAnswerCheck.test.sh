@@ -99,9 +99,12 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
+## A launched run names its process: a started record with no run-process is a run that never launched.
 rigRec(){ ## run id, which is its sandbox too; session id; member; status; more frontmatter lines (may be empty)
+	local recRun=""
+	case "$4:${5:-}" in *run-process:*) ;; spawn-started:*) recRun="run-process: $rigGoneShell"$'\n' ;; esac
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: rigws\nowner: %s\nstatus: %s\nstarted-at: 2026-10-13 09:00 +0300\n%s---\n\n# Spawn session: %s\n' \
-		"$2" "$1" "$rigHost" "$3" "$4" "${5:-}" "$2" | ( rigOwnerWs="$rigWs" ; rigOwnerStore AgentsSpawnRecordWrite "$1" ) || rigRefuse "the record of run $1 was not written"
+		"$2" "$1" "$rigHost" "$3" "$4" "$recRun${5:-}" "$2" | ( rigOwnerWs="$rigWs" ; rigOwnerStore AgentsSpawnRecordWrite "$1" ) || rigRefuse "the record of run $1 was not written"
 }
 rigItem(){ ## item stem, run id, review-by (may be empty), board state (running where not given)
 	printf -- '---\nstatus: dispatch-started\nspawn-id: %s\n%s---\n\n# the rig task of %s\n' "$2" "${3:+review-by: $3
@@ -121,6 +124,11 @@ rigStand(){ ## run id (may be empty), variable for its pid (may be empty)
 	disown "$standPid" 2> /dev/null || :
 	[ -z "${1:-}" ] || printf '%s claude --verbose --session-id %s --agent rig-member the brief\n' "$standPid" "$1" >> "$rigTmp/ps.list"
 	[ -z "${2:-}" ] || printf -v "$2" '%s' "$standPid"
+	[ -n "${1:-}" ] && [ -f "$rigSp/$1/$1.spawn.md" ] || return 0
+	local standBegan="$( rigProcBegan "$standPid" )"
+	LC_ALL=C sed "s/^run-process: .*/run-process: $standBegan/" "$rigSp/$1/$1.spawn.md" > "$rigTmp/stand.record" \
+		&& ( rigOwnerWs="$rigWs" ; rigOwnerStore AgentsSpawnRecordWrite "$1" ) < "$rigTmp/stand.record" \
+		|| rigRefuse "the record of $1 could not be given its stand-in's process"
 }
 rigEnded(){ ## pid -- it is no process any more, collected by its starter or not
 	case "$( "$rigTmp/bin/ps.real" -o stat= -p "$1" 2> /dev/null )" in ''|*Z*) return 0 ;; esac

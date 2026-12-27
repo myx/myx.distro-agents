@@ -89,6 +89,8 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
 echo "-- spawned by another member's session: refused, the op is magic-coordinator's only --"
 rigOut="$( rigRun rig-member-b "RIG-TASK-TEXT" --routine rigcowork rig-member-a )"

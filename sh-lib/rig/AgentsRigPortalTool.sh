@@ -11,6 +11,8 @@
 ##   part-call          one call of one part (AgentsRigPortalPartCall.exec.include)
 ##   tasks-read, task-output, task-stop   the tasks of the rig, the output of one, and its end under the name of the person (AgentsRigPortalTasks.exec.include)
 ##   account-keys       the keys registered for the person, and for nobody else (AgentsRigPortalKeys.exec.include)
+##   account-save, account-key-add, account-key-drop, drop-account   the own name and language, an own key, the own account (AgentsRigPortalAccountSave, …AccountKey, …PersonDrop.exec.include)
+##   person-read, person-save, person-drop   a contact for its box, added or changed, and its access taken away (AgentsRigPortalPersonRead, …PersonSave, …PersonDrop.exec.include)
 ##   question-read, question-answer   the answers a question takes, and one answer under the name of the person it was put to (AgentsRigPortalQuestionAnswer.exec.include)
 ##   question-words     words to search by for a question, of the local model (AgentsRigPortalQuestionWords.exec.include)
 ##   outside-search     what Jira or Confluence holds on some words (AgentsRigPortalOutside.exec.include)
@@ -52,6 +54,11 @@ case "${1:-}" in
 	question-read|question-answer) ToolInclude "--$1" AgentsRigPortalQuestionAnswer.exec.include ;;
 	execute-action) ToolInclude --execute-action AgentsRigPortalSessionAct.exec.include ;;
 	account-keys) ToolInclude --account-keys AgentsRigPortalKeys.exec.include ;;
+	account-save) ToolInclude --account-save AgentsRigPortalAccountSave.exec.include ;;
+	account-key-add|account-key-drop) ToolInclude "--$1" AgentsRigPortalAccountKey.exec.include ;;
+	person-read) ToolInclude --person-read AgentsRigPortalPersonRead.exec.include ;;
+	person-save) ToolInclude --person-save AgentsRigPortalPersonSave.exec.include ;;
+	person-drop|drop-account) ToolInclude "--$1" AgentsRigPortalPersonDrop.exec.include ;;
 	try-manage)
 		type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 		toolDevice="$( AgentsToolsRigPortalField arguments.device )"

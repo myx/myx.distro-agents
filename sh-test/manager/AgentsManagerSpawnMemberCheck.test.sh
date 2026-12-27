@@ -87,6 +87,8 @@ rigMember "$rigThereSkills" keeper-thereref reference-only
 } > "$rigHome/.agents/magic-team/members.registry"
 printf 'ws-here\t%s\nws-there\t%s\n' "$rigWs" "$rigThere" > "$rigHome/.agents/magic-team/directories.registry"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 ## The console a start runs: keeps its brief, place, identity and process by run id, hands back, and stays RIG_RUN s or until `release`.
 cp "$rigTest/check-fixtures/manager-spawn-member.console.stub.sh" "$rigWs/DistroAgentsConsole.sh" || rigRefuse "the stand-in console is missing from the package"
 cp "$rigTest/check-fixtures/rig-processes.include.sh" "$rigSc/rig-processes.include.sh" || rigRefuse "the stand-in console's process helper could not be placed"

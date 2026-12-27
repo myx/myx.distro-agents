@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalAccountKey.exec.include -- the commands `account-key-add` {name, key} and `account-key-drop` {key} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function.
+## The one is a public key line registered for the signed-in person, the other ends an own key by its id. Nothing is printed for what is done.
+local keyName keyText keyRows keyWhy
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+keyText="$( AgentsToolsRigPortalField arguments.key )"
+keyName="$( AgentsToolsRigPortalField arguments.name )"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
+[ -n "$contactsTiersGiver" ] || return 2
+type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+if [ "$1" = --account-key-add ] ; then
+	case "$keyName" in *[A-Za-z0-9]*) ;; *) echo "the name of the key needs a Latin letter or a digit" >&2 ; return 1 ;; esac
+	keyWhy="$( AgentsToolsContactsRigClients --register-rig-client --contact "$contactsTiersGiver" --workspace "$keyName" 2>&1 > /dev/null <<< "$keyText" )" \
+		|| { keyWhy="${keyWhy##*ERROR: --register-rig-client: }" ; echo "${keyWhy%% -- nothing was written*}" >&2 ; return 1 ; }
+	return 0
+fi
+keyRows="$( AgentsToolsContactsRigClientsAll "$1" --contact "$contactsTiersGiver" )" || return 2
+case $'\n'"$keyRows" in *$'\n'"rig-client"$'\t'"${keyText:-none}"$'\t'*) ;; *) echo "no such key" >&2 ; return 1 ;; esac
+AgentsToolsContactsRigClientsRevoke --revoke-rig-client "$keyText" --note "ended by $contactsTiersGiver in the Hub" > /dev/null || return 2
