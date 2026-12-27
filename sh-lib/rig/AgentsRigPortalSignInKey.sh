@@ -21,7 +21,7 @@ case "$1" in
 		exit 0
 	;;
 	verify)
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProof.decl.include" || exit 2
+		type AgentsToolsRigProofVerify > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProof.decl.include" || exit 2
 		sigText="$( SigField signature )"
 		case "$sigText" in ''|*[!A-Za-z0-9+/=]*) echo "the signature is no base64" >&2 ; exit 1 ;; esac
 		sigAnswer="$( { echo '-----BEGIN SSH SIGNATURE-----' ; printf '%s\n' "$sigText" | fold -w 70 ; echo '-----END SSH SIGNATURE-----' ; } \

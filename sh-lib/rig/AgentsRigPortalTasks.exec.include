@@ -7,9 +7,10 @@
 ##   task-stop {task}                  the frame `task-item`: the record of the task, whose reason names the person
 local taskWanted taskNamed taskPosition taskLines taskAnswer taskRc=0
 local -a taskRunner=( python3 -B "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/runner/SourceRunner.py" )
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 if [ "$1" = --tasks-read ] ; then
-	taskWanted="$( ToolField arguments.before )"
-	taskNamed="$( ToolField arguments.tasks )"
+	taskWanted="$( AgentsToolsRigPortalField arguments.before )"
+	taskNamed="$( AgentsToolsRigPortalField arguments.tasks )"
 	case "$taskWanted$taskNamed" in *[!A-Za-z0-9\ -]*) echo "no such task" >&2 ; return 1 ;; esac
 	taskLines="$( "${taskRunner[@]}" --line-list )" || return 2
 	## unquoted: names separated by spaces, with nothing a shell expands
@@ -17,14 +18,14 @@ if [ "$1" = --tasks-read ] ; then
 	printf '{"command":"task-items","arguments":{"lines":%s,%s}\n' "$taskLines" "${taskAnswer#?}"
 	return 0
 fi
-taskWanted="$( ToolField arguments.task )"
+taskWanted="$( AgentsToolsRigPortalField arguments.task )"
 case "$taskWanted" in ''|-*|*[!A-Za-z0-9-]*) echo "no such task" >&2 ; return 1 ;; esac
 if [ "$1" = --task-output ] ; then
-	taskPosition="$( ToolField arguments.position )"
+	taskPosition="$( AgentsToolsRigPortalField arguments.position )"
 	case "$taskPosition" in ''|0?*|*[!0-9]*) echo "no such position" >&2 ; return 1 ;; esac
 	taskAnswer="$( "${taskRunner[@]}" --task-output "$taskWanted" "$taskPosition" 2>&1 )" || taskRc=$?
 else
-	taskAnswer="$( "${taskRunner[@]}" --task-stop "$taskWanted" "stopped by $( ToolField person.account )" 2>&1 )" || taskRc=$?
+	taskAnswer="$( "${taskRunner[@]}" --task-stop "$taskWanted" "stopped by $( AgentsToolsRigPortalField person.account )" 2>&1 )" || taskRc=$?
 fi
 case "$taskRc" in
 	0) ;;

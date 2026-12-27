@@ -6,11 +6,12 @@
 local talkText talkRole talkRows="" talkFound=""
 ## the reads of the rig take names that may be unset
 set +u
-talkText="$( ToolField arguments.query )"
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+talkText="$( AgentsToolsRigPortalField arguments.query )"
 case "$talkText" in *$'\n'*) echo "the search is one line" >&2 ; return 1 ;; esac
 if [ "${#talkText}" -lt 3 ] || [ "${#talkText}" -gt 200 ] ; then echo "the search takes 3 to 200 characters" >&2 ; return 1 ; fi
-talkRole="$( ToolField role )"
-case "$talkRole:$( ToolField person.tier )" in product:*|*:tier-owner) ;; *) echo "choose the role of one project to search what was said there" >&2 ; return 1 ;; esac
+talkRole="$( AgentsToolsRigPortalField role )"
+case "$talkRole:$( AgentsToolsRigPortalField person.tier )" in product:*|*:tier-owner) ;; *) echo "choose the role of one project to search what was said there" >&2 ; return 1 ;; esac
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 case "$talkRole" in
 	''|workspace|product:*)

@@ -83,7 +83,7 @@ rigAssert "the absent one is moved"                          "$( [ ! -e "$rigSto
 rigAssert "and said moved"                                   "$( LC_ALL=C grep -F 'dispatch-a.md' "$rigTmp/apply" | LC_ALL=C cut -f 1 )" moved
 rigAssert "the identical one is removed here, kept there"    "$( [ ! -e "$rigStore/board/processed/dispatch-b.md" ] && [ -f "$rigRoot/board/processed/dispatch-b.md" ] && printf yes || printf no )" yes
 rigAssert "the differing copy is left"                       "$( [ -f "$rigStore/board/processed/dispatch-c.md" ] && grep -c 'changed on the rig' "$rigRoot/board/processed/dispatch-c.md" )" 1
-rigAssert "the unplaced stay"                                "$( [ -f "$rigStore/board/review/dispatch-d.md" ] && [ -f "$rigStore/board/review/dispatch-e.md" ] && [ -f "$rigStore/inboxes/magic-tester/incoming/reflection-x.md" ] && [ -f "$rigStore/audit/2026-11/one.txt" ] && printf yes || printf no )" yes
+rigAssert "the unplaced stay"                                "$( [ -f "$rigStore/board/review/dispatch-d.md" ] && [ -f "$rigStore/board/review/dispatch-e.md" ] && [ -f "$rigStore/inboxes/magic-tester/incoming/reflection-x.md" ] && [ -f "$rigStore/audit/$( date -u +%Y-%m )/one.txt" ] && printf yes || printf no )" yes
 rigAssert "the summary"                                      "$( grep -c '1 moved, 1 removed as identical or superseded, 5 left' "$rigTmp/err" )" 1
 
 echo "-- 4. a second apply changes nothing --"

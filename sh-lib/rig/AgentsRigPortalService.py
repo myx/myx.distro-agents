@@ -278,7 +278,7 @@ class PortalHandler(http.server.SimpleHTTPRequestHandler):
             (providerName, isKept), httpSession.redirectPlan = httpSession.redirectPlan, None
             answerFrame = httpSession.askApi("sign-in-verify", {"provider": providerName, "code": queryData.get("code", ""), "state": queryData.get("state", "")})
             if answerFrame["command"] != "session-data":
-                self.sendRedirect("/?sign-in=refused", [])
+                self.sendRedirect("/?sign-in=refused" + ("#" + urllib.parse.quote(answerFrame["arguments"]["who"], safe="") if "who" in answerFrame["arguments"] else ""), [])
                 return
             self.sendRedirect("/", ["portal-token=%s; SameSite=Strict%s" % (answerFrame["arguments"]["session"], "; Max-Age=%d" % MEMBER_SECONDS if isKept else "")])
             return

@@ -362,8 +362,8 @@ AgentsToolsGrantsSessionStores(){ ## workspace, session id
 }
 
 AgentsToolsGrantsRunSeats(){ ## workspace, session id
-	local seatsWs="${1%/}" seatsSession="$2" seatsRecord seatsFront seatsLine seatsOwn="" seatsRefs=""
-	local seatsReviewId seatsPath seatsSeen=$'\n' seatsRef seatsFolder seatsState
+	local seatsWs="${1%/}" seatsSession="$2" seatsRecord seatsSelf="" seatsFront seatsLine seatsOwn="" seatsRefs=""
+	local seatsReviewId seatsPath seatsSeen=$'\n' seatsRef seatsFolder seatsState seatsRoutine seatsParent seatsInput seatsScope seatsParentRecord
 	case "$seatsSession" in ''|*/*|.|..) return 1 ;; esac
 	[ -n "$seatsWs" ] || return 1
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
@@ -381,7 +381,8 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 		done < "$seatsRecord"
 		break
 	done
-	case "$seatsOwn" in ''|*/*|.|..) return 1 ;; esac
+	seatsSelf="$seatsRecord"
+	case "$seatsOwn" in ''|*/*|.|..) seatsOwn="" ;; esac
 	## The runs it spawned, from the parent's children list, else one grep: a gate call never forks per record.
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	while IFS= read -r seatsRecord ; do
@@ -412,6 +413,31 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 			break
 		done
 	done
+	## An apply review reads its lane scratch, inside its caller's output, with no ask.
+	if [ -n "$seatsSelf" ] ; then
+		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+		AgentsToolsFrontmatterKeyInto seatsRoutine "$seatsSelf" routine
+		if [ "$seatsRoutine" = "magic-team.handback-review.routine.md" ] ; then
+			AgentsToolsFrontmatterKeyInto seatsParent "$seatsSelf" parent-spawn-id
+			seatsInput="${seatsSelf%/*}/input/$seatsSession/dispatch.md"
+			if [ -n "$seatsParent" ] && [ -f "$seatsInput" ] ; then
+				seatsScope=""
+				while IFS= read -r seatsLine || [ -n "$seatsLine" ] ; do
+					case "$seatsLine" in 'review-scope: diff '*) seatsScope="${seatsLine#review-scope: diff }" ; break ;; esac
+				done < "$seatsInput"
+				if [ -n "$seatsScope" ] && AgentsToolsSessionStoreSessionRunRecordInto seatsParentRecord "$seatsParent" "$seatsWs" ; then
+					case "$seatsScope" in
+						"${seatsParentRecord%/*}/output/"*)
+							case "$seatsScope" in
+								*/../*|*/..|../*|..) ;;
+								*) printf '%s\n' "${seatsScope%/*}" ;;
+							esac
+						;;
+					esac
+				fi
+			fi
+		fi
+	fi
 	return 0
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the write gate of the one validator (AgentsToolsDocValidateGate, sh-lib/team-data/AgentsTools.DocValidate.decl.include) and the writers that enforce the contracts: the board primitive (--intern-op-board-upsert-move-edit), the inbox primitive (--intern-op-member-inbox-upsert), the transcript appender, and every writer that files an audit item.
-## Held: a board create fills type, from, date, owner and document-contract and the item meets its contract, the acting member being the one named or the spawned session's own, and a create with neither is refused; an approval is refused without `blocks`; the gate compares the item before and after, so a fault the item already had is no fault of the write, a refusing fault the write introduces refuses it, and a reporting fault is said and the write goes on.
+## Held: a board create fills type, from, date, owner and document-contract and the item meets its contract, the acting member being the one named or the spawned session's own, and a create with neither is refused; an approval needs no `blocks` and is refused one; the gate compares the item before and after, so a fault the item already had is no fault of the write, a refusing fault the write introduces refuses it, and a reporting fault is said and the write goes on.
 ## Also held: a refusal and a warning are said the same way, and the name rule and the misfiled type are rules of the gate; the inbox fills owner and document-contract, requires from and refuses an update that drops the required keys; the transcript appender opens a new transcript with document-contract and type, once; every writer of an audit item names its contract and meets it; and the spawn proxy names the acting member of the dispatch it creates.
 ## Offline: rig files only; every call goes through one `env -i` whose child refuses to run outside this rig's tree.
 set -u
@@ -91,11 +91,11 @@ rigAssert "with no one at all (no acting member, no spawned session, no USER), t
 printf -- '---\n---\nwork\n' | rigOp "$rigTmp/c5" --intern-op-board-upsert-move-edit pending epic-20261001T1004Z-notatype.md --create --upsert-from-stdin --context rig
 rigAssert "a name whose type has no contract is no concern of the gate: written, no contract named" "$(< "$rigTmp/c5.rc"):$( rigFieldCount "$rigData/board/pending/epic-20261001T1004Z-notatype.md" document-contract )" "0:0"
 
-echo "-- 2. an approval needs blocks --"
+echo "-- 2. an approval takes no blocks --"
 printf 'gate\n' | rigOp "$rigTmp/a1" --create-running --team-member rig-member approval-20261001T1010Z-gate.md --upsert-from-stdin
-rigAssert "an approval without blocks is refused, nothing written, the key named" "$(< "$rigTmp/a1.rc"):$( [ -f "$rigData/board/running/approval-20261001T1010Z-gate.md" ] && echo written || echo absent ):$( rigHolds "$rigTmp/a1" 'the key blocks is required and absent' )" "1:absent:yes"
+rigAssert "an approval without blocks is made, and meets the contract of an approval" "$(< "$rigTmp/a1.rc"):$( rigField "$rigData/board/running/approval-20261001T1010Z-gate.md" document-contract ):$( rigMeets board-item.approval "$rigData/board/running/approval-20261001T1010Z-gate.md" )" "0:board-item.approval:0:0"
 printf 'gate\n' | rigOp "$rigTmp/a2" --create-running --team-member rig-member approval-20261001T1011Z-gate.md --upsert-from-stdin --header:upsert:blocks:"${rigFirstTask%.md}"
-rigAssert "with blocks it is made, and meets the contract of an approval" "$(< "$rigTmp/a2.rc"):$( rigField "$rigData/board/running/approval-20261001T1011Z-gate.md" document-contract ):$( rigMeets board-item.approval "$rigData/board/running/approval-20261001T1011Z-gate.md" )" "0:board-item.approval:0:0"
+rigAssert "an approval given blocks is refused, nothing written, the key named" "$(< "$rigTmp/a2.rc"):$( [ -f "$rigData/board/running/approval-20261001T1011Z-gate.md" ] && echo written || echo absent ):$( rigHolds "$rigTmp/a2" 'the key blocks is not named by the contract' )" "1:absent:yes"
 
 echo "-- 3. before and after: only what the write introduces --"
 rigStoredTask=task-20261001T1020Z-stored.md
@@ -173,6 +173,7 @@ rigArtFile="$rigData/audit/artifact-20261001T1060Z-rig.md"
 rigAssert "the artifact record: its contract named, and it meets it" "$( rigField "$rigArtFile" document-contract ):$( rigMeets audit-item.artifact "$rigArtFile" )" "audit-item.artifact:0:0"
 rigSnapOut="$rigTmp/snap.out"
 ( export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=rig RIG_SNAP="$rigSnapOut"
+	AgentsToolsJiraReads(){ :; }
 	AgentsToolsAtlassianJiraIssueRead(){ printf 'the issue as read\n' ; }
 	AgentsToolsInternOpItemUpsert(){ ## member, --from-audit, name, --from-file, file, ...
 		cp -- "$5" "$RIG_SNAP" ; printf '%s' "$3" > "$RIG_SNAP.name"

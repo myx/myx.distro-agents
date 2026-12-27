@@ -1,6 +1,6 @@
 ## AgentsRigPortalHeld.awk -- the products one contact holds at `leastTier` (tier-client where it is left out) or higher, a line each, or with `listKind=projects` the projects of those products. Takes the rows of `--all-contacts`, then of `--product-map`.
 ## For a product its own entry counts, even where it is lower than the team tier. With `roleGroup` as `product:<id>`, that product alone.
-## Use as `LC_ALL=C awk -v contactId=<id> -v roleGroup=<group or empty> -v listKind=products|projects -f AgentsRigPortalHeld.awk`.
+## Use as `LC_ALL=C awk -v contactId=<id> -v roleGroup=<group or empty> -v listKind=products|projects -v leastTier=<tier or empty> -f AgentsRigPortalHeld.awk`.
 BEGIN {
 	FS = "\t"
 	split( "tier-moot tier-contact tier-client tier-admin tier-owner", tierWords, " " )

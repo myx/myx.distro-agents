@@ -139,7 +139,14 @@ AgentsHarnessMcpConfigServersPrimary(){
 		type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include"
 		AgentsToolsGitGuardMake "$mcpGuardFolder"
 	}
-	[ -z "$mcpGuardFolder" ] || mcpPathValue="$mcpGuardFolder:$PATH"
+	## The server's PATH is its origin's and its workspace's own folders, composed as the console composes them, on the system's
+	## login PATH: never the installing caller's, which may hold another workspace's folders.
+	mcpPathValue="$(
+		PATH="$( env -i /bin/sh -lc 'printf "%s" "$PATH"' 2> /dev/null )" || PATH=""
+		[ -n "$PATH" ] || PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/console-.local-path.include" || exit 1
+		printf '%s:%s' "$mcpGuardFolder" "$PATH"
+	)" || { echo "⛔ ERROR: the MCP server PATH could not be composed from $MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/console-.local-path.include" >&2 ; return 1 ; }
 	mcpCommonServer="$( AgentsHarnessMcpConfigCommonServerScript "$MMDAPP" )" || :
 	[ ! -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || AgentsHarnessMcpConfigSpecAdd "myx.distro" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" 4 MMDAPP "$MMDAPP" MDLT_ORIGIN "$MDLT_ORIGIN" PATH "$mcpPathValue" BASH_ENV "$mcpGuardFolder/bash-env.sh" --intern-mcp-server --run
 	[ ! -x "$mcpCommonServer" ] || AgentsHarnessMcpConfigSpecAdd "myx.common" "$mcpCommonServer" 4 MMDAPP "$MMDAPP" MDLT_ORIGIN "$MDLT_ORIGIN" PATH "$mcpPathValue" BASH_ENV "$mcpGuardFolder/bash-env.sh" --run

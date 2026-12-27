@@ -6,5 +6,6 @@ local partsRows
 set +u
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 type AgentsToolsRigPortalParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalParts.decl.include"
-partsRows="$( AgentsToolsRigPortalParts "$( ToolField person.account )" "$( ToolField person.tier )" "$( ToolField role )" "" )" || return 2
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+partsRows="$( AgentsToolsRigPortalParts "$( AgentsToolsRigPortalField person.account )" "$( AgentsToolsRigPortalField person.tier )" "$( AgentsToolsRigPortalField role )" "" )" || return 2
 LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartsFrame.awk" <<< "$partsRows" || return 2

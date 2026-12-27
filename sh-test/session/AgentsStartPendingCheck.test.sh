@@ -6,6 +6,7 @@
 ## an item whose start is its owner alone, and whose owner holds a live duty, is left for that duty, unless it is emergency or the emergency flag is
 ## on; an item with a restart-session group is started whatever the owner's duty; a member that runs a session already gets another only at a median tool call
 ## of 5 s or less, unless the item is emergency, and an urgent item is an order and not a pass; one item is started a pass, the oldest by name, and an item the rules leave is no hold on the next.
+## A verify waits for its builder: a live builder run holds it, and so does the newest builder run ended without a handback.
 ## Small work: an item whose handler is `magic-team.inline.routine.md` is no session. Its owner's duty live, it is moved to running with a receipt that says it went to the duty, and the duty is woken
 ## (the wake marker); the spawn limit and the one-session-a-member throttle do not hold it, and the pace gate, a held start and worktime do. Its owner's duty not live, it stays in pending for the duty start.
 ## Offline: nothing is spawned, posted or moved.
@@ -454,6 +455,45 @@ rigAged(){ ## path, minutes ago -- ages that path, BSD or GNU date
 	local agedEpoch=$(( $( date +%s ) - $2 * 60 ))
 	touch -t "$( date -r "$agedEpoch" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$agedEpoch" +%Y%m%d%H%M.%S )" "$1"
 }
+
+## A VERIFY START WAITS FOR THE ITEM'S BUILDER: a live builder run holds it, and a finished builder run
+## with no handback holds it. A builder handback lets it start. The latest verify-run rule is held above.
+rigRunReset
+rigItem task-builder-live.md 'approved-by: human-owner' 'owner: magic-developer'
+printf -- '---\nsession-id: rig-builder-live\nspawn-id: rig-builder-live\nstatus: spawn-started\nstarted-at: 2026-11-01 10:00 +0000\nroutine: magic-team.epic-build.routine.md\nspawned-by: task-builder-live\ndescription: Board item task-builder-live.md, approved\n---\n\n# rig\n' \
+	| rigOwnerSpawnPut rig-builder-live || rigRefuse "the record of the live builder run could not be written"
+rigOwnerSpawnRegistry || rigRefuse "the run registry of the live builder could not be rebuilt"
+rigLiveRuns="rig-builder-live.spawn.md"
+rigRunPass
+rigAssert "a verify is held by the item's live builder run, named in its skip line" "$( rigSpawned ):$( rigSaid 'builder run rig-builder-live is still live' )" "0:1"
+
+rigRunReset
+rigItem task-builder-ended.md 'approved-by: human-owner' 'owner: magic-developer'
+printf -- '---\nsession-id: rig-builder-ended\nspawn-id: rig-builder-ended\nstatus: spawn-succeeded\nstarted-at: 2026-11-01 10:00 +0000\nroutine: magic-team.epic-build.routine.md\nspawned-by: task-builder-ended\ndescription: Board item task-builder-ended.md, approved\n---\n\n# rig\n' \
+	| rigOwnerSpawnPut rig-builder-ended || rigRefuse "the record of the ended builder run could not be written"
+rigOwnerSpawnRegistry || rigRefuse "the run registry of the ended builder could not be rebuilt"
+rigRunPass
+rigAssert "a verify is held by the newest builder run's missing handback, named in its skip line" "$( rigSpawned ):$( rigSaid 'builder run rig-builder-ended ended without a handback' )" "0:1"
+
+rigRunReset
+rigItem task-builder-gave.md 'approved-by: human-owner' 'owner: magic-developer'
+printf -- '---\nsession-id: rig-builder-gave\nspawn-id: rig-builder-gave\nstatus: spawn-succeeded\nstarted-at: 2026-11-01 10:00 +0000\nroutine: magic-team.epic-build.routine.md\nspawned-by: task-builder-gave\ndescription: Board item task-builder-gave.md, approved\noutput-file: %s\n---\n\n# rig\n' "$rigTmp/builder-gave.log" \
+	| rigOwnerSpawnPut rig-builder-gave || rigRefuse "the record of the builder with a handback could not be written"
+printf '📦 PostHandback\n' > "$rigTmp/builder-gave.log" || rigRefuse "the builder handback log could not be written"
+rigOwnerSpawnRegistry || rigRefuse "the run registry of the builder handback could not be rebuilt"
+rigRunPass
+rigAssert "a builder handback lets the verify start" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" )" "1:magic-developer"
+
+rigRunReset
+rigItem task-builder-latest.md 'approved-by: human-owner' 'owner: magic-developer'
+printf -- '---\nsession-id: rig-builder-old\nspawn-id: rig-builder-old\nstatus: spawn-succeeded\nstarted-at: 2026-11-01 10:00 +0000\nroutine: magic-team.epic-build.routine.md\nspawned-by: task-builder-latest\ndescription: Board item task-builder-latest.md, approved\noutput-file: %s\n---\n\n# rig\n' "$rigTmp/builder-old.log" \
+	| rigOwnerSpawnPut rig-builder-old || rigRefuse "the record of the older builder could not be written"
+printf '📦 PostHandback\n' > "$rigTmp/builder-old.log" || rigRefuse "the older builder handback log could not be written"
+printf -- '---\nsession-id: rig-builder-new\nspawn-id: rig-builder-new\nstatus: spawn-succeeded\nstarted-at: 2026-11-01 11:00 +0000\nroutine: magic-team.epic-build.routine.md\nspawned-by: task-builder-latest\ndescription: Board item task-builder-latest.md, approved\n---\n\n# rig\n' \
+	| rigOwnerSpawnPut rig-builder-new || rigRefuse "the record of the newest builder could not be written"
+rigOwnerSpawnRegistry || rigRefuse "the run registry of the newest builder could not be rebuilt"
+rigRunPass
+rigAssert "the newest finished builder decides: its missing handback holds the verify, though the older builder handed back" "$( rigSpawned ):$( rigSaid 'newest builder run rig-builder-new ended without a handback' )" "0:1"
 
 rigRunReset
 rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer'

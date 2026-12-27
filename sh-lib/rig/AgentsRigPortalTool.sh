@@ -15,9 +15,6 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}" "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 MDSC_CMD="rig-portal-tool"
 toolInput="$( < /dev/stdin )"
-ToolField(){ ## path -- a text field of the input, empty where it is absent
-	printf '%s' "$toolInput" | LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
-}
 ## The rows of one session. A function, because the includes keep their names in the caller’s `local` scope and read its arguments.
 ToolSessionRows(){ ## session id, tier
 	local rowsId="$1" rowsTier="$2"
@@ -44,9 +41,10 @@ case "${1:-}" in
 	part-call) ToolInclude --part-call AgentsRigPortalPartCall.exec.include ;;
 	tasks-read|task-output|task-stop) ToolInclude "--$1" AgentsRigPortalTasks.exec.include ;;
 	try-manage)
-		toolDevice="$( ToolField arguments.device )"
+		type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+		toolDevice="$( AgentsToolsRigPortalField arguments.device )"
 		case "$toolDevice" in ''|.*|*[!A-Za-z0-9._-]*) echo "no such device" >&2 ; exit 1 ;; esac
-		toolTier="$( ToolField person.tier )"
+		toolTier="$( AgentsToolsRigPortalField person.tier )"
 		toolRows="$( ToolSessionRows "$toolDevice" "$toolTier" )" || { echo "⛔ ERROR: $MDSC_CMD: the session $toolDevice could not be read" >&2 ; exit 2 ; }
 		printf '%s\n' "$toolRows" | LC_ALL=C awk -v sessionId="$toolDevice" -v viewerTier="$toolTier" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalSessionView.awk"

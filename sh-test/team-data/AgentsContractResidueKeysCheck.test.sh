@@ -40,7 +40,6 @@ rigTools="spawn-id executing-workspace paying-workspace member-workspace transcr
 rigDoc(){ ## type, then extra frontmatter lines -- a document of that type, to $rigTmp/doc.md
 	local docType="$1" docKeys="" docLine
 	shift
-	[ "$docType" != approval ] || docKeys="blocks: task-20261020T0100Z-rig"$'\n'
 	for docLine in "$@" ; do docKeys="$docKeys$docLine"$'\n' ; done
 	printf -- '---\ndocument-contract: board-item.%s\ntype: %s\nfrom: rig-member\nowner: rig-member\ndate: 2026-10-20 04:00 +0300\n%s---\n\n# %s: rig\n' "$docType" "$docType" "$docKeys" "$docType" > "$rigTmp/doc.md"
 }

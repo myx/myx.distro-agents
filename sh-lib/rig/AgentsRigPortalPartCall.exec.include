@@ -6,12 +6,13 @@
 ## Any other failure is a fault, and its text goes to the log of the service alone: a program that breaks ends with 1 by itself, and its text names paths of the host.
 ## A write is logged before it runs and after, a line of time, state, person, part, call and the line of the part. A write that is cut off keeps its first line alone.
 local partWanted partCall partRows partKind partId partFirst partSecond partRest partPath="" partTier="" partMode="" partWho partAnswer partNote="" partState=done partRc=0
-partWanted="$( ToolField arguments.part )" partCall="$( ToolField arguments.call )" partWho="$( ToolField person.account )"
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+partWanted="$( AgentsToolsRigPortalField arguments.part )" partCall="$( AgentsToolsRigPortalField arguments.call )" partWho="$( AgentsToolsRigPortalField person.account )"
 case "$partWanted" in ''|*[!a-z0-9-]*) echo "no such part" >&2 ; return 1 ;; esac
 set +u
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 type AgentsToolsRigPortalParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalParts.decl.include"
-partRows="$( AgentsToolsRigPortalParts "$partWho" "$( ToolField person.tier )" "$( ToolField role )" "$partWanted" )" || return 2
+partRows="$( AgentsToolsRigPortalParts "$partWho" "$( AgentsToolsRigPortalField person.tier )" "$( AgentsToolsRigPortalField role )" "$partWanted" )" || return 2
 while IFS=$'\t' read -r partKind partId partFirst partSecond partRest ; do
 	case "$partKind:$partFirst" in
 		part:*) partPath="$MMDAPP/source/$partFirst/$partSecond/portal-part.sh" partTier="${partRest%%$'\t'*}" ;;

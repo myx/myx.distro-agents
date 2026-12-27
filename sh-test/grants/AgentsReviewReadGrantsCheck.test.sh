@@ -172,6 +172,29 @@ rigAssert "the control: a peer the dispatch does not cite is refused" "$( rigRea
 rigAssert "nor does the reviewer's seat reach another member's run"   "$( rigRead magic-tester rig-tester "$rigSessions/rig-peer/session.chat" rig-chat )" refused
 rigAssert "nor a file elsewhere in the workspace"              "$( rigRead magic-architect rig-arch "$rigWs/ELSE/e.txt" rig-seed )" refused
 
+## ---------------------------------------------------------------- the lane scratch an apply review names
+echo "-- 3. an apply review run reads the lane scratch its dispatch names --"
+rigRunRecord builder-folder rig-builder magic-developer none ""
+rigLane="$rigSpawned/builder-folder/output/lane"
+mkdir -p "$rigLane/source/myx/p/d"
+printf 'rig-diff-body\n' > "$rigLane/review.diff"
+printf 'rig-source-body\n' > "$rigLane/source/myx/p/d/a.sh"
+printf 'rig-outside-body\n' > "$rigSpawned/builder-folder/output/outside.txt"
+rigRunRecord review-folder rig-review magic-architect rig-builder "routine: magic-team.handback-review.routine.md"
+mkdir -p "$rigSpawned/review-folder/input/rig-review"
+printf '%s\n' \
+	"review-scope: diff $rigLane/review.diff" \
+	"The paths of the changed files, one a line, relative to the lane's source folder: $rigLane/changed-files.txt" \
+	"The lane's source folder, where each changed file stands whole: $rigLane/source" \
+	> "$rigSpawned/review-folder/input/rig-review/dispatch.md"
+rigAssert "the reviewer reads the diff its review-scope names" "$( rigRead magic-architect rig-review "$rigLane/review.diff" rig-diff-body )" read
+rigAssert "and a changed file in the lane source beside it"     "$( rigRead magic-architect rig-review "$rigLane/source/myx/p/d/a.sh" rig-source-body )" read
+rigAssert "control: another file in the builder's output is not the lane" "$( rigRead magic-architect rig-review "$rigSpawned/builder-folder/output/outside.txt" rig-outside-body )" refused
+rigRunRecord review-outside-folder rig-review-outside magic-architect rig-builder "routine: magic-team.handback-review.routine.md"
+mkdir -p "$rigSpawned/review-outside-folder/input/rig-review-outside"
+printf 'review-scope: diff %s\n' "$rigWs/ELSE/e.txt" > "$rigSpawned/review-outside-folder/input/rig-review-outside/dispatch.md"
+rigAssert "control: a diff outside the caller's output is not a lane" "$( rigRead magic-architect rig-review-outside "$rigWs/ELSE/e.txt" rig-seed )" refused
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REVIEW READ GRANTS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a reviewer cannot read the epic or the session record it was sent to review" >&2

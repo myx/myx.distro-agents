@@ -76,9 +76,9 @@ case "$1" in
 esac
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || exit 2
 case "$oidEmail" in ''|-*) OidRefuse "no address" ;; esac
-oidRows="$( AgentsToolsContactsQueryFind rig-portal "$oidEmail" )" || exit 1
+oidRows="$( AgentsToolsContactsQueryFind rig-portal "$oidEmail" )" || { printf '%s\n' "$oidEmail" ; exit 1 ; }
 oidContact="$( printf '%s\n' "$oidRows" | awk -F'\t' '$6 == "email" { foundId = $2 ; foundCount++ ; } END { if ( foundCount == 1 ) print foundId ; }' )"
-[ -n "$oidContact" ] || OidRefuse "not one contact holds the address"
+[ -n "$oidContact" ] || { printf '%s\n' "$oidEmail" ; OidRefuse "not one contact holds the address" ; }
 [ "$1" != "check" ] || [ "$( OidField "$oidInput" account )" = "$oidContact" ] || OidRefuse "the address is another contact’s now"
 AgentsToolsContactsRecord rig-portal || exit 2
 AgentsToolsContactsRecordPersonRead "$contactsPersons/$oidContact.md" || OidRefuse "the contact is not known"

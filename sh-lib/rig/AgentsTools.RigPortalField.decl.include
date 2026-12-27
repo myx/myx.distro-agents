@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+## AgentsTools.RigPortalField.decl.include -- one text field of `toolInput`, the JSON object a command of the rig portal gets (AgentsRigPortalTool.sh). Sourced, never run.
+AgentsToolsRigPortalField(){ ## path -- the field, empty where it is absent
+	printf '%s' "$toolInput" | LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
+}

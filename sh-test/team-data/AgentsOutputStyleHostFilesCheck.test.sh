@@ -53,7 +53,7 @@ rigWrite(){ ## host, refusal|declaration, member, count -- that machine writes r
 	local writeAt=0
 	while [ "$writeAt" -lt "${4:-1}" ] ; do
 		writeAt=$(( writeAt + 1 ))
-		( cd "$rigTmp/ws" && export PATH="$rigTmp/bin-$1:$PATH" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/clone-$1" MDSC_CMD=rig ; . "$rigInclude"
+		( cd "$rigTmp/ws" && export PATH="$rigTmp/bin-$1:$PATH" MDAT_WORKSPACE_MODE=team-rig MDAT_TEAM_DATA_COMMIT_THREAD=off MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/clone-$1" MDSC_CMD=rig ; . "$rigInclude"
 			case "$2" in
 				declaration) printf 'A declared text.\n' | AgentsToolsOutputStyleRefusal "$3" report rig-destination "" none ;;
 				refusal) printf 'One clause; another clause.\n' | AgentsToolsOutputStyleRefusal "$3" "" rig-destination "" semicolon ;;

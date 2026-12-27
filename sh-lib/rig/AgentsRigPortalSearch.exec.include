@@ -7,10 +7,11 @@
 local searchTier searchAccount searchRole searchText searchHeld="" searchWord searchWords=() searchAsked="" searchArgs=( --add-source-docs ) searchFound=""
 ## the source tooling reads names that may be unset: under `set -u` the lookup ends, and the product map loses its projects without a word
 set +u
-searchText="$( ToolField arguments.query )"
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+searchText="$( AgentsToolsRigPortalField arguments.query )"
 case "$searchText" in *$'\n'*) echo "the search is one line" >&2 ; return 1 ;; esac
 if [ "${#searchText}" -lt 3 ] || [ "${#searchText}" -gt 200 ] ; then echo "the search takes 3 to 200 characters" >&2 ; return 1 ; fi
-searchTier="$( ToolField person.tier )" searchAccount="$( ToolField person.account )" searchRole="$( ToolField role )"
+searchTier="$( AgentsToolsRigPortalField person.tier )" searchAccount="$( AgentsToolsRigPortalField person.account )" searchRole="$( AgentsToolsRigPortalField role )"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 case "$searchTier:$searchRole" in
 tier-owner:|tier-admin:) searchArgs+=( --add-board-items --add-vault-items ) ;;

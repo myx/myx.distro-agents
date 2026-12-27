@@ -1665,6 +1665,7 @@ AgentsToolsDispatcherScheduleRunningRevive(){
 AgentsToolsDispatcherScheduleStartPending(){
 	local pendFile pendName pendNow pendRecheck pendEpoch pendRoutine pendMembers pendOut pendMark pendOne pendFast="" pendFlags pendOpen=no pendHold="" pendHeld="" pendGo="" pendLimit pendLimitRest="" pendLimitRuns="" pendVerdict
 	local pendLine pendFence pendSeen pendRestart pendOwner pendCondition pendAddress pendSlack pendRequest pendInline pendBuilders pendBlocked pendHoldRow pendHoldKind pendHoldName pendFileItems pendOrdered=() pendRow
+	local pendBuilderList pendBuilderRecord pendBuilderRoutine pendBuilderStatus pendBuilderStart pendBuilderLiveId pendBuilderLatestPath pendBuilderLatestStart pendBuilderLatestId pendBuilderOutput
 	AgentsToolsDispatcherScheduleStartsAllowed || return 0
 	## THE QUEUE IS MENDED BEFORE IT IS READ: an item whose run died stands in running with nothing to start it again, so it goes back to
 	## pending here, and this pass's own read of the queue already holds it.
@@ -1788,6 +1789,46 @@ AgentsToolsDispatcherScheduleStartPending(){
 						;;
 					esac
 				fi
+				## A verify waits for its builder: a live run holds it, and its newest ended run without a handback does.
+				case "$pendRoutine" in
+					*.verify.routine.md*)
+						pendBuilderList="$( LC_ALL=C awk -v itemName="${pendName%.md}" -v storeRoot="$MMDAPP/.local/agents/spawned" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleItemRunPaths.awk" "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null )"
+						if [ -n "$pendBuilderList" ] ; then
+							type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+							type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+						fi
+						pendBuilderLiveId="" pendBuilderLatestPath="" pendBuilderLatestStart=""
+						while IFS= read -r pendBuilderRecord ; do
+							[ -n "$pendBuilderRecord" ] && [ -f "$pendBuilderRecord" ] || continue
+							AgentsToolsFrontmatterKeyInto pendBuilderRoutine "$pendBuilderRecord" routine
+							case "$pendBuilderRoutine" in *verify.routine.md*) continue ;; esac
+							AgentsToolsFrontmatterKeyInto pendBuilderStatus "$pendBuilderRecord" status
+							if [ "$pendBuilderStatus" = spawn-started ] && AgentsToolsSessionRecordLive "$pendBuilderRecord" ; then
+								pendBuilderLiveId="${pendBuilderRecord##*/}" ; pendBuilderLiveId="${pendBuilderLiveId%.spawn.md}"
+								break
+							fi
+							AgentsToolsFrontmatterKeyInto pendBuilderStart "$pendBuilderRecord" started-at
+							[ -n "$pendBuilderStart" ] || continue
+							if [ -z "$pendBuilderLatestStart" ] || [[ "$pendBuilderStart" > "$pendBuilderLatestStart" ]] ; then
+								pendBuilderLatestPath="$pendBuilderRecord"
+								pendBuilderLatestStart="$pendBuilderStart"
+							fi
+						done <<< "$pendBuilderList"
+						if [ -n "$pendBuilderLiveId" ] ; then
+							printf 'start-pending: %s is not started: its builder run %s is still live\n' "$pendName" "$pendBuilderLiveId"
+							continue
+						fi
+						if [ -n "$pendBuilderLatestPath" ] ; then
+							AgentsToolsFrontmatterKeyInto pendBuilderOutput "$pendBuilderLatestPath" output-file
+							pendBuilderLatestId="${pendBuilderLatestPath##*/}" ; pendBuilderLatestId="${pendBuilderLatestId%.spawn.md}"
+							type AgentsToolsSpawnProxyNoticesHandbacks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+							if [ -z "$( AgentsToolsSpawnProxyNoticesHandbacks "$pendBuilderLatestId" "$pendBuilderOutput" )" ] ; then
+								printf 'start-pending: %s is not started: its newest builder run %s ended without a handback\n' "$pendName" "$pendBuilderLatestId"
+								continue
+							fi
+						fi
+					;;
+				esac
 			;;
 		esac
 		pendMembers="${pendRestart:-$pendOwner}"

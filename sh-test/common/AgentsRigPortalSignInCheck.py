@@ -176,9 +176,10 @@ try:
     check("a return with no session is refused", fetch(returnUrl), refusedAnswer)
     check("another state is refused", signOn(wrongState=True)[0], refusedAnswer)
     for claimName, claimValue in (("email_verified", False), ("email", "eve@example.org"), ("email", ""), ("aud", "other"), ("exp", 1), ("nonce", "x"), ("iss", "https://evil.example")):
-        check("a token with %s %r is refused" % (claimName, claimValue), signOn({claimName: claimValue})[0], refusedAnswer)
+        check("a token with %s %r is refused" % (claimName, claimValue), signOn({claimName: claimValue})[0],
+              ("/?sign-in=refused#eve%40example.org", "") if claimValue == "eve@example.org" else refusedAnswer)
     contacts("--collect-contact", "--id", "bob", "--name", "Bob", "--email", "ada@example.org", "--reached-by", "keeper-x")
-    check("an address two contacts hold is refused", signOn()[0], refusedAnswer)
+    check("an address two contacts hold is refused", signOn()[0], ("/?sign-in=refused#ada%40example.org", ""))
     check("a provider that is not offered is refused", fetch("http://127.0.0.1:%d/api/sign-in/nobody" % portalPort), refusedAnswer)
 finally:
     portalProcess.kill()

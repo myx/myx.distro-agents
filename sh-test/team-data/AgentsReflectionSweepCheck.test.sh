@@ -74,6 +74,8 @@ rigPut(){ ## member, file name, text -- an item of that inbox's incoming/
 	printf '%s' "$3" > "$rigTmp/body$rigBodyCount"
 	rigStoreItem "$rigTmp" "$rigData" "$rigTmp/ws" "$1" "inbox $1 $2" "$rigTmp/body$rigBodyCount" \
 		|| rigRefuse "could not build the inbox item $2 of $1 through the store's own write"
+	cp "$rigTmp/body$rigBodyCount" "$( rigInc "$1" "$2" )" || rigRefuse "could not put the fixture text of $2 back"
+	[ ! -e "$rigData/.git" ] || git -C "$rigData" diff --quiet || git -C "$rigData" commit -q -a -m "fixture text of $2" || rigRefuse "could not commit the fixture text of $2"
 }
 rigSweep(){ ## result file, extra options
 	local rigOut="$1" ; shift

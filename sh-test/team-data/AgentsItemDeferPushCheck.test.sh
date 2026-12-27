@@ -104,7 +104,7 @@ rigOp --intern-op-routine-lock-take grooming magic-coordinator rig
 ## The take's own plain write owes its push to the thread: it is let go first, so what the row reads is the refresh's alone.
 rigUntilGone "$rigOwed" 30 > /dev/null
 rigBefore="$( rigPushes 'bash -c' )"
-rigRun w5 on 'AgentsToolsInternOpItemUpsert magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md --update-lock --header:upsert:recheck-date:2099-01-01 --context rig-refresh'
+rigRun w5 on 'AgentsToolsInternOpItemUpsert magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md --update-lock --header:upsert:recheck-date:"2099-01-01 00:00 +0000" --context rig-refresh'
 rigAssert "rc 0, REFRESHED, the writer pushed once, and no push owed" \
 	"$( cat "$rigTmp/w5.rc" ):$( LC_ALL=C grep -c -x REFRESHED "$rigTmp/w5.out" ):$(( $( rigPushes 'bash -c' ) - rigBefore )):$( [ -e "$rigOwed" ] && echo owed || echo none )" "0:1:1:none"
 

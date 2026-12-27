@@ -23,7 +23,7 @@ type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 AgentsToolsMemberWorkspaceRoot MDAT_SKILLSET_ROOT "${MMDAPP:-}"
 export MDAT_SKILLSET_ROOT
 
-if [ "$1" != "--agents-config-option" ] ; then
+if [ "${1:-}" != "--agents-config-option" ] ; then
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		## ONE IMPLEMENTATION of the rule, shared with the supervisor's reads of another rig (AgentsTools.TeamDataRoot.decl.include, S13.12).
 		type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
@@ -40,7 +40,7 @@ if [ "$1" != "--agents-config-option" ] ; then
 	## (--owner-clear-just-agents, F13.2) touches settings alone, never team data: it clones nothing, whatever it is about to clear.
 	## A store that already holds content is ensure-clone's own first early return: the include that carries it is not read for it.
 	## The emptiness of the store is read by a glob, never by an `ls` process: this line runs on every call of a store with no `.git`.
-	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ "$1" != "--owner-clear-just-agents" ] ; then
+	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ "${1:-}" != "--owner-clear-just-agents" ] ; then
 		agentsContextStoreHeld=""
 		if [ -d "$MDAT_DATA_ROOT" ] ; then
 			for agentsContextStoreEntry in "$MDAT_DATA_ROOT"/* "$MDAT_DATA_ROOT"/.[!.]* "$MDAT_DATA_ROOT"/..?* ; do

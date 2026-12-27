@@ -35,7 +35,7 @@ FOLLOW_SECONDS = 2
 
 
 class ApiRefusal(Exception):
-    pass
+    answerText = ""
 
 
 class ApiFault(ApiRefusal):
@@ -55,7 +55,9 @@ def runProgram(programWords, inputData, limitSeconds):
     lastLine = (errorText.strip() or "refused").splitlines()[-1]
     ## bash ends a broken program with 1 too, and names the file and the line
     if runProcess.returncode == 1 and not re.match(r"/.*: line \d+: ", lastLine):
-        raise ApiRefusal(lastLine)
+        refusalError = ApiRefusal(lastLine)
+        refusalError.answerText = outputText.strip()
+        raise refusalError
     if runProcess.returncode != 0:
         sys.stderr.write("rig portal: %s: exit %d: %s\n" % (programWords[0], runProcess.returncode, errorText.strip()))
         raise ApiFault("the rig could not answer")
@@ -448,7 +450,10 @@ class PortalApi:
         except ApiRefusal as refusalError:
             ## a stranger learns no reason; the log of the rig has it
             sys.stderr.write("rig portal: %s by %s refused: %s\n" % (commandName, providerName, refusalError))
-            raise ApiRefusal("refused")
+            if not refusalError.answerText:
+                raise ApiRefusal("refused")
+            apiPeer.sendFrame("notify-error", {"message": commandName, "detail": "refused", "who": refusalError.answerText}, sequenceNumber)
+            return
         if commandName == "sign-in-challenge":
             apiPeer.sendFrame("sign-in-challenge", dict(answerData, provider=providerName), sequenceNumber)
             return
