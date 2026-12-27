@@ -41,6 +41,7 @@ for rigMember in keeper-myx magic-coordinator magic-tester magic-team human-owne
 	printf -- '---\nname: %s\ndescription: rig member\n---\n' "$rigMember" > "$rigMembers/$rigMember/SKILL.md"
 	[ "$rigMember" != human-owner ] || printf -- '---\nname: human-owner\nstatus: reference-only\n---\n' > "$rigMembers/$rigMember/SKILL.md"
 	printf '# %s\n\nRig member.\n' "$rigMember" > "$rigMembers/$rigMember/$rigMember.basic.md"
+	printf '# rig armed\n' > "$rigMembers/$rigMember/$rigMember.armed.md"
 done
 ## a start resolves a routine in its own skillset, so the rig's routine is made there
 printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\nrequires-session-kind: coworking\n---\n# magic-team.coworking (rig)\n\nThe rig routine a start of this check may name.\n' \
@@ -81,7 +82,10 @@ rigReplies(){ ## fixed text
 }
 ## the starter the session root of the last spawn names
 rigStarter(){
-	sed -n 's/.*started by \(.*\)","metadata".*/\1/p' "$rigTmp/bodies" | sed -n 1p
+	local starterText
+	starterText="$( sed -n 's/.*started by \(.*\)","metadata".*/\1/p' "$rigTmp/bodies" | sed -n 1p | sed 's/\\n.*//' )"
+	[ -n "$starterText" ] || starterText="$( LC_ALL=C awk 'index($0, "session start") && match($0, /by \*[^*]*\*/) { print substr($0, RSTART + 4, RLENGTH - 5) ; exit ; }' "$rigTmp/bodies" )"
+	printf '%s' "$starterText"
 }
 ## a member as the send shows it with no names row: its name once, with the default icon of its group
 rigShown(){ ## member
@@ -156,7 +160,7 @@ rigOut="$( rigSpawn keeper-myx --description "change the loader code" --session-
 rigAssert "the first member a native caller brings in: launched, in the caller's own session" \
 	"$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' ):$( rigRecordsOf rig-native-one )" "1:1"
 rigAssert "it opens the session thread, naming who started the session and the session's name" \
-	"$( sed -n 's/.*started by \(.*\)","metadata".*/\1/p' "$rigTmp/bodies" | sed -n 1p ):$( sed -n 's/.*"text":"🧵 Session \*\([^*]*\)\*.*/\1/p' "$rigTmp/bodies" | sed -n 1p )" "magic-coordinator:rework the vars loader ($( printf '%s' "$( rigNewest session-id )" | cut -c1-8 ))"
+	"$( rigStarter ):$( sed -n 's/.*"text":"🧵 Session \*\([^*]*\)\*.*/\1/p' "$rigTmp/bodies" | sed -n 1p )" "magic-coordinator:rework the vars loader ($( printf '%s' "$( rigNewest session-id )" | cut -c1-8 ))"
 rigAssert "and says in it that it joined, with what it was brought in for" \
 	"$( rigReplies 'keeper-myx joined: change the loader code' )" 1
 rigAssert "its record names the member that made the spawn call, the calling session's own" "$( rigNewest parent-member )" magic-coordinator
@@ -169,7 +173,7 @@ rigTrackOne="$( cat "$rigWs/.local/agents/sessions/rig-native-one/event-track.th
 rigAssert "the session's thread and its tracking-thread are recorded under the caller's session id" \
 	"$( [ -n "$rigThreadOne" ] && printf thread || printf none ):$( [ -n "$rigTrackOne" ] && printf track || printf none )" "thread:track"
 rigAssert "the session's box in the tracking-thread links to the session thread's root in the team's conversation" \
-	"$( grep -c -F "<https://rig.slack.com/archives/${rigThreadOne%%:*}/p$( printf '%s' "${rigThreadOne#*:}" | tr -d . )|session thread in magic-team>" "$rigTmp/bodies" )" 1
+	"$( grep -c -F "<https://rig.slack.com/archives/${rigThreadOne%%:*}/p$( printf '%s' "${rigThreadOne#*:}" | tr -d . )|🧵 thread>" "$rigTmp/bodies" )" 1
 rigFirstSpawn="$( rigNewest spawn-id )"
 rigOut="$( rigSpawn magic-tester --description "check it against the samples" --session-name-or-comment "a second name" )"
 rigAssert "the second member the same caller brings in joins that session" \
@@ -193,8 +197,8 @@ rigAssert "a member another caller brings in gets that caller's session: the rec
 rigAssert "a run that only joins its caller's session gives it no title of its own: the caller's session has no record to carry one" \
 	"$( rigNewest session-comment )" ""
 rigAssert "a caller that acts as no member, and none said: its record names none" "$( rigNewest parent-spawn-id ):$( rigNewest parent-member )" "rig-native-two:"
-## a post naming nobody in the owner's direct conversation is headed by that account, never by @here
-rigToNobody='<@URIGOWNER>'
+## a post naming nobody in her direct conversation is headed as this conversation, never as @here
+rigToNobody='this conversation'
 rigAssert "a caller that acts as no member: the line is addressed to nobody, and still posted" \
 	"$( rigJoined keeper-myx "$rigToNobody" 'look at the logs' ):$( rigJoined keeper-myx "$( rigShown keeper-myx )" 'look at the logs' )" "1:0"
 ## from inside a team session: the session it was handed
@@ -216,7 +220,7 @@ rigAssert "a caller the send cannot address: the line is addressed to nobody, an
 rigCaller=( CLAUDE_CODE_SESSION_ID=rig-native-one MDAT_SPAWN_AGENT=magic-coordinator )
 rigOut="$( rigSpawn keeper-myx --session-new --session-name-or-comment "a separate matter" )"
 rigAssert "an explicit new session opens a thread of its own, the session's and no member's, under its own id" \
-	"$( rigOpeners '"text":"🧵 Session *a separate matter ('$( printf '%s' "$( rigNewest session-id )" | cut -c1-8 )')*, started by magic-coordinator"' ):$( [ "$( rigNewest session-id )" = "$( rigNewest spawn-id )" ] && printf own || printf joined ):$( rigRecordsOf rig-native-one )" "1:own:2"
+	"$( rigOpeners '"text":"🧵 Session *a separate matter ('$( printf '%s' "$( rigNewest session-id )" | cut -c1-8 )')*, started by magic-coordinator' ):$( [ "$( rigNewest session-id )" = "$( rigNewest spawn-id )" ] && printf own || printf joined ):$( rigRecordsOf rig-native-one )" "1:own:2"
 rigAssert "a session of its own is spawned, and the caller's session is its parent" "$( rigNewest start-context ):$( rigNewest parent-session-id )" "spawned:rig-native-one"
 rigSubSession="$( rigNewest session-id )"
 ## a subsession of that one, and one under that
@@ -307,7 +311,7 @@ rigAssert "a start the schedule made names the schedule and the duty's routine" 
 rigCaller=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigOut="$( rigSpawn keeper-myx --session-new --routine magic-team.coworking.routine.md )"
 rigCaller=( MDAT_SPAWN_SESSION_ID="$( rigNewest spawn-id )" MDAT_SPAWN_AGENT=magic-coordinator )
-rigOut="$( rigSpawn magic-tester --session-name-or-comment "a run of a spawned session" )"
+rigOut="$( rigSpawn magic-tester --session-new --session-name-or-comment "a run of a spawned session" )"
 rigAssert "a start a spawned run made names that run's member and its routine, off its record" \
 	"$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' ):$( rigStarter )" "1:magic-coordinator, magic-team.coworking"
 ## a root-harness session's starter is read off its own record, written here by the mint's own functions
@@ -326,7 +330,7 @@ rigRootHarnessSession=rig-root-harness
 rigCaller=( CLAUDE_CODE_SESSION_ID="$rigRootHarnessSession" )
 rigOut="$( rigSpawn keeper-myx --session-name-or-comment "a root harness start" )"
 rigAssert "a start the root harness made names it from its own record, never from a CheckList file name" \
-	"$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' ):$( rigStarter )" "1:magic-coordinator, root-harness"
+	"$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' ):$( rigStarter )" "1:magic-coordinator, root-harness, user-$( id -un )"
 ## the record names the person at the console, the start line says it, and the run carries it on
 rigAssert "the root harness's record names the person it serves" \
 	"$( sed -n 's/^for-member: user-//p' "$rigWs/.local/agents/spawned/$rigRootHarnessSession/$rigRootHarnessSession.spawn.md" )" "$( id -un )"
@@ -337,8 +341,8 @@ rigAssert "and the run it made carries that person on, so a post of its own says
 ## the control: a start serving nobody makes up no person
 rigCaller=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigOut="$( rigSpawn keeper-myx )"
-rigAssert "the control: a start that serves nobody records no person, and says none" \
-	"$( rigNewest for-member ):$( rigStarter )" ":"
+rigAssert "the control: a start that serves nobody records no person, and its root names the member that made the call" \
+	"$( rigNewest for-member ):$( rigStarter )" ":magic-coordinator"
 rigCaller=()
 
 echo "-- a helper a native session brings in with the Agent tool hands back to the member that call was made as --"

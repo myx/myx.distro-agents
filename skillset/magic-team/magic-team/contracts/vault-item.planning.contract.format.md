@@ -94,6 +94,7 @@ Each section from `## What this is` to `## Done` has one role:
 - [judged] The document is read whole before it is used or updated. A search or grep does not replace the read.
 - [judged] A correction, a gotcha or a spec detail is merged into the text it changes. It is never appended at the end, and no log is kept.
 - [judged] A new or corrected requirement replaces the text it supersedes, in place. An overriding correction is never appended after the old text it contradicts, so no reader meets cancelled text first. This holds for every writer of the document.
+- [judged] Writers work on one planning document at the same time, so each merges into the text it changes. A writer never removes another writer's question, pending line or `## Done` line, and never appends what it did or tried. The document is a specification and its pending work and no log: logs live in the audit and the transcripts.
 - [judged] A done part is a short present-tense requirement sentence. In `## What we are after` it stands under the goal or deliverable it meets, and in `## Done` it is one flat line. It holds no history, narration, example, extra explanation, count or measurement. It is rephrased to its meaning and never contradicts a correction already merged.
 - [judged] A pending part holds what an implementer needs to create the task, and no done work.
 - [judged] A finished plan reads as compact release notes.

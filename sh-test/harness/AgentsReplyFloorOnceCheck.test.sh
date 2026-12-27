@@ -39,7 +39,7 @@ rigAssert "times the reply floor is taken" \
 	"$( LC_ALL=C grep -cE "^\\++[^ ]+ AgentsToolsSessionTranscriptReplyBeside( |$)" "$rigTmp/trace" )" 1
 
 echo "-- 2. the Read answers --"
-rigAssert "the file's text comes back" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried
+rigAssert "the file's text comes back" "$( case "$rigWire" in (*'The one way a check of sh-test makes the folder its rig lives in'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried
 rigAssert "the date beside it" "$( case "$rigWire" in (*current-date:*) echo beside ;; (*) echo none ;; esac )" beside
 
 if [ "$rigFail" -ne 0 ] ; then

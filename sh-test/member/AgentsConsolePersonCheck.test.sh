@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the person at the console, the account every action of the console is recorded under (user-<account>): ONE PLACE says it, AgentsToolsConsoleAccount
-## (sh-lib/member/AgentsTools.CallerCheck.decl.include), and every caller takes it from there. Held: where sudo was used and SUDO_USER is set, that is the person, root included
+## (sh-lib/member/AgentsTools.ActingMember.decl.include), and every caller takes it from there. Held: where sudo was used and SUDO_USER is set, that is the person, root included
 ## (a root login acting as the account mdci is told from the native mdci); else the effective account of the process (`id -un`; the USER or the LOGNAME of the environment where
 ## the system gives none); with no account at all, nothing and a refusal, never a name made up. Run with a stand-in `id` first on PATH, so that the effective account is the
 ## rig's own. Each caller: the team member the common options default to (--intern-context-show), the name a console answer or a message is recorded under
@@ -39,7 +39,7 @@ rigRun(){ ## effective account, USER, SUDO_USER, script -- the output of a scrip
 	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$rigBin:$PATH" RIG_ID="$runId" ${runUser:+USER="$runUser"} ${runSudo:+SUDO_USER="$runSudo"} MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDSC_CMD=rig bash -c "$runScript" ) 2> /dev/null
 }
-rigAccount='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.decl.include" ; AgentsToolsConsoleAccount ; echo "rc=$?"'
+rigAccount='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" ; AgentsToolsConsoleAccount ; echo "rc=$?"'
 rigLine(){ rigRun "$@" | LC_ALL=C tr '\n' ' ' ; }
 
 echo "-- the one place: sudo, root included, else the effective account, else nothing --"

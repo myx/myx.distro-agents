@@ -246,8 +246,8 @@ rigFresh ; rigOp "$rigTmp/noreview.out" apply --repository "$rigRepo" --scratch 
 rigAssert "no review: refused with one plain line, and nothing put in place" \
 	"$( cat "$rigTmp/noreview.out.rc" ):$( grep -c '^⛔ APPLY REFUSED: no review of this diff' "$rigTmp/noreview.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
 ## The review starts: the spawn proxy is called with a --dispatch-doc mode, so its option gate lets the call through.
-rigFresh ; env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_DATA_ROOT -u MDAT_APPLY_REVIEW_STUB \
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '
+rigFresh ; env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_APPLY_REVIEW_STUB \
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" "$BASH" -c '
 	. "$1" ; shift
 	DistroAgentsTesting --apply-tool review --repository "$1" --scratch "$2"
 ' _ "$rigFn" "$rigRepo" "$rigScratch" > "$rigTmp/start.out" 2>&1
@@ -554,7 +554,7 @@ rigRefusalFile="$rigRefusalDir/$rigRefusalId.md"
 rigAssert "a record of that id is in the rig session's store: the member as owner, tool Write, the refused path as target" \
 	"$( LC_ALL=C grep -c -x "owner: $rigActor" "$rigRefusalFile" 2> /dev/null ):$( grep -c -x 'tool: Write' "$rigRefusalFile" 2> /dev/null ):$( grep -c -x -F "target: $rigLiveD/a.sh" "$rigRefusalFile" 2> /dev/null )" 1:1:1
 rigAssert "the hint lines follow as the file tools print them: the ask by that id, with no HINT: prefix" \
-	"$( grep -c -F "ask for it with RequestPermission refusal_id=$rigRefusalId," "$rigTmp/refusal.out" ):$( grep -c '^HINT:' "$rigTmp/refusal.out" )" 1:0
+	"$( grep -c -F "Ask for it with RequestPermission refusal_id=$rigRefusalId," "$rigTmp/refusal.out" ):$( grep -c '^HINT:' "$rigTmp/refusal.out" )" 1:0
 rigOpSession="rig-refused-plan"
 rigRefusalDir="$rigWs/.local/agents/sessions/$rigOpSession"
 rigFresh ; rigOp "$rigTmp/refusal.plan" plan --repository "$rigRepo" --scratch "$rigScratch"

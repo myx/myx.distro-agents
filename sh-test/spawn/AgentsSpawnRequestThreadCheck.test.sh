@@ -274,7 +274,7 @@ rigAssert "and no tool of the run takes the unused request as its own" "$( rigRe
 echo "-- 9. an owed reply is told once, for a spawn made by a run --"
 rigNow="$( date +%s )"
 mkdir -p "$rigWs/.local/agents/schedule/owed"
-printf '%s\tslack:CRIGOWED1:1700000000.000300\tUPERSON1\twhere does it go?\n' "$rigNow" > "$rigWs/.local/agents/schedule/owed/keeper-myx"
+printf '%s\tslack:CRIGOWED1:1700000000.000300\tUPERSON1\t@keeper-myx where does it go?\n' "$rigNow" > "$rigWs/.local/agents/schedule/owed/keeper-myx"
 rigExtraEnv=( MDAT_SPAWN_SESSION_ID=rig-parent-run MDAT_SPAWN_AGENT=keeper-myx )
 rigReset
 rigSpawn keeper-myx --session-new --calling-member keeper-myx
@@ -291,7 +291,7 @@ rigReset
 rigSpawn keeper-myx --session-new --calling-member keeper-myx
 rigAssert "a start from a client shell that has only CLAUDE_CODE_SESSION_ID is told nothing" "$( rigSaid 'owes a reply' ):$( rigSaid LAUNCHED=true )" "0:1"
 rigExtraEnv=()
-printf '%s\tslack:CRIGOWED1:1700000000.000300\tUPERSON1\twhere does it go?\n' "$(( rigNow - 20000 ))" > "$rigWs/.local/agents/schedule/owed/keeper-myx"
+printf '%s\tslack:CRIGOWED1:1700000000.000300\tUPERSON1\t@keeper-myx where does it go?\n' "$(( rigNow - 20000 ))" > "$rigWs/.local/agents/schedule/owed/keeper-myx"
 rigExtraEnv=( MDAT_SPAWN_SESSION_ID=rig-parent-run MDAT_SPAWN_AGENT=keeper-myx )
 rigReset
 rigSpawn keeper-myx --session-new --calling-member keeper-myx

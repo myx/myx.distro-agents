@@ -441,8 +441,9 @@ parentSessionId="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}"
 
 inheritedSessionId="${MDAT_SESSION_ID:-}"
 spawnerMember=""
-type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
-spawnerMember="$( AgentsToolsCommonOptions 2> /dev/null )" || :
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+spawnerMember="$( AgentsToolsActingMember 2> /dev/null )" || :
+[ -n "$spawnerMember" ] || spawnerMember="${MDAT_TEAM_MEMBER:-}"
 ## Who started it, as the posts say; read once and dropped, so the agent's spawns never inherit it.
 spawnStartedBy="${MDAT_SPAWN_STARTED_BY:-}" ; startedRecord="" ; startedRoutine="" ; spawnForMember=""
 if [ -z "$spawnStartedBy" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then

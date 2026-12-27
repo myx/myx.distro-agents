@@ -8,8 +8,8 @@
 ## hook, so one answer comes from all four.
 ##   1. the epic is read, and nothing beside it is;
 ##   2. a child's and a cited peer's session record are read, and a stranger's is not.
-## Offline: the workspace, the team data, HOME and every registry are this rig's own tree; a fake
-## curl is first on PATH and opens no socket.
+## Offline: the workspace, the team data, HOME and every registry are this rig's own tree; a fake curl is first on PATH.
+## The epic's machine root sits under the workspace's .local/temp: the grants index drops roots under .local/agents/scratch/.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -28,15 +28,18 @@ done
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsReviewReadGrantsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'rm -rf -- "$rigTmp"' EXIT
+rigMachine="$( mktemp -d "${MMDAPP%/}/.local/temp/AgentsReviewReadGrantsCheck.machine.XXXXXX" )" || exit 1
+trap 'rm -rf -- "$rigTmp" ; rm -rf -- "$rigMachine"' EXIT
 rigData="$rigTmp/data"
 rigWs="$rigTmp/ws"
 rigSpawned="$rigWs/.local/agents/spawned"
 rigSessions="$rigWs/.local/agents/sessions"
 mkdir -p "$rigTmp/bin" "$rigSpawned" "$rigSessions" "$rigWs/.local/temp" "$rigWs/.local/.agents" \
-	"$rigWs/.local/agents/members" "$rigWs/source/myx/todo-sketchpad/backlog" "$rigWs/source/myx/rig-proj" "$rigWs/ELSE"
+	"$rigWs/.local/agents/members" "$rigWs/ELSE" "$rigTmp/.agents/magic-team" \
+	"$rigMachine/source/myx/todo-sketchpad/backlog" "$rigMachine/source/myx/rig-proj"
 : > "$rigWs/.local/agents/members.registry"
-printf 'Name: rig-proj\n' > "$rigWs/source/myx/rig-proj/project.inf"
+printf 'rig-machine\t%s\n' "$rigMachine" > "$rigTmp/.agents/magic-team/directories.registry"
+printf 'Name: rig-proj\n' > "$rigMachine/source/myx/rig-proj/project.inf"
 cp "$rigFixture" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 for rigMember in magic-architect magic-developer magic-librarian magic-tester ; do
@@ -45,8 +48,8 @@ for rigMember in magic-architect magic-developer magic-librarian magic-tester ; 
 	printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember/$rigMember.basic.md"
 done
 ## The epic under review, a sketch beside it, and a file outside any source tree.
-rigEpic="$rigWs/source/myx/todo-sketchpad/backlog/20261102-rig.epic.md"
-rigSketch="$rigWs/source/myx/todo-sketchpad/backlog/20261102-rig.sketch.md"
+rigEpic="$rigMachine/source/myx/todo-sketchpad/backlog/20261102-rig.epic.md"
+rigSketch="$rigMachine/source/myx/todo-sketchpad/backlog/20261102-rig.sketch.md"
 printf '# 20261102 rig: the epic\n\nrig-epic-body\n' > "$rigEpic"
 printf '# 20261102 rig: the sketch\n\nrig-seed sketch\n' > "$rigSketch"
 printf 'rig-seed elsewhere\n' > "$rigWs/ELSE/e.txt"
@@ -164,7 +167,7 @@ rigItem "$rigReview" magic-architect "status: dispatch-started"$'\n'"session-id:
 rigItem "$rigPeerItem" magic-librarian "status: dispatch-started"$'\n'"session-id: rig-peer"
 rigItem "$rigStrangerItem" magic-librarian "status: dispatch-started"$'\n'"session-id: rig-stranger"
 ## The items are written by hand here, so what the board writer does on a `references:` write is done here too: the citing session's files are written again.
-( . "$rigLib/grants/AgentsTools.Grants.decl.include" && AgentsToolsGrantsStoreTouchDir "$rigSessions/rig-arch" ) > /dev/null 2>&1 || :
+rigRun "$rigTmp/touch.out" bash -c '. "$1/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include" && AgentsToolsGrantsStoreTouchDir "$2"' rig "$MDLT_ORIGIN" "$rigSessions/rig-arch" || :
 rigAssert "the cited peer's session chat is read"              "$( rigRead magic-architect rig-arch "$rigSessions/rig-peer/session.chat" rig-chat )" read
 rigAssert "its output folder with it"                          "$( rigRead magic-architect rig-arch "$rigSpawned/peer-folder/output/report.md" rig-report )" read
 rigAssert "and the native client's index admits the peer's chat too" "$( rigHookSays magic-architect rig-arch Read "$rigSessions/rig-peer/session.chat" )" allow

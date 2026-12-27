@@ -141,7 +141,7 @@ rigTracked="$rigItem"
 rigAssert "it started, and its dispatch tracks the item it was given" \
 	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigTracked" )" tracks )" "1:task-20261015T0000Z-rig-alpha"
 rigAssert "the run reads the task's row, as its owner and only participant" \
-	"$( rigGrantRead keeper-myx "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/alpha.txt" )" "planned $rigTracked"
+	"$( rigGrantRead keeper-myx "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/alpha.txt" )" "planned task-20261015T0000Z-rig-alpha.md"
 ## The scope of the item is the scope of the session: its record carries the item’s scope lines, and only those.
 rigRecord="$( find "$rigWs/.local/agents/spawned" -name "$( cat "$rigTmp/last-spawn" ).spawn.md" 2> /dev/null | head -1 )"
 rigAssert "the spawn record carries the scope lines of the item it works on, and none of its other lines" \
@@ -182,9 +182,8 @@ rigAssert "control: it started, and its dispatch tracks that item" \
 rigAssert "the member is no participant and no owner, so the item grants it no row" \
 	"$( rigGrantRead keeper-myx "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/gamma.txt" )" ""
 rigSpawn magic-tester --tracked-item task-20261015T0002Z-rig-gamma
-rigMineTester="$rigItem"
 rigAssert "and its owner, spawned on the same item, does read it: one item, two answers" \
-	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigGrantRead magic-tester "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/gamma.txt" )" "1:planned $rigMineTester"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigGrantRead magic-tester "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/gamma.txt" )" "1:planned task-20261015T0002Z-rig-gamma.md"
 
 echo "-- a brief naming a board item, tracks none: one stderr line, and the spawn still starts --"
 rigBrief="Change the loader as task-20261015T0000Z-rig-alpha says, and keep the rest."

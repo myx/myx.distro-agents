@@ -38,7 +38,7 @@ rigAssert "producer, prefetch and lock includes loaded" \
 	"$( LC_ALL=C grep -cE "^\\++[^ ]+ (\\.|source) .?[^ ]*/(AgentsTools\\.ClientAccessRoots|AgentsTools\\.PrefetchRoutine|AgentsTools\\.LocalLock)\\.include" "$rigTmp/trace" )" 0
 
 echo "-- 2. the Read answers --"
-rigAssert "the file's text comes back" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried
+rigAssert "the file's text comes back" "$( case "$rigWire" in (*'The one way a check of sh-test makes the folder its rig lives in'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ HARNESS SERVED LOADS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

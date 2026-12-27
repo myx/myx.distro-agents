@@ -107,7 +107,8 @@ rigSpawnLeftEnd(){
 }
 ## A second trap here, because a spawn's own processes exist only after this line: the first covers the exits before it.
 trap 'rigSpawnLeftEnd ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
-rigSandboxCount(){ find "$rigWs/.local/agents/spawned" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | grep -c . || : ; }
+## The starting record alone makes its folder; the sandbox exists once its output folder does.
+rigSandboxCount(){ find "$rigWs/.local/agents/spawned" -mindepth 2 -maxdepth 2 -type d -name output 2> /dev/null | grep -c . || : ; }
 rigSaidFloor(){ ## -- the lines of the spawn that name the floor or the setting, on one line
 	LC_ALL=C grep -h -e 'under the floor' -e 'MDAT_MONITORING_DISK_FREE_GIB' "$rigTmp/spawn.out" "$rigTmp/spawn.err" 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
 }
