@@ -165,7 +165,7 @@ rigRun rigclose magic-developer spawn-succeeded
 rigMark rigclose 60 "tool Wait"
 rigTool rigclose 60 Wait
 rigStand rigclose
-rigLaunched rigclose "$( LC_ALL=C ps -A -ww -o pid=,args= | awk -v wantText="--session-id rigclose" 'index( $0, wantText ) { print $1 ; exit ; }' )"
+rigLaunched rigclose "$( LC_ALL=C ps -A -ww -o pid=,args= | awk -v wantText="--session-id rigclose" '$2 !~ /awk$/ && index( $0, wantText ) { print $1 ; exit ; }' )"
 rigRun riggone magic-developer spawn-succeeded
 rigPast "$rigAgents/spawned/riggone/riggone.spawn.md"
 ## A parked run and a dismissed run: each handed back, no process, an old record.

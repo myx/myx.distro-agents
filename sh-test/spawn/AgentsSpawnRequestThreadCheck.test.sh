@@ -66,7 +66,7 @@ rigSpawn(){ ## member, extra proxy arguments...
 	rigItem="$( printf '%s\n' "$rigOut" | sed -n 's/^DISPATCH_ITEM=//p' | sed -n 1p )"
 }
 rigSpawnRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-request-thread/ { print $1 ; }'
+	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && $2 !~ /awk$/ && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-request-thread/ { print $1 ; }'
 }
 rigSpawnLeftEnd(){
 	local leftPids="$( rigSpawnRunning )"

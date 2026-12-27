@@ -6,6 +6,7 @@
 ##   links    {group, device, name}: a session, in the workspace and in each product it records
 ##   status   {device, state, member, members, started, chapter, waiting}: one a session
 ##   inbox    {id, account, kind, name, note, device, since, item}: what waits for one contact, in no order. `item` is the board item of a question to the human-owner, and empty for every other entry: names of items are the team's own words. A question to the human-owner, and a session that waits for its acceptance, wait for every contact at tier-owner.
+##   notices  {id}: what holds for the whole rig. `team-disabled` stands while the team services are disabled on this host
 BEGIN {
 	FS = "\t"
 	split( "tier-moot tier-contact tier-client tier-admin tier-owner", tierWords, " " )
@@ -40,6 +41,7 @@ $1 == "contact" { contactIds[++contactCount] = $2 ; contactName[$2] = $3 ; conta
 $1 == "organisation" { addGroup( "organisation:" $2, "organisation", $3 ) ; next ; }
 $1 == "product" { productIds[++productCount] = $2 ; addGroup( "product:" $2, "product", $3 ) ; next ; }
 index( $1, "SESSION: " ) == 1 { sessionProducts[$2] = ( $3 == "-" ? "" : $3 ) ; next ; }
+$1 == "notice" { noticeIds[++noticeCount] = $2 ; next ; }
 $1 == "member" { addMember( "workspace", "member:" $2, "member", $2, "", ( $11 == "running" ? "running" : "" ) ) ; next ; }
 $1 == "session" {
 	sessionIds[++sessionCount] = $2 ; sessionName[$2] = plainText( $3 ) ; sessionState[$2] = $4 ; sessionStarted[$2] = plainText( $5 ) ; sessionChapter[$2] = plainText( $15 )
@@ -122,6 +124,12 @@ END {
 		objectValues[5] = waitNotes[waitIndex] ; objectValues[6] = waitDevices[waitIndex] ; objectValues[7] = waitSinces[waitIndex] ; objectValues[8] = waitItems[waitIndex]
 		if ( waitIndex > 1 ) { printf "," ; }
 		emitObject( "id account kind name note device since item", objectValues )
+	}
+	printf "],\"notices\":["
+	for ( noticeIndex = 1 ; noticeIndex <= noticeCount ; noticeIndex++ ) {
+		objectValues[1] = noticeIds[noticeIndex]
+		if ( noticeIndex > 1 ) { printf "," ; }
+		emitObject( "id", objectValues )
 	}
 	print "]}"
 }

@@ -82,6 +82,14 @@ subprocess.run(["bash", os.path.join(packageRoot, "sh-scripts/DistroAgentsTools.
 portalApi.readModel()
 check("an answered question leaves the inbox", (portalApi.modelFault, seen("ada", "tier-contact")["inbox"]), ("", []))
 
+disabledMarker = os.path.join(os.environ["MMDAPP"], ".local/agents/mdci-daemon-disabled.flag")
+check("while the team services run, no notice stands", ownerView["notices"], [])
+with open(disabledMarker, "w", encoding="utf-8"):
+    portalApi.readModel()
+check("the rig says that its team services are disabled", (portalApi.modelFault, seen("ben", "tier-contact")["notices"]), ("", [{"id": "team-disabled"}]))
+check("and not to a person nobody confirmed", seen("stranger", "tier-moot")["notices"], [])
+os.remove(disabledMarker)
+
 reviewRows = "contact\tboss\tThe Owner\tacme\t-\t-\t-\t-\ttier-owner\ncontact\tben\tBen\tacme\t-\t-\t-\t-\ttier-contact\nsession\ts-three\tDone_work\tawaiting-review\t2026-11-21_09:00_+0200\nrun\ts-three\tbox3\tkeeper-x\n"
 reviewModel = json.loads(subprocess.run(["awk", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalModel.awk")], input=reviewRows, capture_output=True, text=True, check=True).stdout)
 check("a session that waits for its acceptance waits for the owner", [(entryData["account"], entryData["kind"], entryData["name"], entryData["device"]) for entryData in reviewModel["inbox"]], [("boss", "review", "Done work", "s-three")])

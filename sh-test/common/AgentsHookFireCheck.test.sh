@@ -6,7 +6,7 @@
 ## ERROR line and the fire returns that non-zero status while the next handler still runs; a fire of a
 ## hook with no handler returns 0, prints nothing and forks nothing; registering the same handler twice
 ## leaves one row; an unknown kind passed to the dispatcher is a no-op that returns 0 and does not
-## fail the fire; and a registry rebuild whose owner declares no `registry-<name>` hook fails loudly,
+## fail the fire; and a registry rebuild whose owner declares no `mdat-registry-<name>` hook fails loudly,
 ## while a declared one is rebuilt by its owner. Offline: nothing is posted.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -52,16 +52,16 @@ rigAssert "and prints nothing" "$rigNoOut" ""
 rigAssert "and forks nothing" "$rigAfter" "$rigBefore"
 
 ## Registering is idempotent: the same row twice leaves one row.
-AgentsToolsHook store-changed AgentsHookProbeOne AgentsHookProbe.include
-AgentsToolsHook store-changed AgentsHookProbeOne AgentsHookProbe.include
-rigAssert "registering the same handler twice leaves one row" "$( grep -c '^store-changed AgentsHookProbeOne ' "$rigWs/.local/agents/hooks.registry" )" "1"
+AgentsToolsHook mdat-store-changed AgentsHookProbeOne AgentsHookProbe.include
+AgentsToolsHook mdat-store-changed AgentsHookProbeOne AgentsHookProbe.include
+rigAssert "registering the same handler twice leaves one row" "$( grep -c '^mdat-store-changed AgentsHookProbeOne ' "$rigWs/.local/agents/hooks.registry" )" "1"
 
 ## Handlers run in registration order and receive the fire's arguments, in a fresh process that never
 ## loaded the handler file: the fire's guarded load brings it in on demand.
-AgentsToolsHook store-changed AgentsHookProbeTwo AgentsHookProbe.include
+AgentsToolsHook mdat-store-changed AgentsHookProbeTwo AgentsHookProbe.include
 rigOrder="$( MMDAPP="$rigWs" MDLT_ORIGIN="${MDLT_ORIGIN:-$rigReal/.local}" bash -c '
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-	AgentsHookFire store-changed argA argB
+	AgentsHookFire mdat-store-changed argA argB
 ' 2>&1 )"
 rigOrderRc=$?
 rigAssert "a registered handler runs in a process that never loaded its file" "$rigOrderRc" "0"
@@ -69,11 +69,11 @@ rigAssert "handlers run in registration order, each with the fire's arguments" "
 two:argA:argB"
 
 ## A failing handler is loud and does not stop the next handler; the fire returns the first non-zero status.
-AgentsToolsHook store-changed AgentsHookProbeFail AgentsHookProbe.include
-AgentsToolsHook store-changed AgentsHookProbeThree AgentsHookProbe.include
+AgentsToolsHook mdat-store-changed AgentsHookProbeFail AgentsHookProbe.include
+AgentsToolsHook mdat-store-changed AgentsHookProbeThree AgentsHookProbe.include
 rigFail="$( MMDAPP="$rigWs" MDLT_ORIGIN="${MDLT_ORIGIN:-$rigReal/.local}" bash -c '
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-	AgentsHookFire store-changed a b
+	AgentsHookFire mdat-store-changed a b
 ' 2>&1 )"
 rigFailRc=$?
 rigAssert "a failing handler makes the fire return non-zero" "$rigFailRc" "7"
@@ -83,11 +83,11 @@ rigAssert "the next handler still runs after it" "$( printf '%s\n' "$rigFail" | 
 ## A row of the workspace's registry whose file this release does not have was written by an older release:
 ## the fire says so once, passes it over and returns 0, and the handler after it still runs.
 rm -f "$rigWs/.local/agents/hooks.registry"
-printf '%s\n' 'store-changed AgentsHookProbeGone wait/AgentsTools.NoSuchHandler.include' > "$rigWs/.local/agents/hooks.registry"
-AgentsToolsHook store-changed AgentsHookProbeThree AgentsHookProbe.include
+printf '%s\n' 'mdat-store-changed AgentsHookProbeGone wait/AgentsTools.NoSuchHandler.include' > "$rigWs/.local/agents/hooks.registry"
+AgentsToolsHook mdat-store-changed AgentsHookProbeThree AgentsHookProbe.include
 rigStale="$( MMDAPP="$rigWs" MDLT_ORIGIN="${MDLT_ORIGIN:-$rigReal/.local}" bash -c '
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-	AgentsHookFire store-changed a b
+	AgentsHookFire mdat-store-changed a b
 ' 2>&1 )"
 rigStaleRc=$?
 rigAssert "a workspace row whose handler file is gone does not fail the fire" "$rigStaleRc" "0"
@@ -97,13 +97,13 @@ rigAssert "the handler after it still runs" "$( printf '%s\n' "$rigStale" | grep
 ## The store-changed dispatcher: an unknown kind is a no-op that returns 0 and does not fail the fire.
 ## A fresh registry, holding only the dispatcher, isolates the no-op from the failing handlers above.
 rm -f "$rigWs/.local/agents/hooks.registry"
-AgentsToolsHook store-changed AgentsToolsStoreChangedHook wait/AgentsTools.StoreChangedHook.decl.include
+AgentsToolsHook mdat-store-changed AgentsToolsStoreChangedHook wait/AgentsTools.StoreChangedHook.decl.include
 . "$rigHere/wait/AgentsTools.StoreChangedHook.decl.include"
 rigKindRc=0
-AgentsHookFire store-changed no-such-kind x y z || rigKindRc=$?
+AgentsHookFire mdat-store-changed no-such-kind x y z || rigKindRc=$?
 rigAssert "an unknown kind passed to the dispatcher is a no-op returning 0" "$rigKindRc" "0"
 
-## A registry rebuild goes through its owner's `registry-<name>` hook (AgentsTools.Registries.decl.include). With no
+## A registry rebuild goes through its owner's `mdat-registry-<name>` hook (AgentsTools.Registries.decl.include). With no
 ## owner declaring it, the rebuild fails with one ERROR line, never an empty fire that leaves a stale file.
 rigAbsentOut="$( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.decl.include" ; AgentsToolsRegistriesRebuild no-such-registry 2>&1 )"
 rigAbsentRc=$?

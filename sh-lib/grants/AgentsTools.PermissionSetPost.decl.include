@@ -91,9 +91,9 @@ AgentsToolsPermissionSetThreadShown(){ ## member, thread `<channel>:<ts>`
 ## Everything from records on disk. Prints the body; non-zero when the template could not
 ## fill it. With `closed`, the same body without its how-to-answer part: the post of a request
 ## that no longer takes an answer.
-AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty), extra entries, held `<entry><TAB><holder>` lines, participants, purposes `<target><TAB><text>` lines, want (post|closed; default post), places `<target><TAB><place>` lines (may be empty), what the whole access is for (may be empty)
-	local postBy="$1" postItem="$2" postScope="$3" postSession="$4" postExtra="$5" postHeld="$6" postParts="$7" postPurposes="$8" postWant="${9:-post}" postPlaces="${10:-}" postReason="${11:-}"
-	local postLine postPlace postTools postNote postAsked="" postHeldText="" postTaskFile postTask postNames="" postName postText="" postTaskText=""
+AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty), extra entries, held `<entry><TAB><holder>` lines, participants, purposes `<target><TAB><text>` lines, want (post|closed; default post), places `<target><TAB><place>` lines (may be empty), what the whole access is for (may be empty), the selector words of the project entries (may be empty), one line each
+	local postBy="$1" postItem="$2" postScope="$3" postSession="$4" postExtra="$5" postHeld="$6" postParts="$7" postPurposes="$8" postWant="${9:-post}" postPlaces="${10:-}" postReason="${11:-}" postWords="${12:-}"
+	local postLine postPlace postTools postNote postWord postAsked="" postHeldText="" postTaskFile postTask postNames="" postName postText="" postTaskText=""
 	local postCow="" postThread="" postSessionText="" postPartsText="" postWhere postByText permEntryTool permEntryTarget postReasonText=""
 	type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
 	type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
@@ -101,6 +101,11 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 	type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.decl.include"
 	## A grouped line is split by hand: a tab is IFS whitespace, so read would drop the empty
 	## place of an entry asked with no target, and take its tools for the place.
+	## The selector words of the project entries stand first in the asked block, one line each.
+	while IFS= read -r postWord ; do
+		[ -n "$postWord" ] || continue
+		postAsked="$postAsked$( ASKP_F_words="$postWord" AgentsToolsPermissionSetPostFill block "Lines/project" )"$'\n'
+	done <<< "$postWords"
 	while IFS= read -r postLine ; do
 		postPlace="${postLine%%$'\t'*}" ; postLine="${postLine#*$'\t'}"
 		postTools="${postLine%%$'\t'*}" ; postNote="${postLine#*$'\t'}"
@@ -185,7 +190,7 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 ## participants read as the records on disk say them now; the place each entry was asked by
 ## and what the whole access is for are the set's own lines. rc 3 when the record keeps no set.
 AgentsToolsPermissionSetRecordFill(){ ## want (post|closed|reactions|block), pending-reply record file, block `<Section>/<heading>` (with block)
-	local fillSet="${2%.md}.set" fillLine fillScope="" fillItem="" fillSession="" fillParts="" fillEntries="" fillHeld="" fillPurposes="" fillPlaces="" fillReason=""
+	local fillSet="${2%.md}.set" fillLine fillScope="" fillItem="" fillSession="" fillParts="" fillEntries="" fillHeld="" fillPurposes="" fillPlaces="" fillReason="" fillWords=""
 	[ -f "$fillSet" ] || return 3
 	case "$1" in
 		reactions|block) AgentsToolsPermissionSetPostFill "$1" "${3:-}" ; return ;;
@@ -202,6 +207,7 @@ AgentsToolsPermissionSetRecordFill(){ ## want (post|closed|reactions|block), pen
 			'held: '*) fillHeld="${fillHeld}${fillLine#held: }"$'\n' ;;
 			'purpose: '*) fillPurposes="${fillPurposes}${fillLine#purpose: }"$'\n' ;;
 			'place: '*) fillPlaces="${fillPlaces}${fillLine#place: }"$'\n' ;;
+			'project: '*) fillWords="${fillWords}${fillLine#project: }"$'\n' ;;
 			'reason: '*) fillReason="${fillLine#reason: }" ;;
 		esac
 	done < "$fillSet"
@@ -210,7 +216,7 @@ AgentsToolsPermissionSetRecordFill(){ ## want (post|closed|reactions|block), pen
 	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
 	AgentsToolsParticipantsInto fillParts "$fillParts"
 	AgentsToolsPermissionSetPost "$( AgentsToolsPermissionField "$2" owner )" "$fillItem" "$fillScope" "$fillSession" "$fillEntries" "$fillHeld" \
-		"${fillParts// /$'\n'}" "$fillPurposes" "$1" "$fillPlaces" "$fillReason"
+		"${fillParts// /$'\n'}" "$fillPurposes" "$1" "$fillPlaces" "$fillReason" "$fillWords"
 }
 
 ## A set answered, said to its participants: ONE tooling line in the session's thread, for all

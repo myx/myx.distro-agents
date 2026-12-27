@@ -37,7 +37,7 @@ AgentsToolsRegistrySpawnedSessions(){
 
 ## The registry is a cache with a TTL: at most every 5 minutes a read of it starts the housekeeping that closes
 ## what a dead spawn left open, detached, so the read never waits on it. The board runs it, by the
-## `spawned-housekeeping` hook it declares in sh-lib/common/hooks.registry.
+## `mdat-spawned-housekeeping` hook it declares in sh-lib/common/hooks.registry.
 AgentsToolsRegistryHousekeepingDue(){
 	[ -z "${AGENTS_REGISTRY_HOUSEKEEPING:-}" ] || return 0
 	## A check's rig (rigTempDir) lives under .local/agents/scratch/sh-test/ and goes when its check ends: housekeeping detached from a call there would write into it after the call returned.
@@ -54,7 +54,7 @@ AgentsToolsRegistryHousekeepingDue(){
 		## A pass already running here is this housekeeping: what follows still runs, the pass does not.
 		if [ -z "${AGENTS_HOUSEKEEPING_PASS_RUNNING:-}" ] ; then
 			type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-			AgentsHookFire spawned-housekeeping 24 magic-coordinator no-threads
+			AgentsHookFire mdat-spawned-housekeeping 24 magic-coordinator no-threads
 		fi
 		## The main loop's collect, for a rig with no main loop running: an answer standing in an ask's thread
 		## closes its record within minutes, whether or not its asker's Wait names it (InternMainLoop.include).

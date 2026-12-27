@@ -3,7 +3,7 @@
 ## AgentsTools.InternOpPermissionSetAsk.exec.include -- the operation `--request-permission-set|--intern-op-permission-set-ask`, sourced by AgentsTools.InternOpPermission.exec.include with the operation's arguments.
 ## Asks the human-owner for a task's or session's permission set as ONE escalation (allow-set, deny or edit): entries a running participant holds are held, the rest are extras. A member's own set starts from the refusal of one call, for itself alone.
 ## Prints `THERE: <id>` for an open ask that covers the call, `PERMISSION-SET: held|denied|asked`, and for an own set after `asked` also `SCOPE:`, `ENTRIES:` and the post's SENT_MESSAGE_* lines.
-local setOwn="" setEscalate="" setBy setItem setScope setSession setEntries setExtra setHeld setNamed setSince setPurposeOf setPurposeText setSinceOne setEntryTools setEntryRest setEntryTool setProjectEntry setProjectWords setProjectTools setProjectId setProjectIdList setProjectToolList setProjectIdOne setProjects setProjectRc setProjectArgv
+local setOwn="" setEscalate="" setBy setItem setScope setSession setEntries setExtra setHeld setNamed setSince setPurposeOf setPurposeText setSinceOne setEntryTools setEntryRest setEntryTool setProjectEntry setProjectWords setProjectTools setProjectId setProjectIdList setProjectToolList setProjectIdOne setProjects setProjectIds setProjectKept setProjectAt setProjectWordOne setProjectKeptOne setProjectRc setProjectArgv
 local setRefusal setTaskRef setReason setRefusedTool setRefusedTarget setOpenAsk setKnownTools setResolved setPlaces setOne permEntryTool permEntryTarget permEntryPlace setPurposes setPurposeHeld setCovers setCoversEntry setCoversWant ownLine ownLayer ownPart ownRunning ownOther ownNamed ownKept
 local setParticipants setLine setHolder setHolderOne setRunning heldLine heldPart heldAll heldLayer heldKept setDenied setBody setOut setChannel setTs setAddressees setAsking setId setThread
 [ "$1" != "--intern-op-permission-set-ask" ] || setOwn=1
@@ -15,7 +15,7 @@ setBy="${1:-}" setItem="${2:-}" setScope="task" setSession="${MDAT_SESSION_ID:-$
 setSince="" setPurposeOf=""
 ## One --entry may name several tools for one target (`Read,Grep,Glob:<target>`): expanded here into one-tool entries, so no record, grant or post holds a list.
 ## A project entry (`<tool>:project:<selector words>`, or `project:<selector words>` for the read floor) expands here into one path entry for each project its words select.
-setProjectEntry="" setProjectWords="" setProjectTools="" setProjectId="" setProjectIdList=() setProjectToolList=() setProjectIdOne="" setProjects="" setProjectRc=0 setProjectArgv=()
+setProjectEntry="" setProjectWords="" setProjectTools="" setProjectId="" setProjectIdList=() setProjectToolList=() setProjectIdOne="" setProjects="" setProjectIds=() setProjectKept="" setProjectAt=0 setProjectWordOne="" setProjectKeptOne="" setProjectRc=0 setProjectArgv=()
 ## A member's own set names no item: only who asks stands ahead of its options.
 setRefusal="" setTaskRef="" setReason="" setRefusedTool="" setRefusedTarget="" setOpenAsk=""
 if [ -n "$setOwn" ] ; then
@@ -79,6 +79,7 @@ while [ $# -gt 0 ] ; do
 					[ -n "$setProjectIdOne" ] || continue
 					setProjectIdList+=( "$setProjectIdOne" )
 				done <<< "$setProjectId"
+				setProjectIds+=( "${setProjectIdList[*]}" )
 				setProjectToolList=()
 				while IFS= read -r setEntryTool ; do
 					[ -n "$setEntryTool" ] || continue
@@ -333,6 +334,17 @@ if [ -z "$setExtra" ] ; then
 	printf 'PERMISSION-SET: held -- every entry is held by a participant, and passes on when its holder delegates\n'
 	return 0
 fi
+## A project entry's selector words stand in the post only where one of its paths stays asked.
+setProjectKept="" setProjectAt=0
+while IFS= read -r setProjectWordOne ; do
+	[ -n "$setProjectWordOne" ] || continue
+	setProjectKeptOne=""
+	for setProjectIdOne in ${setProjectIds[$setProjectAt]} ; do
+		case "$setExtra" in *"/source/${setProjectIdOne}/**"$'\n'*) setProjectKeptOne=1 ; break ;; esac
+	done
+	setProjectAt=$(( setProjectAt + 1 ))
+	[ -z "$setProjectKeptOne" ] || setProjectKept="${setProjectKept}${setProjectWordOne}"$'\n'
+done <<< "$setProjects"
 ## A deny on record for these entries and this item is given back and nothing is asked again; an allow is held as a grant, and an edit asks another set.
 setDenied=""
 if [ -n "$setItem" ] ; then
@@ -344,7 +356,7 @@ if [ -n "$setItem" ] ; then
 fi
 ## ONE ask for the extras, to the human-owner, as the team bot.
 ## Its text is its template's (sh-lib/templates/permission-set.post.format.md).
-setBody="$( AgentsToolsPermissionSetPost "$setBy" "$setItem" "$setScope" "$setSession" "$setExtra" "$setHeld" "$setParticipants" "$setPurposes" post "$setPlaces" "$setReason" 2> /dev/null )" || :
+setBody="$( AgentsToolsPermissionSetPost "$setBy" "$setItem" "$setScope" "$setSession" "$setExtra" "$setHeld" "$setParticipants" "$setPurposes" post "$setPlaces" "$setReason" "$setProjectKept" 2> /dev/null )" || :
 if [ -z "$setBody" ] ; then
 	echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask could not be filled from its template, so nothing was asked or recorded" >&2
 	set +e ; return 1
@@ -381,7 +393,7 @@ fi
 	printf 'session-id: %s\n' "$setSession"
 	printf 'participants: %s\n' "${setParticipants//$'\n'/ }"
 	printf '%s' "$setExtra" | awk 'NF { print "entry: " $0 ; }'
-	printf '%s' "$setProjects" | awk 'NF { print "project: " $0 ; }'
+	printf '%s' "$setProjectKept" | awk 'NF { print "project: " $0 ; }'
 	printf '%s' "$setPlaces" | awk 'NF { print "place: " $0 ; }'
 	## What the asker said each place's access is for: its exact target, a TAB, the text.
 	printf '%s' "$setPurposes" | awk 'NF { print "purpose: " $0 ; }'

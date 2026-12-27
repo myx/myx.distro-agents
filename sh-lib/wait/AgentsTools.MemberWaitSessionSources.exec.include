@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+## AgentsTools.MemberWaitSessionSources.exec.include -- slack:session-current and slack:session-parent sources become their thread. Dot-sourced by AgentsTools.MemberWaitSources.exec.include for a wait naming one, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+		local sessionSource sessionSources="" sessionResolved="" sessionRc=0 sessionAddress="" sessionForm="" sessionOriginal=""
+		for sessionSource in $waitSources ; do
+			sessionOriginal="$sessionSource"
+			case "$sessionSource" in
+				slack:session-current|slack:session-current:*|slack:session-parent|slack:session-parent:*)
+					sessionAddress="${sessionSource#slack:}" ; sessionForm=""
+					case "$sessionAddress" in *:conversation) sessionForm=":conversation" ; sessionAddress="${sessionAddress%:conversation}" ;; esac
+					## The name alone is the thread itself.
+					case "$sessionAddress" in *:*) ;; *) sessionForm=":conversation" ;; esac
+					type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
+					sessionRc=0
+					sessionResolved="$( AgentsToolsCommsResolveTargetAddress "$sessionAddress" "$memberName" )" || sessionRc=$?
+					if [ "$sessionRc" != "0" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $sessionResolved Nothing was waited on." >&2
+						set +e ; return 1
+					fi
+					local sessionChannel="" sessionThread=""
+					AgentsToolsCommsResolveTargetField sessionChannel "$sessionResolved" CHANNEL
+					AgentsToolsCommsResolveTargetField sessionThread "$sessionResolved" THREAD_TS
+					sessionSource="slack:$sessionChannel:$sessionThread$sessionForm"
+				;;
+			esac
+			## The chosen form stays with the thread.
+			[ "$sessionSource" = "${sessionOriginal:-$sessionSource}" ] || { waitModes="${waitModes/ ${sessionOriginal}=/ ${sessionSource}=}" ; waitTtls="${waitTtls/ ${sessionOriginal}=/ ${sessionSource}=}" ; }
+			sessionSources="$sessionSources$sessionSource "
+		done
+		waitSources="$sessionSources"

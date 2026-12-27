@@ -97,6 +97,15 @@ AgentsToolsInternTeamDataFinalGcDeletionDivertBoardItem(){
 	return 0
 }
 
+## The deletions are committed by the team-data thread (AgentsToolsTeamDataCommitPaths): the paths the index held and those HEAD held, staged first, so an item the index held but HEAD never did leaves no phantom entry.
+AgentsToolsInternTeamDataFinalGcDeletionCommitBlock(){
+	if [ -n "$gcRepoRoot" ] && [ "$(( ${#gcAddPaths[@]} + ${#gcCommitPaths[@]} ))" -gt 0 ] ; then
+		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+		AgentsToolsTeamDataCommitPaths "- team-data-final-gc-deletion" ${gcAddPaths[@]+"${gcAddPaths[@]}"} ${gcCommitPaths[@]+"${gcCommitPaths[@]}"}
+	fi
+	gcAddPaths=() ; gcCommitPaths=()
+}
+
 ## Every bare item name a LIVE board item points at through its `blocked-by`/`spawned-by` frontmatter, `.md`-normalised and `sort -u`'d, built once before the board scan into gcDependedNames; processed/ and retained/ are excluded by specification, so two concluded items never retain each other.
 AgentsToolsInternTeamDataFinalGcDeletionDependedNames(){
 	local boardRoot="$1"
@@ -346,6 +355,7 @@ case "$1" in
 					"$inboxBase"/*)
 						if ! AgentsToolsInternTeamDataFinalGcDeletionScanSplitInbox "$memberRoot" "$nowEpoch" "$inboxBase" ; then
 							echo "$MDSC_CMD: team-data-final-gc-deletion: ⛔ ERROR: could not $gcScanFailedWhat $gcScanFailedPath" >&2
+							AgentsToolsInternTeamDataFinalGcDeletionCommitBlock
 							set +e ; return 1
 						fi
 					;;
@@ -356,6 +366,7 @@ case "$1" in
 				esac
 			done
 		fi
+		AgentsToolsInternTeamDataFinalGcDeletionCommitBlock
 
 		## Board source: the processed population and the folder its git clock reads are the board's own answer; an empty population is no fault.
 		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
@@ -368,10 +379,12 @@ case "$1" in
 			gcDeletedCount=0 ; gcSeenCount=0
 			if ! AgentsToolsInternTeamDataFinalGcDeletionScanDir "${boardFolders[0]}" "$nowEpoch" "" board ; then
 				echo "$MDSC_CMD: team-data-final-gc-deletion: ⛔ ERROR: could not $gcScanFailedWhat $gcScanFailedPath" >&2
+				AgentsToolsInternTeamDataFinalGcDeletionCommitBlock
 				set +e ; return 1
 			fi
 			boardDeletedCount=$(( boardDeletedCount + gcDeletedCount ))
 		fi
+		AgentsToolsInternTeamDataFinalGcDeletionCommitBlock
 
 		## Trash source: a root that has never trashed anything has no trash/, which is not a condition to report.
 		trashDir="$( cd "$MDAT_DATA_ROOT/trash" 2> /dev/null && pwd -P )" || trashDir=""
@@ -379,11 +392,13 @@ case "$1" in
 			gcDeletedCount=0 ; gcSeenCount=0
 			if ! AgentsToolsInternTeamDataFinalGcDeletionScanDir "$trashDir" "$nowEpoch" "$gcTrashMode" trash ; then
 				echo "$MDSC_CMD: team-data-final-gc-deletion: ⛔ ERROR: could not $gcScanFailedWhat $gcScanFailedPath" >&2
+				AgentsToolsInternTeamDataFinalGcDeletionCommitBlock
 				set +e ; return 1
 			fi
 			trashDeletedCount=$(( trashDeletedCount + gcDeletedCount ))
 			trashSeenCount=$(( trashSeenCount + gcSeenCount ))
 		fi
+		AgentsToolsInternTeamDataFinalGcDeletionCommitBlock
 
 		## The deletion sentence counts deletions and nothing else; its trash segment is carried only when trash/ held something at scan time, whatever was deleted of it.
 		if [ "$trashSeenCount" -gt 0 ] ; then
@@ -403,12 +418,6 @@ case "$1" in
 		fi
 		echo "$gcSummary"
 		AgentsToolsSpawnSandboxToolsHousekeepingReport "$callingMember" "${gcSandboxLog%$'\n'}"
-
-		## The deletions are committed by the team-data thread (AgentsToolsTeamDataCommitPaths): the paths the index held and those HEAD held, staged first, so an item the index held but HEAD never did leaves no phantom entry.
-		if [ -n "$gcRepoRoot" ] && [ "$(( ${#gcAddPaths[@]} + ${#gcCommitPaths[@]} ))" -gt 0 ] ; then
-			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
-			AgentsToolsTeamDataCommitPaths "- team-data-final-gc-deletion" ${gcAddPaths[@]+"${gcAddPaths[@]}"} ${gcCommitPaths[@]+"${gcCommitPaths[@]}"}
-		fi
 
 		## 2 means this pass deleted nothing (a divert-only pass answers 2 with the summary naming what it archived); the close of the advance lock treats 0 and 2 alike and anything else as a failure.
 		if [ "$(( inboxDeletedCount + boardDeletedCount + trashDeletedCount ))" -eq 0 ] ; then

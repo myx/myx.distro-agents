@@ -67,3 +67,4 @@ A decision record, in the manner of an architecture decision record (ADR): one t
 - `references` never names a board item: no name in it starts with `project-`, `task-`, `change-`, `idea-`, `proposal-`, `interview-`, `approval-`, `dispatch-` or `warning-`. A name starting with `investigation-` names a vault report.
 - [judged] `status` is `proposed`, `accepted`, `superseded` or `deprecated`, and `superseded-by` is present exactly when it is `superseded`.
 - [judged] Before a new record is written, the existing records are searched for the same question. A record found is updated or superseded, never duplicated.
+- [judged] A record is read whole before it is used or updated. A correction is merged into the text it changes, or the record is superseded, and it is never appended as a log.

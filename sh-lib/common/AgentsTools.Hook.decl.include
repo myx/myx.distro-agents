@@ -17,6 +17,7 @@
 ## <file> is the handler's include path relative to $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/.
 ## Registration order is the order handlers run in, never sorted. It is a signal between this
 ## host's own processes, like the wake marker; never team data.
+## A hook named mdat-* is the package's own: the installer clears its rows from the workspace's registry.
 ##
 
 ## Appends one handler row when the exact line is absent, the grants.joined shape (idempotent append). Fork-free:

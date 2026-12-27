@@ -52,6 +52,18 @@ An example for nginx, with the service on port 8765:
 		proxy_buffering off;
 	}
 
+## The Hub
+
+The Hub is the page of a rig for people. Its service is one more on the loopback, and it is no carrier of a rig client:
+
+	DistroAgentsTools.fn.sh --intern-rig-portal --listen 127.0.0.1:<port> --rig-name <name> --allow-origin <origin> [--path /rig/portal] [--static-root <folder>]
+
+- It answers a WebSocket at `--path`, and with `--static-root` it gives the files of the page. A page of another origin than `--allow-origin` is refused with 403.
+- A person signs in with the key of the browser, a passkey, or a provider that speaks OpenID Connect. Each provider is a file `<name>.conf` in `.local/agents/rig-portal/providers`, with the lines `issuer: `, `client-id: `, `client-secret: ` and `return-url: `. The provider must accept that return address, `https://<host><path>/sign-in-return`.
+- The proxy rules above hold for it: the upgrade must pass, and nothing is buffered. The browser must reach it by `https://`, since its cookies are for a secure connection only.
+- While the team services of the host are disabled, the Hub still answers, and it says so on its dashboard.
+- On a machine of `setup.machine-mdci`, the install step `muws` sets up the service and nginx in front of it.
+
 ## What is not checked
 
 A real web server and TLS in front of either service have not been run. The checks (`AgentsRigWebSocketCheck`, `AgentsRigHttpsCheck`) drive the services on the loopback.

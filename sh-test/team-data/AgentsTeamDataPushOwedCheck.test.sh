@@ -133,6 +133,50 @@ rigRun "$rigTmp/p5" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/Agen
 rigAssert "the resync succeeds and leaves nothing ahead: the commit reached origin" "$( grep -c '^rc=0$' "$rigTmp/p5" ):$( rigAhead ):$( [ "$( rigRemoteHead )" = "$( git -C "$rigStore" rev-parse HEAD )" ] && printf level || printf behind )" "1:0:level"
 rigAssert "and no debt is left" "$( [ -e "$rigOwed" ] && printf owed || printf none )" "none"
 
+echo "-- a commit raises the flag, whoever makes it --"
+printf 'flagged\n' > "$rigStore/flagged.md"
+rigRun "$rigTmp/p6" 'AgentsToolsTeamDataCommitPaths "flagged" "$MDAT_DATA_ROOT/flagged.md"'
+rigAssert "a direct commit leaves the sync flag raised" "$( [ -e "$rigOwed" ] && printf raised || printf none )" "raised"
+
+echo "-- origin moved and the store holds an unrelated uncommitted file: the sync pulls in and pushes out --"
+git -C "$rigTmp/adv" pull -q --no-rebase 2> /dev/null || rigRefuse "could not refresh the second clone"
+printf 'from elsewhere again\n' > "$rigTmp/adv/elsewhere-two.md"
+git -C "$rigTmp/adv" add -A && git -C "$rigTmp/adv" commit -q -m "elsewhere two" || rigRefuse "could not advance the remote again"
+git -C "$rigTmp/adv" push -q origin main 2> /dev/null || rigRefuse "could not push the second advance"
+printf 'not committed\n' >> "$rigStore/board-move.md"
+rigRun "$rigTmp/p7" 'AgentsToolsTeamDataPushIfAhead "the check close four"'
+rigAssert "nothing ahead, nothing behind" "$( rigAhead ):$( rigBehind )" "0:0"
+rigAssert "the uncommitted change stays in place, uncommitted" "$( git -C "$rigStore" status --porcelain -- board-move.md | cut -c1-2 )" " M"
+
+echo "-- nothing to send and origin moved: an idle pull brings it in --"
+git -C "$rigTmp/adv" pull -q --no-rebase 2> /dev/null || rigRefuse "could not refresh the second clone"
+printf 'while idle\n' > "$rigTmp/adv/elsewhere-idle.md"
+git -C "$rigTmp/adv" add -A && git -C "$rigTmp/adv" commit -q -m "elsewhere idle" || rigRefuse "could not advance the remote again"
+git -C "$rigTmp/adv" push -q origin main 2> /dev/null || rigRefuse "could not push the idle advance"
+rigRun "$rigTmp/p8" 'AgentsToolsTeamDataPushIfAhead "the check close five" pull'
+rigAssert "the pull brought origin in" "$( [ -f "$rigStore/elsewhere-idle.md" ] && printf here || printf absent ):$( rigAhead ):$( rigBehind )" "here:0:0"
+
+echo "-- queued writes go out as one commit --"
+rigBefore="$( git -C "$rigStore" rev-list --count HEAD )"
+printf 'batch one\n' > "$rigStore/batch-one.md"
+printf 'batch two\n' > "$rigStore/batch-two.md"
+rigRun "$rigTmp/p9" 'queueDir="$( AgentsToolsTeamDataCommit )" ; mkdir -p "$queueDir"
+	printf "\nfirst\n%s\n" "$MDAT_DATA_ROOT/batch-one.md" > "$queueDir/write.one.entry"
+	printf "\nsecond\n%s\n" "$MDAT_DATA_ROOT/batch-two.md" > "$queueDir/write.two.entry"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.decl.include"
+	{ AgentsToolsTeamDataThreadPass commit ; } 3> /dev/null'
+rigAssert "two queued writes, one commit" "$(( $( git -C "$rigStore" rev-list --count HEAD ) - rigBefore )):$( git -C "$rigStore" ls-files batch-one.md batch-two.md | wc -l | tr -d ' ' )" "1:2"
+
+echo "-- a conflict the tooling cannot settle reaches the coordinator's duty session, once --"
+mkdir -p "$rigWs/.local/agents/schedule/duty-session" "$rigWs/.local/agents/sessions/rig-duty"
+printf 'rig-duty\n' > "$rigWs/.local/agents/schedule/duty-session/magic-coordinator"
+git -C "$rigTmp/adv" pull -q --no-rebase 2> /dev/null || rigRefuse "could not refresh the second clone"
+printf 'changed there\n' >> "$rigTmp/adv/batch-one.md"
+git -C "$rigTmp/adv" commit -q -a -m "changed there" && git -C "$rigTmp/adv" push -q origin main 2> /dev/null || rigRefuse "could not push the conflicting change"
+rigRun "$rigTmp/p10" 'git -C "$MDAT_DATA_ROOT" rm -q batch-one.md && git -C "$MDAT_DATA_ROOT" commit -q -m "deleted here"
+	AgentsToolsTeamDataPushIfAhead "the check close six" ; AgentsToolsTeamDataPushIfAhead "the check close seven"'
+rigAssert "one emergency message waits for the duty session" "$( cat "$rigWs/.local/agents/sessions/rig-duty/chat.inbox"/*.msg 2> /dev/null | grep -c 'team-data conflict' )" "1"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TEAM DATA PUSH OWED CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

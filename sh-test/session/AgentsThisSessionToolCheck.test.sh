@@ -63,6 +63,7 @@ rigScene(){ ## scenario name
 	rm -rf "$rigScn"
 	mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions/$rigSession" "$rigScn/data"
 	rigChat="$rigWs/.local/agents/sessions/$rigSession"
+	: > "$rigWs/.local/agents/harness.indices.rebuilding" || rigRefuse "the rig's index rewrite marker could not be written"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/rig-member.agent.env"
 	printf 'rig-member=URIGMEM01=m=M=M=d\nrig-part=URIGPART01=p=P=P=d\n' > "$rigWs/.local/.agents/slack-mention-ids.cache"
@@ -89,7 +90,7 @@ rigCall(){ ## name, arguments json, role
 		nosession) callEnv=( "MDAT_SPAWN_AGENT=rig-member" ) ;;
 	esac
 	rigOut="$rigScn/$callName.out" rigErr="$rigScn/$callName.err"
-	( cd "$rigWs" && printf '%s' "$callArgs" | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+	( cd "$rigWs" && printf '%s' "$callArgs" | env -i MDAT_WORKSPACE_MODE=team-rig MDAT_SESSION_CHAT_WRITER=off HOME="$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDAT_DATA_ROOT=$rigScn/data" \
 		"RIG_SCENARIO=$rigScn" "RIG_CHAT=$rigChat/session.chat" ${callEnv[@]+"${callEnv[@]}"} \
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigHarness" --intern-tool ThisSession ) > "$rigOut" 2> "$rigErr" || callRc=$?
@@ -118,7 +119,7 @@ rigAssert "with the words as its text, and nowhere else as a target" "$( grep -c
 rigAssert "recorded in the session chat file, from the member, to all" "$( rigChatFirst )" "rig-member -> all:"
 rigAssert "the chat file holds the message itself"                  "$( grep -c -x -F 'RIG-TOOL-ONE hello' "$rigChat/session.chat" )" 1
 rigAssert "and it was recorded BEFORE the post went out"            "$( [ "$( rigHeldAtPost 1 )" -gt 0 ] 2> /dev/null && printf first || printf after )" first
-rigAssert "indexed by the session thread"                           "$( awk -F'\t' '$1 == 1 { print $3 ; }' "$rigChat/session.chat.index" )" "$rigThread"
+rigAssert "indexed by the session thread"                           "$( ( export MMDAPP="$rigWs" ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" && AgentsToolsSessionChatResolve "$rigChat/session.chat.index" "$rigChat/session.chat.stamps" ) 2> /dev/null | awk -F'\t' '$1 == 1 { print $3 ; }' )" "$rigThread"
 
 echo "-- 2. and it returns a clear result --"
 rigAssert "one line, naming the thread, the message in it and the member" "$( rigFirst )" "POSTED to your own session thread $rigThread at CRIG00001:1760000000.000101 as rig-member, and recorded in the session chat file first, then posted."

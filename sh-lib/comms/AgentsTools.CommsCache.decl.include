@@ -541,7 +541,7 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 				## A member's mentions, searched by the thread for the Wait that reads the cache alone (AgentsToolsMemberWaitMentionsPull).
 				type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
 				## Its stderr is the thread's log: the one line that says why a member's mentions cannot be searched lands there.
-				MDAT_COMMS_CACHE_ONLY="" MDAT_COMMS_CACHE_PULLER=true AgentsHookFire store-changed mentions "$watchTarget" "$watchDir" "$1" > /dev/null || :
+				MDAT_COMMS_CACHE_ONLY="" MDAT_COMMS_CACHE_PULLER=true AgentsHookFire mdat-store-changed mentions "$watchTarget" "$watchDir" "$1" > /dev/null || :
 			;;
 			slack-conversation)
 				## Pulled from what the cache covers, a new folder from the floor its reader named, never from the start.

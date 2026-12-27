@@ -20,6 +20,7 @@ ModRows(){ ## --model
 	AgentsToolsManagerSessionRows --manager-session-list active || return 1
 	set -- --read-pending-reply magic-coordinator --any-owner
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include" || return 1
+	[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || printf 'notice\tteam-disabled\n'
 }
 modRows="$( ModRows --model )" || { echo "⛔ ERROR: $MDSC_CMD: the rig could not be read" >&2 ; exit 2 ; }
 printf '%s\n' "$modRows" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalModel.awk"

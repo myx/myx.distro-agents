@@ -9,7 +9,7 @@
 ##
 ## ONE A STORE ON A HOST: its lock is thread.lock in team-data-commit/ of the store's git directory, held for the life of the process
 ## (AgentsTools.ThreadLock.decl.include). It starts where a writer asks for one and none lives, and ends by itself once no request came for
-## MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS (a minute), and on TERM. It runs as no member.
+## MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS (a day), and on TERM. It runs as no member.
 ##
 
 case "$1" in
@@ -28,7 +28,7 @@ case "$1" in
 			printf '%s\n' "$MDSC_CMD --intern-team-data-commit -- the one thread that commits and pushes the team data: a shell process of the tooling. A writer of the team data writes its files and leaves an entry, and no agent runs it or calls it." >&2
 			printf '%s\n' "" >&2
 			printf '%s\n' "  $MDSC_CMD --intern-team-data-commit --run" >&2
-			printf '%s\n' "      The thread: takes the lock of the store, commits the entries that wait, one commit each, oldest first, and pushes once. Ends on TERM, and by itself when no request came for MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS (60)." >&2
+			printf '%s\n' "      The thread: takes the lock of the store, commits the entries that wait as one commit and pushes once, then pulls every 1 or 5 minutes. Ends on TERM, and by itself when no request came for MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS (86400)." >&2
 			printf '%s\n' "" >&2
 			printf '%s\n' "  $MDSC_CMD --intern-team-data-commit --one" >&2
 			printf '%s\n' "      One pass under the same lock, then the end: for a test, and for a check by hand." >&2
@@ -54,8 +54,8 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include" || { set +e ; return 1 ; }
 		set +e +u
 
-		teamThreadIdle="${MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS:-60}"
-		case "$teamThreadIdle" in ''|*[!0-9]*|0) teamThreadIdle=60 ;; esac
+		teamThreadIdle="${MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS:-86400}"
+		case "$teamThreadIdle" in ''|*[!0-9]*|0) teamThreadIdle=86400 ;; esac
 		teamThreadDir="$( AgentsToolsTeamDataCommit )" || {
 			echo "⛔ ERROR: $MDSC_CMD --intern-team-data-commit: $MDAT_DATA_ROOT is no repository -- nothing was started" >&2
 			return 1

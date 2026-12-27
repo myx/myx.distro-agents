@@ -96,7 +96,7 @@ trackSpawn(){ ## the proxy arguments, the tracked item included
 ## A spawn's close runs in a subshell of its own, behind a retry timer, and outlives the call that started it. Waited for here, bounded,
 ## so the check leaves nothing of its own context behind.
 trackRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-mark/ { print $1 ; }'
+	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && $2 !~ /awk$/ && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-mark/ { print $1 ; }'
 }
 trackSettle(){
 	local settleLeft=450

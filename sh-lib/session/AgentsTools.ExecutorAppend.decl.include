@@ -83,7 +83,7 @@ AgentsToolsExecutorAppend(){ ## the operation's arguments
 	AgentsToolsCheckListSourcesMark "$appendFile" "" "$( printf '%s\n' "${appendItems[@]}" )" 2> /dev/null || :
 	## AN ADDED ITEM WAKES ITS OWNER: the member's wait naps on a fifo, and a poke ends the nap.
 	type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-	AgentsHookFire store-changed wake "$appendNamed" || :
+	AgentsHookFire mdat-store-changed wake "$appendNamed" || :
 	printf 'OK: %s item(s) added, as pending, to the queue of %s in session %s.\n' "$appendCount" "$appendNamed" "$executorSeatSession"
 	## A QUEUE THAT GREW IN A STOPPED SESSION RESUMES ITS EXECUTOR: no run of the member is there, and the work just added waits for one.
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"

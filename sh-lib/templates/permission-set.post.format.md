@@ -17,6 +17,7 @@ Not a member/routine contract — this is the fixed text of the one ask `--reque
 - Lines
   - asked
   - asked-any
+  - project
   - purpose
   - held
   - held-any
@@ -113,6 +114,12 @@ One line of a list in the post, filled once for each item.
 
 ```
 - {{tools}} — any target
+```
+
+## project
+
+```
+- the projects selected by `{{words}}`
 ```
 
 ## purpose
@@ -265,6 +272,7 @@ The one reply the tooling posts in the thread an answer was read in: what was re
 - rule: `{{about}}` is filled by the tool, never by the asking agent: the plain title of the task the asking run works on, and the system it concerns, on one line (`AgentsToolsAskAbout`). Its group is left out whole where neither is named.
 - rule: `{{asked}}` is one `## asked` line for each place asked, in the order first asked: `{{place}}` once, then `{{tools}}`, every tool asked for it, separated by commas, in one fixed order: Read, Grep, Glob, Edit, Write, NotebookEdit, Execute, WebFetch, WebSearch, cred, then any other in the order asked. No place and no line is written twice. Every entry an allow would grant stands in it: what is not shown is not asked.
 - rule: An entry asked with no target, a tool alone, has no place: its tools stand on one `## asked-any` line, which says that the grant is for any target, in the same order.
+- rule: `{{words}}` is the selector words of one project entry, one `## project` line for each project entry, in the order first asked. The `## project` lines stand inside `{{asked}}`, before every `## asked` line.
 - rule: `{{place}}` is the place the entry was asked by, `<name>:<glob>`, where the asker named one (`@<name>[:<glob>]`), a registered place or a built-in one (`.skillset-shared`, `.skillset-.local`): the name as asked, whatever other place its files lie in. An entry asked by a path is shown by its location root, `<place>:<relative path>`, where the target lies in a registered place; a target that lies in none is shown as given. No absolute path is shown beside a place or anywhere else in the post for a target that has one. One resolver gives the location root, for every permission post (`LocalTools.Places.include`). There is no separate list of places.
 - rule: `{{purpose}}` is what the asker said the access to that place will be used for, one `## purpose` line right under its place. It is optional: a place with none has no such line. One place has one purpose.
 - rule: `{{reason}}` is what the asker said the whole access is for, in its own words, on one line, cut at 480 bytes and redacted: the `reason` of a `RequestPermission` with `entries`. It stands once, under its own heading, and is optional: a request that gave none has no such group.

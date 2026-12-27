@@ -15,34 +15,7 @@
 		fi
 
 		## session-current and session-parent become their thread’s :conversation source.
-		local sessionSource sessionSources="" sessionResolved="" sessionRc=0 sessionAddress="" sessionForm="" sessionOriginal=""
-		for sessionSource in $waitSources ; do
-			sessionOriginal="$sessionSource"
-			case "$sessionSource" in
-				slack:session-current|slack:session-current:*|slack:session-parent|slack:session-parent:*)
-					sessionAddress="${sessionSource#slack:}" ; sessionForm=""
-					case "$sessionAddress" in *:conversation) sessionForm=":conversation" ; sessionAddress="${sessionAddress%:conversation}" ;; esac
-					## The name alone is the thread itself.
-					case "$sessionAddress" in *:*) ;; *) sessionForm=":conversation" ;; esac
-					type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-					sessionRc=0
-					sessionResolved="$( AgentsToolsCommsResolveTargetAddress "$sessionAddress" "$memberName" )" || sessionRc=$?
-					if [ "$sessionRc" != "0" ] ; then
-						echo "WAIT-RESULT: ERROR"
-						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $sessionResolved Nothing was waited on." >&2
-						set +e ; return 1
-					fi
-					local sessionChannel="" sessionThread=""
-					AgentsToolsCommsResolveTargetField sessionChannel "$sessionResolved" CHANNEL
-					AgentsToolsCommsResolveTargetField sessionThread "$sessionResolved" THREAD_TS
-					sessionSource="slack:$sessionChannel:$sessionThread$sessionForm"
-				;;
-			esac
-			## The chosen form stays with the thread.
-			[ "$sessionSource" = "${sessionOriginal:-$sessionSource}" ] || { waitModes="${waitModes/ ${sessionOriginal}=/ ${sessionSource}=}" ; waitTtls="${waitTtls/ ${sessionOriginal}=/ ${sessionSource}=}" ; }
-			sessionSources="$sessionSources$sessionSource "
-		done
-		waitSources="$sessionSources"
+		case "$waitSources" in *slack:session-*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSessionSources.exec.include" || return $? ;; esac
 		## The NAMED sources: the store keeps a closed ask named again.
 		local waitNamedSources="$waitSources"
 		## State is per session, never per member.
@@ -54,9 +27,12 @@
 		## The session’s own threads fill an unfilled stored set; a default naming its own sources takes none, and with no mode a wait naming nothing takes them.
 		waitStartFilled="$waitFilled"
 		if [ -z "$waitReplace$waitFilled" ] && case "$waitMode:$waitSources" in :|default:|continue:*|once:*|add:*|drop:*) ;; *) false ;; esac ; then
-			type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"
 			local defaultSessionSources=""
-			defaultSessionSources="$( AgentsToolsMemberWaitSourcesDefault 2> /dev/null )" || :
+			## With no session, thread or conversation named, the finder has nothing to read, so it is not loaded.
+			[ -z "${MDAT_SESSION_ID:-}${harnessSessionId:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}${MDAT_SESSION_THREAD:-}${MDAT_CONVERSATION_THREADS:-}" ] || {
+				type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"
+				defaultSessionSources="$( AgentsToolsMemberWaitSourcesDefault 2> /dev/null )" || :
+			}
 			if [ -n "$defaultSessionSources" ] ; then
 				## The session thread and every conversation thread this session continues.
 				defaultSessionSources="$defaultSessionSources "
@@ -97,22 +73,7 @@
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include" || return $?
 		fi
 		## HOLDING: while the marker stands, a duty’s wait keeps its floor and takes the held source alone.
-		if [ -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
-			case "$waitMode:${waitDutyRun:-}: $waitSources " in
-				add:*|drop:*|close:*) ;;
-				default:true:*|continue:true:*|once:true:*|*" tagged:$memberName "*)
-					local holdOne holdKept=""
-					for holdOne in $waitSources ; do
-						case "$holdOne" in chat:*|replies:*) holdKept="$holdKept$holdOne " ;; esac
-					done
-					## The call’s own set is checked and kept for the store, and the held source takes no addressee or include-own.
-					local checkSource
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitThreads.exec.include" || return $?
-					waitHeldSet="$waitSources" waitHeldAddressee="$waitAddressee" waitHeldOwn="$waitIncludeOwn"
-					waitSources="${holdKept}slack:holding-calls " waitAddressee="" waitIncludeOwn="false"
-				;;
-			esac
-		fi
+		[ ! -s "$MMDAPP/.local/agents/schedule/holding" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitHeld.exec.include" || return $?
 		## The scans are read last, because a scan takes minutes and a source after it would wait for it.
 		if [ -n "$waitSessionId" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "continue" ] || [ "$waitMode" = "once" ] ; } ; then
 			local orderOne orderFirst="" orderScans=""

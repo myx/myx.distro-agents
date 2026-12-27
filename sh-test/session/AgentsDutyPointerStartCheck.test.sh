@@ -15,7 +15,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rigSpawnLeftEnd ; rm -rf -- "$rigTmp"' EXIT
 rigSpawnLeftEnd(){ ## -- ends this check's own proxies and the processes they started
 	local leftPids
-	leftPids="$( ps -A -ww -o pid= -o args= 2> /dev/null | awk '/DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy rig-keeper/ && /--context rig-duty-pointer/ { print $1 ; }' )" || leftPids=""
+	leftPids="$( ps -A -ww -o pid= -o args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && $2 !~ /awk$/ && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy rig-keeper/ && /--context rig-duty-pointer/ { print $1 ; }' )" || leftPids=""
 	if [ -n "$leftPids" ] ; then
 		rigProcNote $leftPids
 		rigProcSignalWithChildren KILL $leftPids

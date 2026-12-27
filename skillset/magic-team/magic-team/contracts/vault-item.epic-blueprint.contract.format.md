@@ -64,6 +64,8 @@ An epic blueprint: the tracking document of the epic-* routines, kept as a stand
 
 The body is the `epic` contract's shape, unchanged: the title, the `Source:` and `Builders:` preface, `## Decisions`, the `## <id> - <title>` features, `## Plans from investigations`, and `## Done` last. The document validator, which the tooling runs, reads it with the `epic` rules. This file adds nothing the epic checker does not already state.
 
+The epic blueprint is the epic mode of `vault-item.planning`, so it inherits that kind's roles. The `epic` contract maps them onto the epic's own sections.
+
 A `## Sketch` chapter may hold a copy of the owner's own sketch. It says it is a copy, and it names the owner's file.
 
 ## Rules
@@ -72,4 +74,5 @@ A `## Sketch` chapter may hold a copy of the owner's own sketch. It says it is a
 - `references` never names a board item: no name in it starts with `project-`, `task-`, `change-`, `idea-`, `proposal-`, `interview-`, `approval-`, `dispatch-` or `warning-`. A name starting with `investigation-` names a vault report.
 - [judged] The body holds the work and how it is checked, never one executable piece: that is a ticket, and it lives on the board.
 - [judged] An epic's inputs are items of their own, named in `references`, so each keeps its own type and its own history.
+- [judged] The shared plan rules of the `epic` contract hold for this item.
 - [store] Every change to this document is a commit of the team-data store, where that store is a git repository.

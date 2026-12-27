@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ApplyReviewSettings.decl.include -- AgentsToolsApplyReviewSettings <workspace root>: the payer and the preset the review of a lane is asked to run on, two lines on stdout.
+## The first line is APPLY_REVIEW_SETTINGS_WORKSPACE of the `magic-team` scope of that workspace, the second APPLY_REVIEW_PRESET, each empty where it is not set. A setting that is set and cannot be used
+## ends the call at rc 1 and says why, so a review never starts on another payer or preset than the one the workspace names. The preset is looked for in the presets of the payer the spawn will have,
+## which is the payer named here, else the one the run inherited, else SPAWN_SETTINGS_WORKSPACE of the scope, else this workspace: the two readers the spawn proxy asks, in its order.
+## A library: it defines the function and runs nothing.
+##
+AgentsToolsApplyReviewSettings(){ ## workspace root
+	local settingPayer settingPreset settingPayPath="${1%/}"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	settingPayer="$( AgentsToolsSettings "$1" magic-team --select APPLY_REVIEW_SETTINGS_WORKSPACE )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: APPLY_REVIEW_SETTINGS_WORKSPACE could not be read from the magic-team scope of $1 -- no review was started" >&2 ; return 1 ; }
+	settingPreset="$( AgentsToolsSettings "$1" magic-team --select APPLY_REVIEW_PRESET )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: APPLY_REVIEW_PRESET could not be read from the magic-team scope of $1 -- no review was started" >&2 ; return 1 ; }
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+	settingPayPath="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle magic-architect "$settingPayer" "--apply-tool review" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: the payer of the review could not be settled -- no review was started" >&2 ; return 1 ; }
+	[ "$settingPayPath" != "${1%/}" ] || settingPayPath=""
+	settingPayPath="$( MDAT_SPAWN_SETTINGS_WORKSPACE="$settingPayPath" ; AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: the workspace that pays for spawns could not be settled -- no review was started" >&2 ; return 1 ; }
+	[ -n "$settingPayPath" ] || settingPayPath="${1%/}"
+	if [ -n "$settingPreset" ] ; then
+		case "$settingPreset" in
+			*[!a-zA-Z0-9._-]*) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: APPLY_REVIEW_PRESET is $settingPreset, which is no bare preset name: an effort is the preset's own, not part of the name -- no review was started" >&2 ; return 1 ;;
+		esac
+		AgentsToolsSettingsScopeHas "$settingPayPath" "preset-$settingPreset" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: APPLY_REVIEW_PRESET names preset $settingPreset, which is no block preset-$settingPreset of $settingPayPath -- no review was started" >&2 ; return 1 ; }
+	fi
+	printf '%s\n%s\n' "$settingPayer" "$settingPreset"
+}

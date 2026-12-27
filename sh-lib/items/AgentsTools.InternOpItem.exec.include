@@ -542,7 +542,7 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 	fi
 	## An item is written: the waits of the workspace are poked, so one that naps long still reads it at once (AgentsToolsWakeMarkerPoke).
 	type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-	AgentsHookFire store-changed wake
+	AgentsHookFire mdat-store-changed wake
 	if [ "$unlockLock" = "true" ] && ! unlockVerifyOut="$( AgentsToolsInternOpItemUnlockVerify "$itemTarget" "$headerOps" )" ; then
 		AgentsToolsInternOpItemUnlockKeep restore "the written note does not read back the close: $unlockVerifyOut" ; set +e ; return 1
 	fi

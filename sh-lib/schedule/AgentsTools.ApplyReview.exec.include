@@ -3,10 +3,16 @@
 ##
 ## AgentsTools.ApplyReview.exec.include -- the operation `--apply-tool review`, sourced inside AgentsToolsApplyTool with its applyScratch, so its `local` and its `return` are that function's.
 ## It writes the lane's diff, runs the team's review routine on it as a session of magic-architect, and keeps the handback up to its last verdict line in review.txt under the diff's checksum (AgentsTools.ApplyReadGate.exec.include reads it back).
-## The session runs on the model the tooling chooses. MDAT_APPLY_REVIEW_STUB is the checks' alone: a script that is given the task file, stands for that session and prints the reply.
+## The session runs on the payer and the preset that APPLY_REVIEW_SETTINGS_WORKSPACE and APPLY_REVIEW_PRESET of the magic-team scope name (AgentsToolsApplyReviewSettings), else on what the tier of a spawn chooses; a setting that cannot be used ends the review before anything is written.
+## MDAT_APPLY_REVIEW_STUB is the checks' alone: a script that is given the task file and then the words the spawn is given, stands for that session and prints the reply.
 ##
-local reviewDiff reviewReply="" reviewVerdict="" reviewSeen="" reviewKept="" reviewLine reviewSession=""
+local reviewDiff reviewReply="" reviewVerdict="" reviewSeen="" reviewKept="" reviewLine reviewSession="" reviewSettings reviewPayer reviewPreset reviewSpawnWords=()
 case "$applyScratch" in /?*) ;; *) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: --scratch takes an absolute path, the reader opens the files by it" >&2 ; return 1 ;; esac
+type AgentsToolsApplyReviewSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyReviewSettings.decl.include"
+reviewSettings="$( AgentsToolsApplyReviewSettings "${MMDAPP%/}" )" || return 1
+{ IFS= read -r reviewPayer ; IFS= read -r reviewPreset ; } <<< "$reviewSettings" || :
+[ -z "$reviewPayer" ] || reviewSpawnWords+=( --spawn-settings-workspace "$reviewPayer" )
+[ -z "$reviewPreset" ] || reviewSpawnWords+=( --spawn-cli-service "$reviewPreset" )
 type AgentsToolsApplyDiff > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyDiff.decl.include"
 reviewDiff="$( AgentsToolsApplyDiff "$applyScratch" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: the diff of $applyScratch could not be made" >&2 ; return 1 ; }
 [ -n "$reviewDiff" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: nothing to review, the files of $applyScratch/changed-files.txt hold no change" >&2 ; return 1 ; }
@@ -18,11 +24,11 @@ printf '%s\n' \
 	> "$applyScratch/review.task" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.task" >&2 ; return 1 ; }
 ## The reply goes to a file and the spawn's status is read: a capture would wait on every child the spawn leaves behind.
 if [ -n "${MDAT_APPLY_REVIEW_STUB:-}" ] ; then
-	"$BASH" "$MDAT_APPLY_REVIEW_STUB" "$applyScratch/review.task" > "$applyScratch/review.reply" && reviewReply="$( < "$applyScratch/review.reply" )"
+	"$BASH" "$MDAT_APPLY_REVIEW_STUB" "$applyScratch/review.task" ${reviewSpawnWords[@]+"${reviewSpawnWords[@]}"} > "$applyScratch/review.reply" && reviewReply="$( < "$applyScratch/review.reply" )"
 else
 	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	## A subshell: the proxy exports the member of the run and sets traps, which stay out of this tool.
-	if ( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy magic-architect --routine magic-team.handback-review.routine.md --dispatch-doc:none --session-thread:event-track --wait --context "--apply-tool review" ) < "$applyScratch/review.task" > "$applyScratch/review.receipt" ; then
+	if ( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy magic-architect --routine magic-team.handback-review.routine.md --dispatch-doc:none --session-thread:event-track ${reviewSpawnWords[@]+"${reviewSpawnWords[@]}"} --wait --context "--apply-tool review" ) < "$applyScratch/review.task" > "$applyScratch/review.receipt" ; then
 		while IFS= read -r reviewLine ; do
 			case "$reviewLine" in SESSION_ID=*) reviewSession="${reviewLine#SESSION_ID=}" ;; esac
 		done < "$applyScratch/review.receipt"

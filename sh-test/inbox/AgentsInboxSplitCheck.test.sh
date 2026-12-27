@@ -71,7 +71,7 @@ rigWhere(){ ## item filename
 rigOp(){ ## result file, op and arguments... -- one team op, guarded; rc into <result>.rc
 	local opOut="$1" ; shift
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_WAIT_REMIND=off RIG_TMP="$rigTmp" RIG_FN="$rigFn" \
+		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_WAIT_REMIND=off MDAT_TEAM_DATA_COMMIT_THREAD=off RIG_TMP="$rigTmp" RIG_FN="$rigFn" \
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
@@ -155,6 +155,20 @@ printf -- '---\ntype: note\nprocessed-at: %s\n---\n\nyoung\n' "$( rigDaysAgo 1 )
 rigOp "$rigTmp/g2" --intern-team-data-final-gc-deletion magic-coordinator
 rigAssert "every old item of a folder past the argument limit goes, stamped and unstamped, and the young one stays" \
 	"$( cat "$rigTmp/g2.rc" ):$( LC_ALL=C find "$rigMany" -mindepth 1 -maxdepth 1 | awk 'END { print NR ; }' ):$( rigHolds "$rigTmp/g2" 'Argument list too long' )" "0:1:no"
+
+echo "-- 7c. the GC commits what one block deleted, though a later block fails --"
+rigData="$rigTmp/gcstore"
+mkdir -p "$rigData/inboxes/rig-member/incoming" "$rigData/inboxes/rig-member/processed" "$rigData/trash" || rigRefuse "could not create the second store"
+printf -- '---\ntype: note\nprocessed-at: %s\n---\n\nold processed\n' "$( rigDaysAgo 30 )" > "$rigData/inboxes/rig-member/processed/note-20260918T0001Z-old.md"
+git init -q "$rigData" && git -C "$rigData" config user.name rig && git -C "$rigData" config user.email rig@example.invalid && git -C "$rigData" add -A && git -C "$rigData" commit -q -m seed || rigRefuse "could not seed the second store"
+printf 'held\n' > "$rigData/trash/note-20260918T0002Z-held.md"
+touch -t "$( rigStampAgo 30 )" "$rigData/inboxes/rig-member/processed/note-20260918T0001Z-old.md" "$rigData/trash/note-20260918T0002Z-held.md"
+chmod 555 "$rigData/trash"
+rigOp "$rigTmp/g3" --intern-team-data-final-gc-deletion magic-coordinator
+chmod 755 "$rigData/trash"
+rigAssert "the run fails, and the deletion the inbox block made is committed" \
+	"$( [ "$( cat "$rigTmp/g3.rc" )" -ne 0 ] && printf failed || printf passed ):$( [ -e "$rigData/inboxes/rig-member/processed/note-20260918T0001Z-old.md" ] && printf kept || printf gone ):$( git -C "$rigData" status --porcelain -- inboxes | awk 'END { print NR ; }' )" "failed:gone:0"
+rigData="$rigTmp/data"
 
 echo "-- 8. a list takes --include-processed; by default it holds nothing processed --"
 rigOp "$rigTmp/l1" --manager-team-data-read inboxes rig-member

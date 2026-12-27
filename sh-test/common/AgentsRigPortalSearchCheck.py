@@ -57,5 +57,24 @@ check("a word that looks like an option is a word", sourcesOf(search("ada", "tie
 check("too short, too long and two lines are refused", [search("ada", "tier-contact", queryText) for queryText in ("qu", "q" * 201, "quokka\nnight")],
       [(1, "the search takes 3 to 200 characters"), (1, "the search takes 3 to 200 characters"), (1, "the search is one line")])
 
+def answersOf(accountName, tierName, queryText):
+    ## the words a question was looked up by, and the documents that answer it, the best first
+    foundData = search(accountName, tierName, queryText)
+    return foundData.get("words"), [entryData["source"].replace("source/farm/", "") for entryData in foundData["entries"]]
+
+
+check("a question is looked up by its own words, and the section that holds the most of them stands first", answersOf("ada", "tier-contact", "When does the quokka restart?"), (["quokka", "restart"], ["web-one/README.md", "web-one/docs/manual.md"]))
+check("a question word at the start is enough, in Russian too", [answersOf("ada", "tier-contact", queryText)[0] for queryText in ("how is a QUOKKA renewed", "Где quokka")], [["quokka", "renewed"], ["quokka"]])
+check("a word of the heading counts more than one of the text", answersOf("ada", "tier-contact", "What is the order or renewed?")[1], ["web-one/README.md", "web-one/docs/manual.md"])
+check("a section that holds less than half of the words is no answer", answersOf("ada", "tier-contact", "Where is the wombat renewed and painted at noon?"), (["wombat", "renewed", "painted", "noon"], []))
+check("a word is met at its start, never inside another", answersOf("ada", "tier-contact", "What is newed?"), (["newed"], []))
+check("a question finds nothing the person may not read", answersOf("ben", "tier-contact", "What is a quokka?"), (["quokka"], []))
+check("a heading with nothing under it is no answer", answersOf("ada", "tier-contact", "What is a numbat?"), (["numbat"], []))
+check("of sections that answer alike a document stands before an item of the board", answersOf("boss", "tier-owner", "What is a wallaby?")[1],
+      ["web-none/docs/manual.md", "web-one/docs/manual.md", "web-two/docs/manual.md", "board/running/task-20260101T0000Z-quokka.md"])
+ownerAnswer = search("boss", "tier-owner", "What is a quokka?")
+check("the best five are told, and that there are more", (len(ownerAnswer["entries"]), ownerAnswer["more"]), (5, True))
+check("words that are no question are searched as they stand", [answersOf("ada", "tier-contact", queryText) for queryText in ("quokka renewed", "what is it?")], [([], ["web-one/docs/manual.md"]), ([], [])])
+
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

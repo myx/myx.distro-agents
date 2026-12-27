@@ -19,7 +19,8 @@ AgentsContextSystem(){
 	type DistroSystemContext >/dev/null 2>&1 && return 0
 	local keptDetail="${MDSC_DETAIL:-}" keptInmode="${MDSC_INMODE:-}" keptSource="${MDSC_SOURCE:-}" keptCached="${MDSC_CACHED:-}" keptOutput="${MDSC_OUTPUT:-}" keptOption="${MDSC_OPTION:-}"
 	## the empty word: the include reads $1 as an input spec, and the caller’s own must not reach it
-	. "$MDLT_ORIGIN/myx/myx.distro-system/sh-lib/SystemContext.include" '' || return 1
+	## its stderr is dropped: the load says its init line there, which a caller capturing a command would hand on as that command’s output
+	. "$MDLT_ORIGIN/myx/myx.distro-system/sh-lib/SystemContext.include" '' 2> /dev/null || { echo "⛔ ERROR: AgentsContextSystem: SystemContext.include did not load from $MDLT_ORIGIN" >&2 ; return 1 ; }
 	MDSC_DETAIL="$keptDetail" MDSC_INMODE="$keptInmode" MDSC_SOURCE="$keptSource" MDSC_CACHED="$keptCached" MDSC_OUTPUT="$keptOutput" MDSC_OPTION="$keptOption"
 }
 

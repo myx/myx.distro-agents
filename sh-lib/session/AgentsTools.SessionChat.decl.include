@@ -161,7 +161,7 @@ AgentsToolsSessionChatAppendDirect(){ ## session, from, to, ts, where, origin, t
 	AgentsToolsSessionChatLockGive
 	## The waits of the workspace are poked, so a wait naps long and still reads this block at once (AgentsToolsWakeMarkerPoke).
 	type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-	AgentsHookFire store-changed wake
+	AgentsHookFire mdat-store-changed wake
 	printf '%s\n' "$appendNo"
 }
 
@@ -431,7 +431,7 @@ AgentsToolsSessionChatFloor(){ ## session, member, covered (optional), `deliver`
 		case "$floorThread" in
 			*:*)
 				type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-				AgentsHookFire store-changed floor "$1" "$floorThread" "$floorThreadTs"
+				AgentsHookFire mdat-store-changed floor "$1" "$floorThread" "$floorThreadTs"
 			;;
 		esac
 	fi

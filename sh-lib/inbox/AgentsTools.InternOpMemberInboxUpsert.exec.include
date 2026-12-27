@@ -335,7 +335,7 @@ case "$1" in
 		AgentsToolsKnowledgeWantedMark
 		## The waits of the member are poked, so one that naps long still reads the new item at once (AgentsToolsWakeMarkerPoke).
 		type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-		AgentsHookFire store-changed wake "$memberName"
+		AgentsHookFire mdat-store-changed wake "$memberName"
 		echo "# $MDSC_CMD: member-inbox-upsert: wrote $itemName ($( printf '%s\n' "$bodyContent" | awk 'END { print NR + 0 ; }' ) lines)$writeNote" >&2
 
 		## The commit and the push are the team-data thread's (AgentsToolsTeamDataCommitPaths): this op writes files.

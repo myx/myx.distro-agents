@@ -16,6 +16,12 @@
 			return $?
 		;;
 
+		## the service of the rig portal, run by a service of the rig host
+		--intern-rig-portal)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigPortal.exec.include"
+			return $?
+		;;
+
 		## --listen <host:port> --rig-name <name> [--path <path>]: the HTTPS carrier of the rig, run by the service of the rig host; no agent calls it
 		--intern-rig-https)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigHttps.exec.include"

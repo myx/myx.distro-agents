@@ -200,6 +200,10 @@ try:
     adaNotices = adaClient.readNotices(8)
     check("a new device and a new status, each alone", (commandsOf(adaNotices), {noticeData["sequence"] for noticeData in adaNotices}), (["notify-link-add", "notify-status"], {0}))
     check("the other group is told nothing", danClient.readNotices(1), [])
+    modelData["notices"] = [{"id": "team-disabled"}]
+    writeJson("model.json", modelData)
+    check("a notice of the rig goes to everyone signed in", [[(noticeData["command"], noticeData["arguments"]) for noticeData in socketClient.readNotices(8)] for socketClient in (adaClient, danClient)], [[("notify-notices", {"notices": [{"id": "team-disabled"}]})]] * 2)
+    check("and to who signs in while it stands", signIn(portNumber, "dan")[1]["arguments"]["notices"], [{"id": "team-disabled"}])
     modelData["members"] = [memberData for memberData in modelData["members"] if memberData["account"] != "ada"]
     writeJson("model.json", modelData)
     check("a person taken out of a group loses all of it", commandsOf(adaClient.readNotices(8)), ["notify-groups", "notify-link-del", "notify-link-del", "notify-member-del"])

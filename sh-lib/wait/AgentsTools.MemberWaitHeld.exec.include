@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+## AgentsTools.MemberWaitHeld.exec.include -- the hold: while the marker stands, a duty's wait keeps its floor and takes the held source alone. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+		case "$waitMode:${waitDutyRun:-}: $waitSources " in
+			add:*|drop:*|close:*) ;;
+			default:true:*|continue:true:*|once:true:*|*" tagged:$memberName "*)
+				local holdOne holdKept=""
+				for holdOne in $waitSources ; do
+					case "$holdOne" in chat:*|replies:*) holdKept="$holdKept$holdOne " ;; esac
+				done
+				## The call’s own set is checked and kept for the store, and the held source takes no addressee or include-own.
+				local checkSource
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitThreads.exec.include" || return $?
+				waitHeldSet="$waitSources" waitHeldAddressee="$waitAddressee" waitHeldOwn="$waitIncludeOwn"
+				waitSources="${holdKept}slack:holding-calls " waitAddressee="" waitIncludeOwn="false"
+			;;
+		esac

@@ -47,6 +47,13 @@ An epic is the tracking document of the epic-* routines. It holds the work that 
 
 A `---` line may separate the decisions from the features.
 
+Each part has one role:
+
+- summary, updated in place: the title, the preface, `## Decisions`, `## Ground rules` and `## Standing rulings`.
+- sources, which keep growing: `## Plans from investigations`.
+- pending work: the features and the close-out.
+- done requirements: the settled lines of a feature, with the flat `## Done` list as their short-term ledger.
+
 ## Feature
 
 A feature is a `## ` section whose heading starts with its id. The id is `S` and a number, such as `S24`. `--epic-update` finds a feature by `## <id> `.
@@ -71,6 +78,7 @@ A label line, such as `Settled:`, `Open:`, `Rules:`, `MUST:` or `SHOULD:`, heads
 - One line stands for each closed item: `- <id>: <what holds now>`. The id is a feature id, or a feature id and an item number, such as `S23.8`.
 - The line is plain and present tense. It carries no date and no owner.
 - `--epic-update --set-status <id> done` writes the line and takes the closed item out of its feature.
+- The list is a short-term ledger of closed items.
 
 ## Rules
 
@@ -85,4 +93,10 @@ A label line, such as `Settled:`, `Open:`, `Rules:`, `MUST:` or `SHOULD:`, heads
 - [judged] An open item states an outcome and the check that proves it, never a list of actions.
 - [judged] A settled line is a plain present-tense rule. It carries no date, no owner and no story.
 - [judged] The file holds no rework log and no status diary.
+- [judged] The epic is read whole before it is used or updated. A search or grep does not replace the read.
+- [judged] A correction, a gotcha or a spec detail is merged into the text it changes. It is never appended at the end, and no log is kept.
+- [judged] A done part is a short present-tense requirement sentence, nested under its requirement. It holds no history, narration, example, extra explanation, count or measurement. It is rephrased to its meaning and never contradicts a correction already merged.
+- [judged] A pending part holds what an implementer needs to create the task, and no done work.
+- [judged] A finished epic reads as compact release notes.
+- [judged] Good result data goes to a compact document or a `MAGIC.md`, and that document stays compact: its least important content is removed.
 - [store] Every moved item exists in the epic item and the section its moved line names.

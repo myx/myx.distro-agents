@@ -91,7 +91,7 @@ rigSpawn(){ ## member, extra proxy arguments...
 }
 ## A spawn's close outlives its call, so it is waited for, bounded: a rig removed under a running close leaves the machine holding its work.
 rigSpawnRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-item/ { print $1 ; }'
+	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && $2 !~ /awk$/ && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-item/ { print $1 ; }'
 }
 ## Ends what a spawn of this check left behind: its own proxies and no other process.
 rigSpawnLeftEnd(){

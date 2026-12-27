@@ -23,7 +23,7 @@ rigProject(){ ## name, product or -
 	rigDistroProject "$rigTmp/ws" farm "$1" "$( [ "$2" = - ] || printf 'Declares: magic-team:product:%s\n' "$2" )" || rigRefuse "the project $1 could not be made"
 	mkdir -p "$rigTmp/ws/source/farm/$1/docs" "$rigTmp/ws/source/farm/$1/data"
 	printf '# %s\n\n## Order\n\nThe quokka of "%s" restarts at night.\n' "$1" "$1" > "$rigTmp/ws/source/farm/$1/README.md"
-	printf '# Manual\n\n## Renewal\n\nA quokka is renewed once.\n' > "$rigTmp/ws/source/farm/$1/docs/manual.md"
+	printf '# Manual\n\n## Renewal\n\nA quokka is renewed once.\n\n## Numbat\n\n## Wallaby rules\n\nA wallaby waits for its turn.\n' > "$rigTmp/ws/source/farm/$1/docs/manual.md"
 	printf '# %s\n\n## Gotchas\n\nThe quokka key is kept by the team.\n' "$1" > "$rigTmp/ws/source/farm/$1/MAGIC.md"
 }
 rigProject web-one rmm2
@@ -31,7 +31,7 @@ rigProject web-two zeta
 rigProject web-none -
 mkdir -p "$rigTmp/ws/source/farm/util.repository-farm"
 printf '# The repository\n\nA quokka for everyone who works on the farm.\n' > "$rigTmp/ws/source/farm/util.repository-farm/README.md"
-printf -- '---\ntype: task\nowner: keeper-x\n---\n\n# A board item on the quokka\n' > "$rigTmp/data/board/running/task-20260101T0000Z-quokka.md"
+printf -- '---\ntype: task\nowner: keeper-x\n---\n\n# A board item on the quokka\n\n## Wallaby rules\n\nIt waits.\n' > "$rigTmp/data/board/running/task-20260101T0000Z-quokka.md"
 printf -- '---\ntype: epic-blueprint\n---\n\n# An epic on the quokka\n' > "$rigTmp/data/vault/epic-blueprint-20260101T0000Z-quokka.md"
 
 cd "$rigTmp/ws" || exit 1

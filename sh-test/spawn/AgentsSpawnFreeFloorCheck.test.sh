@@ -88,7 +88,7 @@ rigSpawn(){ ## free KiB, total KiB -- the spawn's output on the rig's own stream
 }
 ## A spawn's close outlives its call, so it is waited for, bounded: a rig removed under a running close leaves the machine holding its work.
 rigSpawnRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid= -o args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-free-floor/ { print $1 ; }'
+	ps -A -ww -o pid= -o args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && $2 !~ /awk$/ && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-free-floor/ { print $1 ; }'
 }
 rigSettle(){
 	local settleLeft=300

@@ -85,7 +85,7 @@ rigSays(){ ## text -- how many of the last spawn's output lines name it
 }
 ## The settle the tracked check waits on: a spawn's close runs in a subshell behind a retry timer and outlives the call that started it.
 rigSpawnRunning(){
-	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-blocked-by/ { print $1 ; }'
+	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && $2 !~ /awk$/ && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-blocked-by/ { print $1 ; }'
 }
 rigSettle(){
 	local rigSettleLeft=300
@@ -103,6 +103,17 @@ rigSpawnLeftEnd(){
 }
 ## A second trap here, because a spawn's own processes exist only after this line: the first covers the exits before it.
 trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigSpawnLeftEnd ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+
+echo "-- 0. control: the process scan of no running spawn proxy prints nothing --"
+rigAssert "the spawn-proxy scan is empty with no proxy running" "$( rigSpawnRunning )" ""
+## ps can list the filtering awk itself, whose argv carries both patterns.
+mkdir -p "$rigTmp/scan-ps"
+cat > "$rigTmp/scan-ps/ps" <<'RIGPSSHIM'
+#!/bin/sh
+printf '%s\n' '99999 awk -v selfPid=99998 /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ /--context rig-blocked-by/ { print }'
+RIGPSSHIM
+chmod +x "$rigTmp/scan-ps/ps"
+rigAssert "a ps row of the filtering awk itself is no spawn proxy" "$( PATH="$rigTmp/scan-ps:$PATH" rigSpawnRunning )" ""
 
 echo "-- 1. the item's blocker stands in board-running: the start refuses --"
 rigItem running task-rig-blocker

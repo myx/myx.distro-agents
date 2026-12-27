@@ -193,7 +193,7 @@ AgentsToolsTeamDataCommitPaths(){ ## context, path...
 		AgentsToolsTeamDataCommitPathsNow "$queueContext" "$@"
 		return 0
 	fi
-	AgentsToolsOnDemandThreadAsk "$queueDir" - "commit" || :
+	AgentsToolsOnDemandThreadAsk "$queueDir" - "queued" || :
 	return 0
 }
 
@@ -310,6 +310,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: git commit failed, so the commit is OWED and the next run carries it (${commitPaths[*]}): $gitOut" >&2
 		return 0
 	fi
+	AgentsToolsTeamDataPushOwedMark
 	echo "# $MDSC_CMD: team-data commit: committed ${#commitPaths[@]} path(s), $commitContext" >&2
 	return 0
 }
@@ -433,7 +434,7 @@ AgentsToolsTeamDataPushIfAhead(){ ## where
 		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the store's commits stay local and the push is OWED, marked ${pushOwed:-<no workspace>}, so the next one waits the lock out instead of skipping" >&2
 		return 0
 	fi
-	AgentsToolsTeamDataPushIfAheadLocked "$1"
+	AgentsToolsTeamDataPushIfAheadLocked "$@"
 	AgentsToolsTeamDataStoreLockGive
 	## The debt is the store being ahead, so it goes only where it is verified not ahead, or cannot be told.
 	case "$( AgentsToolsTeamDataPushAheadState )" in
@@ -495,9 +496,13 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 	## Nothing ahead of the last fetch: no push is attempted.
 	if git -C "$repoRoot" rev-parse --verify --quiet "refs/remotes/origin/$pushBranch" > /dev/null 2>&1 ; then
 		aheadCount="$( git -C "$repoRoot" rev-list --count "refs/remotes/origin/$pushBranch..HEAD" 2> /dev/null )" || :
-		[ "$aheadCount" != "0" ] || return 0
+		[ "$aheadCount" != "0" ] || [ "${2:-}" = "pull" ] || return 0
 	fi
-	pushOut="$( LC_ALL=C AgentsToolsTeamDataBound "the push of the store" git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
+	if [ "$aheadCount" = "0" ] ; then
+		pushRc=1
+	else
+		pushOut="$( LC_ALL=C AgentsToolsTeamDataBound "the push of the store" git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
+	fi
 	## Whether origin moved is read from state, never from the message.
 	if [ "$pushRc" -ne 0 ] && LC_ALL=C AgentsToolsTeamDataBound "the fetch that reads what origin moved to" git -C "$repoRoot" fetch -q origin "$pushBranch" > /dev/null \
 		&& git -C "$repoRoot" rev-parse --verify --quiet "refs/remotes/origin/$pushBranch" > /dev/null 2>&1 \
@@ -510,10 +515,6 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 		[ ! -d "$gitDir/rebase-merge" ] && [ ! -d "$gitDir/rebase-apply" ] || pushInterrupted="$pushInterrupted rebase"
 		if [ -n "$pushInterrupted" ] ; then
 			echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected (origin moved) and the store shows an operation in progress:$pushInterrupted -- not integrated, not touched; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries" >&2
-			return 0
-		fi
-		if [ -n "$( git -C "$repoRoot" status --porcelain --untracked-files=all 2> /dev/null )" ] ; then
-			echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected (origin moved) and the store holds uncommitted paths, so it was not integrated; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries" >&2
 			return 0
 		fi
 		type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
@@ -530,6 +531,7 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 		pushRc=0
 		pushOut="$( LC_ALL=C AgentsToolsTeamDataBound "the push of the store, taken again" git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
 	fi
+	[ "$aheadCount" != "0" ] || [ "$pushRc" -eq 0 ] || return 0
 	if [ "$pushRc" -ne 0 ] ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push failed; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries: $pushOut" >&2
 		return 0

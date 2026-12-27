@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## AgentsTools.MemberWaitOwed.exec.include -- the owed replies printed after the arrivals of a stateful wait. Dot-sourced by AgentsTools.MemberWaitResult.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+		## Owed replies follow the arrivals, for the DMs or mentions among this wait's sources, older than the bound.
+		local owedConvs="" owedConv
+		for owedSource in $waitSources ; do
+			case "$owedSource" in
+				dms:"$memberName") owedConvs="$owedConvs D" ;;
+				mentions:"$memberName"|tagged:"$memberName"|inbox:"$memberName"|inquiries:"$memberName") owedConvs="$owedConvs *" ;;
+				slack:*) owedConv="${owedSource#slack:}" ; owedConvs="$owedConvs ${owedConv%%:*}" ;;
+			esac
+		done
+		[ -z "$owedConvs" ] || { type AgentsToolsOwedReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.decl.include" ; AgentsToolsOwedRepliesPrint "$memberName" "$waitEnd" "${owedConvs# }" ; }

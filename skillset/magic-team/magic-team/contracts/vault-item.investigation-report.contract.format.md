@@ -66,4 +66,5 @@ An investigation report: the result of one investigation, kept as a standing doc
 - `references` never names a board item: no name in it starts with `project-`, `task-`, `change-`, `idea-`, `proposal-`, `interview-`, `approval-`, `dispatch-` or `warning-`. A name starting with `investigation-` names a vault report.
 - [judged] `status` is `final` or `superseded`, and `superseded-by` is present exactly when it is `superseded`.
 - [judged] A finding labelled shown carries the check that showed it.
+- [judged] A report is read whole before it is used or updated. A correction is merged into the text it changes, or the report is superseded, and it is never appended as a log.
 - [store] The investigation board item that produced this report names it in its own `references`.

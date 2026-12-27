@@ -6,7 +6,7 @@
 ## registry stores whatever the tooling needs to work fast, so that a display does not
 ## read through the session folders, the date a run started and the date a state was
 ## recorded among it. Liveness is never stored: it is measured live. Each registry is
-## rebuilt by its owner, through the `registry-<name>` hook it declares in sh-lib/common/hooks.registry.
+## rebuilt by its owner, through the `mdat-registry-<name>` hook it declares in sh-lib/common/hooks.registry.
 ##   team-members        <- this workspace's own member registry, .local/agents/members.registry
 ##   team-members-names  <- those members' names, alias and mark
 ##   spawned-sessions    <- the spawn sandbox roots in this workspace
@@ -30,19 +30,19 @@ AgentsToolsRegistries(){ ## registry name, rows function
 	return 0
 }
 
-## Rebuilds one registry by its owner: fires the `registry-<name>` hook, whose handler the owner declares in
+## Rebuilds one registry by its owner: fires the `mdat-registry-<name>` hook, whose handler the owner declares in
 ## sh-lib/common/hooks.registry. A name no owner declares fails loudly, since an empty fire would leave a stale file.
 AgentsToolsRegistriesRebuild(){ ## registry name
 	local rebuildLine rebuildDeclared=""
 	while IFS= read -r rebuildLine ; do
-		case "$rebuildLine" in "registry-$1 "*) rebuildDeclared="true" ; break ;; esac
+		case "$rebuildLine" in "mdat-registry-$1 "*) rebuildDeclared="true" ; break ;; esac
 	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/hooks.registry"
 	if [ -z "$rebuildDeclared" ] ; then
-		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} registry $1: no owner declares the registry-$1 hook in sh-lib/common/hooks.registry" >&2
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} registry $1: no owner declares the mdat-registry-$1 hook in sh-lib/common/hooks.registry" >&2
 		return 1
 	fi
 	type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-	AgentsHookFire "registry-$1"
+	AgentsHookFire "mdat-registry-$1"
 }
 
 ## One header value out of already-read frontmatter text. `-` where absent, and a
@@ -66,7 +66,7 @@ AgentsToolsRegistriesFrontmatter(){ ## file
 registryPersonaMember="magic-coordinator"
 
 ## The one list of the registries, a name a line, in the order they are built. Another registry is one more
-## line here and its owner's `registry-<name>` line in sh-lib/common/hooks.registry.
+## line here and its owner's `mdat-registry-<name>` line in sh-lib/common/hooks.registry.
 AgentsToolsRegistriesList(){
 	printf '%s\n' "team-members
 team-members-names

@@ -33,7 +33,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		'') echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: --section <heading> is required: the text after '## ' of the section to write -- nothing was written" >&2 ; return 1 ;;
 		'#'*) echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the heading is given without its '## ': $upsertHeading -- nothing was written" >&2 ; return 1 ;;
 		*$'\n'*) echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the heading is one line -- nothing was written" >&2 ; return 1 ;;
-		sh-lib/*|sh-test/*|sh-scripts/*|*.include|*.include:*|*.fn.sh|*.test.sh|*.awk|*.py|*'comments held'*|'What '*' holds') echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: a MAGIC.md has no section for one source file or one check: $upsertHeading -- a cut comment is deleted, never moved here; a design gotcha or a contract goes as one named entry into the section of its subsystem; nothing was written" >&2 ; return 1 ;;
+		sh-lib/*|sh-test/*|sh-scripts/*|*.include|*.include:*|*.fn.sh|*.test.sh|*.awk|*.py|*'comments held'*|'What '*'Check holds'|'What '*'check holds') echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: a MAGIC.md has no section for one source file or one check: $upsertHeading -- a cut comment is deleted, never moved here; a design gotcha or a contract goes as one named entry into the section of its subsystem; nothing was written" >&2 ; return 1 ;;
 	esac
 	## Asked as a pattern: taking every blank out of a whole section costs minutes on bash 3.2.
 	if [[ "$upsertBody" != *[![:space:]]* ]] ; then

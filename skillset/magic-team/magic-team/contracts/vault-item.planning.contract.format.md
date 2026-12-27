@@ -68,8 +68,16 @@ The body is the level-1 heading, the `Audience:` line, then the sections in this
 | 8 | `## Pending` | required | `### Incoming`, `### Chosen`, `### Later`, `### Carried`, in that order. |
 | 9 | `## The order` | required | The pieces in the order they run, or the reason they wait. |
 | 10 | `## Status` | required | The gauge, carrying the moment it was drawn. |
-| 11 | `## Evidence` | required | The readings the plan rests on. |
+| 11 | `## Evidence` | required | The sources the plan rests on, each with where it stands. It keeps no measurement after the work is done. |
 | 12 | `## Done` | required, last `## ` heading | One line a settled question, naming the repositories it touched. |
+
+Each part has one role:
+
+- summary, updated in place: `## What this is`, `## What we are after` and `## What is decided`.
+- current context, dropped when the work is done: `## The order` and `## Status`.
+- sources, which keep growing: `## Evidence`.
+- pending work: `## Questions` and `## Pending`.
+- done requirements: `## Done`.
 
 ## Rules
 
@@ -83,6 +91,13 @@ The body is the level-1 heading, the `Audience:` line, then the sections in this
 - [judged] The gauge in `## Status` carries the moment it was drawn, and its counts match the document.
 - [judged] A reading a later reader would take as current carries when it was taken.
 - [judged] The document states what holds and what waits, in its own words. A design parameter, such as a bound or a limit, is allowed.
+- [judged] `## Evidence` holds sources, and keeps no measurement after the work is done.
+- [judged] The document is read whole before it is used or updated. A search or grep does not replace the read.
+- [judged] A correction, a gotcha or a spec detail is merged into the text it changes. It is never appended at the end, and no log is kept.
+- [judged] A done part is a short present-tense requirement sentence, nested under its requirement. It holds no history, narration, example, extra explanation, count or measurement. It is rephrased to its meaning and never contradicts a correction already merged.
+- [judged] A pending part holds what an implementer needs to create the task, and no done work.
+- [judged] A finished plan reads as compact release notes.
+- [judged] Good result data goes to a compact document or a `MAGIC.md`, and that document stays compact: its least important content is removed.
 - [store] The epic or request the plan serves is named, and stands in the vault or on the board.
 - [store] Every change to this document is a commit of the team-data store, where that store is a git repository.
 

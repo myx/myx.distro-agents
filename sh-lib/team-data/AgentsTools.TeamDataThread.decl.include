@@ -7,8 +7,9 @@
 ##
 ## A writer runs no git. It leaves one entry file in the thread's folder, team-data-commit/ in the git directory of the store
 ## (AgentsToolsTeamDataCommit, AgentsTools.TeamDataCommit.decl.include), and asks the thread to commit what waits. An entry holds, a
-## line each: nothing, the context of the commit, and the paths. A pass commits the entries, oldest first, each as its own commit
-## (AgentsToolsTeamDataCommitPathsNow), and pushes once.
+## line each: nothing, the context of the commit, and the paths. A pass commits every entry that waits as one commit
+## (AgentsToolsTeamDataCommitPathsNow), and pushes once. Queued entries wait until none arrived for 5s, 30s at most.
+## With nothing to send it pulls: each minute after a commit made within the hour, else every 5 minutes.
 ## A pass runs on a request and once a second with none, so an entry whose request was lost -- a request written in the moment the
 ## thread was born, before it held the fifo -- still commits within the second. A pass with nothing to do forks nothing: the folder
 ## and the debt's path are read once for the life of the thread, and an empty folder is found by the shell's own glob.
@@ -170,7 +171,7 @@ AgentsToolsTeamDataThreadRequestAsk(){ ## the request's fields...
 	return 0
 }
 
-## A pass over the entries that wait, oldest first, each committed as its own commit, then one push. An entry already gone when the
+## A pass over the entries that wait, committed together, then one push. An entry already gone when the
 ## pass reaches it is nothing to commit, so a pass run twice for one request commits it once. `done` goes to descriptor 3, which the
 ## shared thread points at the caller's fifo for a request and at /dev/null for a tick.
 ## The whole pass runs under the store's one lock (AgentsTools.TeamDataStoreLock.decl.include): the thread is the store's normal holder, so no
@@ -209,6 +210,7 @@ AgentsToolsTeamDataThreadPass(){
 			break
 		done
 		[ -z "$passWork" ] && [ -n "$teamPassPushOwed" ] && [ -e "$teamPassPushOwed" ] && passWork="yes"
+		[ "$(( SECONDS - teamPulledAt ))" -lt "$teamPullPeriod" ] || passWork="yes"
 	fi
 	if [ -n "$passWork" ] ; then
 		(
@@ -232,13 +234,14 @@ AgentsToolsTeamDataThreadPass(){
 }
 
 AgentsToolsTeamDataThreadPassLocked(){
-	local passEntry passContext passPath passPaths passCount=0 passAny=""
+	local passEntry passContext passContexts="" passPath passPaths=() passDone=() passSeen=()
 	## A request of the store's git is served here too: a lock asks for its resync, its head read and its push, and this pass
 	## runs them, so no second process moves the checkout the commits below move. A word this thread does not know is refused by name:
 	## it is never taken for a commit pass, which would answer `done` to a request nobody served.
 	case "${1:-}" in
 		sync|head|push) AgentsToolsTeamDataThread "$@" >&3 ; return 0 ;;
 		''|commit) ;;
+		queued) printf 'done\n' >&3 ; return 0 ;;
 		*) printf 'failed\nno such request of the store: %s\n' "$1" >&3 ; return 0 ;;
 	esac
 	if [ -z "$teamPassDir" ] ; then
@@ -247,13 +250,16 @@ AgentsToolsTeamDataThreadPassLocked(){
 		teamPassOwedFile="${MMDAPP:+${MMDAPP%/}/.local/agents/team-data-commit.owed}"
 		teamPassPushOwed="${MMDAPP:+${MMDAPP%/}/.local/agents/team-data-push.owed}"
 	fi
-	for passEntry in "$teamPassDir"/*.entry ; do
-		[ -f "$passEntry" ] && { passAny="yes" ; break ; }
-	done
-	if [ -n "$passAny" ] ; then
+	passSeen=( "$teamPassDir"/*.entry )
+	[ -f "${passSeen[0]}" ] || passSeen=()
+	if [ "${#passSeen[@]}" -ne "$teamEntryCount" ] ; then
+		[ "$teamEntryCount" != 0 ] || teamEntryFirst="$SECONDS"
+		teamEntryCount="${#passSeen[@]}" teamEntrySince="$SECONDS"
+	fi
+	if [ "$teamEntryCount" != 0 ] && { [ "${1:-}" = commit ] || [ "${teamThreadMode:-}" = "--one" ] \
+			|| [ "$(( SECONDS - teamEntrySince ))" -ge 5 ] || [ "$(( SECONDS - teamEntryFirst ))" -ge 30 ] ; } ; then
 		while IFS= read -r passEntry ; do
 			[ -f "$passEntry" ] || continue
-			passPaths=()
 			{
 				IFS= read -r _
 				IFS= read -r passContext
@@ -261,21 +267,34 @@ AgentsToolsTeamDataThreadPassLocked(){
 					[ -z "$passPath" ] || passPaths+=( "$passPath" )
 				done
 			} < "$passEntry"
-			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
-			AgentsToolsTeamDataCommitPathsNow "$passContext" ${passPaths[@]+"${passPaths[@]}"}
-			rm -f "$passEntry"
-			passCount=$(( passCount + 1 ))
+			case ", $passContexts, " in
+				*", $passContext, "*) ;;
+				*) passContexts="${passContexts:+$passContexts, }$passContext" ;;
+			esac
+			passDone+=( "$passEntry" )
 		done < <( ls -rt "$teamPassDir"/*.entry 2> /dev/null )
+		if [ "${#passDone[@]}" != 0 ] ; then
+			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+			AgentsToolsTeamDataCommitPathsNow "$passContexts" ${passPaths[@]+"${passPaths[@]}"}
+			rm -f "${passDone[@]}"
+		fi
+		teamEntryCount=0
 	fi
 	AgentsToolsTeamDataThreadOwed
 	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	## A push is owed by a pass that committed, or by a writer that left its push to this thread (the marker, tested by the shell): a push
 	## owed with nothing committed here is tried every ten seconds at most, so a remote that is down is not pushed at every tick.
-	if [ "$passCount" != 0 ] ; then
+	if [ "${#passDone[@]}" != 0 ] ; then
+		teamPullPeriod=60
 		AgentsToolsTeamDataPushIfAhead "the team-data thread"
 	elif [ -n "$teamPassPushOwed" ] && [ -e "$teamPassPushOwed" ] && [ "$(( SECONDS - teamPushOwedTriedAt ))" -ge 10 ] ; then
 		teamPushOwedTriedAt="$SECONDS"
 		AgentsToolsTeamDataPushIfAhead "the team-data thread"
+	elif [ -z "${1:-}" ] && [ "$(( SECONDS - teamPulledAt ))" -ge "$teamPullPeriod" ] ; then
+		teamPulledAt="$SECONDS"
+		AgentsToolsTeamDataPushIfAhead "the team-data thread" pull
+		teamPullPeriod=300
+		[ "$(( $( date +%s ) - $( git -C "$MDAT_DATA_ROOT" log -1 --format=%ct 2> /dev/null || echo 0 ) ))" -ge 3600 ] || teamPullPeriod=60
 	fi
 	printf 'done\n' >&3
 	return 0
@@ -286,6 +305,8 @@ AgentsToolsTeamDataThreadPassLocked(){
 teamOwedTriedAt=-100
 ## When an owed push with nothing committed by the pass was last tried, in the thread's own clock.
 teamPushOwedTriedAt=-100
+teamEntryCount=0 teamEntrySince=0 teamEntryFirst=0
+teamPulledAt=0 teamPullPeriod=60
 
 ## The debt of a commit that failed, tried again on its own timer, at least thirty seconds after the last try: a lock, a full disk or
 ## a merge left unfinished must not leave a write that "warned" and never landed. The debt is a file in the workspace, not this

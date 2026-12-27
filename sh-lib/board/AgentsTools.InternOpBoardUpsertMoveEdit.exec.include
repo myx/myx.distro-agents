@@ -536,7 +536,7 @@ case "$1" in
 		AgentsToolsTeamDataCommitPaths "board-upsert-move-edit: $itemName $moveFrom -> $toState, $opContext" ${commitPaths[@]+"${commitPaths[@]}"}
 		## The waits of the workspace are poked, so one that naps long still reads the move at once (AgentsToolsWakeMarkerPoke).
 		type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
-		AgentsHookFire store-changed wake
+		AgentsHookFire mdat-store-changed wake
 
 		## A real move or create queues the Jira mirror; no site call is made here.
 		if [ "$isCreate" = "true" ] || [ "$sourcePath" != "$targetPath" ] ; then

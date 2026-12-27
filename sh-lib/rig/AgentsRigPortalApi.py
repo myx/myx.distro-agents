@@ -3,7 +3,7 @@
 ## AgentsRigPortalApi.py -- the API of the rig portal, and nothing of what carries it. A carrier makes an ApiPeer for each client, gives every text it receives to PortalApi.handleText, and sends what the peer gives it.
 ## A frame, both ways, is one JSON object: {"sequence": n, "command": "...", "arguments": {...}}. A reply has the sequence of its request, a notification has 0, and a failure is `notify-error` with `message` and `detail`.
 ## What a rig knows and does comes from programs, each run with bash and answering one JSON object on its standard output. Exit 1 is a refusal, its last error line the reason; any other failure is a fault:
-##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": []}
+##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": [], "notices": []}
 ##   the tool program      `<program> <command>`, with {"person", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`
 ##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", ...}
 ## A peer that read the tasks (`tasks-read`) gets `notify-tasks` with the lines, the changed `tasks` and the `gone` ones. One that read an output (`task-output`) gets each next piece as `notify-task-text`, to its end.
@@ -24,7 +24,7 @@ import threading
 import time
 
 TIER_RANKS = {"-": -1, "tier-moot": 0, "tier-contact": 1, "tier-client": 2, "tier-admin": 3, "tier-owner": 4}
-MODEL_LISTS = ("groups", "members", "links", "status", "inbox")
+MODEL_LISTS = ("groups", "members", "links", "status", "inbox", "notices")
 SESSION_SECONDS = 7 * 24 * 3600
 READ_SECONDS = 3
 CHECK_SECONDS = int(os.environ.get("MDAT_RIG_PORTAL_CHECK_SECONDS", 60))
@@ -216,6 +216,7 @@ class PortalApi:
             "links": linkRows,
             "status": [statusData for statusData in modelData["status"] if statusData.get("device") in deviceIds],
             "inbox": [actionData for actionData in modelData["inbox"] if actionData.get("account") == personData["account"]],
+            "notices": modelData["notices"] if personData["tier"] != "tier-moot" else [],
         }
 
     def sendChanges(self, apiPeer):
@@ -239,8 +240,9 @@ class PortalApi:
             for statusData in newModel["status"]:
                 if oldStatus.get(statusData.get("device")) != statusData:
                     apiPeer.sendFrame("notify-status", statusData)
-            if oldModel["inbox"] != newModel["inbox"]:
-                apiPeer.sendFrame("notify-inbox", {"inbox": newModel["inbox"]})
+            for listName in ("inbox", "notices"):
+                if oldModel[listName] != newModel[listName]:
+                    apiPeer.sendFrame("notify-%s" % listName, {listName: newModel[listName]})
 
     def watchLoop(self):
         checkMoment = time.time()

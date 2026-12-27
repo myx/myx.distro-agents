@@ -49,6 +49,11 @@ rigAssert "the add is said"                      "$( printf 'Run the checks.\nTh
 rigAssert "it stands last, whole"                "$( tail -n 4 "$rigMagic" | LC_ALL=C tr '\n' '|' )" "## How to work||Run the checks.|Then hand back.|"
 rigAssert "the earlier sections stand"           "$( grep -c -x -e '## Purpose' -e 'New purpose.' -e '## Layout' -e '- a folder' "$rigMagic" )" "4"
 
+echo "-- 2b. a heading naming what a package scope holds is a section --"
+mkdir -p "$rigTmp/feature"
+printf '# rig feature\n\n## What the feature holds\n\nOld feature body.\n' > "$rigTmp/feature/MAGIC.md"
+rigAssert "a package-scope heading is accepted and updated" "$( rigOp --magic-section-upsert "$rigTmp/feature/MAGIC.md" --section 'What the feature holds' --text 'New feature body.' )" "MAGIC-SECTION: updated What the feature holds in $rigTmp/feature/MAGIC.md"
+
 echo "-- 3. refusals write nothing --"
 rigBefore="$( cat "$rigMagic" )"
 rigOp --magic-section-upsert "$rigTmp/proj/README.md" --section Purpose --text x > /dev/null
