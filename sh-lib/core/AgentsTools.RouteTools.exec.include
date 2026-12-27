@@ -130,6 +130,11 @@
 			return $?
 		;;
 
+		--uninstall-workspace-integrations)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpUninstallWorkspaceIntegrations.exec.include"
+			return $?
+		;;
+
 		## these two stand ahead of `--owner-*`, whose arm takes every owner name
 		--owner-stray-store-list)
 			shift

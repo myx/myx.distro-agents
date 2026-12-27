@@ -363,7 +363,7 @@ AgentsToolsGrantsSessionStores(){ ## workspace, session id
 
 AgentsToolsGrantsRunSeats(){ ## workspace, session id
 	local seatsWs="${1%/}" seatsSession="$2" seatsRecord seatsSelf="" seatsFront seatsLine seatsOwn="" seatsRefs=""
-	local seatsReviewId seatsPath seatsSeen=$'\n' seatsRef seatsFolder seatsState seatsRoutine seatsParent seatsInput seatsScope seatsParentRecord
+	local seatsReviewId seatsPath seatsSeen=$'\n' seatsRef seatsFolder seatsState seatsParent seatsInput seatsScope seatsParentRecord
 	case "$seatsSession" in ''|*/*|.|..) return 1 ;; esac
 	[ -n "$seatsWs" ] || return 1
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
@@ -414,30 +414,25 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 		done
 	done
 	## An apply review reads its lane scratch, inside its caller's output, with no ask.
-	if [ -n "$seatsSelf" ] ; then
-		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-		AgentsToolsFrontmatterKeyInto seatsRoutine "$seatsSelf" routine
-		if [ "$seatsRoutine" = "magic-team.handback-review.routine.md" ] ; then
-			AgentsToolsFrontmatterKeyInto seatsParent "$seatsSelf" parent-spawn-id
-			seatsInput="${seatsSelf%/*}/input/$seatsSession/dispatch.md"
-			if [ -n "$seatsParent" ] && [ -f "$seatsInput" ] ; then
-				seatsScope=""
-				while IFS= read -r seatsLine || [ -n "$seatsLine" ] ; do
-					case "$seatsLine" in 'review-scope: diff '*) seatsScope="${seatsLine#review-scope: diff }" ; break ;; esac
-				done < "$seatsInput"
-				if [ -n "$seatsScope" ] && AgentsToolsSessionStoreSessionRunRecordInto seatsParentRecord "$seatsParent" "$seatsWs" ; then
-					case "$seatsScope" in
-						"${seatsParentRecord%/*}/output/"*)
-							case "$seatsScope" in
-								*/../*|*/..|../*|..) ;;
-								*) printf '%s\n' "${seatsScope%/*}" ;;
-							esac
-						;;
-					esac
-				fi
-			fi
-		fi
-	fi
+	[ -n "$seatsSelf" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	[ "$( AgentsToolsFrontmatterKey "$seatsSelf" routine )" = "magic-team.handback-review.routine.md" ] || return 0
+	AgentsToolsFrontmatterKeyInto seatsParent "$seatsSelf" parent-spawn-id
+	seatsInput="${seatsSelf%/*}/input/$seatsSession/dispatch.md"
+	[ -n "$seatsParent" ] && [ -f "$seatsInput" ] || return 0
+	seatsScope=""
+	while IFS= read -r seatsLine || [ -n "$seatsLine" ] ; do
+		case "$seatsLine" in 'review-scope: diff '*) seatsScope="${seatsLine#review-scope: diff }" ; break ;; esac
+	done < "$seatsInput"
+	[ -n "$seatsScope" ] && AgentsToolsSessionStoreSessionRunRecordInto seatsParentRecord "$seatsParent" "$seatsWs" || return 0
+	case "$seatsScope" in
+		"${seatsParentRecord%/*}/output/"*/*)
+			case "$seatsScope" in
+				*/../*|*/..|../*|..) ;;
+				*) printf '%s\n' "${seatsScope%/*}" ;;
+			esac
+		;;
+	esac
 	return 0
 }
 

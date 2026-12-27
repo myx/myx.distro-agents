@@ -69,10 +69,10 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 						if [ -n "$defaultOut" ] ; then printf '%s\n' "$defaultOut" ; elif [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-none}" ; else printf 'none\n' ; fi
 						return 0
 					fi
-					## A spawn setting of the team, where tier settings are configured, is the preset's of the spawn (AgentsToolsPresetOverlay, AgentsTools.Preset.decl.include).
+					## A spawn setting of the team, where tier settings are configured, is the preset's of the spawn (AgentsToolsPresetOverlay, AgentsTools.PresetOverlay.decl.include).
 					if [ "$2" = "magic-team" ] ; then
 						local overlayOut overlayRc=0
-						type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+						type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetOverlay.decl.include"
 						overlayOut="$( AgentsToolsPresetOverlay "${4:-}" )" || overlayRc=$?
 						case "$overlayRc" in
 							0)

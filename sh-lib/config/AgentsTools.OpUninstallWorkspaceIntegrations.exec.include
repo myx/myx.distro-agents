@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+
+## AgentsTools.OpUninstallWorkspaceIntegrations.exec.include -- the operation `--uninstall-workspace-integrations`, sourced by
+## AgentsTools.RouteTools.exec.include: the reverse of the agents' MCP server registration. The
+## myx.distro server is dropped from every file --install-vscode-integrations wrote it to; every other entry stays.
+shift
+
+local dropTarget dropFile dropTemp dropErr dropFailed=0
+if [ "$#" -gt 0 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --uninstall-workspace-integrations: takes no arguments: $1" >&2
+	set +e ; return 1
+fi
+
+for dropTarget in "$MMDAPP/.local/agents/mcp.servers.json:mcpServers" "$MMDAPP/.vscode/mcp.json:servers" "$MMDAPP/.mcp.json:mcpServers" ; do
+	dropFile="${dropTarget%:*}"
+	[ -f "$dropFile" ] || continue
+	dropTemp="$( mktemp "$dropFile.XXXXXX" )" || { echo "⛔ ERROR: $MDSC_CMD --uninstall-workspace-integrations: cannot write beside $dropFile" >&2 ; dropFailed=1 ; continue ; }
+	if ! dropErr="$( MYX_MCPDROP_TOPKEY="${dropTarget##*:}" MYX_MCPDROP_ENTRYKEY=myx.distro LC_ALL=C \
+		awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpServerJsonDrop.awk" "$dropFile" 2>&1 > "$dropTemp" )" ; then
+		rm -f -- "$dropTemp"
+		echo "⛔ ERROR: $MDSC_CMD --uninstall-workspace-integrations: $dropFile: $dropErr -- left as it was" >&2
+		dropFailed=1
+		continue
+	fi
+	if cmp -s "$dropTemp" "$dropFile" ; then
+		rm -f -- "$dropTemp"
+		continue
+	fi
+	## The mode the install gives, set on the temp so mv carries it.
+	if chmod 644 "$dropTemp" && mv -f -- "$dropTemp" "$dropFile" ; then
+		echo "🔌 removed the myx.distro MCP server from $dropFile" >&2
+	else
+		rm -f -- "$dropTemp"
+		echo "⛔ ERROR: $MDSC_CMD --uninstall-workspace-integrations: $dropFile could not be written" >&2
+		dropFailed=1
+	fi
+done
+
+[ "$dropFailed" = 0 ] || { set +e ; return 1 ; }
+return 0

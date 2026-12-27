@@ -3,8 +3,9 @@
 # AgentsMcpServerJsonDrop.awk -- drops one MCP server entry from a JSON config, by entry key, and prints the document on stdout.
 # Takes ENVIRON MYX_MCPDROP_TOPKEY (the servers object: mcpServers or servers) and MYX_MCPDROP_ENTRYKEY. Every other byte is
 # kept: the pair goes with the comma after it, or the comma before it when it is the last. A document without the pair is
-# printed as it came. Exit 1 with a reason on stderr where the document is no JSON object. The walk is the one of
-# AgentsMcpServerJsonUpsert.awk beside it.
+# printed as it came. Exit 1 with a reason on stderr where the document is no JSON object. The counterpart of
+# AgentsMcpServerJsonUpsert.awk: same structural JSON-walker core, duplicated rather than shared, per this codebase's own
+# established convention for these walkers.
 
 function skipSpace(   curChar) {
 	while (scanPos <= docLen) {

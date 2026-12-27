@@ -158,6 +158,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --install-vscode-integrations [--workspace <path>]
 📘 syntax: DistroAgentsTools.fn.sh --install-knowledge-store [--from-folder <folder>]
 📘 syntax: DistroAgentsTools.fn.sh --install-workspace-integrations [--scope workspace|user-home] [--workspace <path>]
+📘 syntax: DistroAgentsTools.fn.sh --uninstall-workspace-integrations
 📘 syntax: DistroAgentsTools.fn.sh --make-workspace-integrations [--quiet]
 📘 syntax: DistroAgentsTools.fn.sh --make-agents-indices [<name>...]
 📘 syntax: DistroAgentsTools.fn.sh --make-harness-indices [<name>...]
@@ -3139,6 +3140,11 @@
 			workspace step, both unconditionally. Fails fast if any step
 			fails. An empty `--scope` or `--workspace` value is rejected
 			rather than treated as absent.
+
+		--uninstall-workspace-integrations
+			Removes the agents' MCP server, `myx.distro`, from the files
+			`--install-vscode-integrations` wrote it to. Every other entry
+			stays.
 
 		--make-workspace-integrations [--quiet]
 			Registers the workspace's places, makes the console command,
