@@ -63,7 +63,7 @@ rigAgents="$rigWs/.local/.agents"
 printf 'PRESET_CLI_SERVICE=claude\nANTHROPIC_API_KEY=%s\n' "$rigSecretKey" > "$rigAgents/preset-rig-key.agent.env"
 printf 'PRESET_EXTEND=rig-key\nPRESET_MODEL_OR_MACRO=low\n' > "$rigAgents/preset-rig-ext.agent.env"
 printf 'PRESET_EXTEND=rig-key\nANTHROPIC_API_KEY=%s\n' "$rigSecretOwn" > "$rigAgents/preset-rig-own.agent.env"
-printf 'PRESET_CLI_SERVICE=claude\n' > "$rigAgents/preset-rig-bare.agent.env"
+printf 'PRESET_CLI_SERVICE=claude-native\n' > "$rigAgents/preset-rig-bare.agent.env"
 printf 'PRESET_CLI_SERVICE=claude\nCLAUDE_CODE_OAUTH_TOKEN=%s\n' "$rigSecretPaid" > "$rigPayer/.local/.agents/preset-rig-paid.agent.env"
 printf '%s\n' "$rigPayer" > "$rigTmp/home/.agents/magic-team/known-workspaces.registry"
 

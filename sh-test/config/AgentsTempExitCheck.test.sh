@@ -111,6 +111,33 @@ rigAssert "the control, a claim in the daemon's own process: its EXIT trap is ch
 rigOwnSub="$( bash -c '. "$1" ; v="$( trap "echo SUB-OWN >&2" EXIT ; AgentsToolsTempFiles "$2" ; echo val )" ; echo "AFTER $v"' rig "$rigInclude" "$rigTemp/mdat-rig-own-sub.tmp" 2>&1 | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the control, a substitution that sets its own EXIT trap and then claims: its own trap is still chained and runs in it" "$rigOwnSub" "SUB-OWN AFTER val "
 
+echo "-- 5. a signal to a claim in a subshell ends that subshell, not the shell that started it --"
+rigFresh
+bash -c '
+	. "$1" || exit 1
+	: > "$2" || exit 1
+	( AgentsToolsTempFiles "$2" ; : > "$3" ; while : ; do sleep 1 ; done ) &
+	echo "$!" > "$4"
+	while [ ! -e "$3" ] ; do sleep 0.1 ; done
+	wait
+	echo PARENT-SURVIVED
+' rig "$rigInclude" "$rigTemp/mdat-rig-in-sub.tmp" "$rigTmp/sub.ready" "$rigTmp/sub.pid" > "$rigTmp/sub.out" 2> "$rigTmp/sub.err" &
+rigParentPid=$!
+for rigTurn in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 ; do
+	[ ! -e "$rigTmp/sub.ready" ] || break
+	sleep 0.1
+done
+[ -e "$rigTmp/sub.ready" ] || rigRefuse "the subshell of the claim never reached its claim, so nothing was measured: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/sub.err" )"
+rigSubPid=""
+{ IFS= read -r rigSubPid < "$rigTmp/sub.pid" ; } 2> /dev/null || :
+rigProcNote "$rigSubPid"
+rigProcSignal TERM "$rigSubPid" 2> /dev/null || :
+wait "$rigParentPid" 2> /dev/null || :
+rigSubOut="$( LC_ALL=C tr '\n' ' ' < "$rigTmp/sub.out" )"
+rigSubLeft="$( rigLeft )"
+rigProcSignalWithChildren KILL "$rigSubPid" 2> /dev/null || :
+rigAssert "the shell that claimed in a subshell removes the file and survives the signal that ends the child" "$rigSubOut:$rigSubLeft" "PARENT-SURVIVED :0"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TEMP EXIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

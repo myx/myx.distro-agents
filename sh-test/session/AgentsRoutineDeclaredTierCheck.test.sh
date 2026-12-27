@@ -50,8 +50,8 @@ for rigMember in magic-coordinator rig-keeper ; do
 	printf '# rig armed\n' > "$rigSkills/$rigMember/$rigMember.armed.md"
 done
 printf 'PRESET_CLI_SERVICE=claude-native\n' > "$rigAgents/preset-rig-low.agent.env"
-printf 'PRESET_CLI_SERVICE=claude\n' > "$rigAgents/preset-rig-norm.agent.env"
-printf 'PRESET_CLI_SERVICE=grok\n' > "$rigAgents/preset-rig-high.agent.env"
+printf 'PRESET_CLI_SERVICE=claude\nANTHROPIC_API_KEY=rig-not-a-credential\n' > "$rigAgents/preset-rig-norm.agent.env"
+printf 'PRESET_CLI_SERVICE=grok\nXAI_API_KEY=rig-not-a-credential\n' > "$rigAgents/preset-rig-high.agent.env"
 ## No event-track channel: a start that has one leaves its batch poster running after the check, which the runner counts as a leak.
 ## The team's three tier keys, and the member's own normal key with an effort: the tier a routine declares is read against these.
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_LOW=rig-low\nSPAWN_TIER_NORMAL=rig-norm\nSPAWN_TIER_HIGH=rig-high:low\n' > "$rigAgents/magic-team.agent.env"

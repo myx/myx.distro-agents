@@ -2,8 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalPersonRead.exec.include -- the command `person-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: one contact as the box that changes it needs it.
-## The frame `person-read`: {id, name, organisation, position, language, email, tier, scopes, mayChange}. `mayChange` says whether the signed-in person may write the record.
-local readId readMay=false
+## The frame `person-read`: {id, name, organisation, position, language, email, tier, scopes, mayChange, asksOthers}. `mayChange` says whether the signed-in person may write the record, and `asksOthers` that the other admins are asked first.
+local readId readMay=false readAsks=false
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 readId="$( AgentsToolsRigPortalField arguments.id )"
 ## the source tooling reads names that may be unset
@@ -14,6 +14,11 @@ contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
 type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 AgentsToolsContactsRecord "$1" || return 2
 AgentsToolsContactsRecordSlug "$readId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$readId.md" || { echo "no such person" >&2 ; return 1 ; }
-! AgentsToolsContactsTiersGiverMay "$readId" || readMay=true
+if AgentsToolsContactsTiersGiverMay "$readId" ; then
+	readMay=true
+else
+	contactsTiersQuorum="$readId"
+	! AgentsToolsContactsTiersGiverMay "$readId" || { readMay=true ; readAsks=true ; }
+fi
 printf '%s\n' "$readId" "$crName" "$crOrg" "$crRole" "$crLanguage" "$crEmail" "$crTier" "$crScopeTiers" \
-	| PERSON_MAY="$readMay" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPersonRead.awk"
+	| PERSON_MAY="$readMay" PERSON_ASKS="$readAsks" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPersonRead.awk"

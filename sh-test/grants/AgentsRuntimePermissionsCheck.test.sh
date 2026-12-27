@@ -78,6 +78,8 @@ printf 'Name: rig-proj\n\nDeclares: \\\n\t%s \\\n\t%s \\\n\t%s \\\n\n' \
 rigSpawn(){ ## sandbox, session id, owner
 	mkdir -p "$rigMain/.local/agents/spawned/$1/output"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: %s\nstatus: spawn-started\n---\n\n# Spawn session\n' "$2" "$2" "$3" > "$rigMain/.local/agents/spawned/$1/$2.spawn.md"
+	( MMDAPP="$rigMain" ; . "$rigPackage/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1 ; AgentsToolsSessionLiveBlockStartWrite "$2" "$1" "$2" > /dev/null ) \
+		|| rigRefuse "the live block of $2 could not be written"
 }
 rigSpawn sb-c s-coord magic-coordinator
 rigSpawn sb-d s-d keeper-d

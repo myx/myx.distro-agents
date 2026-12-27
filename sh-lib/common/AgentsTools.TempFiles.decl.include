@@ -5,8 +5,9 @@
 ##
 ## A tool claims each temp file when it makes it, with AgentsToolsTempFiles. The first claim arms the
 ## release: an EXIT trap that removes every claimed path, chained over the caller's own EXIT trap, and
-## TERM, INT and HUP handlers that remove them and then re-raise the signal, so the caller still dies by
-## the signal it was sent. A claimed file goes with its shell, or the shell is already gone.
+## TERM, INT and HUP handlers that remove them and exit with the signal's status, so the caller still
+## sees the signal it was sent. A subshell's $$ names its starter, so the handler never re-signals it.
+## A claimed file goes with its shell, or the shell is already gone.
 ##
 ## Sourced, never run. Functions only. The list is the caller's own shell variable `agentsTempClaimed`,
 ## and both ends print nothing.
@@ -34,9 +35,9 @@ AgentsToolsTempFiles(){ ## path...
 		## A PROCESS THAT OWNS ITS SIGNALS (a daemon thread ignores some and ends on TERM by its own flag) declares it in agentsTempSignalsOwned, and the claim
 		## sets no handler over them: its EXIT trap and its own end release the claimed files.
 		if [ -z "${agentsTempSignalsOwned:-}" ] ; then
-			trap 'AgentsToolsTempFilesRelease ; trap - TERM ; kill -s TERM $$' TERM
-			trap 'AgentsToolsTempFilesRelease ; trap - INT ; kill -s INT $$' INT
-			trap 'AgentsToolsTempFilesRelease ; trap - HUP ; kill -s HUP $$' HUP
+			trap 'AgentsToolsTempFilesRelease ; trap - TERM ; exit 143' TERM
+			trap 'AgentsToolsTempFilesRelease ; trap - INT ; exit 130' INT
+			trap 'AgentsToolsTempFilesRelease ; trap - HUP ; exit 129' HUP
 		fi
 	fi
 	for claimPath in "$@" ; do

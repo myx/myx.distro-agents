@@ -61,7 +61,7 @@ printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\nin
 	> "$rigSkills/magic-team/magic-team.coworking.routine.md"
 printf 'PRESET_CLI_SERVICE=claude\nANTHROPIC_API_KEY=RIGKEY-in-the-base-preset\nPRESET_EXTRA_SPAWN_LINE=RIG-BASE-LINE keep the tool names as they are.\n' > "$rigAgents/preset-rig-base.agent.env"
 printf 'PRESET_EXTEND=rig-base\nPRESET_MODEL_OR_MACRO=low\n' > "$rigAgents/preset-rig-ext.agent.env"
-printf 'PRESET_CLI_SERVICE=grok\nPRESET_EXTRA_SPAWN_LINE=RIG-GROK-LINE answer in short sentences.\n' > "$rigAgents/preset-rig-grok.agent.env"
+printf 'PRESET_CLI_SERVICE=grok\nXAI_API_KEY=rig-not-a-credential\nPRESET_EXTRA_SPAWN_LINE=RIG-GROK-LINE answer in short sentences.\n' > "$rigAgents/preset-rig-grok.agent.env"
 printf 'PRESET_CLI_SERVICE=claude-native\n' > "$rigAgents/preset-rig-native.agent.env"
 rigTeamBase='SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_CLI_SERVICE=rig-old-cli\n'
 
@@ -176,7 +176,7 @@ rigAssert "and the team's for another member"                                "$(
 
 echo "-- 9. the lifetime the preset asks of the input cache (F10.7) --"
 printf 'PRESET_EXTEND=rig-hour\n' > "$rigAgents/preset-rig-hour-ext.agent.env"
-printf 'PRESET_CLI_SERVICE=claude\nPRESET_INPUT_CACHE_TIME=1h\n' > "$rigAgents/preset-rig-hour.agent.env"
+printf 'PRESET_CLI_SERVICE=claude\nANTHROPIC_API_KEY=rig-not-a-credential\nPRESET_INPUT_CACHE_TIME=1h\n' > "$rigAgents/preset-rig-hour.agent.env"
 printf 'PRESET_CLI_SERVICE=claude\nPRESET_INPUT_CACHE_TIME=2h\n' > "$rigAgents/preset-rig-bad.agent.env"
 printf 'PRESET_EXTEND=rig-bad\n' > "$rigAgents/preset-rig-bad-ext.agent.env"
 rigMember

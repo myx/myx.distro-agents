@@ -14,12 +14,13 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## the model stand-in: the file the check writes, or a fault where there is none
 printf 'cat "%s/model.json"\n' "$rigTmp" > "$rigTmp/model.sh"
-## the tool stand-in: each call is one line in tool.log; `create-group` answers nothing, `leave-group` refuses, `device-status` breaks, `knowledge-search` is ended by bash itself, and the rest answer a frame
+## the tool stand-in: each call is one line in tool.log; `create-group` answers nothing, `leave-group` refuses, `device-status` breaks, `knowledge-search` is ended by bash itself, `person-save` and `person-drop` wait for the answer of boss, and the rest answer a frame
 cat > "$rigTmp/tool.sh" <<RIG_TOOL
 read -r toolInput
 printf '%s %s\n' "\$1" "\$toolInput" >> "$rigTmp/tool.log"
 case "\$1" in
 	create-group) ;;
+	person-save|person-drop) case "\$toolInput" in *broken-one*boss=yes*) echo "the address is taken" >&2 ; exit 1 ;; *boss=yes*) sleep 1 ;; *boss=no*) echo '{"command":"person-request","arguments":{"state":"refused","stamp":"7"}}' ;; *) echo '{"command":"person-request","arguments":{"state":"open","stamp":"7"}}' ;; esac ;;
 	leave-group) echo "the last owner stays" >&2 ; exit 1 ;;
 	device-status) echo "secret inner path" >&2 ; exit 7 ;;
 	knowledge-search) set -u ; echo "\$notSet" ;;

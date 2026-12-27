@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ContactsKeywordAccess.decl.include -- what one contact has: the tiers, the roles, the keywords and the state of each feature, and the way each came. Whoever needs a right asks here, and works none out again.
+## Sourced, never run. Functions only. Loaded by DistroAgentsContacts.fn.sh.
+## A project names a file of rows by `Declares: magic-team:access:<file>`, and declares features there or in the `portal-part.list` of a part. The form of the rows: AgentsContactsKeywordAccess.awk.
+##
+
+## --access-read <contact id> [--role role:<id>] and --access-why <contact id> <keyword>: the rows of the awk. A file that cannot be read counts as it was last read. rc 1 for no such contact, a role the contact does not hold, or declarations that cannot be read.
+AgentsToolsContactsKeywordAccess(){ ## the operation, contact id, its words
+	local keyOp="$1" keyRole="" keyWhy="" keyTier keyRows keyDeclared keyProject keyFile keyKept keyTemp keyLists=()
+	case "$keyOp:$#:${3:-}" in
+		--access-read:2:) ;;
+		--access-read:4:--role) keyRole="$4" ;;
+		--access-why:3:?*) keyWhy="$3" ;;
+		--access-why:*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id> <keyword>" >&2 ; return 1 ;;
+		*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id> [--role role:<id>]" >&2 ; return 1 ;;
+	esac
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "$keyOp" || return 1
+	AgentsToolsContactsRecordSlug "$2" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$2.md" || { echo "$MDSC_CMD: ⛔ ERROR: $keyOp: no such contact: $2" >&2 ; return 1 ; }
+	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	keyTier="$( AgentsToolsContactsTiersTierFor "" )"
+	keyRows="person"$'\t'"$2"$'\t'"${keyTier:--}"$'\t'"$crScopeTiers"$'\t'"$crKeywords"
+	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
+	keyDeclared="$( AgentsToolsDistroDoor "$MMDAPP" magic-team: )" || { echo "$MDSC_CMD: ⛔ ERROR: $keyOp: the declarations of the projects cannot be read" >&2 ; return 1 ; }
+	while read -r keyProject keyFile ; do
+		case "$keyFile" in
+			product:*) keyFile="${keyFile#product:}" ; keyRows+=$'\n'"projprod"$'\t'"$keyProject"$'\t'"${keyFile%%:*}" ; continue ;;
+			access:*) keyFile="${keyFile#access:}" ;;
+			portal-part:*:*) keyFile="${keyFile#portal-part:*:}/portal-part.list" ;;
+			*) continue ;;
+		esac
+		case "$keyFile" in ''|/*|*..*|*[!A-Za-z0-9._/-]*) echo "access: $keyProject: $keyFile names no file of its project: passed over" >&2 ; continue ;; esac
+		keyKept="$MMDAPP/.local/agents/access-kept/${keyProject//\//.}.${keyFile//\//.}" keyFile="$MMDAPP/source/$keyProject/$keyFile"
+		if [ ! -r "$keyFile" ] ; then
+			[ -r "$keyKept" ] || { echo "access: $keyProject: $keyFile cannot be read: passed over" >&2 ; continue ; }
+			echo "access: $keyProject: $keyFile cannot be read: its last good rows count" >&2 ; keyFile="$keyKept"
+		elif [ ! "$keyKept" -nt "$keyFile" ] ; then
+			mkdir -p "${keyKept%/*}" && keyTemp="$( mktemp "$keyKept.XXXXXX" )" && cat "$keyFile" > "$keyTemp" && mv -f "$keyTemp" "$keyKept" || echo "access: $keyProject: the rows cannot be kept for later" >&2
+		fi
+		keyRows+=$'\n'"layer"$'\t'"projects"$'\t'"$keyProject"$'\t'"$keyFile"
+		keyLists+=( "$keyFile" )
+	done <<< "$keyDeclared"
+	ACCESS_ROLE="$keyRole" ACCESS_WHY="$keyWhy" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsKeywordAccess.awk" - ${keyLists[@]+"${keyLists[@]}"} <<< "$keyRows" && return 0
+	[ -z "$keyRole" ] || echo "$MDSC_CMD: ⛔ ERROR: $keyOp: $2 does not hold the role $keyRole" >&2
+	return 1
+}

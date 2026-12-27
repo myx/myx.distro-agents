@@ -476,7 +476,7 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 	fi
 
 	## A new inbox item gets the inbox writer's absent stamps: type from the name, from, date, owner and contract.
-	if [ "$itemCategory" = inbox ] && [ ! -f "$itemTarget" ] ; then
+	if [ "$itemCategory" = inbox ] && { [ ! -f "$itemTarget" ] || { [ "$unlockLock" = "true" ] && [ "${itemContent%%$'\n'*}" != "---" ] ; } ; } ; then
 		type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 		type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
 		newType="$( AgentsToolsItemNameType "$itemName" )"

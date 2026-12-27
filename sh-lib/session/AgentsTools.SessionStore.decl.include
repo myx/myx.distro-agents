@@ -481,20 +481,11 @@ AgentsToolsSessionStoreSessionStoreTreeIs(){ ## absolute path
 
 ## every session folder, or those holding the leaf: the one walk for a part with no id to ask with
 AgentsToolsSessionStoreSessionFoldersFind(){ ## workspace, leaf name inside each folder (optional)
-	local findWs="${1%/}" findOne findId findSpawn findName findPrev
+	local findWs="${1%/}"
 	case "$findWs" in ''|/) return 0 ;; esac
 	[ -f "$findWs/.local/agents/spawned-sessions.registry" ] || return 0
-	while read -r _ findId _ _ _ _ _ findSpawn _ ; do
-		## A run that joined a coworking session keeps its own store under its spawn id, beside the session's.
-		findPrev=""
-		for findName in "$findId" "$findSpawn" ; do
-			case "$findName" in ''|-|"$findPrev") continue ;; esac
-			findPrev="$findName"
-			findOne="$findWs/.local/agents/sessions/$findName"
-			[ -z "${2:-}" ] || [ -e "$findOne/$2" ] || continue
-			printf '%s\n' "$findOne"
-		done
-	done < "$findWs/.local/agents/spawned-sessions.registry"
+	AGENTS_SESSION_STORE_ROOT="$findWs/.local/agents/sessions" AGENTS_SESSION_STORE_LEAF="${2:-}" \
+		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionStoreFoldersFind.awk" "$findWs/.local/agents/spawned-sessions.registry"
 }
 
 ## the workspace and session of a session store folder; rc 1 where the path is none

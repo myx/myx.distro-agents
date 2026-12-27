@@ -14,7 +14,8 @@
 ##   5. the console's DagcHarnessContextExport: the preset's PRESET_CONTEXT_MAX_SIZE is exported for a harness leg,
 ##      a parent's is dropped, an extending preset inherits it, and the call sits beside the models and the cache time
 ##   6. the console's DagcHarnessEndpointExport: the preset's PRESET_ENDPOINT_URL is exported for a harness leg, a parent's
-##      is dropped, an extending preset inherits it, and the call sits beside the other four
+##      is dropped, an extending preset inherits it, a caller-named service takes its first matching block's endpoint,
+##      and the call sits beside the other four
 ## Offline: the rig workspace alone.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -158,7 +159,7 @@ rigAssert "no tier setting: none is exported, and a parent's is dropped"      "$
 rigAssert "the spawn's own preset: its endpoint is exported"                  "$( rigEndpointExport MDAT_SPAWN_PRESET=rig-endpoint )" "endpoint=https://rig-endpoint.invalid/v1"
 rigAssert "one that extends it inherits it"                                  "$( rigEndpointExport MDAT_SPAWN_PRESET=rig-endpoint-ext )" "endpoint=https://rig-endpoint.invalid/v1"
 rigAssert "a preset that names none: none, a parent's dropped"                "$( rigEndpointExport MDAT_SPAWN_PRESET=rig-noendpoint HARNESS_ENDPOINT_URL=https://leak.invalid/v1 )" "endpoint=unset"
-rigAssert "a caller-named service is no preset's: none"                       "$( rigEndpointExport MDAT_SPAWN_PRESET=-claude HARNESS_ENDPOINT_URL=https://leak.invalid/v1 )" "endpoint=unset"
+rigAssert "a caller-named service takes its matching block's endpoint"         "$( rigEndpointExport MDAT_SPAWN_PRESET=-claude HARNESS_ENDPOINT_URL=https://leak.invalid/v1 )" "endpoint=https://rig-endpoint.invalid/v1"
 printf 'SPAWN_TIER_NORMAL=rig-endpoint\n' >> "$rigAgents/magic-team.agent.env"
 rigAssert "the team's tier setting is the preset where the spawn names none"   "$( rigEndpointExport )" "endpoint=https://rig-endpoint.invalid/v1"
 rigAssert "the call is for a harness leg, in the console, once, beside the four" "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessEndpointExport$/ { if ( gateLine > 0 && gateLine == NR - 6 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0 " " strayCount + 0 ; }' "$rigTemplate" )" "1 0"

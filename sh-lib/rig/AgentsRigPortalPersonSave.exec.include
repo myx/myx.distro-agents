@@ -4,7 +4,8 @@
 ## AgentsRigPortalPersonSave.exec.include -- the command `person-save` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: a contact added, where `id` is empty, or changed.
 ##   {id, name, organisation, position, language, email, tier, scopes}   `position` is the role on record, `email` a list by commas or lines, `scopes` one of <product>=<tier>, and an empty `tier` keeps what is known
 ## Who may write whom is AgentsToolsContactsTiersGiverMay. Everything is checked before the one write, and nothing is printed for what is saved.
-local saveId saveName saveOrg saveRole saveLanguage saveTier saveScopes saveMail saveMails saveKnown saveItem saveGiven="" saveNew="" saveArgs saveWhy
+## What makes, unmakes or changes an admin is decided by the admins together (AgentsToolsRigPortalQuorum), and the frame `person-request` says what it waits for.
+local saveId saveName saveOrg saveRole saveLanguage saveTier saveScopes saveMail saveMails saveKnown saveItem saveGiven="" saveNew="" saveArgs saveWhy saveAgreed=""
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 saveId="$( AgentsToolsRigPortalField arguments.id )"
 saveOrg="$( AgentsToolsRigPortalField arguments.organisation )"
@@ -34,7 +35,7 @@ else
 	AgentsToolsContactsRecordSlug "$saveId" || { echo "the name or the address needs a Latin letter: the ID is made of it" >&2 ; return 1 ; }
 	! AgentsToolsContactsRecordPersonRead "$contactsPersons/$saveId.md" || { echo "a person with the ID $saveId is recorded already" >&2 ; return 1 ; }
 fi
-saveArgs=( --id "$saveId" --name "$saveName" --note "saved by $contactsTiersGiver in the Hub" --reached-by magic-coordinator --correct )
+saveArgs=( --id "$saveId" --name "$saveName" --reached-by magic-coordinator --correct )
 if [ -n "$saveTier" ] && [ "$saveTier" != "$crTier" ] ; then
 	AgentsToolsContactsTiers "$saveTier" > /dev/null || { echo "no such tier" >&2 ; return 1 ; }
 	saveGiven="$saveTier" ; saveArgs+=( --tier "$saveTier" )
@@ -45,7 +46,10 @@ for saveItem in "${saveMails[@]}" ; do
 	[ -z "$saveItem" ] || { saveGiven="$saveGiven $saveItem" ; saveArgs+=( --scope-tier "$saveItem" ) ; }
 done
 [ "$saveId" != "$contactsTiersGiver" ] || [ -z "$saveGiven" ] || { echo "your own tier is changed by another person" >&2 ; return 1 ; }
-AgentsToolsContactsTiersGiverMay "$saveId" "$saveGiven" || { echo "only the owner of the rig may do that" >&2 ; return 1 ; }
+if ! AgentsToolsContactsTiersGiverMay "$saveId" "$saveGiven" ; then
+	type AgentsToolsRigPortalQuorum > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalQuorum.decl.include"
+	saveAgreed="$( AgentsToolsRigPortalQuorum "$saveId" "$saveGiven" )" || return
+fi
 IFS=, read -r -a saveMails <<< "$crScopeTiers"
 for saveItem in "${saveMails[@]}" ; do
 	case "$saveItem:,$saveScopes" in *=tier-moot:*|*:*",${saveItem%%=*}="*) ;; *) echo "the tier for ${saveItem%%=*} can be lowered here, and not taken out" >&2 ; return 1 ;; esac
@@ -75,5 +79,11 @@ IFS=, read -r -a saveMails <<< "$saveKnown"
 for saveItem in "${saveMails[@]}" ; do
 	case ",$saveMail," in *",$saveItem,"*) ;; *) saveArgs+=( --drop "$saveItem" ) ;; esac
 done
+case "$saveAgreed" in
+	'') ;;
+	yes\ *) contactsTiersQuorum="$saveId" ;;
+	*) printf '%s\n' "$saveAgreed" ; return 0 ;;
+esac
+saveArgs+=( --note "saved by $contactsTiersGiver in the Hub${saveAgreed:+, the admins: ${saveAgreed#yes }}" )
 type AgentsToolsContactsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.decl.include"
 saveWhy="$( AgentsToolsContactsCollectContact --collect-contact "${saveArgs[@]}" 2>&1 > /dev/null )" || { echo "${saveWhy##*ERROR: --collect-contact: }" >&2 ; return 1 ; }

@@ -220,6 +220,23 @@
 			else at tier-contact where it belongs to an organisation and has no tier. With `--item` the scope words of
 			the board item are added: its projects and the products those declare. It reads only.
 
+		--access-read <contact-id> [--role role:<id>]
+			What one contact has, a row each with a TAB between: `tier <team or scope> <tier>`, `held <project> <tier>`,
+			`meta <text>`, `role <id> <title>`, `keyword <keyword>` and
+			`feature <id> <open|shown|hidden> <project> <title> <purpose>`. The keywords come from the contact itself and from
+			the rows that projects declare with `Declares: magic-team:access:<file>`, each row
+			`<type>:<id> <title|meta|requires|provides|without> <text or keywords>`. A keyword names a holder in turn, to any
+			depth. `role:<id>` gives a role, and `feature:<id>`, `show:feature:<id>` and `hide:feature:<id>` open, show and
+			hide a feature, a `*` at the end naming all that begin so. What stands on the contact counts before its roles,
+			the most open role before the others, and the default of the project last. With `--role` only what that role
+			gives counts, beside what stands on the contact. rc 1 for a role the contact does not hold. It reads only.
+
+		--access-why <contact-id> <keyword>
+			The ways one keyword came to a contact: `way <keyword> <projects|directory|rig> <source> <holders>`, and
+			`taken <keyword> <layer> <source> <holders>` for each way that a `without` cut, the last holder being the one that
+			cut it. For `feature:<id>` every word on that feature is listed, then
+			`state <id> <open|shown|hidden> <the deciding word, or default:<tier>> <holders, or the tier held>`. It reads only.
+
 		--product-map
 			The product map of the team data, TAB rows: `store products present <count> <count no record has>`,
 			`noproduct <count of projects that name no product>`, a `product` row each (id, name, summary, Confluence keys,

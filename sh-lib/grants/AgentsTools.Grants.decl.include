@@ -796,7 +796,7 @@ AgentsToolsGrantsStoreTouchDir(){ ## session store directory
 }
 
 AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
-	local listWs="${1%/}" listStores listStore listUsed listFiles=() listTtl listRest listKind listRun listItem listCow listShared=""
+	local listWs="${1%/}" listStores listStore listUsed listFiles=() listTtl listRest listKind listRun listItem listCow listShared="" listActive=""
 	local agentsGrantsEnded="" agentsGrantsUsed="" agentsGrantsBoard="" agentsGrantsItemRuns="" agentsGrantsOpenStates=""
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesRootInto agentsGrantsBoard || :
@@ -820,8 +820,11 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 			fi
 		fi
 	else
-		listStores="$( AgentsToolsSessionStoreSessionFoldersFind "$listWs" grants )"
-		if [ -s "$listWs/.local/agents/spawned-sessions.registry" ] ; then
+		## The active set's live blocks hold the granted stores and the member's run rows: no historical registry row is read.
+		type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+		listActive="$( AgentsToolsSessionLiveBlockText 2> /dev/null )" || listActive=""
+		if [ -n "$listActive" ] ; then
+			listStores="$( printf '%s\n' "$listActive" | AGENTS_GRANTS_ACTIVE_WS="$listWs" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsActiveStores.awk" )"
 			while IFS=$'\t' read -r listKind listRun listItem listCow ; do
 				[ "$listKind" = run ] || continue
 				AgentsToolsSessionStoreSessionFolderInto listStore "$listWs" "$listRun" || continue
@@ -834,7 +837,7 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 					continue
 				fi
 				agentsGrantsItemRuns="$agentsGrantsItemRuns$listStore"$'\t'"$listItem"$'\t'"$listCow"$'\t\n'
-			done < <( LC_ALL=C awk -v memberName="$2" -v spawnedDir="$listWs/.local/agents/spawned" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsMemberRuns.awk" "$listWs/.local/agents/spawned-sessions.registry" 2> /dev/null )
+			done < <( printf '%s\n' "$listActive" | LC_ALL=C awk -v memberName="$2" -v spawnedDir="$listWs/.local/agents/spawned" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsMemberRuns.awk" - 2> /dev/null )
 		fi
 	fi
 	while IFS= read -r listStore ; do

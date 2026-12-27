@@ -13,6 +13,7 @@
 ##   --product-cards-refresh, --product-cards, --product-card-read, --product-card-declares   the product cards a Confluence search finds, kept as a cache file, read from it, one card read whole, and the project lines the cards propose
 ##   --keyword-holders   every contact that holds a keyword with a given start
 ##   --contact-holders   every contact that holds a tier at the team, a project, a product, a service or a namespace
+##   --access-read, --access-why   what one contact has, tiers, roles, keywords and features, and the way one keyword came
 ##   --product-items, --product-sessions, --product-inbox   the board items, the sessions and the inbox items that record a scope, through the product map, filtered by product and by the products a contact holds
 ##   --product-map, --product-backfill   the map of products, projects, contacts and cards; the products that have no record yet, proposed or recorded
 ##   --rig-client-authorized-keys   the authorized_keys lines of the rig clients that are not revoked, for the SSH carrier of the rig
@@ -323,6 +324,13 @@ DistroAgentsContacts(){
 		--keyword-holders)
 			type AgentsToolsContactsKeywordHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordHolders.decl.include"
 			AgentsToolsContactsKeywordHolders "$@"
+			return $?
+		;;
+
+		## <contact id> [--role role:<id>]: what the contact has. <contact id> <keyword>: the ways the keyword came, and what cut it.
+		--access-read|--access-why)
+			type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+			AgentsToolsContactsKeywordAccess "$@"
 			return $?
 		;;
 

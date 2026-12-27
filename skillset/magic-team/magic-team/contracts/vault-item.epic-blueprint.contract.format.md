@@ -72,6 +72,7 @@ A `## Sketch` chapter may hold a copy of the owner's own sketch. It says it is a
 
 - `type` equals the type word in the filename (`epic-blueprint`).
 - `references` never names a board item: no name in it starts with `project-`, `task-`, `change-`, `idea-`, `proposal-`, `interview-`, `approval-`, `dispatch-` or `warning-`. A name starting with `investigation-` names a vault report.
+- `approved-by` and `approved-at` appear together.
 - [judged] The body holds the work and how it is checked, never one executable piece: that is a ticket, and it lives on the board.
 - [judged] An epic's inputs are items of their own, named in `references`, so each keeps its own type and its own history.
 - [judged] The `epic` contract's rules on reading whole, merging and replacing corrections, concurrent writers and no log, done parts, pending parts, release notes and result data hold for this item.

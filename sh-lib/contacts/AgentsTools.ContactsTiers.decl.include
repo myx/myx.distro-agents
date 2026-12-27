@@ -51,7 +51,9 @@ AgentsToolsContactsTiersActorOwns(){ ## scope
 
 ## The contact that is signed in to the rig portal. Its program sets it after this file is loaded, and a value of the environment is dropped here.
 contactsTiersGiver=""
-## Whether the person of the rig portal may write a contact and give it the tiers named, by the TEAM tier recorded for that person: tier-owner any, tier-admin below admin and to a contact all below admin.
+## The contact whose tier of an admin the admins of the rig decided on together (AgentsToolsRigPortalQuorum). It is dropped here in the same way.
+contactsTiersQuorum=""
+## Whether the person of the rig portal may write a contact and give it the tiers named, by the TEAM tier recorded for that person: tier-owner any, tier-admin below admin and to a contact all below admin, and `tier-admin` too for the contact of contactsTiersQuorum.
 ## The own record is written with no tier, or removed with tier-moot. The human-owner's record is nobody else's to write. rc 1 for a call from anywhere else.
 AgentsToolsContactsTiersGiverMay(){ ## contact id, the tiers to give, plain or as <scope>=<tier>...
 	local mayId="$1" mayTier mayTarget
@@ -71,7 +73,8 @@ AgentsToolsContactsTiersGiverMay(){ ## contact id, the tiers to give, plain or a
 	case "$mayTier:$mayTarget $*" in
 		*:yes\ *) return 1 ;;
 		tier-owner:*) return 0 ;;
-		tier-admin:*tier-admin*|tier-admin:*tier-owner*) return 1 ;;
+		tier-admin:*tier-owner*) return 1 ;;
+		tier-admin:*tier-admin*) [ "$contactsTiersQuorum" = "$mayId" ] ; return ;;
 		tier-admin:*) return 0 ;;
 	esac
 	return 1

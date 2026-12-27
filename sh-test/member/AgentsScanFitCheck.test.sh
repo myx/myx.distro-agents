@@ -227,6 +227,11 @@ exit-code: 0
 started-at: 2026-10-06 10:00 +0200
 spawns: dispatch-20261125T0200Z-rig-rej
 "
+## The active set's own live-block rows for these runs: the blocked-run state is read from them, never the historical registry.
+type AgentsToolsSessionStores > /dev/null 2>&1 || . "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1
+rigOwnerStore AgentsToolsSessionLiveBlockStartWrite rig-ended-blk rig-ended-blk rig-ended-blk > /dev/null || rigRefuse "the live block of rig-ended-blk could not be written"
+rigOwnerStore AgentsToolsSessionLiveBlockStartWrite rig-ended-rej rig-ended-rej rig-ended-rej > /dev/null || rigRefuse "the live block of rig-ended-rej could not be written"
+rigOwnerStore AgentsToolsSessionLiveBlockStartWrite rig-live-sess rig-live-spawn rig-live-spawn > /dev/null || rigRefuse "the live block of rig-live-sess could not be written"
 rigItem processed dispatch-20261125T0100Z-rig-blk "type: dispatch
 owner: magic-developer
 spawn-id: rig-ended-blk

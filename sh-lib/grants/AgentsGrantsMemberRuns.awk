@@ -14,7 +14,7 @@ function recordItem( recordFile,    lineText, frontCount, spawnsName, byName ) {
 	close( recordFile ) ;
 	return ( spawnsName != "" ) ? spawnsName : ( ( byName != "" ) ? byName : "-" ) ;
 }
-$5 == memberName {
+NF >= 17 && $5 == memberName {
 	## A restarted run keeps its session's own name for its record and store, its spawn id being new: the record that exists names the run.
 	recordPath = spawnedDir "/" $1 "/" $8 ".spawn.md" ;
 	spawnId = ( ( getline recordProbe < recordPath ) >= 0 ) ? $8 : $2 ; close( recordPath ) ;

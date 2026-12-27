@@ -167,19 +167,26 @@ AgentsToolsPresetNamedCredential(){ ## workspace root, cli service, key
 
 ## The overlay of magic-team's spawn settings from the spawn's preset: rc 0 answered, rc 1 not its matter, rc 2 unreadable, said.
 AgentsToolsPresetOverlay(){ ## spawn setting key
-	local ovRoot ovSpec ovName ovEffort="" ovCli ovMacro ovAsked ovTier ovValue ovNamed
+	local ovRoot ovSpec ovName ovEffort="" ovCli ovMacro ovAsked ovTier ovValue ovNamed ovKey
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 	AgentsToolsMemberWorkspaceSettings "$1" || return 1
 	case "${MDAT_SPAWN_PRESET:-}" in
 		-*)
-			## A caller-named service: only its credential is answered, from the paying workspace first, then this one.
+			## A caller-named service: its endpoint and credentials are answered, from the paying workspace first, then this one.
 			ovNamed="${MDAT_SPAWN_PRESET#-}"
 			[ -n "$ovNamed" ] || return 1
-			AgentsToolsPresetIsOneOf "$1" "$( AgentsToolsPresetCredentialKeys "$ovNamed" )" || return 1
+			case "$1" in
+				HARNESS_ENDPOINT_URL) ovKey=PRESET_ENDPOINT_URL ;;
+				*)
+					AgentsToolsPresetIsOneOf "$1" "$( AgentsToolsPresetCredentialKeys "$ovNamed" )" || return 1
+					ovKey="$1"
+				;;
+			esac
 			ovRoot="$( AgentsToolsPresetPayRoot )" || return 2
-			if AgentsToolsPresetNamedCredential "$ovRoot" "$ovNamed" "$1" ; then return 0 ; fi
-			if [ "$ovRoot" != "${MMDAPP%/}" ] && AgentsToolsPresetNamedCredential "${MMDAPP%/}" "$ovNamed" "$1" ; then return 0 ; fi
+			if AgentsToolsPresetNamedCredential "$ovRoot" "$ovNamed" "$ovKey" ; then return 0 ; fi
+			if [ "$ovRoot" != "${MMDAPP%/}" ] && AgentsToolsPresetNamedCredential "${MMDAPP%/}" "$ovNamed" "$ovKey" ; then return 0 ; fi
 			return 1
 		;;
 	esac

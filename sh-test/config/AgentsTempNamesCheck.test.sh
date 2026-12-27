@@ -46,9 +46,6 @@ rigField(){ ## file, field
 echo "-- 1. the guard: every \$\$ of the shell files is on the list, with its reason --"
 ## One line a name: file|times|the text that holds the $$|why it is no shared temp name. Comment lines are not read.
 printf '%s\n' \
-		'sh-lib/common/AgentsTools.TempFiles.decl.include|1|kill -s TERM $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
-		'sh-lib/common/AgentsTools.TempFiles.decl.include|1|kill -s INT $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
-		'sh-lib/common/AgentsTools.TempFiles.decl.include|1|kill -s HUP $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|3|$rollupCache.tmp.$$|the rollup cache of one session store, rebuilt by its one harness process in its main shell and renamed into place' \
 		'sh-lib/comms/AgentsTools.OpSendDutyDispatch.exec.include|1|-duty-dispatch-$dutyCaller-$$.md|the name of one inquiry, written once by the one call of the operation, with the second and the caller beside the pid' \
 		'sh-lib/harness/AgentsHarnessContext.decl.include|3|"$$"|no file name: the pid of the writer of a context file, kept with its start and compared on a resume' \

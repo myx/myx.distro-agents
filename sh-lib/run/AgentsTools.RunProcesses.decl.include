@@ -59,24 +59,25 @@ AgentsToolsRunRecordedSupervisor(){ ## spawn record file
 
 ## The spawn ids of a spawned-sessions registry that run on this host, one per line; a record naming run-process runs only while that process lives.
 AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
-	local runningHost runningLines runningLine runningAsked="" runningAlive="" runningNamedIds="" runningRecords="" runningId runningRecord runningNamed runningPid runningStart runningStarts runningBegan
+	local runningHost runningLines runningLine runningAsked="" runningAlive="" runningNamedIds="" runningRecords="" runningId runningSession runningRecord runningNamed runningPid runningStart runningStarts runningBegan runningMark runningRest
 	printf '\n'
 	[ -f "$1" ] || return 0
 	runningHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$runningHost" ] || runningHost="unknown"
 	runningLines="$( printf '%s' "$2" | AgentsToolsRunProcessesWords | awk -v thisHost="$runningHost" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsRunningSpawnsRows.awk" - "$1" 2> /dev/null )" || runningLines=""
 	## The rows to ask a record about, both kinds, and then the records themselves, read in one pass each.
-	runningAsked="$( printf '%s\n' "$runningLines" | awk '$1 == "?" || $1 == "=" { print $2 ; }' )" || :
+	runningAsked="$( printf '%s\n' "$runningLines" | awk '$1 == "?" || $1 == "=" { print $2, $3 ; }' )" || :
 	if [ -n "$runningAsked" ] ; then
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-		for runningId in $runningAsked ; do
-			AgentsToolsSessionStoreSessionRunRecordInto runningRecord "$runningId" || :
+		type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
+		while read -r runningId runningSession ; do
+			[ -n "$runningId" ] || continue
+			runningRecord="$( AgentsToolsRunRecords "$runningId" "$runningSession" 2> /dev/null )" || :
 			for runningRecord in ${runningRecord:+"$runningRecord"} ; do
 				[ -f "$runningRecord" ] || continue
 				runningRecords="$runningRecords$runningRecord
 "
 			done
-		done
+		done <<< "$runningAsked"
 	fi
 	if [ -n "$runningRecords" ] ; then
 		## The same reading AgentsToolsRunRecorded makes of one record: the first run-process line of its frontmatter, in the form it keeps.
@@ -107,16 +108,19 @@ $runningAlive
 	fi
 	## Out in the order the rows came.
 	while IFS= read -r runningLine ; do
-		case "$runningLine" in
-			'= '*) case "$runningNamedIds" in *"
-${runningLine#'= '}
+		runningMark="${runningLine%% *}"
+		runningRest="${runningLine#* }"
+		runningId="${runningRest%% *}"
+		case "$runningMark" in
+			'=') case "$runningNamedIds" in *"
+$runningId
 "*) case "$runningAlive" in *"
-${runningLine#'= '}
-"*) printf '%s\n' "${runningLine#'= '}" ;; esac ;;
-				*) printf '%s\n' "${runningLine#'= '}" ;; esac ;;
-			'? '*) case "$runningAlive" in *"
-${runningLine#'? '}
-"*) printf '%s\n' "${runningLine#'? '}" ;; esac ;;
+$runningId
+"*) printf '%s\n' "$runningId" ;; esac ;;
+				*) printf '%s\n' "$runningId" ;; esac ;;
+			'?') case "$runningAlive" in *"
+$runningId
+"*) printf '%s\n' "$runningId" ;; esac ;;
 		esac
 	done <<< "$runningLines"
 	return 0

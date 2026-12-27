@@ -160,6 +160,7 @@ chmod 660 "$rigWs/.local/.agents/keeper-rig.agent.env"
 
 ## keeper-rig is live in sess-live and closed in the newer sess-done, so the two session orders differ.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1
 rigRec(){ ## sandbox, record name, session id, spawn id, owner, status, started-at, resolved-at ("" for none), session-comment ("" for none)
 	{
 		printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: rigws\nowner: %s\nstatus: %s\nstarted-at: %s\n' "$3" "$4" "$rigHost" "$5" "$6" "$7"
@@ -401,6 +402,8 @@ rigAssert "a reference-only member is read like any other, and marked: its row s
 echo "-- 5a. a session that only a grant of the member names --"
 ## sess-grant holds no run of keeper-rig, so only its grant, written as its store keeps it with no request, brings it into the read.
 rigRec sess-grant sess-grant sess-grant sess-grant magic-coordinator spawn-started '2026-10-14 09:00 +0300' '' ''
+rigOwnerStore AgentsToolsSessionLiveBlockStartWrite sess-grant sess-grant sess-grant > /dev/null \
+	|| rigRefuse "the live block of sess-grant could not be written by the session store"
 rigGrantStore="$rigAgents/sessions/sess-grant"
 mkdir -p "$rigGrantStore"
 printf -- '---\nstatus: refused\nowner: keeper-rig\nsession-id: sess-grant\ntool: Read\ntarget: %s\n---\n\n# Refused\n\nrig\n' "$rigTmp/grant-target.txt" > "$rigGrantStore/refusal-rig-0001.md"

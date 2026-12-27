@@ -1,6 +1,6 @@
 ## The commands of the rig portal's API, declared once: a row a command, four fields with a TAB between them. Read by AgentsRigPortalApi.py. A command with no row is refused.
 ##   command         the wire command; `<command>:<action>` where its arguments name an action, so each action has its own tier
-##   kind            api: answered by the API itself; tool: by the tool program of the rig
+##   kind            api: answered by the API itself; tool: by the tool program of the rig, or for `person-request-…` by the act it asks that program for
 ##   minimum tier    the lowest contact tier that may call it, or `-`: no sign-in is needed
 ##   concerns        what a tier held for a project counts for: the `device`, the `group` or the `role` the command names, or `rig`: the tier of the team alone
 setup-read	api	-	rig
@@ -33,12 +33,12 @@ parts-read	tool	tier-moot	rig
 part-call	tool	tier-moot	rig
 tasks-read	tool	tier-admin	rig
 task-output	tool	tier-admin	rig
-task-stop	tool	tier-owner	rig
+task-stop	tool	tier-admin	rig
 execute-action:message	tool	tier-client	device
 execute-action:pause	tool	tier-admin	device
 execute-action:resume	tool	tier-admin	device
-execute-action:launch	tool	tier-owner	rig
-execute-action:stop	tool	tier-owner	device
+execute-action:launch	tool	tier-admin	rig
+execute-action:stop	tool	tier-admin	device
 api-tokens	tool	tier-contact	rig
 api-token-add	tool	tier-contact	rig
 api-token-drop	tool	tier-contact	rig
@@ -52,3 +52,5 @@ account-key-drop	tool	tier-contact	rig
 person-read	tool	tier-admin	rig
 person-save	tool	tier-admin	rig
 person-drop	tool	tier-admin	rig
+person-request-answer	tool	tier-admin	rig
+person-request-drop	tool	tier-admin	rig

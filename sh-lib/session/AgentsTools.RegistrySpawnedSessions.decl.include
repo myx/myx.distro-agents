@@ -252,28 +252,28 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	case "$keptTtl" in ''|*[!0-9]*) keptTtl=600 ;; esac
 	keptAt="$( LC_ALL=C date -r "$keptFile" +%s 2> /dev/null )" || :
 	keptNow="$( date +%s )" || :
-	## THE AGE AND THE REGISTRY'S OWN STAMP: a copy is served while it is younger than its TTL AND the registry it was made from
-	## still stands as it was. Age alone served a row set a failed or ended run had already left. The stamp is the
-	## registry's own bytes' checksum, one read of it and no walk.
+	## THE AGE FIRST: only a young copy pays for the stamp that can still validate it; an expired one goes straight to the stale path.
 	## THE STAMP IS THE REGISTRY'S BYTES AND THE STORE'S OWN COUNT OF RECORDS: the checksum moves when a record is rewritten, and
 	## the count moves when one is added or removed even where the writer gave it an older date (a rig does exactly that to
 	## model a run that failed an hour ago). One find a call, no process a record.
-	if [ -f "$MMDAPP/.local/agents/spawned-sessions.registry" ] ; then
-		keptStamp="$( { cksum < "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null ; find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | awk 'END { print NR ; }' ; } | LC_ALL=C tr -d ' ' | LC_ALL=C tr '\n' '-' )" || :
-	else
-		keptStamp="none"
-	fi
 	case "$keptAt$keptNow" in
 		''|*[!0-9]*) ;;
 		*)
-			## THE AGE AND THE STAMP: the copy is no copy at all once the registry it was made from moved, and a pass measures every
-			## run again only when that happened.
-			## A RECORD WRITTEN SINCE THE COPY IS THE STORE MOVING, and the registry cannot show it yet because the very scan
-			## that would rebuild the registry is the one this copy skips. One find over the sandbox root, no process per record.
-			if [ "$(( keptNow - keptAt ))" -lt "$keptTtl" ] && [ -n "$keptStamp" ] && [ -f "$keptStampFile" ] \
-				&& [ "$( LC_ALL=C sed -n 1p "$keptStampFile" 2> /dev/null )" = "$keptStamp" ] \
-				&& [ -z "$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -newer "$keptFile" -print -quit 2> /dev/null )" ] ; then
-				cat "$keptFile" 2> /dev/null && return 0
+			if [ "$(( keptNow - keptAt ))" -lt "$keptTtl" ] ; then
+				if [ -f "$MMDAPP/.local/agents/spawned-sessions.registry" ] ; then
+					keptStamp="$( { cksum < "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null ; find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | awk 'END { print NR ; }' ; } | LC_ALL=C tr -d ' ' | LC_ALL=C tr '\n' '-' )" || :
+				else
+					keptStamp="none"
+				fi
+				## THE AGE AND THE STAMP: the copy is no copy at all once the registry it was made from moved, and a pass measures every
+				## run again only when that happened.
+				## A RECORD WRITTEN SINCE THE COPY IS THE STORE MOVING, and the registry cannot show it yet because the very scan
+				## that would rebuild the registry is the one this copy skips. One find over the sandbox root, no process per record.
+				if [ -n "$keptStamp" ] && [ -f "$keptStampFile" ] \
+					&& [ "$( LC_ALL=C sed -n 1p "$keptStampFile" 2> /dev/null )" = "$keptStamp" ] \
+					&& [ -z "$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -newer "$keptFile" -print -quit 2> /dev/null )" ] ; then
+					cat "$keptFile" 2> /dev/null && return 0
+				fi
 			fi
 		;;
 	esac
@@ -287,6 +287,12 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 			keptRefresh="$( mktemp "$MMDAPP/.local/agents/spawned-sessions.render.XXXXXX" 2> /dev/null )" || :
 			if [ -n "$keptRefresh" ] ; then
 				if AgentsToolsRegistryRenderSpawnedSessions "${1:-agents}" "${3:-}" "${4:-}" "${5:-}" > "$keptRefresh" 2> /dev/null && [ -s "$keptRefresh" ] ; then
+					## THE STAMP THE NEW COPY NEEDS: the registry's checksum and the count the rebuild just wrote, no second walk.
+					if [ -f "$MMDAPP/.local/agents/spawned-sessions.registry" ] ; then
+						keptStamp="$( { cksum < "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null ; LC_ALL=C sed -n 1p "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null ; } | LC_ALL=C tr -d ' ' | LC_ALL=C tr '\n' '-' )" || :
+					else
+						keptStamp="none"
+					fi
 					[ -z "$keptStamp" ] || printf '%s\n' "$keptStamp" > "$keptStampFile" 2> /dev/null || :
 					mv -f "$keptRefresh" "$keptFile" 2> /dev/null || rm -f "$keptRefresh" 2> /dev/null
 				else
@@ -301,6 +307,12 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	if [ -n "$keptTemp" ] ; then
 		if AgentsToolsRegistryRenderSpawnedSessions "${1:-agents}" "${3:-}" "${4:-}" "${5:-}" > "$keptTemp" 2> /dev/null && [ -s "$keptTemp" ] ; then
 			cat "$keptTemp"
+			## THE STAMP THE NEW COPY NEEDS: the registry's checksum and the count the rebuild just wrote, no second walk.
+			if [ -f "$MMDAPP/.local/agents/spawned-sessions.registry" ] ; then
+				keptStamp="$( { cksum < "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null ; LC_ALL=C sed -n 1p "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null ; } | LC_ALL=C tr -d ' ' | LC_ALL=C tr '\n' '-' )" || :
+			else
+				keptStamp="none"
+			fi
 			[ -z "$keptStamp" ] || printf '%s\n' "$keptStamp" > "$keptStampFile" 2> /dev/null || :
 			mv -f "$keptTemp" "$keptFile" 2> /dev/null || rm -f "$keptTemp" 2> /dev/null
 			return 0

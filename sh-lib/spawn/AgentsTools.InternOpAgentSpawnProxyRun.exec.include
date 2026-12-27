@@ -15,10 +15,11 @@ local awaitRc routineLockDoc routineLockTaken routineLockShort routineLockSaid i
 local sessionJoinDir spawnDescriptionKept sessionCommentKept sessionTitleRoutine sessionTitleItem executingWorkspaceName payingWorkspaceName memberWorkspaceName dispatchItemName dispatchBriefBody
 local dispatchMark dispatchTrackedFile dispatchLine dispatchFence spawnProxyDispatchCreateEnded sandboxInput sessionThread sessionThreadLock sessionThreadRecord sessionJoined
 local sessionTrackChannel sessionPrintback sessionTrack joinChapterDir joinChapterNow joinChapterText joinedArgs joinedTo joinedLine spawnCliResolved
+local spawnSettingsKind spawnSettingsLegFile spawnSettingsLegPath spawnSettingsLegName spawnSettingsLegDefault spawnSettingsEndpoint spawnSettingsKeys spawnSettingsKeyName spawnSettingsKeyFound
 local spawnCliKind spawnCliTier eventTrackSessionThread eventTrackParent eventTrackTracking eventTrackStartedBy eventTrackSessionId eventTrackJoined eventTrackSessionThreadNow eventTrackSessionLink
 local eventTrackStartedAt eventTrackTaskFile eventTrackTask eventTrackMemberWorkspace eventTrackPayingWorkspace eventTrackRoutine eventTrackFields eventTrackThread eventTrackStart eventTrackRc
 local sandboxTracking parentThread spawnCachePrefix prefixRoutine parentPrefixWord spawnScopeLines spawnCacheRow spawnCacheRound spawnCacheLife spawnCacheTurns
-local routineStackHeld spawnClaimAt sandboxItem inputScanDef inputScanFile scanStepsFile seedRoutineSteps stayingText presetExtraLine sessionThreadNone
+local routineStackHeld spawnClaimAt sandboxItem inputScanDef inputScanFile scanStepsFile launchStepMarker seedRoutineSteps stayingText presetExtraLine sessionThreadNone
 local sessionTrackThread conversationLine conversationNote resumeContext spawnProxyWaitCloseEnded spawnMonitor detachFd controlSaid commsSaid scheduleSaid
 local spawnProxyContinueExitCode bgEndReason spawnCollected bgLaunched spawnPid spawnLaunched spawnLaunchRc uninvitedNow
 local -x MDAT_SPAWN_SETTINGS_WORKSPACE="${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" MDAT_SPAWN_EFFORT MDAT_SPAWN_PRESET HARNESS_MODEL_LIGHT HARNESS_MODEL_MAIN HARNESS_EFFORT
@@ -119,6 +120,47 @@ spawnCliResolved="$( AgentsToolsReviewFlowReviewCliResolved "" )" || spawnCliRes
 if [ "$spawnCliResolved" = "none" ] ; then
 	echo "⛔ ERROR: DistroAgentsConsole: no tier is set in this workspace (SPAWN_TIER_NORMAL), so no preset names the CLI service a spawn runs on. rc=5 means exactly this -- nothing was chosen to start, which is distinct from rc=1 (something was chosen and could not be started). Spawn an internal agent instead, or choose one of the spawn services and select it with --apply: DistroAgentsTools.fn.sh --owner-setup-claude --apply (this package's own Claude harness), or --owner-setup-claude-native (the vendor claude CLI as installed on this machine), or --owner-setup-copilot, or --owner-setup-copilot-native (the vendor copilot CLI as installed on this machine), or --owner-setup-grok (this package's own xAI Grok harness), or --owner-setup-scaleway. executing=${MMDAPP}; spawn settings=${MDAT_SPAWN_SETTINGS_WORKSPACE:-this workspace}" >&2
 	set +e ; return 5
+fi
+## The chosen service's derived settings, before this start writes its records, thread or scan: a leg that states no endpoint or token of its own needs its preset's endpoint or one of its declared credential keys.
+type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
+spawnSettingsKind="$( AgentsToolsSpawnProxyLaunchCliKind "$spawnCliResolved" )"
+if [ "$spawnSettingsKind" = "harness" ] ; then
+	spawnSettingsLegFile=""
+	for spawnSettingsLegPath in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
+		[ -f "$spawnSettingsLegPath" ] || continue
+		spawnSettingsLegName="${spawnSettingsLegPath##*/Agents}"
+		spawnSettingsLegName="${spawnSettingsLegName%Harness.sh}"
+		shopt -s nocasematch
+		[[ "$spawnSettingsLegName" != "${spawnCliResolved//-/}" ]] || spawnSettingsLegFile="$spawnSettingsLegPath"
+		shopt -u nocasematch
+		[ -z "$spawnSettingsLegFile" ] || break
+	done
+	if [ -n "$spawnSettingsLegFile" ] ; then
+		spawnSettingsLegDefault="$( sed -n '/^HARNESS_ENDPOINT=/ { p ; q ; }' "$spawnSettingsLegFile" )" || :
+		if [ -n "$spawnSettingsLegDefault" ] ; then
+			spawnSettingsLegDefault="$( env -i "$BASH" -c "$spawnSettingsLegDefault ; printf '%s' \"\${HARNESS_ENDPOINT:-}\"" 2> /dev/null )" || spawnSettingsLegDefault=""
+		fi
+		spawnSettingsEndpoint="$( AgentsToolsPresetOverlay HARNESS_ENDPOINT_URL 2> /dev/null )" || spawnSettingsEndpoint=""
+		if [ -z "$spawnSettingsLegDefault" ] && [ -z "$spawnSettingsEndpoint" ] ; then
+			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the CLI service $spawnCliResolved has no endpoint of its own and the preset names no PRESET_ENDPOINT_URL, so HARNESS_ENDPOINT_URL is empty -- nothing was started. Set PRESET_ENDPOINT_URL in the preset in the paying workspace ${spawnPayingWorkspace}; executing=${MMDAPP}; paying=${spawnPayingWorkspace}" >&2
+			set +e ; return 1
+		fi
+		spawnSettingsLegDefault="$( sed -n '/^HARNESS_TOKEN_MAIN=/ { p ; q ; }' "$spawnSettingsLegFile" )" || :
+		if [ -n "$spawnSettingsLegDefault" ] ; then
+			spawnSettingsLegDefault="$( env -i "$BASH" -c "$spawnSettingsLegDefault ; printf '%s' \"\${HARNESS_TOKEN_MAIN:-}\"" 2> /dev/null )" || spawnSettingsLegDefault=""
+		fi
+		if [ -z "$spawnSettingsLegDefault" ] ; then
+			spawnSettingsKeys="$( AgentsToolsPresetCredentialKeys "$spawnCliResolved" )" || :
+			spawnSettingsKeyFound=""
+			for spawnSettingsKeyName in $spawnSettingsKeys ; do
+				[ -z "$( AgentsToolsPresetOverlay "$spawnSettingsKeyName" 2> /dev/null )" ] || { spawnSettingsKeyFound=yes ; break ; }
+			done
+			if [ -z "$spawnSettingsKeyFound" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the CLI service $spawnCliResolved needs a credential, but the preset sets none of its declared keys: ${spawnSettingsKeys// / or } -- nothing was started. Set one of them in the preset in the paying workspace ${spawnPayingWorkspace}; executing=${MMDAPP}; paying=${spawnPayingWorkspace}" >&2
+				set +e ; return 1
+			fi
+		fi
+	fi
 fi
 spawnPresetRecorded="" ; spawnCredentialRecorded=""
 case "$MDAT_SPAWN_PRESET" in
@@ -1146,7 +1188,7 @@ elif [ -n "$trackedItemName" ] && [ -n "$trackedItemState" ] ; then
 	AgentsToolsBoardStatesItemInto sandboxItem "$trackedItemName" || :
 fi
 AgentsToolsSpawnStartStepsMark sandbox
-inputScanDef="" ; inputScanFile="" ; scanStepsFile="" ; seedRoutineSteps=""
+inputScanDef="" ; inputScanFile="" ; scanStepsFile="" ; launchStepMarker="" ; seedRoutineSteps=""
 if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
 	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 	inputScanDef="$( AgentsToolsRoutineRequirementsKeyLines "$routineFilePath" input-scan-def | LC_ALL=C grep -v -x 'none' || : )"
@@ -1155,7 +1197,10 @@ if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
 		inputScanFile="$sandboxRoot/.input-scan.$MDAT_SPAWN_SESSION_ID.md"
 		scanStepsFile="$sessionStateDir/scan-steps"
 		: > "$scanStepsFile" 2> /dev/null || scanStepsFile=""
+		AgentsToolsSessionStoreSessionPartInto launchStepMarker "$MMDAPP" "$MDAT_SPAWN_SESSION_ID" launch.running \
+			&& printf 'input-scan %s\n' "$( date +%s )" > "$launchStepMarker" 2> /dev/null || launchStepMarker=""
 		MDAT_SCAN_TRACE_FILE="$scanStepsFile" AgentsToolsInputScanDefRun "$inputScanDef" "$callerName" "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$inputScanFile" || {
+			[ -z "$launchStepMarker" ] || rm -f -- "$launchStepMarker" 2> /dev/null || :
 			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
 			[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
 			set +e ; return 1
@@ -1163,6 +1208,7 @@ if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
 	fi
 fi
 AgentsToolsSpawnStartStepsMark input-scan
+[ -z "$launchStepMarker" ] || rm -f -- "$launchStepMarker" 2> /dev/null || :
 if [ -n "$workDutyDispatchFile" ] ; then
 	type AgentsToolsWorkDutyDispatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.decl.include"
 	spawnContext+=$'\n\n'"$( AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$spawnStampUtc" "$inputScanFile" "$callerName" )"

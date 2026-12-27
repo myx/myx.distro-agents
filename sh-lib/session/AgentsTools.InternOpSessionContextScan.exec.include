@@ -500,7 +500,7 @@ case "$1" in
 		local AGENTS_BOARD_TYPE_TABLE_CACHE="$boardTypeTable" AGENTS_BOARD_LIVE_HOLDERS_CACHE="$boardLiveHolders"
 		export AGENTS_BOARD_TYPE_TABLE_CACHE AGENTS_BOARD_LIVE_HOLDERS_CACHE
 		## THE RUN STATE OF A BLOCKED OR PARKED ITEM THAT NAMES A RUN IN ITS blocked-on, a line a run: one pass over those items, one over the table of sessions, and for an ended run the state of its dispatch item as its review word.
-		local blockRunFiles=() blockRunText="" blockRunRows="" blockRunItem blockRunToken blockRunLive blockRunState blockRunStatus blockRunExit blockRunSpawn blockRunReview blockRunRecord blockRunLine blockRunDispatch blockRunBy blockRunPath
+		local blockRunFiles=() blockRunText="" blockRunRows="" blockRunItem blockRunToken blockRunLive blockRunState blockRunStatus blockRunExit blockRunSpawn blockRunReview blockRunRecord blockRunLine blockRunDispatch blockRunBy blockRunPath blockRunWanted="" blockRunActiveText="" blockRunMeasureFile="" blockRunMeasured="" blockRunLookupDone="false"
 		for (( matchedAt = 0 ; matchedAt < ${#matchedFiles[@]} ; matchedAt++ )) ; do
 			case "${matchedStates[$matchedAt]}" in blocked|parked) blockRunFiles+=( "${matchedFiles[$matchedAt]}" ) ;; esac
 		done
@@ -509,8 +509,24 @@ case "$1" in
 			type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
 			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			## THE ACTIVE SET'S OWN LIVE-BLOCK ROWS, only for the ids the blocked-on words name: never the historical spawned-sessions registry.
+			type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+			blockRunWanted="$( printf '%s\n' "$blockRunRows" | LC_ALL=C awk -F'\t' '{ wordCount = split($2, wordList, " ") ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) printf " %s ", wordList[wordAt] }' )"
+			blockRunActiveText="$( AgentsToolsSessionLiveBlockText 2> /dev/null )" || blockRunActiveText=""
+			blockRunMeasureFile="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-blocked-run-rows.XXXXXX" 2> /dev/null )" || blockRunMeasureFile=""
+			if [ -n "$blockRunMeasureFile" ] ; then
+				printf '%s\n' "$blockRunActiveText" | MDAT_BLOCK_RUN_IDS="$blockRunWanted" LC_ALL=C awk 'NF == 17 && ( index(ENVIRON["MDAT_BLOCK_RUN_IDS"], " " $2 " ") || index(ENVIRON["MDAT_BLOCK_RUN_IDS"], " " $8 " ") )' > "$blockRunMeasureFile"
+				AgentsToolsRegistryMeasureRows "$blockRunMeasureFile" "" "" 17
+				blockRunMeasured="$measuredRows"
+				blockRunLookupDone="true"
+				rm -f "$blockRunMeasureFile" 2> /dev/null
+			fi
 			while IFS=$'\t' read -r blockRunItem blockRunToken blockRunLive blockRunState blockRunStatus blockRunExit blockRunSpawn ; do
 				[ -n "$blockRunItem" ] || continue
+				if [ "$blockRunLive" = "outside the active set" ] ; then
+					blockRunText="$blockRunText$blockRunItem"$'\t'"blocked-on run state: $blockRunToken outside the active set"$'\n'
+					continue
+				fi
 				if [ "$blockRunLive" = live ] ; then
 					blockRunText="$blockRunText$blockRunItem"$'\t'"blocked-on run state: $blockRunToken live ($blockRunState)"$'\n'
 					continue
@@ -539,7 +555,7 @@ case "$1" in
 					esac
 				fi
 				blockRunText="$blockRunText$blockRunItem"$'\t'"blocked-on run state: $blockRunToken ended ($blockRunState: $blockRunStatus, exit $blockRunExit), review $blockRunReview"$'\n'
-			done <<< "$( printf '%s\n@@blocked\n%s\n' "$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null )" "$blockRunRows" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsContextScanBlockedRuns.awk" )"
+			done <<< "$( printf '%s\n@@blocked\n%s\n' "$blockRunMeasured" "$blockRunRows" | awk -v blockRunLookupDone="$blockRunLookupDone" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsContextScanBlockedRuns.awk" )"
 		fi
 		matchedAt=0
 		while [ "$matchedAt" -lt "${#matchedFiles[@]}" ] ; do

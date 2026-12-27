@@ -177,7 +177,7 @@ try:
     danClient, danData = signIn(portNumber, "dan")
     check("a tool answers with its frame, under the sequence of the request", (adaClient.ask("try-manage", {"device": "s1"})["command"]), "management-start")
     check("a device of another group is no device", errorOf(adaClient.ask("try-manage", {"device": "s2"})), ("notify-error", "try-manage", "no such device"))
-    check("a tier too low is refused", errorOf(danClient.ask("execute-action", {"action": "stop", "device": "s2"}))[2], "this needs tier-owner")
+    check("a tier too low is refused", errorOf(danClient.ask("execute-action", {"action": "stop", "device": "s2"}))[2], "this needs tier-admin")
     check("an action with no row is refused, for the owner too", errorOf(bossClient.ask("execute-action", {"action": "format", "device": "s2"}))[2], "the command is not served")
     check("the command with no action is refused too", errorOf(bossClient.ask("execute-action", {"device": "s2"}))[2], "the command is not served")
     check("none of the refused reached the tool", len(toolCalls()), 1)
@@ -365,8 +365,8 @@ try:
     writeTasks(("t1", "running"), ("t2", "waiting"), ("t3", "done"))
     danClient, adaClient, twinClient, bossClient = [signIn(portNumber, personWord)[0] for personWord in ("dan", "ada", "ada", "boss")]
     check("tasks are for tier-admin of the team", [errorOf(danClient.ask(commandName, {"task": "t1", "position": 0}))[2] for commandName in ("tasks-read", "task-output")], ["this needs tier-admin"] * 2)
-    check("a stop is for tier-owner", errorOf(adaClient.ask("task-stop", {"task": "t1"}))[2], "this needs tier-owner")
-    check("who may stop reaches the tool", (bossClient.ask("task-stop", {"task": "t1"})["command"], toolCalls()[-1].split(" ")[0]), ("management-start", "task-stop"))
+    check("a stop is for tier-admin too, and so are the start and the stop of a session", [errorOf(danClient.ask(commandName, commandArguments))[2] for commandName, commandArguments in (("task-stop", {"task": "t1"}), ("execute-action", {"action": "launch"}), ("execute-action", {"action": "stop", "device": "s2"}))], ["this needs tier-admin"] * 3)
+    check("who may stop reaches the tool", (adaClient.ask("task-stop", {"task": "t1"})["command"], toolCalls()[-1].split(" ")[0]), ("management-start", "task-stop"))
     check("a read gives the lines and the tasks", [len(adaClient.ask("tasks-read")["arguments"][listName]) for listName in ("lines", "tasks")], [1, 3])
     twinClient.ask("tasks-read")
     for socketClient in (adaClient, twinClient, danClient, bossClient):
@@ -476,6 +476,51 @@ try:
     writeJson("state/access-requests.json", requestRows)
     serviceProcess, portNumber = startService()
     check("the open requests are bounded", errorOf(signIn(portNumber, "hal@example.org")[0].ask("access-request"))[2], "the rig takes no more requests now")
+
+    print("-- 11. an act that the admins decide together --")
+    writeJson("person-kay.json", {"account": "kay", "name": "Kay", "email": "kay@example.org", "tier": "tier-admin"})
+    def requestsFor(accountName):
+        signedData = signIn(portNumber, accountName)[1]["arguments"]
+        return [[rowData[fieldName] for fieldName in ("name", "note", "action", "state", "answer")] for rowData in signedData["inbox"] if rowData.get("kind") == "person-request"]
+
+    def requestId(accountName="ivy"):
+        return [rowData["id"] for rowData in signIn(portNumber, accountName)[1]["arguments"]["inbox"] if rowData.get("kind") == "person-request"][-1]
+
+    def lastInput():
+        return json.loads(toolCalls()[-1].split(" ", 1)[1])
+
+    ivyClient, kayClient, bossClient, danClient = [signIn(portNumber, personWord)[0] for personWord in ("ivy", "kay", "boss", "dan")]
+    kayClient.readNotices(1)
+    askedFrame = ivyClient.ask("person-drop", {"id": "p9"})
+    check("the asker is told that it waits, and counts as the first yes", (askedFrame["command"], askedFrame["arguments"], lastInput().get("answers")), ("person-request", {"state": "open"}, "ivy=yes"))
+    check("the other admins get it at once", [rowData.get("name") for noticeData in kayClient.readNotices(8) if noticeData["command"] == "notify-inbox" for rowData in noticeData["arguments"]["inbox"] if rowData["kind"] == "person-request"], ["p9"])
+    check("it stands with every admin and owner, each with the own answer, and with nobody else", [requestsFor(accountName) for accountName in ("ivy", "kay", "boss", "dan")], [[["p9", "ivy", "person-drop", "open", "yes"]], [["p9", "ivy", "person-drop", "open", ""]], [["p9", "ivy", "person-drop", "open", ""]], []])
+    check("to answer takes tier-admin", errorOf(danClient.ask("person-request-answer", {"request": requestId(), "answer": "yes"}))[2], "this needs tier-admin")
+    check("a request that is not there and a word that is no answer are refused", [errorOf(kayClient.ask("person-request-answer", requestArguments))[2] for requestArguments in ({"request": "person-request:0", "answer": "yes"}, {"request": ["x"], "answer": "yes"}, {"request": requestId(), "answer": "yes olga=yes"})], ["no such request"] * 2 + ["the answer is yes or no"])
+    kayClient.ask("person-request-answer", {"request": requestId(), "answer": "no"})
+    check("the act is asked for again as the asker’s, with every answer and the stamp", [lastInput()["person"]["account"], lastInput()["arguments"], lastInput()["answers"], lastInput()["stamp"]], ["ivy", {"id": "p9"}, "ivy=yes kay=no", "7"])
+    kayClient.ask("person-drop", {"id": "p9"})
+    check("who asks for the same joins it, and the last word of a person counts", (lastInput()["answers"], len(requestsFor("boss"))), ("ivy=yes kay=yes", 1))
+    serviceProcess.kill()
+    serviceProcess.wait()
+    serviceProcess, portNumber = startService()
+    ivyClient, kayClient, bossClient = [signIn(portNumber, personWord)[0] for personWord in ("ivy", "kay", "boss")]
+    check("it outlives the service", requestsFor("kay"), [["p9", "ivy", "person-drop", "open", "yes"]])
+    check("nobody else takes it back", errorOf(kayClient.ask("person-request-drop", {"request": requestId()}))[2], "no such request")
+    openRequest, callCount = requestId(), len(toolCalls())
+    twinClient, answerFrames = signIn(portNumber, "boss")[0], []
+    answerThreads = [threading.Thread(target=lambda socketClient=socketClient: answerFrames.append(socketClient.ask("person-request-answer", {"request": openRequest, "answer": "yes"}))) for socketClient in (bossClient, twinClient)]
+    for answerThread in answerThreads:
+        answerThread.start()
+    for answerThread in answerThreads:
+        answerThread.join()
+    check("two answers at the same moment do it once", (sorted(frameData["command"] for frameData in answerFrames), len(toolCalls()) - callCount), (["command-done", "notify-error"], 1))
+    check("what is closed stays with the asker alone, until the asker drops it", (requestsFor("ivy"), requestsFor("kay"), ivyClient.ask("person-request-drop", {"request": openRequest})["command"], requestsFor("ivy")), ([["p9", "ivy", "person-drop", "agreed", "yes"]], [], "command-done", []))
+    ivyClient.ask("person-save", {"id": "", "name": "Eve"})
+    check("a refusal closes it, and the asker sees it", (bossClient.ask("person-request-answer", {"request": requestId(), "answer": "no"})["arguments"], requestsFor("boss"), requestsFor("ivy")), ({"state": "refused"}, [], [["Eve", "ivy", "person-save", "refused", "yes"]]))
+    ivyClient.ask("person-save", {"id": "", "name": "broken-one"})
+    check("one that can no longer be done is closed with the reason", (errorOf(bossClient.ask("person-request-answer", {"request": requestId(), "answer": "yes"}))[2], requestsFor("boss"), [rowData["text"] for rowData in signIn(portNumber, "ivy")[1]["arguments"]["inbox"] if rowData.get("state") == "failed"]), ("the address is taken", [], ["the address is taken"]))
+    check("a refusal of the first ask leaves no request", (errorOf(ivyClient.ask("person-save", {"id": "", "name": "broken-one", "position": "boss=yes"}))[2], len(requestsFor("ivy"))), ("the address is taken", 2))
 finally:
     serviceProcess.kill()
 

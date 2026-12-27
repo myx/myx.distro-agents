@@ -1015,7 +1015,7 @@ rigAssert "the launch agreed with it, so the only reply is the end post, in its 
 	"$( rigPostsMade | awk 'NR > 1 { printf "%s %s ", $2, $3 ; }' )" "1700000001.000101 🏁_run_end "
 
 rigReset
-{ cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=scaleway\nSPAWN_HARNESS_TIER=light\n' ; } > "$rigTmp/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=scaleway\n' > "$rigTmp/ws/.local/.agents/preset-scaleway.agent.env"
+{ cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=scaleway\nSPAWN_HARNESS_TIER=light\n' ; } > "$rigTmp/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=scaleway\nSCALEWAY_API_KEY=rig-not-a-credential\n' > "$rigTmp/ws/.local/.agents/preset-scaleway.agent.env"
 rigSpawn rig-other ; rigOpRc=$?
 rigAssert "a harness leg: the start post says so, with its tier" \
 	"$rigOpRc:$( LC_ALL=C rigYes grep -q -F '\n🤖 scaleway · runs: harness · tier: light · wait: true · dispatch: `none`' "$rigTmp/scenario/post.1" )" 0:yes
@@ -1052,7 +1052,7 @@ rigReset
 rigSpawnMember=magic-coordinator rigSpawn rig-cli
 rigCow="$( sed -n '/^SESSION_ID=/ { s///p ; q ; }' "$rigTmp/op.out" )"
 [ -n "$rigCow" ] && [ -f "$rigTmp/ws/.local/agents/spawned/$rigCow/$rigCow.spawn.md" ] || rigRefuse "the rig did not start a coworking session: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
-{ cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=scaleway\nSPAWN_HARNESS_TIER=light\n' ; } > "$rigTmp/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=scaleway\n' > "$rigTmp/ws/.local/.agents/preset-scaleway.agent.env"
+{ cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=scaleway\nSPAWN_HARNESS_TIER=light\n' ; } > "$rigTmp/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=scaleway\nSCALEWAY_API_KEY=rig-not-a-credential\n' > "$rigTmp/ws/.local/.agents/preset-scaleway.agent.env"
 rigSpawnMember=magic-tester rigSpawn rig-other "$rigCow" "$rigCow"
 rigJoiner="$( find "$rigTmp/ws/.local/agents/spawned/$rigCow" -maxdepth 1 -name '*.spawn.md' 2> /dev/null | awk -v cowId="$rigCow" '{ sub( /.*\//, "" ) ; sub( /\.spawn\.md$/, "" ) ; } $0 != cowId && ! joinerFound { print ; joinerFound = 1 ; }' )"
 [ -n "$rigJoiner" ] || rigRefuse "the rig's second spawn did not join the session's sandbox: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"

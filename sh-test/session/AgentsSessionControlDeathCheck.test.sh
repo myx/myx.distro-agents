@@ -285,7 +285,7 @@ rigSettle d-gone
 rigTen=0
 while [ "$rigTen" -lt 10 ] ; do rigOne d-gone ; rigTen=$(( rigTen + 1 )) ; done
 rigAssert "a death is recorded once and asked once: after ten more ticks one line, one question to its reviewer, one open record" \
-	"$( rigDeadLines d-gone ):$( rigQuestions d-gone ):$( rigAsks d-gone )" "1:CRIG00001 - magic-coordinator;:magic-coordinator;"
+	"$( rigDeadLines d-gone ):$( rigQuestions d-gone ):$( rigAsks d-gone )" "1:CRIGTRACK - magic-coordinator;:magic-coordinator;"
 ## Its supervising shell is still closing it.
 rigStand ''
 rigRec d-closng d-closng keeper-rig spawn-started "supervisor-process: $( rigProcBegan "$rigStandPid" )
@@ -408,7 +408,7 @@ rigThread only d-gone ; rigOnly="$rigThreadPid"
 rigWaitFor 20 rigHolds d-gone "$rigOnly" || rigRefuse "the thread of d-gone did not start: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/only.err" | cut -c1-600 )"
 sleep 10
 rigAssert "the thread stays when the only run of its session is a death and its question is open: after ten ticks it lives, with its pid file and its lock, the state member-dead, and it has posted nothing more" \
-	"$( rigEnded "$rigOnly" && echo ended || echo alive ):$( rigControl d-gone | LC_ALL=C tr ' ' '\n' | grep -c -x -e pid -e lock ):$( rigState d-gone ):$( rigQuestions d-gone ):$(( $( grep -c '^chat.postMessage ' "$rigSlack/calls" ) - rigCalls ))" "alive:2:member-dead:CRIG00001 - magic-coordinator;:0"
+	"$( rigEnded "$rigOnly" && echo ended || echo alive ):$( rigControl d-gone | LC_ALL=C tr ' ' '\n' | grep -c -x -e pid -e lock ):$( rigState d-gone ):$( rigQuestions d-gone ):$(( $( grep -c '^chat.postMessage ' "$rigSlack/calls" ) - rigCalls ))" "alive:2:member-dead:CRIGTRACK - magic-coordinator;:0"
 rigCall --manager-session-list > "$rigTmp/list.out" 2> "$rigTmp/list.err" < /dev/null
 rigAssert "a session with no live run and an open question reads waiting in the list of sessions" \
 	"$( awk '$1 == "session" && $2 == "d-gone" { for ( wordAt = 3 ; wordAt <= NF ; wordAt++ ) { if ( $wordAt == "waiting" ) { print "waiting" ; exit ; } ; } ; }' "$rigTmp/list.out" )" "waiting"
@@ -425,8 +425,8 @@ rigRec d-plain d-plain keeper-rig spawn-started "supervisor-process: $rigGoneShe
 session-comment: plain start
 "
 rigOne d-plain ; rigSettle d-plain
-rigAssert "a dead run with no reviewer and no parent session is told to the human-owner as a plain message, in words that say it died, and asked of magic-coordinator in magic-team: one message, one question, one record" \
-	"$( rigNotes d-plain ):$( rigQuestions d-plain ):$( rigAsks d-plain ):$( LC_ALL=C grep -F -- '`d-plain`' "$rigSlack/bodies" | grep -c -F -- 'No session requested this run' )" "URIGOWNER - human-owner;:CRIG00001 - magic-coordinator;:magic-coordinator;:1"
+rigAssert "a dead run with no reviewer and no parent session is told to the human-owner as a plain message, in words that say it died, and asked of magic-coordinator in the event-track channel: one message, one question, one record" \
+	"$( rigNotes d-plain ):$( rigQuestions d-plain ):$( rigAsks d-plain ):$( LC_ALL=C grep -F -- '`d-plain`' "$rigSlack/bodies" | grep -c -F -- 'No session requested this run' )" "URIGOWNER - human-owner;:CRIGTRACK - magic-coordinator;:magic-coordinator;:1"
 rigOne d-plain
 rigAssert "its record stays open and its death unsettled until that question is answered, and the session reads member-dead" \
 	"$( rigHeader d-plain status ):$( rigDeadSettled d-plain d-plain && echo settled || echo unsettled ):$( rigState d-plain )" "spawn-started:unsettled:member-dead"
@@ -434,8 +434,8 @@ rigAssert "its record stays open and its death unsettled until that question is 
 rigRec d-noitm d-noitm keeper-rig spawn-started "${rigAsked}supervisor-process: $rigGoneShell
 "
 rigOne d-noitm ; rigSettle d-noitm
-rigAssert "a dead run with no dispatch item gets the message and the question: one note in the thread of the session that requested it, addressed to the member that brought it in, and one question to magic-coordinator in magic-team, its own session having no thread; its record stays open and the death unsettled" \
-	"$( rigNotes d-noitm ):$( rigQuestions d-noitm ):$( rigAsks d-noitm ):$( rigHeader d-noitm status ):$( rigDeadSettled d-noitm d-noitm && echo settled || echo unsettled )" "${rigReqThread%%:*} ${rigReqThread#*:} magic-coordinator;:CRIG00001 - magic-coordinator;:magic-coordinator;:spawn-started:unsettled"
+rigAssert "a dead run with no dispatch item gets the message and the question: one note in the thread of the session that requested it, addressed to the member that brought it in, and one question to magic-coordinator in the event-track channel; its record stays open and the death unsettled" \
+	"$( rigNotes d-noitm ):$( rigQuestions d-noitm ):$( rigAsks d-noitm ):$( rigHeader d-noitm status ):$( rigDeadSettled d-noitm d-noitm && echo settled || echo unsettled )" "${rigReqThread%%:*} ${rigReqThread#*:} magic-coordinator;:CRIGTRACK - magic-coordinator;:magic-coordinator;:spawn-started:unsettled"
 ## A participant whose reviewer is the session that requested it, and the member that brought it in still runs there.
 rigItem item-part d-part s-req
 rigRec d-part s-req keeper-rig spawn-started "${rigAsked}session-thread: $rigReqThread
@@ -443,8 +443,8 @@ supervisor-process: $rigGoneShell
 spawns: item-part
 "
 rigOne s-req ; rigSettle s-req
-rigAssert "the question about a dead participant goes to the member that brought it in: one post in the thread of that session, the question, addressed to that member; no note beside it and nothing to the human-owner" \
-	"$( rigQuestions d-part ):$( rigNotes d-part ):$( rigAsks s-req ):$( rigDeadLine s-req d-part | LC_ALL=C cut -d ' ' -f 3 ):$( rigState s-req )" "${rigReqThread%%:*} ${rigReqThread#*:} magic-coordinator;::magic-coordinator;:role=participant:member-dead"
+rigAssert "the question about a dead participant is addressed to the member that brought it in, in the event-track channel; no note beside it and nothing to the human-owner" \
+	"$( rigQuestions d-part ):$( rigNotes d-part ):$( rigAsks s-req ):$( rigDeadLine s-req d-part | LC_ALL=C cut -d ' ' -f 3 ):$( rigState s-req )" "CRIGTRACK - magic-coordinator;::magic-coordinator;:role=participant:member-dead"
 ## Its reviewer is a person, and the member that brought it in still runs in the session that requested it.
 rigItem item-ho d-ho human-owner
 rigRec d-ho d-ho keeper-myx spawn-started "${rigAsked}supervisor-process: $rigGoneShell
@@ -454,8 +454,8 @@ session-comment: daily of Monday
 rigReacts="$( grep -c -x -F -- 'reactions.add rig-bot-token-TEAM' "$rigSlack/calls" 2> /dev/null || : )"
 rigOne d-ho ; rigSettle d-ho
 rigReacts=$(( $( grep -c -x -F -- 'reactions.add rig-bot-token-TEAM' "$rigSlack/calls" 2> /dev/null || : ) - rigReacts ))
-rigAssert "the question about a run whose item a person reviews goes where the run reports to, whatever its reviewer: one post in the thread of that session, to its member, and no note beside it" \
-	"$( rigQuestions d-ho ):$( rigNotes d-ho ):$( rigAsks d-ho )" "${rigReqThread%%:*} ${rigReqThread#*:} magic-coordinator;::magic-coordinator;"
+rigAssert "the question about a run whose item a person reviews is asked in the event-track channel, addressed to the member the run reports to, and no note beside it" \
+	"$( rigQuestions d-ho ):$( rigNotes d-ho ):$( rigAsks d-ho )" "CRIGTRACK - magic-coordinator;::magic-coordinator;"
 ## Its reviewer is a session that has ended.
 rigRec s-over s-over magic-coordinator spawn-succeeded "${rigClosed}session-thread: CRIGSESS2:1700000002.000100
 "
@@ -468,8 +468,8 @@ supervisor-process: $rigGoneShell
 spawns: item-ended
 "
 rigOne d-ended ; rigSettle d-ended
-rigAssert "the question about a run whose parent session has ended goes to the next rung, magic-coordinator, in magic-team where its own session has no thread, and nothing is posted in the ended session's thread" \
-	"$( rigQuestions d-ended ):$( grep -c -F -- 'CRIGSESS2' "$rigSlack/bodies" ):$( rigAsks d-ended )" "CRIG00001 - magic-coordinator;:0:magic-coordinator;"
+rigAssert "the question about a run whose parent session has ended goes to the next rung, magic-coordinator, in the event-track channel, and nothing is posted in the ended session's thread" \
+	"$( rigQuestions d-ended ):$( grep -c -F -- 'CRIGSESS2' "$rigSlack/bodies" ):$( rigAsks d-ended )" "CRIGTRACK - magic-coordinator;:0:magic-coordinator;"
 ## Its own session has a thread, and nobody that could review it is live: the question goes there, to magic-coordinator.
 rigRec s-own s-own magic-coordinator spawn-succeeded "${rigClosed}session-thread: CRIGSESS3:1700000003.000100
 "
@@ -478,8 +478,8 @@ rigRec d-own s-own keeper-rig spawn-started "supervisor-process: $rigGoneShell
 spawns: item-own
 "
 rigOne s-own ; rigSettle s-own
-rigAssert "the question about a dead run with no live reviewer goes to magic-coordinator in the thread of the run's own session, and nothing to the human-owner" \
-	"$( rigQuestions d-own ):$( rigAsks s-own ):$( rigPosts '`d-own`' | grep -c -F -- 'URIGOWNER' )" "CRIGSESS3 1700000003.000100 magic-coordinator;:magic-coordinator;:0"
+rigAssert "the question about a dead run with no live reviewer goes to magic-coordinator in the event-track channel, and nothing to the human-owner" \
+	"$( rigQuestions d-own ):$( rigAsks s-own ):$( rigPosts '`d-own`' | grep -c -F -- 'URIGOWNER' )" "CRIGTRACK - magic-coordinator;:magic-coordinator;:0"
 ## It posted its handback in the thread of the session that requested it, and then died with its record open.
 rigItem item-hb d-hb human-owner review
 rigRec d-hb d-hb keeper-rig spawn-started "${rigAsked}supervisor-process: $rigGoneShell
@@ -489,8 +489,8 @@ mkdir -p "$rigStores/d-hb"
 printf '%s\n' "$rigStores/d-hb/session-transcript.log" > "$rigStores/d-hb/transcript"
 printf '2026-10-13T06:00:00Z HANDBACK to=session-parent text="the rig step is done"\n' > "$rigStores/d-hb/session-transcript.log"
 rigOne d-hb ; rigSettle d-hb
-rigAssert "a run that died after its handback is a death, and gets the question where it reports to, and no note beside it" \
-	"$( rigDeadLines d-hb d-hb ):$( rigQuestions d-hb ):$( rigNotes d-hb ):$( rigAsks d-hb )" "1:${rigReqThread%%:*} ${rigReqThread#*:} magic-coordinator;::magic-coordinator;"
+rigAssert "a run that died after its handback is a death, and gets the question in the event-track channel, and no note beside it" \
+	"$( rigDeadLines d-hb d-hb ):$( rigQuestions d-hb ):$( rigNotes d-hb ):$( rigAsks d-hb )" "1:CRIGTRACK - magic-coordinator;::magic-coordinator;"
 ## Two runs of one session die between two ticks: a session a client founded, with no record under its own id.
 rigItem item-two-a d-two-a human-owner
 rigItem item-two-b d-two-b human-owner
@@ -505,7 +505,7 @@ rigOne s-two
 rigTwoLines="$( rigDeadLines s-two d-two-a ):$( rigDeadLines s-two d-two-b ):$( rigDeadLines s-two )"
 rigSettle s-two ; rigOne s-two ; rigSettle s-two
 rigAssert "two dead runs are two lines, and two questions, each naming one of them, with two open records" \
-	"$rigTwoLines:$( rigQuestions d-two-a ):$( rigQuestions d-two-b ):$( rigAsks s-two )" "1:1:2:CRIG00001 - magic-coordinator;:CRIG00001 - magic-coordinator;:magic-coordinator;magic-coordinator;"
+	"$rigTwoLines:$( rigQuestions d-two-a ):$( rigQuestions d-two-b ):$( rigAsks s-two )" "1:1:2:CRIGTRACK - magic-coordinator;:CRIGTRACK - magic-coordinator;:magic-coordinator;magic-coordinator;"
 
 echo "-- 5. what the question says, and how it is posted --"
 rigBody="$( rigQuestionBody d-ho )"
@@ -529,7 +529,7 @@ rigOne d-retry ; rigSettle d-retry
 rigAssert "the stub refuses the first post: no question stands, no record is open, the line of the death keeps no question, and the log of the thread says that it failed" \
 	"[$( rigQuestions d-retry )]:[$( rigAsks d-retry )]:$( rigDeadLine d-retry d-retry | grep -c -F -- 'asked=' ):$( rigLogHas d-retry 'it is tried again' | awk '{ print ( $1 >= 1 ) ? "said" : "not-said" ; }' ):$( grep -c -F -- '`d-retry`' "$rigSlack/bodies.refused" 2> /dev/null )" "[]:[]:0:said:1"
 rigOne d-retry ; rigSettle d-retry
-rigAssert "and takes the second: one question stands where it was sent, and one record is open" "$( rigQuestions d-retry ):$( rigAsks d-retry )" "CRIG00001 - magic-coordinator;:magic-coordinator;"
+rigAssert "and takes the second: one question stands where it was sent, and one record is open" "$( rigQuestions d-retry ):$( rigAsks d-retry )" "CRIGTRACK - magic-coordinator;:magic-coordinator;"
 ## Ended at its bound after Slack took the question, before the post marked it: the first emoji is left unanswered.
 rigItem item-cut d-cut human-owner
 rigRec d-cut d-cut keeper-rig spawn-started "supervisor-process: $rigGoneShell
@@ -541,7 +541,7 @@ rigCutFirst="$( rigQuestions d-cut ):$( rigAsks d-cut ):$( rigDeadLine d-cut d-c
 rm -f "$rigSlack/hang-react" ; rigBound 30
 rigOne d-cut ; rigSettle d-cut ; rigOne d-cut ; rigSettle d-cut
 rigAssert "a post that is ended at its bound after Slack took the question is not posted again: the next try finds its record, places its emoji and keeps its id on the line, and one question stands with one record" \
-	"$rigCutFirst|$( rigQuestions d-cut ):$( rigAsks d-cut ):$( rigDeadLine d-cut d-cut | grep -c -F -- 'asked=' )" "CRIG00001 - magic-coordinator;:magic-coordinator;:0:said|CRIG00001 - magic-coordinator;:magic-coordinator;:1"
+	"$rigCutFirst|$( rigQuestions d-cut ):$( rigAsks d-cut ):$( rigDeadLine d-cut d-cut | grep -c -F -- 'asked=' )" "CRIGTRACK - magic-coordinator;:magic-coordinator;:0:said|CRIGTRACK - magic-coordinator;:magic-coordinator;:1"
 ## The post was made and its record could not be written: what the send answered is kept, and nothing else of it.
 rigItem item-sent d-sent human-owner
 rigRec d-sent d-sent keeper-rig spawn-started "supervisor-process: $rigGoneShell
@@ -581,7 +581,7 @@ rm -f "$rigSlack/hang" ; rigBound 30
 rigWaitFor 40 rigHangAsked
 sleep 4
 rigAssert "and it is tried again once the stub answers: one question for each of the two dead runs, and two open records" \
-	"$( rigQuestions d-hang ):$( rigQuestions c-hang ):$( rigAsks s-hang )" "CRIG00001 - magic-coordinator;:CRIG00001 - magic-coordinator;:magic-coordinator;magic-coordinator;"
+	"$( rigQuestions d-hang ):$( rigQuestions c-hang ):$( rigAsks s-hang )" "CRIGTRACK - magic-coordinator;:CRIGTRACK - magic-coordinator;:magic-coordinator;magic-coordinator;"
 
 echo "-- 7. who speaks: the thread while it lives, and a death it told is told by no other --"
 rigInside(){ ## lines of a script, run inside the tooling's own context in the rig workspace

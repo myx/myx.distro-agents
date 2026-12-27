@@ -67,9 +67,6 @@ sh-lib/harness/AgentsHarnessWait.decl.include|1|kill -TERM "$afterPid"|after a w
 sh-lib/harness/AgentsHarnessSpawn.decl.include|1|kill -TERM "$stopPid"|@walk-now
 sh-lib/harness/AgentsHarnessSpawn.decl.include|1|kill -KILL "$stopPid"|@walk-now
 sh-lib/session/AgentsTools.ToolTask.decl.include|3|kill -USR1 "$callSelf"|@self
-sh-lib/common/AgentsTools.TempFiles.decl.include|1|kill -s TERM $$|@self
-sh-lib/common/AgentsTools.TempFiles.decl.include|1|kill -s INT $$|@self
-sh-lib/common/AgentsTools.TempFiles.decl.include|1|kill -s HUP $$|@self
 sh-lib/session/AgentsTools.ToolTask.decl.include|1|kill -TERM -- "-$callTimer"|NOT SAFE, LEFT: the timer started a moment before by this very shell, with no start kept beside its pid or its group to recheck
 sh-lib/session/AgentsTools.ToolTask.decl.include|1|kill -TERM -- "-$callMessenger"|NOT SAFE, LEFT: the messenger started a moment before by this very shell, with no start kept beside its pid or its group to recheck
 sh-lib/session/AgentsTools.ToolTask.decl.include|2|kill -TERM "$callTimer" ${callMessenger:+"$callMessenger"} ${callGrace:+"$callGrace"}|NOT SAFE, LEFT: the fallback plain-pid end of the same two and of the grace timer, for a shell with no real process group, the same gap as the group kill just above; the grace timer is disowned, so its number may already be given again

@@ -61,12 +61,12 @@ printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\nin
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 ## The presets of the rig: a base with a line, an extension that inherits it, one with a line of its own, one with none.
 rigAgents="$rigWs/.local/.agents"
-printf 'PRESET_CLI_SERVICE=claude\nPRESET_EXTRA_SPAWN_LINE=RIG-BASE-LINE do not paraphrase the tool names.\n' > "$rigAgents/preset-rig-base.agent.env"
+printf 'PRESET_CLI_SERVICE=claude\nANTHROPIC_API_KEY=rig-not-a-credential\nPRESET_EXTRA_SPAWN_LINE=RIG-BASE-LINE do not paraphrase the tool names.\n' > "$rigAgents/preset-rig-base.agent.env"
 printf 'PRESET_EXTEND=rig-base\nPRESET_MODEL_OR_MACRO=low\n' > "$rigAgents/preset-rig-ext.agent.env"
 printf 'PRESET_EXTEND=rig-base\nPRESET_EXTRA_SPAWN_LINE=RIG-OWN-LINE keep answers short.\n' > "$rigAgents/preset-rig-own.agent.env"
-printf 'PRESET_CLI_SERVICE=grok\n' > "$rigAgents/preset-rig-plain.agent.env"
+printf 'PRESET_CLI_SERVICE=grok\nXAI_API_KEY=rig-not-a-credential\n' > "$rigAgents/preset-rig-plain.agent.env"
 ## The workspace that pays holds a preset the spawning workspace does not.
-printf 'PRESET_CLI_SERVICE=claude\nPRESET_EXTRA_SPAWN_LINE=RIG-PAYER-LINE only the payer holds this.\n' > "$rigPayer/.local/.agents/preset-rig-paid.agent.env"
+printf 'PRESET_CLI_SERVICE=claude\nANTHROPIC_API_KEY=rig-not-a-credential\nPRESET_EXTRA_SPAWN_LINE=RIG-PAYER-LINE only the payer holds this.\n' > "$rigPayer/.local/.agents/preset-rig-paid.agent.env"
 printf '%s\n' "$rigPayer" > "$rigTmp/home/.agents/magic-team/known-workspaces.registry"
 
 rigPassCount=0

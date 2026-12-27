@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+## AgentsTools.RigPortalQuorum.decl.include -- what the admins of the rig decide on an act that is above one of them: giving `tier-admin`, and changing or removing another admin. Sourced, never run.
+## It reads `answers` and `stamp` of `toolInput`, which the API adds for a request, and the record its caller has read into cr*. The asker alone, on the first ask, is one yes.
+## Run it in a substitution: it opens the guard for itself. Prints `yes <the answers that counted>`, or the frame `person-request` {state, stamp} with `open`, `stuck` or `refused`.
+## rc 1 with the reason where no quorum may do it, or where the record is no longer what was asked about; rc 2 for a fault.
+AgentsToolsRigPortalQuorum(){ ## contact id, the tiers to give
+	local quorumStamp quorumKnown quorumRows quorumWords quorumState
+	contactsTiersQuorum="$1"
+	AgentsToolsContactsTiersGiverMay "$@" || { echo "only the owner of the rig may do that" >&2 ; return 1 ; }
+	quorumStamp="$( cksum <<< "$crName|$crOrg|$crRole|$crLanguage|$crEmail|$crTier|$crScopeTiers" )" ; quorumStamp="${quorumStamp%% *}"
+	quorumKnown="$( AgentsToolsRigPortalField stamp )"
+	[ "${quorumKnown:-$quorumStamp}" = "$quorumStamp" ] || { echo "the person was changed after this was asked" >&2 ; return 1 ; }
+	type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"
+	quorumRows="$( AgentsToolsContactsHolders --contact-holders tier-admin )" || return 2
+	quorumKnown="$( AgentsToolsRigPortalField answers )"
+	quorumWords=( $( awk -v answerList="${quorumKnown:-$contactsTiersGiver=yes}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalQuorum.awk" <<< "$quorumRows" ) )
+	quorumState="$( AgentsToolsContactsTiersTierClosing tier-admin "${quorumWords[@]}" )" || return 2
+	case "$quorumState" in
+		"closed yes") printf 'yes %s' "${quorumWords[*]:1}" ; return 0 ;;
+		"closed no") quorumState=refused ;;
+	esac
+	printf '{"command":"person-request","arguments":{"state":"%s","stamp":"%s"}}' "$quorumState" "$quorumStamp"
+}
