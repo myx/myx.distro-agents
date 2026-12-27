@@ -49,8 +49,10 @@ printf -- '---\nspawn-id: rig-run-1\nsession-id: rig-run-1\nowner: rig-owner\nst
 ## An index that is newer than every input it sums.
 : > "$rigData/board/running/.stamp"
 
+sleep 1
 rigAssert "the first call answers the sum: the parent's own tokens and the item that tracks it" "$( rigTokens rig-parent )" "107/53"
 rigAssert "the index is written under the workspace's own .local/agents" "$( [ -f "$rigWs/.local/agents/tokens-rollup.rows" ] && printf written || printf absent )" "written"
+rigAssert "its spawn-store stamp is kept beside the index" "$( [ -s "$rigWs/.local/agents/tokens-rollup.rows.stamp" ] && printf written || printf absent )" "written"
 
 ## CONTROL, NO WALK: the parent's text changes, its own date does not, so nothing is newer than the index.
 rigStamp="$( date -r "$rigData/board/running/rig-parent.md" '+%Y%m%d%H%M.%S' 2> /dev/null )" || :

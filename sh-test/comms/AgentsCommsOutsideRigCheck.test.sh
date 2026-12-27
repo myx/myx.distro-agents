@@ -2,10 +2,10 @@
 ## ^^^ for syntax checking in the editor only
 ##
 ## Behavioural check on where a read of a comms channel starts the reader that pulls what is read lately (AgentsToolsCommsCacheInterest). Slack is read
-## in every workspace mode, but only a team rig pre-caches: a workspace outside one starts no reader, keeps the channel's mark, and its reads pull
-## in line (a Wait reads cache-only only where a comms thread is live). Held:
+## in every workspace mode, and a read starts the reader on demand in each. Only a team rig sweeps the recent sources: a workspace outside one
+## pulls only the watched channels. Held:
 ##   1. in a team rig a read starts the reader once and keeps the mark
-##   2. in a workspace in `just-agents` mode a read starts none, and keeps the mark
+##   2. in a workspace in `just-agents` mode a read starts the reader once, and keeps the mark
 ##   3. in a workspace in `rig-client` mode a read starts the reader once, and keeps the mark: it pulls only what the sessions of the workspace read, and sweeps no recent source
 ##   4. the puller's own pass is no reader: in no mode does it start one
 ##   5. the hand-over of a source's messages into a member's inbox is made by a team rig alone: the sweep, its one caller, runs it there and nowhere else
@@ -47,7 +47,7 @@ rigRead(){ ## mode, puller flag (true or empty)
 echo "-- 1. a team rig --"
 rigAssert "a read starts the reader once and keeps the mark" "$( rigRead team-rig "" )" "1:marked"
 echo "-- 2. a just-agents workspace --"
-rigAssert "a read starts no reader and keeps the mark" "$( rigRead just-agents "" )" "0:marked"
+rigAssert "a read starts the reader once and keeps the mark" "$( rigRead just-agents "" )" "1:marked"
 echo "-- 3. a rig-client workspace --"
 rigAssert "a read starts the reader once and keeps the mark" "$( rigRead rig-client "" )" "1:marked"
 echo "-- 4. the puller's own pass --"
@@ -106,7 +106,7 @@ rigAssert "a read rewrites a mark of 400 seconds in a rig client, and leaves it 
 rigAssert "and neither rewrites a mark of 100 seconds" "$( rigMarkAfterRead rig-client 100 ) $( rigMarkAfterRead team-rig 100 )" "1793003500 1793003500"
 rigAssert "the pull takes a channel read 400 seconds ago in a team rig, and not in a rig client; one read 100 seconds ago it takes in both" "$( rigPullWatched team-rig 400 ) $( rigPullWatched rig-client 400 ) $( rigPullWatched team-rig 100 ) $( rigPullWatched rig-client 100 )" "1,1 0,0 1,1 0,1"
 echo "-- 7. what the pull sweeps --"
-rigAssert "the recent sources are swept in a team rig (the first number is the sweeps: 1) and not in a rig client (0)" "$( rigPullWatched team-rig 100 | cut -d, -f1 ) $( rigPullWatched rig-client 100 | cut -d, -f1 )" "1 0"
+rigAssert "the recent sources are swept in a team rig (the first number is the sweeps: 1) and not in a rig client or a just-agents workspace (0)" "$( rigPullWatched team-rig 100 | cut -d, -f1 ) $( rigPullWatched rig-client 100 | cut -d, -f1 ) $( rigPullWatched just-agents 100 | cut -d, -f1 )" "1 0 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ COMMS OUTSIDE RIG CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

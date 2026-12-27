@@ -45,10 +45,7 @@ sh-lib/session/AgentsTools.SessionControlDeath.decl.include|1|kill -KILL -- "-$p
 sh-lib/session/AgentsTools.SessionControlRequest.decl.include|1|= "$3" ] && kill -USR1 "$wakePid"|the wake of a control thread, which holds USR1 and ends nothing on it: the pid its pid file names, kept there with when it began by one rename, and signalled only while that pid is still the process that began then (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal; before it the command line of that process is read as the thread of that session, never a call of one tick, and its file of what it takes names the kind, which a thread empties before its shell is replaced
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM -- "-$leftoverPid" 2> /dev/null|@file-start
 sh-lib/comms/AgentsTools.CommsCache.decl.include|1|kill -USR1 "$wantPid" 2> /dev/null|@file-start
-sh-lib/harness/AgentsHarnessToolsBash.decl.include|2|kill $( jobs -p ) 2>/dev/null ; exit 0' TERM|@uncollected
-sh-lib/harness/AgentsHarnessMcpClient.sh|1|kill $( jobs -p ) 2>/dev/null ; exit 0' TERM|@uncollected
 sh-lib/harness/AgentsHarnessHooks.sh|1|kill "$watchSleep" 2> /dev/null ; exit 0' TERM|@waited-on
-sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include|1|kill "$watchSleep" 2>/dev/null ; exit 0' TERM|@waited-on
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM "$leftoverPid" 2> /dev/null|the pid of the same leftover, after its group was signalled: kept beside it with when it began (AgentsToolsRunProcessesBegan), and signalled only while it is still that process
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL -- "-$leftoverPid" 2> /dev/null|the hard end of the same leftover, two seconds after the polite one: the pid is signalled at once, only while it is still the process that began when the Bash tool started it, kept beside it (AgentsToolsRunProcessesBegan), and a file that holds no start is not signalled by the number alone
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL "$leftoverPid" 2> /dev/null|the hard end of that same pid, after its group: the number kept beside the process it began as, signalled at once
@@ -59,10 +56,6 @@ sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM "$1" 2> /dev/nul
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM -- -"$repSendPid"|@probed
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|2|kill -TERM "$harnessWatchPid"|@own-watch
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|= "$harnessRunBegan" ] && kill -TERM -- "-$harnessRunPid"|@still-itself
-sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|= "$processBegan" ] && processMine=1 && { kill -TERM -"$processPid" 2>/dev/null|@file-start
-sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM "$processPid" 2>/dev/null|@file-start
-sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL -"$processPid" 2>/dev/null|the hard end of a stop, sent only inside the branch that signalled the group a moment before and only while that group still has members (kill -0 -"$processPid" in the statement before): a group id is not given to another process while it has members
-sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL "$processPid" 2>/dev/null|the hard end of a stop, sent only inside the branch that signalled the group a moment before and only while that group still has members (kill -0 -"$processPid" in the statement before): a group id is not given to another process while it has members
 sh-lib/harness/AgentsHarnessWait.decl.include|1|kill -TERM "$afterPid"|after a wait, to the processes read at that moment by the one rule a run is recognised by: no pid is kept across the wait
 sh-lib/harness/AgentsHarnessSpawn.decl.include|1|kill -TERM "$stopPid"|@walk-now
 sh-lib/harness/AgentsHarnessSpawn.decl.include|1|kill -KILL "$stopPid"|@walk-now
@@ -89,3 +82,38 @@ sh-lib/schedule/AgentsTools.ScheduleThread.decl.include|1|kill -TERM "${askHolde
 sh-lib/member/AgentsTools.RetestQueue.decl.include|1|kill -TERM -- "-$endRunPid"|the runner tree of a drain, by the pid its lock record keeps with when it began, signalled only where AgentsToolsRetestQueueProcess gives that same start in the statement before
 sh-lib/member/AgentsTools.RetestQueue.decl.include|1|kill -TERM "$endRunPid"|the same pid of the same statement, signalled alone only where its group is refused
 sh-lib/schedule/AgentsTools.OpStopSessions.exec.include|1|kill -TERM "${stopHolder%% *}"|the schedule thread that holds `thread.lock`, kept there as `<pid> <start>` by one write as it took the lock, and signalled only when AgentsToolsThreadLock, in the statement before, found that pid still the process that began then (AgentsToolsRunProcessesBegan); its other answers, gone or alive with no start to compare, send nothing
+sh-lib/harness/AgentsHarnessMcpClient.sh|1|trap 'kill $( jobs -p ) 2> /dev/null ; exit 0' TERM|@running-job
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|AgentsToolsRunProcessesBegan 2> /dev/null )" = "$processBegan" ] && processMine=1 && { kill -TERM -"$processPid" 2> /dev/null|@own-group
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM "$processPid" 2> /dev/null|@own-group
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL -"$processPid" 2> /dev/null|@own-group
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL "$processPid" 2> /dev/null|@own-group
+sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include|1|kill "$watchSleep" 2> /dev/null ; exit 0' TERM|@waited-on
+sh-lib/member/AgentsTools.WordingQueue.decl.include|1|kill -TERM -- "-$killPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/member/AgentsTools.WordingQueue.decl.include|1|kill -TERM "$killPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/member/AgentsTools.WordingQueue.decl.include|1|kill -KILL -- "-$killPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/member/AgentsTools.WordingQueue.decl.include|1|kill -KILL "$killPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/rig/AgentsRigHttpsService.py|1|os.killpg(self.gatewayProcess.pid, signal.SIGTERM)|the child process this code started itself, held in its own Popen object; no pid is read from another process's record
+sh-lib/rig/AgentsRigLinkHolder.py|3|carrierProcess.kill()|the child process this code started itself, held in its own Popen object; no pid is read from another process's record
+sh-lib/rig/AgentsRigMux.py|1|os.killpg(childProcess.pid, signal.SIGTERM)|the child process this code started itself, held in its own Popen object; no pid is read from another process's record
+sh-lib/rig/AgentsRigPortalApi.py|1|os.killpg(runProcess.pid, signal.SIGKILL)|the child process this code started itself, held in its own Popen object; no pid is read from another process's record
+sh-lib/rig/AgentsRigWebSocketService.py|1|os.killpg(gatewayProcess.pid, signal.SIGTERM)|the child process this code started itself, held in its own Popen object; no pid is read from another process's record
+sh-lib/rig/AgentsTools.RigFlowClient.decl.include|1|[ -n "$stopPid" ] && kill "$stopPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/rig/AgentsTools.RigLink.decl.include|1|{ kill "$agentsRigLinkCarrierPid" 2> /dev/null|@waited-on
+sh-lib/rig/AgentsTools.RigLink.decl.include|1|kill "$stopPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.ApplyTool.decl.include|1|trap 'kill -TERM -- "-$applyReviewPid" 2> /dev/null' INT|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include|1|kill "$staleSupervisor" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.ScheduleThread.decl.include|1|{ kill -TERM -- "-${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.ScheduleThread.decl.include|1|kill -TERM "${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.ScheduleThread.decl.include|1|{ kill -KILL -- "-${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.ScheduleThread.decl.include|1|kill -KILL "${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/session/AgentsTools.InternSessionComms.exec.include|1|while read -r commsOne commsThread ; do kill -KILL "$commsOne" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/session/AgentsTools.InternSessionComms.exec.include|1|{ pkill -P "$commsWatch" ; kill "$commsWatch" ; } 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/team-data/AgentsTools.TeamDataBound.decl.include|1|trap 'kill -TERM "${boundNapPid:-}" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/team-data/AgentsTools.TeamDataBound.decl.include|1|kill -TERM "$boundPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/team-data/AgentsTools.TeamDataBound.decl.include|1|kill -KILL "$boundPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/team-data/AgentsTools.TeamDataBound.decl.include|1|kill -TERM "$boundWatchPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|kill -TERM "$$" 2> /dev/null|@self
+sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|kill -KILL "$$" 2> /dev/null|@self
+sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|{ kill -TERM "$passWatchPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|2|trap 'kill $( jobs -p ) 2> /dev/null ; exit 0' TERM|@running-job
+sh-lib/config/AgentsTools.Make.exec.include|1|kill -TERM "${makeThreadHolder%% *}" 2> /dev/null|the thread lock records its pid and start; AgentsToolsThreadLock verifies both before this signal

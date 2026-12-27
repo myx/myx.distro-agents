@@ -29,7 +29,8 @@ done
 printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\ninvitees: magic-team\nrequires-session-kind: coworking\n---\n# rig coworking routine fixture\n' > "$rigSkills/magic-team/magic-team.coworking.routine.md"
 printf 'keeper-x\t%s\tsource-symlink\tmyx/pkg/skillset/keeper-x\t%s\n' "$rigWs" "$rigSkills/keeper-x" > "$rigTmp/home/.agents/magic-team/members.registry"
 printf 'ws\t%s\n' "$rigWs" > "$rigTmp/home/.agents/magic-team/directories.registry"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 cd "$rigWs" || exit 1
 
 rigFails=0 rigPasses=0

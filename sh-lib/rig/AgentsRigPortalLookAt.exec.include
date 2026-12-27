@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalLookAt.exec.include -- the command `look-at` {person} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the person as a sign-in program answers them (AgentsRigPortalPerson.awk), for one who looks at the Hub as that person.
+## `person` is a contact, or `role:<id>` of a role that a project declares, which is somebody at tier-contact who has that role alone. Who looks is a tier-admin of the team or above, and every tier of the person is below theirs.
+local lookPerson lookAsker lookRows lookTier lookData
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+lookPerson="$( AgentsToolsRigPortalField arguments.person )" lookAsker="$( AgentsToolsRigPortalField person.account )"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+AgentsToolsContactsRecord "$1" || return 2
+AgentsToolsContactsRecordSlug "$lookAsker" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$lookAsker.md" || { echo "no such person" >&2 ; return 1 ; }
+type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+## the tier on record counts, and not the one in the frame
+lookTier="$( AgentsToolsContactsTiersTierFor "" )"
+case "$lookTier" in tier-admin|tier-owner) ;; *) echo "this needs tier-admin" >&2 ; return 1 ;; esac
+type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+case "$lookPerson" in
+	role:*)
+		[[ "$lookPerson" =~ ^role:[A-Za-z0-9._@/-]+$ ]] || { echo "no such role" >&2 ; return 1 ; }
+		lookRows="$( AgentsToolsContactsKeywordAccess --access-card "$lookPerson" )" || return 2
+		crName="${lookRows##*$'\n'offer$'\t'"$lookPerson"$'\t'role$'\t'one$'\t'}" crEmail="" crKeywords="$lookPerson"
+		[ "$crName" != "$lookRows" ] || { echo "no such role" >&2 ; return 1 ; }
+		crName="${crName%%$'\n'*}"
+	;;
+	*)
+		AgentsToolsContactsRecordSlug "$lookPerson" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$lookPerson.md" || { echo "no such person" >&2 ; return 1 ; }
+		lookRows="$( AgentsToolsContactsKeywordAccess --access-card "$lookPerson" )" || return 2
+		## a tier stands at the end of its row, for the team and for a project
+		case "$lookTier:$crOwner:$lookRows"$'\n' in
+			tier-admin:yes:*|tier-owner:yes:*|*$'\ttier-owner\n'*|tier-admin:*$'\ttier-admin\n'*) echo "the tier of the person is not below yours" >&2 ; return 1 ;;
+		esac
+	;;
+esac
+lookData="$( printf '%s\n' "$lookPerson" "$crName" "$crEmail" "" "$crKeywords" "$lookRows" \
+	| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPerson.awk" )" || return 2
+printf '{"command":"look-person","arguments":%s}\n' "$lookData"

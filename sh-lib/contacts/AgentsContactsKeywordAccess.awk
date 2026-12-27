@@ -5,6 +5,7 @@
 ## With ACCESS_WHY, a keyword, it gives `way <keyword> <layer> <source> <holders>` for each way the keyword comes, `taken <keyword> <layer> <source> <holders>` for each way that is cut, by the last holder, and `state <id> <state> <word or default> <holders or tier>` for a feature.
 ## With ACCESS_GIVER, a keyword, and no person it gives `giver <keyword> <tier>` alone: the lowest tier that may give it, over all it brings.
 ## With ACCESS_HOLDERS, a keyword or its start with a colon at the end, and a row `person` for everyone it gives `holder <id> <name> <keyword> <layer> <source> <holders>` alone, for each way each of them has it. A feature is had by a star that names it too.
+## With ACCESS_SEEN_BY, the tier of one who looks at the person, a feature that a keyword opens and that this tier may not give is `shown`. Such a keyword is left out, with each role that brings it, and what hides or shows a feature stays.
 ## With ACCESS_CARD it gives every `way` and `taken` first, and all of the above with the word that decides on a feature and its holders after the purpose. Last a row `offer <keyword> <kind> <one or many> <title>` for each feature, role and keyword the projects declare.
 BEGIN {
 	FS = "\t"
@@ -13,7 +14,7 @@ BEGIN {
 	split( "projects directory rig", layerWords, " " )
 	for ( layerNumber in layerWords ) { layerRank[layerWords[layerNumber]] = layerNumber + 0 ; }
 	split( "hidden shown open", stateWords, " " )
-	roleWanted = ENVIRON["ACCESS_ROLE"] ; whyWanted = ENVIRON["ACCESS_WHY"] ; groupWanted = ( roleWanted ~ /^role:/ ? "" : roleWanted ) ; giverWanted = ENVIRON["ACCESS_GIVER"] ; cardWanted = ENVIRON["ACCESS_CARD"] ; holdersWanted = ENVIRON["ACCESS_HOLDERS"] ;
+	roleWanted = ENVIRON["ACCESS_ROLE"] ; whyWanted = ENVIRON["ACCESS_WHY"] ; groupWanted = ( roleWanted ~ /^role:/ ? "" : roleWanted ) ; giverWanted = ENVIRON["ACCESS_GIVER"] ; cardWanted = ENVIRON["ACCESS_CARD"] ; holdersWanted = ENVIRON["ACCESS_HOLDERS"] ; seenRank = tierRank[ENVIRON["ACCESS_SEEN_BY"]] + 0 ;
 }
 function addRow( rowHolder, rowLayer, rowField, rowText, rowSource,   rowPlace ) {
 	rowPlace = rowHolder SUBSEP rowLayer SUBSEP ( ++rowCount[rowHolder, rowLayer] )
@@ -55,6 +56,7 @@ function stateOf( featureId,   idCount, idList, idAt, wayAt, wordState, wordFit,
 	topGroup = "" ; topState = 0
 	if ( "" in groupScores ) { topState = groupStates[""] ; }
 	else { for ( groupName in groupScores ) { if ( groupStates[groupName] > topState || ( groupStates[groupName] == topState && groupName < topGroup ) ) { topState = groupStates[groupName] ; topGroup = groupName ; } } }
+	if ( topState == 3 && seenRank > 0 && featureGivers[featureId] > seenRank ) { topState = 2 ; }
 	if ( topState > 0 ) { return topState "\t" wayWords[groupWays[topGroup]] "\t" wayChains[groupWays[topGroup]] ; }
 	heldTier = heldAt( featureProjects[featureId] )
 	return ( featureDefaults[featureId] != "nobody" && tierRank[heldTier] >= tierRank[featureDefaults[featureId]] ? 3 : 1 ) "\tdefault:" featureDefaults[featureId] "\t" heldTier ;
@@ -137,6 +139,18 @@ function walkWays( startHolder,   queueCount, queueAt, queueHolders, queueGroups
 		}
 	}
 }
+## The lowest tier that may give the word itself, without what it brings. A holder is judged by what it brings, and a word that nobody knows is the owner’s.
+function giverOf( givenText,   givenRank, givenStart, givenAt, idCount, idList, idAt ) {
+	givenRank = ( givenText ~ /^feature:.*\*$/ ? tierRank["tier-owner"] : 0 )
+	for ( givenStart in keywordGivers ) {
+		if ( ( givenStart == givenText || ( givenStart ~ /:$/ && index( givenText, givenStart ) == 1 ) ) && keywordGivers[givenStart] > givenRank ) { givenRank = keywordGivers[givenStart] ; }
+	}
+	for ( givenAt = 1 ; givenAt <= featureCount && givenText ~ /^(show:|hide:)?feature:/ ; givenAt++ ) {
+		idCount = split( featureOrder[givenAt] featureFormers[featureOrder[givenAt]], idList, " " )
+		for ( idAt = 1 ; idAt <= idCount ; idAt++ ) { if ( fitOf( idList[idAt], substr( givenText, index( givenText, "feature:" ) + 8 ) ) && featureGivers[featureOrder[givenAt]] > givenRank ) { givenRank = featureGivers[featureOrder[givenAt]] ; } }
+	}
+	return ( givenRank == 0 && ! ( givenText in bringsWords ) ? tierRank["tier-owner"] : givenRank ) ;
+}
 END {
 	if ( holdersWanted != "" ) {
 		idCount = split( holdersWanted ~ /^feature:/ ? substr( holdersWanted, 9 ) featureFormers[substr( holdersWanted, 9 )] : "", idList, " " )
@@ -155,19 +169,7 @@ END {
 	walkWays( giverWanted != "" ? giverWanted : peopleList[1] )
 	if ( giverWanted != "" ) {
 		wayWords[0] = giverWanted
-		for ( wayAt = 0 ; wayAt <= wayCount ; wayAt++ ) {
-			wordText = wayWords[wayAt] ; wordRank = ( wordText ~ /^feature:.*\*$/ ? tierRank["tier-owner"] : 0 )
-			for ( keywordStart in keywordGivers ) {
-				if ( ( keywordStart == wordText || ( keywordStart ~ /:$/ && index( wordText, keywordStart ) == 1 ) ) && keywordGivers[keywordStart] > wordRank ) { wordRank = keywordGivers[keywordStart] ; }
-			}
-			for ( featureAt = 1 ; featureAt <= featureCount && wordText ~ /^(show:|hide:)?feature:/ ; featureAt++ ) {
-				idCount = split( featureOrder[featureAt] featureFormers[featureOrder[featureAt]], idList, " " )
-				for ( idAt = 1 ; idAt <= idCount ; idAt++ ) { if ( fitOf( idList[idAt], substr( wordText, index( wordText, "feature:" ) + 8 ) ) && featureGivers[featureOrder[featureAt]] > wordRank ) { wordRank = featureGivers[featureOrder[featureAt]] ; } }
-			}
-			## a holder is judged by what it brings, and a word that nobody knows is the owner’s
-			if ( wordRank == 0 && ! ( wordText in bringsWords ) ) { wordRank = tierRank["tier-owner"] ; }
-			if ( wordRank > giverRank ) { giverRank = wordRank ; }
-		}
+		for ( wayAt = 0 ; wayAt <= wayCount ; wayAt++ ) { wordRank = giverOf( wayWords[wayAt] ) ; if ( wordRank > giverRank ) { giverRank = wordRank ; } }
 		print "giver\t" giverWanted "\t" tierWords[giverRank] ; exit 0
 	}
 	if ( roleWanted ~ /^role:/ && ! ( roleWanted in heldRoles ) ) { exit 1 ; }
@@ -189,6 +191,11 @@ END {
 	for ( projectAt = 1 ; projectAt <= projectCount ; projectAt++ ) { print "held\t" projectOrder[projectAt] "\t" heldAt( projectOrder[projectAt] ) ; }
 	for ( metaAt = 1 ; metaAt <= metaCount ; metaAt++ ) { print "meta\t" metaTexts[metaAt] ; }
 	for ( roleAt = 1 ; roleAt <= roleCount ; roleAt++ ) { print "role\t" substr( roleOrder[roleAt], 6 ) "\t" ( roleOrder[roleAt] in holderTitles ? holderTitles[roleOrder[roleAt]] : substr( roleOrder[roleAt], 6 ) ) ; }
+	for ( wayAt = 1 ; seenRank > 0 && wayAt <= wayCount ; wayAt++ ) {
+		if ( giverOf( wayWords[wayAt] ) <= seenRank ) { continue ; }
+		chainCount = split( wayChains[wayAt] " " wayWords[wayAt], chainList, " " )
+		for ( chainAt = 1 ; chainAt <= chainCount ; chainAt++ ) { if ( chainList[chainAt] !~ /^(show|hide):/ ) { seenLines[chainList[chainAt]] = 1 ; } }
+	}
 	for ( wayAt = 1 ; wayAt <= wayCount ; wayAt++ ) { if ( ! ( wayWords[wayAt] in seenLines ) ) { seenLines[wayWords[wayAt]] = 1 ; print "keyword\t" wayWords[wayAt] ; } }
 	for ( featureAt = 1 ; featureAt <= featureCount ; featureAt++ ) {
 		stateText = stateOf( featureOrder[featureAt] )

@@ -39,6 +39,7 @@ One contact person, `contacts/persons/<contact-id>.md`. Collected and merged wit
 | `role` | optional | tooling | `text` | The person's role. |
 | `relationship` | optional | tooling | `text` | How the team knows the person. |
 | `is-owner` | optional | tooling | `enum yes, no` | `yes` marks the owner. |
+| `is-suspended` | optional | tooling | `enum yes, no` | `yes` lets the person sign in nowhere, and every tier counts as none. The record stays. |
 | `tier` | optional | tooling | `enum tier-moot, tier-contact, tier-client, tier-admin, tier-owner` | The contact tier, the five words lowest first. |
 | `scope-tiers` | optional | tooling | `text` | A comma list of `word=tier`, one entry a scope. |
 | `reached-by` | optional | tooling | `members` | The members that hold the contact. |
@@ -70,5 +71,6 @@ One contact person, `contacts/persons/<contact-id>.md`. Collected and merged wit
 - [store] A member never writes a key whose writer is `tooling`. The store writes the record whole.
 - [store] The tier and each scope tier are the human-owner's to set. A member's call carrying one writes nothing and asks him.
 - [store] The keywords are the human-owner's to set. A member's call carrying one is refused.
+- [store] The admins in the Hub and the human-owner write `is-suspended`. Neither writes it for the contact with `is-owner: yes`.
 - [store] The record is committed as every board and inbox write is.
 - [judged] The `## Log` holds one dated line per change.

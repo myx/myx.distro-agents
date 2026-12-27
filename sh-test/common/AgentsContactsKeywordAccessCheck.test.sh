@@ -28,19 +28,19 @@ mkdir -p "$rigTmp/rows" || exit 1
 rigRows(){ ## layer, source, rows as printf text
 	printf "$3" > "$rigTmp/rows/$1.$2"
 }
-rigPerson(){ ## tier, scope tiers, keywords, role, keyword to explain, kinds of rows wanted; the rows wanted on one line
+rigPerson(){ ## tier, scope tiers, keywords, role, keyword to explain, kinds of rows wanted, tier of who looks; the rows wanted on one line
 	local askLayer askRows="person"$'\t'"ada"$'\t'"$1"$'\t'"$2"$'\t'"$3" askFiles=()
 	askRows+=$'\n'"projprod"$'\t'"farm/one"$'\t'"alpha"$'\n'"projprod"$'\t'"farm/one"$'\t'"beta"
 	for askLayer in projects.one projects.two directory.org rig.roles ; do
 		askRows+=$'\n'"layer"$'\t'"${askLayer%.*}"$'\t'"farm/${askLayer#*.}"$'\t'"$rigTmp/rows/$askLayer"
 		askFiles+=( "$rigTmp/rows/$askLayer" )
 	done
-	ACCESS_ROLE="$4" ACCESS_WHY="$5" LC_ALL=C awk -f "$rigPackage/sh-lib/contacts/AgentsContactsKeywordAccess.awk" - "${askFiles[@]}" <<< "$askRows" 2> "$rigTmp/err" \
+	ACCESS_ROLE="$4" ACCESS_WHY="$5" ACCESS_SEEN_BY="${7:-}" LC_ALL=C awk -f "$rigPackage/sh-lib/contacts/AgentsContactsKeywordAccess.awk" - "${askFiles[@]}" <<< "$askRows" 2> "$rigTmp/err" \
 		| wantedKinds=" $6 " LC_ALL=C awk -F '\t' 'index( ENVIRON["wantedKinds"], " " $1 " " ) || index( ENVIRON["wantedKinds"], " " $1 ":" $2 " " ) { gsub( /\t/, " " ) ; printf "%s|", $0 ; }'
 }
-rigFeature(){ ## keywords, role, feature id: the state of the feature for a client
+rigFeature(){ ## keywords, role, feature id, tier of who looks: the state of the feature for a client
 	local stateRow
-	stateRow="$( rigPerson tier-client "" "$1" "$2" "" "feature:$3" )"
+	stateRow="$( rigPerson tier-client "" "$1" "$2" "" "feature:$3" "${4:-}" )"
 	stateRow="${stateRow#feature "$3" }"
 	printf '%s' "${stateRow%% *}"
 }
@@ -214,6 +214,23 @@ rigAssert "who had it taken away does not have it" "$( rigContacts --access-hold
 rigAssert "a feature is had by a star that names it, and not by what hides it" "$( rigContacts --access-holders feature:gauge-set ) $?" \
 	"holder hal Hal Client feature:gauge-* projects farm/web-one user:hal role:support|holder kim Kim Quiet feature:gauge-* projects farm/web-one user:kim role:muted role:support|holder una Una East feature:gauge-* projects farm/web-one user:una team:east role:support| 0"
 rigAssert "nobody gives nothing, and no keyword or two are refused" "$( rigContacts --access-holders x:none ) $? $( rigContacts --access-holders "" ) $? $( rigContacts --access-holders x:floor:2 hal ) $?" " 0  1  1"
+
+echo "-- 8. as one who looks sees it --"
+rigLooked="feature:power, feature:reset, x:dept:3, x:odd, x:none"
+rigAssert "an admin who looks sees open what an admin could give and what the tier opens, and a feature of the owner closed, by a star too" \
+	"$( rigFeature "$rigLooked" "" reset tier-admin ) $( rigFeature "$rigLooked" "" list tier-admin ) $( rigFeature "$rigLooked" "" power tier-admin ) $( rigFeature "feature:*" "" reset tier-admin ) $( rigFeature "feature:*" "" power tier-admin )" "open open shown open shown"
+rigAssert "an owner who looks sees it as the person does" "$( rigFeature "$rigLooked" "" power tier-owner )" "open"
+rigAssert "what is hidden from the person is hidden there too" "$( rigFeature "feature:power, hide:feature:power" "" power tier-admin ) $( rigFeature "hide:feature:list" "" list tier-admin )" "hidden hidden"
+rigAssert "a keyword that only the owner gives, or that nobody declares, is not told" "$( rigPerson tier-client "" "$rigLooked" "" "" keyword tier-admin )" "keyword feature:reset|keyword x:dept:3|"
+rigRows rig roles 'role:chief\trequires\tfeature:power hide:feature:reset\n'
+rigAssert "a role that brings what only the owner gives is not told either, and what hides is" "$( rigPerson tier-client "" "role:chief" "" "" keyword tier-admin ) $( rigPerson tier-client "" "role:chief" "" "" keyword tier-owner )" \
+	"keyword hide:feature:reset| keyword role:chief|keyword feature:power|keyword hide:feature:reset|"
+rigAssert "a role stands for somebody at the lowest tier who has it alone" "$( rigContacts --access-read role:muted ) $?" \
+	"tier team tier-contact|held farm/web-one tier-contact|role muted muted|role support Support line|keyword role:muted|keyword role:support|keyword hide:feature:gauge-set|keyword feature:gauge-*|feature gauge-set hidden farm/web-one Set the gauge Sets it| 0"
+rigLooked="tier team tier-client|tier rmm2 tier-contact|held farm/web-one tier-contact|role support Support line|keyword hide:feature:gauge-set|feature gauge-set hidden farm/web-one Set the gauge Sets it| 0"
+rigAssert "the operation takes the tier of one who looks, beside a role too" "$( rigContacts --access-read hal --seen-by tier-admin ) $? $( rigContacts --access-read hal --role role:support --seen-by tier-admin ) $?" "$rigLooked $rigLooked"
+rigAssert "a word that is no tier, none at all, another option beside a role, and a role that is no keyword, are refused" \
+	"$( rigContacts --access-read hal --seen-by boss ) $? $( rigContacts --access-read hal --seen-by "" ) $? $( rigContacts --access-read hal --role role:support --none tier-admin ) $? $( rigContacts --access-read "role:a b" ) $? $( rigContacts --access-read role: ) $?" " 1  1  1  1  1"
 
 printf 'AgentsContactsKeywordAccessCheck: %s passed, %s failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

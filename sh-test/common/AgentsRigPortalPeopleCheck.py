@@ -224,5 +224,39 @@ check("what the API has done itself is one line", [logOf(commandName, "ivy", **c
 check("each names what it is about, and nothing that was written in it", [logOf(commandName, "hal", **commandArguments)[:1] for commandName, commandArguments in (("task-stop", {"task": "t9"}), ("question-answer", {"question": "q9", "answer": "private"}), ("execute-action", {"action": "message", "device": "s9", "text": "private"}), ("execute-action", {"action": "launch", "member": "m9", "goal": "private"}), ("dispatch-ask", {"ask": "order", "item": "task-9", "text": "private"}), ("account-key-add", {"name": "desk", "key": "private"}), ("account-key-drop", {"key": "hal-none"}))], [[["asked", "hal", "-", "-", *rowTail]] for rowTail in (("task-stop", "t9", "-"), ("question-answer", "q9", "-"), ("execute-action", "s9", "message"), ("execute-action", "-", "launch m9"), ("dispatch-ask", "task-9", "order"), ("account-key-add", "-", "desk"), ("account-key-drop", "-", "hal-none"))])
 check("a command that only reads is not logged", [logOf("person-read", "ivy", id="hal"), logOf("person-access", "hal"), logOf("account-keys", "hal")], [[]] * 3)
 
+print("-- 11. the Hub looked at as another --")
+
+
+def lookedAt(accountName, personId, *fieldNames):
+    ## those fields of the person, or the refusal
+    lookAnswer = act("look-at", accountName, person=personId)
+    return [lookAnswer.get(fieldName) for fieldName in fieldNames] if isinstance(lookAnswer, dict) else lookAnswer
+
+
+def statesFor(personId, lookerTier):
+    partsAnswer = act("parts-read", personId, {"person": {"account": personId, "tier": "tier-client", "looker": {"account": "ivy", "tier": lookerTier}}})
+    return {featureData["id"]: featureData["state"] for partData in partsAnswer["parts"] for featureData in partData.get("features", [])} if isinstance(partsAnswer, dict) else partsAnswer
+
+
+NOT_BELOW = (1, "", "the tier of the person is not below yours")
+for keywordText in ("role:lighting", "feature:lamp-power", "x:yes:1"):
+    keyword("olga", "hal", keywordText)
+check("an admin gets the person as a sign-in would answer them, and no way to sign in", lookedAt("ivy", "hal", "account", "name", "tier", "roles", "keywords", "credential"), ["hal", "Hal Client", "tier-client", {"role:lighting": "Lighting"}, ["role:lighting", "feature:lamp-power", "x:yes:1"], ""])
+check("nobody below tier-admin looks, by the tier on record", [lookedAt(accountName, "kim", "account") for accountName in ("hal", "kim")], [(1, "", "this needs tier-admin")] * 2)
+check("an admin looks at no admin, no owner and not at the own person, and an owner at no owner", [lookedAt("ivy", personId, "account") for personId in ("una-new", "olga", "boss", "ivy")] + [lookedAt("olga", "boss", "account")], [NOT_BELOW] * 5)
+check("an owner looks at an admin", lookedAt("olga", "una-new", "account", "tier"), ["una-new", "tier-admin"])
+act("person-save", "olga", **{**HAL_BACK, "scopes": "rmm2=tier-admin"})
+check("the tier held for a project counts as much", (lookedAt("ivy", "hal", "account"), lookedAt("olga", "hal", "tiers")), (NOT_BELOW, [{"rmm2": "tier-admin"}]))
+act("person-save", "olga", **{**HAL_BACK, "scopes": "rmm2=tier-moot"})
+check("nobody is found where nobody is", [lookedAt("ivy", personId, "account") for personId in ("nobody", "../persons/hal", "")], [(1, "", "no such person")] * 3)
+check("a role is somebody at the lowest tier who has that role alone", lookedAt("ivy", "role:lighting", "account", "name", "tier", "tiers", "roles", "keywords"), ["role:lighting", "Lighting", "tier-contact", {}, {"role:lighting": "Lighting"}, ["role:lighting"]])
+check("a role that no project declares is none", [lookedAt("ivy", personId, "account") for personId in ("role:none", "role:a b", "role:")], [(1, "", "no such role")] * 3)
+check("a feature that only the owner gives stays closed to an admin who looks, and is open to an owner", [statesFor("hal", tierName) for tierName in ("tier-admin", "tier-owner")], [{"lamp-dim": "open", "lamp-power": "shown"}, {"lamp-dim": "open", "lamp-power": "open"}])
+check("a role shows what it opens", statesFor("role:lighting", "tier-admin"), {"lamp-dim": "open"})
+LOOKED_HAL = {"person": {"account": "hal", "tier": "tier-client", "looker": {"account": "ivy", "tier": "tier-admin"}}}
+check("a call of a part that writes is refused, and nothing of it is logged", (act("part-call", "hal", LOOKED_HAL, part="lamp", call="dim"), logOf("part-call", "hal", LOOKED_HAL, part="lamp", call="dim")), ((1, "", "you only look here"), []))
+check("the log names who looked at whom, a refusal too", (logOf("look-at", "ivy", person="hal"), logOf("look-at", "ivy", person="olga")[1:]), ([[stateWord, "ivy", "-", "-", "look-at", "hal", "-"] for stateWord in ("asked", "done")], [["refused", "ivy", "-", "-", "look-at", "olga", "-"]]))
+check("a look that goes on answers the same, and is not logged again", (act("look-check", "ivy", person="hal") == act("look-at", "ivy", person="hal"), logOf("look-check", "ivy", person="hal")), (True, []))
+
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

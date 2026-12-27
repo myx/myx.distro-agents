@@ -115,7 +115,7 @@ def talkOf(queryText, roleName=""):
     return [(entryData["device"], entryData["member"]) for entryData in foundFrame["arguments"]["entries"]] if isinstance(foundFrame, dict) else foundFrame
 
 
-check("only the owner searches what was said", (portalApi.commandRows.get("talk-search"), runTool("talk-search", "tier-admin", {"query": "quokka fed"})), (("tool", "tier-owner", "role"), (1, "choose the role of one project to search what was said there")))
+check("only the owner searches what was said", (portalApi.commandRows.get("talk-search"), runTool("talk-search", "tier-admin", {"query": "quokka fed"})), (("tool", "tier-owner", "role", "look"), (1, "choose the role of one project to search what was said there")))
 check("a find says who, when, in which session and what, quotes whole", runTool("talk-search", "tier-owner", {"query": "quokka fed"}),
       {"command": "talk-found", "arguments": {"query": "quokka fed", "entries": [{"device": "s-one", "member": "keeper-x", "since": "2026-11-20T10:05:00Z", "text": "The \"Quokka\" of the\nhall is fed at night"}], "more": False}})
 check("the newest stands first, and a session the rig no longer lists is not searched", talkOf("QUOKKA night"), [("s-two", "magic-devops"), ("s-one", "keeper-x")])

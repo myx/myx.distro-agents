@@ -121,7 +121,7 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 				else
 					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 					AgentsToolsBareName "$1" "the member" preset 2> /dev/null || continue
-					chosenValue="$( AgentsToolsPreset "${MMDAPP%/}" "$1" "SPAWN_TIER_${chosenOne#*:}" )"
+					chosenValue="$( AgentsToolsPreset "$chosenRoot" "$1" "SPAWN_TIER_${chosenOne#*:}" )"
 				fi
 			;;
 			*) chosenValue="$( AgentsToolsPreset "$chosenRoot" magic-team "SPAWN_TIER_${chosenOne#*:}" )" ;;

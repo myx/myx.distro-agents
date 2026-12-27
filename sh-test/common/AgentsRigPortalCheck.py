@@ -599,6 +599,49 @@ try:
     writeParts(dim="shown", oil="shown")
     gusClient.ask("feature-request", {"feature": "oil"})
     check("and so do those of a person who is removed", (len(featuresFor("ivy")), bossClient.ask("person-drop", {"id": "gus"})["command"], featuresFor("ivy")), (1, "command-done", []))
+
+    print("-- 13. the Hub looked at as another --")
+    modelData["members"].append({"account": "ada", "group": "g1", "role": "admin"})
+    writeJson("model.json", modelData)
+    serviceProcess.kill()
+    serviceProcess.wait()
+    serviceProcess, portNumber = startService(MDAT_RIG_PORTAL_CHECK_SECONDS="1")
+    def shownBy(noticeList):
+        ## whom the last notification of a person shows, and who looks
+        return [(noticeData["arguments"]["user"]["account"], noticeData["arguments"]["user"].get("looker")) for noticeData in noticeList if noticeData["command"] == "notify-user"][-1:]
+
+    ivyClient, ivyData = signIn(portNumber, "ivy")
+    otherWindow, danClient = SocketClient(portNumber), signIn(portNumber, "dan")[0]
+    otherWindow.ask("restore-session", {"session": ivyData["arguments"]["session"]})
+    check("to look takes tier-admin", errorOf(danClient.ask("look-at", {"person": "ada"}))[2], "this needs tier-admin")
+    lookAnswer = ivyClient.ask("look-at", {"person": "ada"})
+    lookNotices = ivyClient.readNotices(1)
+    check("the window becomes that of the person, and says who looks", (lookAnswer["command"], shownBy(lookNotices)), ("command-done", [("ada", {"account": "ivy", "name": "Ivy"})]))
+    check("with the groups and the inbox of the person", [[rowData["id"] for rowData in noticeData["arguments"][listName]] for listName in ("groups", "inbox") for noticeData in lookNotices if noticeData["command"] == "notify-" + listName], [["g1"], ["q1"]])
+    check("the changed lists stand before the person is named", lookNotices[-1]["command"], "notify-user")
+    check("the other window of the same person stays as it is", shownBy(otherWindow.readNotices(1)), [])
+    with open(os.path.join(codeFolder, "rig-portal-commands.list"), encoding="utf-8") as listStream:
+        ownCommands = [listLine.split("\t")[0] for listLine in listStream if listLine.rstrip("\n").endswith("\town")]
+    callCount = len(toolCalls())
+    refusedWords = {errorOf(ivyClient.ask(commandWord.partition(":")[0], {"action": commandWord.partition(":")[2]} if ":" in commandWord else {}))[2] for commandWord in ownCommands}
+    check("whatever writes is refused before the rig hears of it", (refusedWords, {"person-keyword", "question-answer", "execute-action:message", "look-at"} <= set(ownCommands), [toolCall.split(" ", 1)[0] for toolCall in toolCalls()[callCount:] if not toolCall.startswith("look-check ")]), ({"you only look here"}, True, []))
+    ivyClient.ask("parts-read")
+    partsInput = [json.loads(toolCall.split(" ", 1)[1])["person"] for toolCall in toolCalls() if toolCall.startswith("parts-read ")][-1]
+    check("a read is made as the person, and the tool is told who looks, with which tier", (partsInput["account"], partsInput["looker"]), ("ada", {"account": "ivy", "name": "Ivy", "tier": "tier-admin"}))
+    ivyClient.ask("look-end")
+    endNotices = ivyClient.readNotices(1)
+    check("the look ends, and the window is the own again", (shownBy(endNotices), [len(noticeData["arguments"]["groups"]) for noticeData in endNotices if noticeData["command"] == "notify-groups"]), ([("ivy", None)], [4]))
+    ivyClient.ask("look-at", {"person": "ada"})
+    ivyClient.readNotices(1)
+    writeJson("person-ada.json", {"account": "ada", "name": "Ada Later", "email": "ada@example.org", "tier": "tier-client"})
+    check("what changes about the person shows there", [noticeData["arguments"]["user"]["name"] for noticeData in ivyClient.readNotices(6) if noticeData["command"] == "notify-user"], ["Ada Later"])
+    writeJson("look.refused", {})
+    check("a look that may be no longer ends by itself", shownBy(ivyClient.readNotices(6)), [("ivy", None)])
+    os.remove(scratchPath("look.refused"))
+    ivyClient.ask("look-at", {"person": "ada"})
+    check("a session that is opened again is the own", ivyClient.ask("restore-session", {"session": ivyData["arguments"]["session"]})["arguments"]["user"]["account"], "ivy")
+    writeJson("look.refused", {})
+    check("one that nobody may look at is refused with the reason", errorOf(ivyClient.ask("look-at", {"person": "boss"}))[2], "no such person")
 finally:
     serviceProcess.kill()
 

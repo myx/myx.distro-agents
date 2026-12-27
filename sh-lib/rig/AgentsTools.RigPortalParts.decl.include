@@ -13,7 +13,7 @@
 ##   part.sh            run with bash as `part.sh <call> <tier held>` (AgentsRigPortalPartCall.exec.include)
 
 ## The rows of AgentsRigPortalParts.awk, of every part or of the one named. rc 1 where the declarations or the contact cannot be read.
-AgentsToolsRigPortalParts(){ ## contact id, role, part id or empty
+AgentsToolsRigPortalParts(){ ## contact id, role, part id or empty, tier of one who looks at the person or empty
 	local partsDeclared partsProject partsRest partsFolder partsRows="" partsLists=()
 	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
 	partsDeclared="$( AgentsToolsDistroDoor "$MMDAPP" "magic-team:part:${3:+$3:}" )" || return 1
@@ -28,6 +28,6 @@ AgentsToolsRigPortalParts(){ ## contact id, role, part id or empty
 	done <<< "$partsDeclared"
 	[ "${#partsLists[@]}" -gt 0 ] || return 0
 	type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
-	partsRest="$( AgentsToolsContactsKeywordAccess --access-read "$1" ${2:+--role "$2"} )" || return 1
+	partsRest="$( AgentsToolsContactsKeywordAccess --access-read "$1" ${2:+--role "$2"} ${4:+--seen-by "$4"} )" || return 1
 	PARTS_SOURCE="$MMDAPP/source" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigSyntaxFields.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.awk" - "${partsLists[@]}" <<< "$partsRest$partsRows" || return 1
 }

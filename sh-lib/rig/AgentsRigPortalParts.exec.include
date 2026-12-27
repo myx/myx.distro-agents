@@ -9,5 +9,5 @@ type AgentsToolsRigPortalParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 partsRole="$( AgentsToolsRigPortalField keywordRole )"
 [ -n "$partsRole" ] || partsRole="$( AgentsToolsRigPortalField role )"
-partsRows="$( AgentsToolsRigPortalParts "$( AgentsToolsRigPortalField person.account )" "$partsRole" "" )" || return 2
+partsRows="$( AgentsToolsRigPortalParts "$( AgentsToolsRigPortalField person.account )" "$partsRole" "" "$( AgentsToolsRigPortalField person.looker.tier )" )" || return 2
 PARTS_SOURCE="$MMDAPP/source" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartsFrame.awk" <<< "$partsRows" || return 2

@@ -96,16 +96,25 @@ AgentsToolsSessionTokensSessionTokensHeaderUpdate(){ ## session id
 ## index in between: the call-path rule is "a kept measure or an index, never a walk of a store", and the walk per read is
 ## what made `--spawns` cost ten seconds on a quiet machine.
 AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
-	local rollupItems=() rollupRecords=() rollupCache rollupWant rollupRows="" rollupBoardRoot=""
+	local rollupItems=() rollupRecords=() rollupCache rollupWant rollupRows="" rollupBoardRoot="" rollupStamp="" rollupStampSaved="" rollupStampNow=""
 	[ $# -gt 0 ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	rollupCache="${MMDAPP%/}/.local/agents/tokens-rollup.rows"
 	## THE KEPT INDEX, ANSWERED WHILE NO INPUT IS NEWER THAN IT: a board item or a run record written since the rows were
 	## summed makes them stale, and the walk is paid then, not on every read.
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesRootInto rollupBoardRoot || return 0
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	rollupStampNow="$( date +%s )" || :
+	AgentsSpawnedStoreStampInto rollupStamp "$MMDAPP"
+	case "$rollupStamp" in ''|*[!0-9]*) rollupStamp="" ;; esac
+	rollupStampSaved=""
+	{ IFS= read -r rollupStampSaved < "$rollupCache.stamp" ; } 2> /dev/null || :
 	if [ -f "$rollupCache" ] \
+		&& [ -n "$rollupStamp" ] \
+		&& [ "$rollupStamp" = "$rollupStampSaved" ] \
+		&& [ "$rollupStamp" -lt "$rollupStampNow" ] \
 		&& [ -z "$( find "$rollupBoardRoot" -type f -name '*.md' -newer "$rollupCache" -print -quit 2> /dev/null )" ] \
-		&& [ -z "$( find "${MMDAPP%/}/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -newer "$rollupCache" -print -quit 2> /dev/null )" ] ; then
+		; then
 		for rollupWant in "$@" ; do
 			rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"
 			awk -F'\t' -v itemName="$rollupWant" '$1 == itemName { print ; exit ; }' "$rollupCache" 2> /dev/null
@@ -114,7 +123,6 @@ AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
 	fi
 	## EVERY BOARD ITEM AND EVERY RUN RECORD, BY GLOB: the sum of an item takes in the items that track it
 	## or follow it up and the records whose parent is its session, relations only the files carry. This walk fills the index.
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	AgentsToolsBoardStatesItemsInto rollupItems ""
 	[ -z "${MMDAPP:-}" ] || AgentsToolsSpawnedAllRecordsInto rollupRecords
 	rollupRows="$( {
@@ -124,7 +132,15 @@ AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTokensRollup.awk" 2> /dev/null )"
 	## The index is best effort: a store the caller cannot write still answers from the walk above, never empty.
 	if [ -n "$rollupRows" ] && mkdir -p "${rollupCache%/*}" 2> /dev/null ; then
-		printf '%s\n' "$rollupRows" > "$rollupCache.tmp.$$" 2> /dev/null && mv -f "$rollupCache.tmp.$$" "$rollupCache" 2> /dev/null || rm -f "$rollupCache.tmp.$$" 2> /dev/null
+		if printf '%s\n' "$rollupRows" > "$rollupCache.tmp.$$" 2> /dev/null && mv -f "$rollupCache.tmp.$$" "$rollupCache" 2> /dev/null ; then
+			if [ -n "$rollupStamp" ] && [ "$rollupStamp" -lt "$rollupStampNow" ] ; then
+				printf '%s\n' "$rollupStamp" > "$rollupCache.stamp" 2> /dev/null || :
+			else
+				rm -f -- "$rollupCache.stamp" 2> /dev/null || :
+			fi
+		else
+			rm -f "$rollupCache.tmp.$$" 2> /dev/null
+		fi
 	fi
 	for rollupWant in "$@" ; do
 		rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"

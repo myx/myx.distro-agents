@@ -40,11 +40,11 @@ AgentsToolsManagerScopeAgents(){
 	return 0
 }
 
-## A write goes through the dispatcher's checks; a team tier is read where it is written, in the paying workspace.
+## A write goes through the dispatcher's checks; a tier is read where it is written, in the paying workspace.
 AgentsToolsManagerScopeAgentsCall(){ ## `read` or `write`, then the reader's arguments
 	local callHow="$1" callRoot="${MMDAPP%/}" ; shift
 	case "$scopeName:$1:${2:-}" in
-		magic-team:--select:SPAWN_TIER_LOW|magic-team:--select:SPAWN_TIER_NORMAL|magic-team:--select:SPAWN_TIER_HIGH)
+		*:--select:SPAWN_TIER_LOW|*:--select:SPAWN_TIER_NORMAL|*:--select:SPAWN_TIER_HIGH)
 			type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 			callRoot="$( AgentsToolsPresetPayRoot 2> /dev/null )" || callRoot="${MMDAPP%/}"
 		;;

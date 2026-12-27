@@ -122,10 +122,13 @@ AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere(){ ## scope, key
 	agentsConfigOptionElsewhere=""
 	case "$1" in
 		'') return 0 ;;
-		magic-team)
+	esac
+	## A tier setting is the paying workspace's as a spawn setting is, in the team's scope or a member's: the console's row and its write are one value, and a tier may name a preset only that workspace holds.
+	case "$1:$2" in
+		preset-*:*) ;;
+		magic-team:*|*:SPAWN_TIER_LOW|*:SPAWN_TIER_NORMAL|*:SPAWN_TIER_HIGH)
 			type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 			[ -n "${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" ] || AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" magic-team SPAWN_SETTINGS_WORKSPACE || return 0
-			## A tier setting is the paying workspace's as a spawn setting is, so that the console's tier row and its write are one value, and a tier may name a preset only that workspace holds.
 			case "$2" in SPAWN_TIER_LOW|SPAWN_TIER_NORMAL|SPAWN_TIER_HIGH) ;; *) AgentsToolsMemberWorkspaceSettings "$2" || return 0 ;; esac
 			agentsConfigOptionElsewhere="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || return 1
 			return 0

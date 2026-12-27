@@ -14,6 +14,8 @@
 ## asks the tool for the act again, with `answers` and `stamp` beside its arguments, and the tool decides. What is closed stays with its asker, who drops it with `person-request-drop`, an open one too.
 ## `feature-request` {feature, note} asks for a feature that `parts-read` shows the person in the role they act in. It stands in the inbox of tier-admin and above, until the feature is given or one of them dismisses it (`feature-request-drop` {request}).
 ## `parts-read` says `asked`, waiting or dismissed, beside such a feature.
+## `look-at` {person} makes the window of an admin that of another person, or of a role as `role:<id>`, as the tool program answers them in the frame `look-person`. The changed lists come first, then `notify-user` has the one who looks as `looker` {account, name}, and the tool gets that `looker` with
+## the tier in `person`. Such a window sends no command of an `own` window, until `look-end` or a session that is opened again. `look-check` asks the tool for the person again, and a refusal ends the look.
 ## The tool program keeps the log of every write. For an act that others answer it gets who answers as `actor` {account, role}. What the API writes itself, a request asked for, taken back or dismissed, it is told of by a call of that same command.
 ## Imported by AgentsRigPortalService.py; it runs nothing itself. Standard library only.
 ##
@@ -120,10 +122,10 @@ class PortalApi:
         with open(listPath, encoding="utf-8") as listFile:
             for listLine in listFile:
                 if listLine.strip() and not listLine.startswith("#"):
-                    commandName, commandKind, minimumTier, concernWord = listLine.rstrip("\n").split("\t")
-                    if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS or concernWord not in ("device", "group", "role", "rig"):
+                    commandName, commandKind, minimumTier, concernWord, windowWord = listLine.rstrip("\n").split("\t")
+                    if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS or concernWord not in ("device", "group", "role", "rig") or windowWord not in ("look", "own"):
                         raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
-                    self.commandRows[commandName] = (commandKind, minimumTier, concernWord)
+                    self.commandRows[commandName] = (commandKind, minimumTier, concernWord, windowWord)
         self.sessionFile = os.path.join(stateRoot, "sessions.json")
         self.setupFile = os.path.join(stateRoot, "setup.json")
         self.modelProgram = modelProgram
@@ -208,25 +210,40 @@ class PortalApi:
         sessionData.update(person=personData, stamp=checkStamp)
         return personData
 
+    def lookedPerson(self, commandName, inputData):
+        ## the person whose Hub the one in `inputData` looks at. ApiRefusal where that one may not
+        lookerData = inputData["person"]
+        return dict(runProgram([self.toolProgram, commandName], inputData, TOOL_SECONDS)["arguments"], looker={"account": lookerData["account"], "name": lookerData.get("name", ""), "tier": lookerData["tier"]})
+
+    def showPerson(self, apiPeer, personData):
+        ## the caller holds the lock of the peer. The page reads the roles of the person from the lists, so these go first
+        apiPeer.personData = personData
+        self.sendChanges(apiPeer)
+        apiPeer.sendFrame("notify-user", {"user": self.userData(personData)})
+
     def renewPerson(self, sessionHash):
-        ## tells every window of the session what changed about the person. None where the rig knows them no more and the session has ended
+        ## tells every window of the session what changed about the person it shows. The session of one whom the rig knows no more ends
         try:
             personData = self.checkPerson(sessionHash)
         except ApiFault:
             raise
         except ApiRefusal as refusalError:
             self.endSession(sessionHash, str(refusalError))
-            return None
+            return
         with self.apiLock:
             openPeers = [apiPeer for apiPeer in self.peerSet if apiPeer.sessionHash == sessionHash]
         for apiPeer in openPeers:
+            shownData, newData = apiPeer.personData, personData
+            if shownData is not None and "looker" in shownData:
+                try:
+                    newData = self.lookedPerson("look-check", {"person": personData, "arguments": {"person": shownData["account"]}})
+                except ApiRefusal:
+                    ## a look that cannot be checked is over too
+                    pass
             with apiPeer.peerLock:
-                ## unless it signed out meanwhile
-                if apiPeer.sessionHash == sessionHash and apiPeer.personData != personData:
-                    apiPeer.personData = personData
-                    apiPeer.sendFrame("notify-user", {"user": self.userData(personData)})
-                    self.sendChanges(apiPeer)
-        return personData
+                ## unless it signed out, or a look began or ended meanwhile
+                if apiPeer.sessionHash == sessionHash and apiPeer.personData is shownData and newData != shownData:
+                    self.showPerson(apiPeer, newData)
 
     def startSession(self, apiPeer, sessionToken, personData, sequenceNumber):
         if time.time() - self.modelMoment > 2 * READ_SECONDS:
@@ -247,7 +264,10 @@ class PortalApi:
                 apiPeer.sendFrame("notify-error", {"message": "model", "detail": self.modelFault})
 
     def userData(self, personData):
-        return {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": personData["tier"], "roles": personData.get("roles", {})}
+        userAnswer = {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": personData["tier"], "roles": personData.get("roles", {})}
+        if "looker" in personData:
+            userAnswer["looker"] = {"account": personData["looker"]["account"], "name": personData["looker"]["name"]}
+        return userAnswer
 
     ## the model: one reader for all the peers, and to each peer only what it may see and what changed
 
@@ -419,16 +439,18 @@ class PortalApi:
             commandRow = self.commandRows.get("%s:%s" % (commandName, actionName) if isinstance(actionName, str) else commandName)
             if commandRow is None:
                 raise ApiRefusal("the command is not served")
-            commandKind, minimumTier, concernWord = commandRow
+            commandKind, minimumTier, concernWord, windowWord = commandRow
             with apiPeer.peerLock:
                 sessionHash, personData = apiPeer.sessionHash, apiPeer.personData
             if minimumTier != "-" and personData is not None:
                 with self.apiLock:
                     personStamp = self.sessionMap.get(sessionHash, {}).get("stamp")
                 if personStamp != self.contactStamp():
-                    personData = self.renewPerson(sessionHash)
+                    self.renewPerson(sessionHash)
             with apiPeer.peerLock:
-                sentModel = apiPeer.sentModel
+                personData, sentModel = apiPeer.personData, apiPeer.sentModel
+            if windowWord == "own" and personData is not None and "looker" in personData:
+                raise ApiRefusal("you only look here")
             if minimumTier != "-":
                 ## signed out meanwhile, it has no model
                 if personData is None or sentModel is None:
@@ -507,6 +529,13 @@ class PortalApi:
                 self.dropPeer(apiPeer)
                 self.expectAccount(apiPeer, "signed out", sequenceNumber)
                 self.endSession(endedHash, "signed out")
+            elif commandName == "look-end":
+                with apiPeer.peerLock:
+                    with self.apiLock:
+                        sessionData = self.sessionMap.get(apiPeer.sessionHash)
+                    if sessionData is not None:
+                        self.showPerson(apiPeer, sessionData["person"])
+                apiPeer.sendFrame("command-done", {"command": commandName}, sequenceNumber)
             elif commandName == "access-request":
                 if apiPeer.refusedAddress is None:
                     raise ApiRefusal("no address is proved on this connection")
@@ -678,6 +707,12 @@ class PortalApi:
                 answerData = self.runDismissal(commandName, inputData)
             elif commandName in ("parts-read", "feature-request"):
                 answerData = self.runParts(commandName, inputData)
+            elif commandName == "look-at":
+                lookedData, answerData = self.lookedPerson(commandName, inputData), {}
+                with apiPeer.peerLock:
+                    ## unless it signed out, or looks at someone already
+                    if apiPeer.personData is not None and apiPeer.personData["account"] == inputData["person"]["account"]:
+                        self.showPerson(apiPeer, lookedData)
             else:
                 answerData = runProgram([self.toolProgram, commandName], inputData, PART_SECONDS if commandName == "part-call" else TOOL_SECONDS)
             answerData = answerData or {"command": "command-done", "arguments": {"command": commandName}}

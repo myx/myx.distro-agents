@@ -94,6 +94,8 @@ agentsMemberSettingSystems="SLACK EMAIL JIRA CONFLUENCE TRELLO GOOGLE"
 ## it is set up in, each by its key prefix. On stderr, once, and nothing where none is.
 AgentsToolsMemberWorkspaceSettingsBorrowedSay(){ ## member, operation, the workspace the member is set up in
 	local saySystem sayList=""
+	## a caller that already reads the member set root is inside that member's own session, where it was said once
+	[ "${MDAT_SKILLSET_ROOT:-}" != "${3%/}/.local/agents/members" ] || return 0
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	for saySystem in $agentsMemberSettingSystems ; do
 		! AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" "$1" "${saySystem}_" || continue

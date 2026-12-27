@@ -4,7 +4,7 @@
 ## Held, run rather than read:
 ##   1. a cache older than rowsTtl is rebuilt into the same rows, replacing stale kept content
 ##   2. an expired cache runs no freshness find whose argument names the kept copy
-##   3. a cache younger than rowsTtl still runs the freshness finds and returns the same rows
+##   3. a cache younger than rowsTtl checks the session/pending finds but not the spawned-record tree and returns the same rows
 ##   4. a newer spawn record makes a young cache rebuild through that freshness test
 ## RED RECIPE: before the age gate, row 2 fails with three freshness finds; rows 1, 3 and 4 pass.
 ## Offline: the package's own reader over a rig workspace of spawn records; find is a logging stand-in on PATH.
@@ -88,6 +88,7 @@ rigFinds(){ ## -- how many find calls name the kept copy
 rigSession rig-a
 rigSession rig-b
 : > "$rigTmp/find.calls"
+sleep 1
 rigBase="$( rigRows rebuild )"
 rigBaseCount="$( printf '%s\n' "$rigBase" | awk -F'\t' '$1 == "session" { sessionCount++ ; } END { print sessionCount + 0 ; }' )"
 rigAssert "the fixture's forced rebuild lists its two sessions" "$rigBaseCount" 2
@@ -110,7 +111,8 @@ touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigCache" || rigRefuse "th
 rigYoung="$( rigRows )"
 rigYoungFinds="$( rigFinds )"
 rigAssert "a cache younger than rowsTtl returns the same rows" "$( rigSame "$rigYoung" "$rigBase" )" same
-rigAssert "a cache younger than rowsTtl still runs all three freshness finds" "$rigYoungFinds" 3
+rigAssert "a cache younger than rowsTtl still runs the two non-spawn freshness finds" "$rigYoungFinds" 2
+rigAssert "a cache younger than rowsTtl does not find over the spawned record tree" "$( LC_ALL=C grep -c -F -- '/.local/agents/spawned' "$rigTmp/find.calls" 2> /dev/null || : )" 0
 
 echo "-- 3. a younger cache still rebuilds when a spawn record is newer --"
 touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigCache" || rigRefuse "the kept copy could not be dated young"

@@ -6,20 +6,27 @@
 ## A project names a file of rows by `Declares: magic-team:access:<file>`, and declares features there or in the `part.list` of a part. The form of the rows: AgentsContactsKeywordAccess.awk.
 ##
 
-## --access-read <contact id> [--role role:<id>|product:<id>], --access-why <contact id> <keyword>, --access-card <contact id>, --access-giver <keyword> and --access-holders <keyword, or its start with a colon at the end>: the rows of the awk. A file that cannot be read counts as it was last read. rc 1 for no such contact, a role the contact does not hold, or declarations that cannot be read.
+## --access-read <contact id> [--role role:<id>|product:<id>] [--seen-by <tier>], --access-why <contact id> <keyword>, --access-card <contact id>, --access-giver <keyword> and --access-holders <keyword, or its start with a colon at the end>: the rows of the awk. A role as `role:<id>` in place of the contact is somebody at tier-contact who has it alone. A file that cannot be read counts as it was last read. rc 1 for no such contact, a role the contact does not hold, or declarations that cannot be read.
 AgentsToolsContactsKeywordAccess(){ ## the operation, contact id or keyword, its words
-	local keyOp="$1" keyRole="" keyWhy="" keyGiver="" keyHolders="" keyCard="" keyPeople keyTier keyRows="" keyDeclared keyProject keyFile keyKept keyTemp keyLists=()
+	local keyOp="$1" keyRole="" keySeen="" keyWhy="" keyGiver="" keyHolders="" keyCard="" keyPeople keyTier keyRows="" keyDeclared keyProject keyFile keyKept keyTemp keyLists=()
 	case "$keyOp:$#:${3:-}" in
 		--access-giver:2:) keyGiver="$2" ; [ -n "$keyGiver" ] || { echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <keyword>" >&2 ; return 1 ; } ;;
 		--access-holders:2:) keyHolders="$2" ; [ -n "$keyHolders" ] || { echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <keyword>" >&2 ; return 1 ; } ;;
 		--access-read:2:) ;;
 		--access-card:2:) keyCard=1 ;;
 		--access-read:4:--role) keyRole="$4" ;;
+		--access-read:4:--seen-by|--access-read:6:--role)
+			if [ "$#" = 4 ] ; then keySeen="$4" ; elif [ "$5" = --seen-by ] ; then keyRole="$4" keySeen="$6" ; fi
+			case "$keySeen" in
+				tier-contact|tier-client|tier-admin|tier-owner) ;;
+				*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: --seen-by takes a tier from tier-contact up: $keySeen" >&2 ; return 1 ;;
+			esac
+		;;
 		--access-why:3:?*) keyWhy="$3" ;;
 		--access-why:*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id> <keyword>" >&2 ; return 1 ;;
 		--access-giver:*|--access-holders:*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <keyword>" >&2 ; return 1 ;;
 		--access-card:*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id>" >&2 ; return 1 ;;
-		*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id> [--role role:<id>|product:<id>]" >&2 ; return 1 ;;
+		*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id> [--role role:<id>|product:<id>] [--seen-by <tier>]" >&2 ; return 1 ;;
 	esac
 	if [ -n "$keyHolders" ] ; then
 		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
@@ -27,6 +34,8 @@ AgentsToolsContactsKeywordAccess(){ ## the operation, contact id or keyword, its
 		keyPeople=( "$contactsPersons/"*.md )
 		[ -f "${keyPeople[0]}" ] || return 0
 		keyRows="$( LC_ALL=C awk -v personRows=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHolders.awk" "${keyPeople[@]}" )" || return 1
+	elif [[ "$2" =~ ^role:[A-Za-z0-9._@/-]+$ && -z "$keyGiver" ]] ; then
+		keyRows="person"$'\t'"$2"$'\t'"tier-contact"$'\t\t'"$2"
 	elif [ -z "$keyGiver" ] ; then
 		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 		AgentsToolsContactsRecord "$keyOp" || return 1
@@ -55,7 +64,7 @@ AgentsToolsContactsKeywordAccess(){ ## the operation, contact id or keyword, its
 		keyRows+=$'\n'"layer"$'\t'"projects"$'\t'"$keyProject"$'\t'"$keyFile"
 		keyLists+=( "$keyFile" )
 	done <<< "$keyDeclared"
-	ACCESS_ROLE="$keyRole" ACCESS_WHY="$keyWhy" ACCESS_GIVER="$keyGiver" ACCESS_HOLDERS="$keyHolders" ACCESS_CARD="$keyCard" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsKeywordAccess.awk" - ${keyLists[@]+"${keyLists[@]}"} <<< "$keyRows" && return 0
+	ACCESS_ROLE="$keyRole" ACCESS_SEEN_BY="$keySeen" ACCESS_WHY="$keyWhy" ACCESS_GIVER="$keyGiver" ACCESS_HOLDERS="$keyHolders" ACCESS_CARD="$keyCard" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsKeywordAccess.awk" - ${keyLists[@]+"${keyLists[@]}"} <<< "$keyRows" && return 0
 	case "$keyRole" in role:*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: $2 does not hold the role $keyRole" >&2 ;; esac
 	return 1
 }

@@ -74,7 +74,7 @@ rigSpawn(){ ## tier line (may be empty; writes the team's env file with it)
 			case "$MMDAPP" in "$RIG_SCENARIO"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$0" --intern-op-agent-spawn-proxy keeper-rig --routine rigpayer --session-new --dispatch-doc:create --wait --context rig-payer-gate
 		' "$rigTool" <<< "RIG-TASK-TEXT" > "$rigTmp/spawn.out" 2>&1 ) || rigSpawnRc=$?
-	rigSpawnSaid="$( LC_ALL=C grep -F -m1 'no tier is set in this workspace (SPAWN_TIER_NORMAL)' "$rigTmp/spawn.out" )" || rigSpawnSaid=""
+	rigSpawnSaid="$( LC_ALL=C grep -F -m1 '⛔ ERROR:' "$rigTmp/spawn.out" )" || rigSpawnSaid=""
 	rigDispatchCount="$( rigCountFiles "$rigData/board" )"
 	rigRecordCount="$( find "$rigWs/.local/agents/spawned" -type f -name '*.spawn.md' 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )"
 	rigThreadCount="$( find "$rigWs/.local/agents/sessions" -type f -name session.thread 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )"
@@ -87,10 +87,12 @@ rigAssert "the no-tier start exits 5, as the console does" "$rigSpawnRc" "5"
 rigAssert "its error is the console's no-tier message, line for line" "$rigSpawnSaid" "$( rigNoTier )"
 rigAssert "no dispatch item, session record, thread or scan is made" "$rigDispatchCount:$rigRecordCount:$rigThreadCount:$rigScanCount" "0:0:0:0"
 
-echo "-- 2. a tier naming no preset is no usable payer: the same refusal, and nothing created --"
+echo "-- 2. a tier naming no preset reports its preset error and creates nothing --"
 rigSpawn "SPAWN_TIER_NORMAL=rig-gone"$'\n'
 rigAssert "the unusable-tier start exits 5" "$rigSpawnRc" "5"
-rigAssert "its error is the console's no-tier message, line for line" "$rigSpawnSaid" "$( rigNoTier )"
+rigAssert "its title is the general CLI-resolution refusal" "$( grep -c -F -- "the spawn's CLI service could not be resolved from its preset" "$rigTmp/spawn.out" )" 1
+rigAssert "its detail names the missing preset" "$( grep -c -F -- 'names preset rig-gone' "$rigTmp/spawn.out" )" 1
+rigAssert "it does not report no-tier text" "$( grep -c -F 'no tier is set' "$rigTmp/spawn.out" )" 0
 rigAssert "no dispatch item, session record, thread or scan is made" "$rigDispatchCount:$rigRecordCount:$rigThreadCount:$rigScanCount" "0:0:0:0"
 
 echo "-- 3. a valid tier still starts normally --"
