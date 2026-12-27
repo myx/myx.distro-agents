@@ -71,9 +71,10 @@ check("a state that is no open one is refused", [readBoard("boss", "tier-owner",
 openedText = '# Care for the "fleet" \\ north\n\nThe text of the item, secret-body.\n'
 check("the owner and an admin of the team open the text of an item, with no header line", [openItem(accountName, tierName, FLEET) for accountName, tierName in (("boss", "tier-owner"), ("ivy", "tier-admin"))],
       [{"id": FLEET, "state": "running", "text": openedText, "more": False}] * 2)
-check("nobody else opens it, nor an admin in the role of one product", [openItem(accountName, tierName, FLEET, roleName) for accountName, tierName, roleName in (("hal", "tier-client", ""), ("ada", "tier-contact", ""), ("ivy", "tier-admin", "product:rmm2"))],
+check("nobody else opens it, nor an admin in the role of another product", [openItem(accountName, tierName, FLEET, roleName) for accountName, tierName, roleName in (("hal", "tier-client", ""), ("ada", "tier-contact", ""), ("ivy", "tier-admin", "product:zeta"))],
       [(1, "the text of an item is open to the team alone")] * 3)
-check("the list says who may open", [readBoard(accountName, tierName)["canOpen"] for accountName, tierName in (("boss", "tier-owner"), ("hal", "tier-client"))], [True, False])
+check("an admin of one product opens the items of that product, in any role that shows them", [isinstance(openItem("kim", "tier-contact", itemName, roleName), dict) for itemName, roleName in ((FLEET, ""), (BOTH, ""), (FLEET, "product:rmm2"), (ZETA, ""), (INNER, ""), (BOTH, "product:zeta"))], [True, True, True, False, False, False])
+check("the list says who may open", [readBoard(accountName, tierName)["canOpen"] for accountName, tierName in (("boss", "tier-owner"), ("hal", "tier-client"), ("kim", "tier-contact"))], [True, False, True])
 check("an item that is not there, and a path, are refused", [openItem("boss", "tier-owner", itemName) for itemName in ("task-none", "../running/" + FLEET, "")], [(1, "no such item")] * 3)
 longText = "---\ntype: task\n---\n\n" + "a" * 9 + "\n---\n" + "b" * 9 + "\nc\n"
 cutItem = json.loads(subprocess.run(["awk", "-v", "textLimit=14", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalDispatchItem.awk")], input=longText, capture_output=True, text=True, check=True).stdout)["arguments"]

@@ -25,7 +25,7 @@ NR == FNR { next ; }
 ## a folder declared twice is named twice, and its second reading finds no part
 FNR == 1 {
 	partId = partOfFile[FILENAME] ; delete partOfFile[FILENAME]
-	heldTier = ( partsRole == "" && ENVIRON["PARTS_TIER"] == "tier-owner" ? "tier-owner" : "" )
+	heldTier = ( partsRole == "" && ENVIRON["PARTS_TIER"] ~ /^tier-(owner|admin)$/ ? ENVIRON["PARTS_TIER"] : "" )
 	productCount = split( projectProducts[partProjects[partId]], productList, " " )
 	if ( heldTier == "" && partsRole == "" && productCount == 0 ) { heldTier = teamTier ; }
 	for ( productIndex = 1 ; productIndex <= productCount ; productIndex++ ) {

@@ -116,14 +116,15 @@ def toolCalls():
 
 
 modelData = {
-    "groups": [{"id": "g1", "name": "One"}, {"id": "g2", "name": "Two"}],
-    "members": [{"account": "ada", "group": "g1", "role": "admin"}, {"account": "dan", "group": "g2", "role": "guest"}],
-    "links": [{"device": "s1", "group": "g1", "name": "Session 1"}, {"device": "s2", "group": "g2", "name": "Session 2"}],
+    "groups": [{"id": "g1", "name": "One"}, {"id": "g2", "name": "Two"}, {"id": "product:p1", "kind": "product", "name": "Lamps"}, {"id": "product:p2", "kind": "product", "name": "Doors"}],
+    "members": [{"account": "ada", "group": "g1", "role": "admin"}, {"account": "dan", "group": "g2", "role": "guest"},
+                {"account": "cal", "group": "product:p1", "tier": "tier-admin"}, {"account": "cal", "group": "product:p2", "tier": "tier-client"}],
+    "links": [{"device": "s1", "group": "g1", "name": "Session 1"}, {"device": "s2", "group": "g2", "name": "Session 2"}, {"device": "s8", "group": "product:p1", "name": "Session 8"}, {"device": "s9", "group": "product:p2", "name": "Session 9"}],
     "status": [{"device": "s1", "version": "1"}, {"device": "s2", "version": "1"}],
     "inbox": [{"id": "q1", "account": "ada", "desc": "a question"}, {"id": "q2", "account": "dan", "desc": "another"}],
 }
 writeJson("model.json", modelData)
-for accountName, tierName in (("ada", "tier-admin"), ("dan", "tier-contact"), ("boss", "tier-owner")):
+for accountName, tierName in (("ada", "tier-client"), ("dan", "tier-contact"), ("boss", "tier-owner"), ("ivy", "tier-admin"), ("cal", "tier-moot")):
     writeJson("person-%s.json" % accountName, {"account": accountName, "name": accountName.title(), "email": accountName + "@example.org", "tier": tierName})
 
 serviceProcess, portNumber = startService()
@@ -164,13 +165,13 @@ try:
     print("-- 2. what a person sees --")
     adaClient, adaData = signIn(portNumber, "ada")
     check("the reply has the sequence of the request", (adaData["sequence"], adaData["command"]), (1, "session-data"))
-    check("the user", adaData["arguments"]["user"], {"account": "ada", "name": "Ada", "email": "ada@example.org", "type": "tier-admin"})
+    check("the user", adaData["arguments"]["user"], {"account": "ada", "name": "Ada", "email": "ada@example.org", "type": "tier-client"})
     check("the session lives 7 days", abs(adaData["arguments"]["expire"] - time.time() - 7 * 86400) < 60, True)
     check("only the own groups, with their members, links and status, and the own inbox",
           [[rowData.get("id") or rowData.get("device") or rowData.get("account") for rowData in adaData["arguments"][listName]] for listName in ("groups", "members", "links", "status", "inbox")],
           [["g1"], ["ada"], ["s1"], ["s1"], ["q1"]])
     bossClient, bossData = signIn(portNumber, "boss")
-    check("the owner sees every group", [groupData["id"] for groupData in bossData["arguments"]["groups"]], ["g1", "g2"])
+    check("the owner and an admin of the team see every group", [[groupData["id"] for groupData in signedData["arguments"]["groups"]] for signedData in (bossData, signIn(portNumber, "ivy")[1])], [["g1", "g2", "product:p1", "product:p2"]] * 2)
 
     print("-- 3. tools --")
     danClient, danData = signIn(portNumber, "dan")
@@ -190,6 +191,24 @@ try:
     check("a broken tool gives no inner detail", errorOf(adaClient.ask("device-status", {"device": "s1"}))[2], "the rig could not answer")
     check("nor one that bash itself ends with 1", errorOf(adaClient.ask("knowledge-search", {"query": "x"}))[2], "the rig could not answer")
 
+    print("-- 3a. a tier held for a project --")
+    calClient = signIn(portNumber, "cal")[0]
+    def tierGiven():
+        return json.loads(toolCalls()[-1].split(" ", 1)[1])["person"]["tier"]
+    calClient.ask("try-manage", {"device": "s8"})
+    check("it counts for a session of the project, and the tool is told", tierGiven(), "tier-admin")
+    calClient.ask("try-manage", {"device": "s9"})
+    check("in another project the tier held there counts", tierGiven(), "tier-client")
+    callCount = len(toolCalls())
+    check("a session of the other project needs the tier there", errorOf(calClient.ask("execute-action", {"action": "pause", "device": "s9"}))[2], "this needs tier-admin")
+    check("a role, or a group named beside, lifts nothing", [errorOf(calClient.ask("execute-action", {"action": "pause", "device": "s9", argumentName: "product:p1"}))[2] for argumentName in ("role", "group")], ["this needs tier-admin"] * 2)
+    check("nor does it open what is of the whole rig", [errorOf(calClient.ask(commandName, {"task": "t1", "position": 0, "device": "s8", "role": "product:p1"}))[2] for commandName in ("tasks-read", "task-output")], ["this needs tier-admin"] * 2)
+    check("a search in every conversation needs the owner", errorOf(calClient.ask("talk-search", {"query": "lamp", "device": "s8", "role": "product:p1"}))[2], "this needs tier-owner")
+    check("none of these reached the tool", len(toolCalls()), callCount)
+    calClient.ask("dispatch-open", {"item": "task-1", "role": "product:p1"})
+    check("in the role of the project its tier is given", tierGiven(), "tier-admin")
+    calClient.ask("dispatch-open", {"item": "task-1", "device": "s8", "group": "product:p1"})
+    check("with no role the tool gets the tier of the team, whatever else is named", tierGiven(), "tier-moot")
     print("-- 4. changes --")
     for socketClient in (adaClient, danClient, bossClient):
         socketClient.readNotices(1)
@@ -342,9 +361,10 @@ try:
         return [frameData["arguments"]["text"] for frameData in frameList if frameData["command"] == "notify-task-text"]
 
     writeJson("person-dan.json", {"account": "dan", "name": "Dan", "email": "dan@example.org", "tier": "tier-contact"})
+    writeJson("person-ada.json", {"account": "ada", "name": "Ada", "email": "ada@example.org", "tier": "tier-admin"})
     writeTasks(("t1", "running"), ("t2", "waiting"), ("t3", "done"))
     danClient, adaClient, twinClient, bossClient = [signIn(portNumber, personWord)[0] for personWord in ("dan", "ada", "ada", "boss")]
-    check("tasks are for tier-admin", [errorOf(danClient.ask(commandName, {"task": "t1", "position": 0}))[2] for commandName in ("tasks-read", "task-output")], ["this needs tier-admin"] * 2)
+    check("tasks are for tier-admin of the team", [errorOf(danClient.ask(commandName, {"task": "t1", "position": 0}))[2] for commandName in ("tasks-read", "task-output")], ["this needs tier-admin"] * 2)
     check("a stop is for tier-owner", errorOf(adaClient.ask("task-stop", {"task": "t1"}))[2], "this needs tier-owner")
     check("who may stop reaches the tool", (bossClient.ask("task-stop", {"task": "t1"})["command"], toolCalls()[-1].split(" ")[0]), ("management-start", "task-stop"))
     check("a read gives the lines and the tasks", [len(adaClient.ask("tasks-read")["arguments"][listName]) for listName in ("lines", "tasks")], [1, 3])

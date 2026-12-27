@@ -20,5 +20,5 @@ END {
 		emitPair( "waits", ( seesAll == "yes" ? cardFields[8] : "" ) ) ; emitPair( "blockedBy", ( seesAll == "yes" ? cardFields[9] : "" ) ) ; emitPair( "reviewBy", ( seesAll == "yes" ? cardFields[10] : "" ) )
 		printf "}"
 	}
-	printf "],\"more\":%s,\"canOpen\":%s}}\n", ( shownTotal > shownLimit ? "true" : "false" ), ( seesAll == "yes" ? "true" : "false" )
+	printf "],\"more\":%s,\"canOpen\":%s}}\n", ( shownTotal > shownLimit ? "true" : "false" ), ( mayOpen == "yes" ? "true" : "false" )
 }

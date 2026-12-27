@@ -31,6 +31,7 @@ rigContacts --collect-contact --id ivy --name "Ivy Admin" --organisation acme --
 rigContacts --collect-contact --id hal --name "Hal Client" --organisation acme --tier tier-client --reached-by keeper-x
 rigContacts --collect-contact --id gil --name "Gil Lower" --organisation acme --tier tier-client --scope-tier rmm2=tier-contact --reached-by keeper-x
 rigContacts --collect-contact --id ada --name "Ada Scoped" --organisation acme --scope-tier rmm2=tier-client --reached-by keeper-x
+rigContacts --collect-contact --id kim --name "Kim Project" --organisation acme --scope-tier rmm2=tier-admin --reached-by keeper-x
 rigContacts --collect-contact --id ben --name "Ben Contact" --organisation acme --reached-by keeper-x
 
 rigOwnerBoardReady || rigRefuse "the board could not be made"

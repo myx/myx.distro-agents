@@ -2,15 +2,28 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalDispatchOpen.exec.include -- the command `dispatch-open` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"item"} answers the frame `dispatch-item` (AgentsRigPortalDispatchItem.awk).
-## The text of an item is the team’s own, so it opens only for who sees the whole board: tier-owner and tier-admin of the team, outside the role of one product.
-local openItem openState openPath
-case "$( ToolField person.tier ):$( ToolField role )" in tier-owner:|tier-admin:) ;; *) echo "the text of an item is open to the team alone" >&2 ; return 1 ;; esac
+## The text of an item is the team’s own, so it opens from tier-admin: of the team, or of a product of the item, and in the role of one product of that one.
+local openItem openState openPath openHeld openRows
 openItem="$( ToolField arguments.item )"
 case "$openItem" in ''|.*|*[!A-Za-z0-9._-]*) echo "no such item" >&2 ; return 1 ;; esac
 ## the source tooling reads names that may be unset
 set +u
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+case "$( ToolField person.tier ):$( ToolField role )" in
+	tier-owner:|tier-admin:) ;;
+	*)
+		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+		openHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
+		openHeld+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		openHeld="$( LC_ALL=C awk -v contactId="$( ToolField person.account )" -v roleGroup="$( ToolField role )" -v listKind=products -v leastTier=tier-admin -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$openHeld" )" || return 2
+		openRows=""
+		[ -z "$openHeld" ] || openRows="$( AgentsToolsContactsProductItems --product-items )" || return 2
+		openRows="$( DISPATCH_HELD="$openHeld" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDispatchPick.awk" <<< "$openRows" )" || return 2
+		case "$openRows" in *$'\t'"$openItem"$'\t'*) ;; *) echo "the text of an item is open to the team alone" >&2 ; return 1 ;; esac
+	;;
+esac
 for openState in $agentsBoardOpenStates ; do
 	AgentsToolsBoardStatesStatePathInto openPath "$openState" "$openItem.md" || return 2
 	[ -f "$openPath" ] || continue

@@ -7,16 +7,17 @@
 ##
 ##   DistroAgentsKnowledge.fn.sh --magic-section-upsert <MAGIC.md path> --section <heading> (--from-stdin|--text <text>)
 ##
-## The path names a MAGIC.md (its last segment), a regular file that stands and is no link. The heading is
+## The path names a MAGIC.md (its last segment), no link: a regular file that stands, or one missing where
+## the folder holds project.inf, made with the standard title and intro. The heading is
 ## the text after `## `, matched whole, case and spaces as given; the first level-1 heading (the title) is never a
 ## section here, and a later one named is a stray, written as the `## ` section it should be. The body is the text given, with no `## ` line inside it: a body that opens sections of its
 ## own would be a rewrite of the file, and is refused. The file is written whole into a temp beside it and
-## renamed into place, its mode kept. Prints one line: `MAGIC-SECTION: updated <heading> in <path>` or
+## renamed into place, its mode kept where it stands. Prints one line: `MAGIC-SECTION: updated <heading> in <path>` or
 ## `MAGIC-SECTION: added <heading> in <path>`. Every refusal says why and writes nothing.
 ##
 
 AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
-	local upsertPath="$1" upsertHeading="$2" upsertBody="$3" upsertTemp upsertWord upsertDir upsertRel upsertBehind=""
+	local upsertPath="$1" upsertHeading="$2" upsertBody="$3" upsertTemp upsertWord upsertDir upsertRel upsertBehind="" upsertCreate="" upsertName="" upsertSource=""
 	case "${upsertPath##*/}" in MAGIC.md) ;; *)
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the path names no MAGIC.md: $upsertPath -- nothing was written" >&2
 		return 1
@@ -25,9 +26,17 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertPath is a link, and a link is not written through -- nothing was written" >&2
 		return 1
 	fi
-	if [ ! -f "$upsertPath" ] ; then
-		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: no such file: $upsertPath -- a MAGIC.md is made by its project, not by this operation; nothing was written" >&2
+	upsertDir="${upsertPath%/*}" ; [ "$upsertDir" != "$upsertPath" ] || upsertDir="."
+	if [ -e "$upsertPath" ] && [ ! -f "$upsertPath" ] ; then
+		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertPath is not a regular file -- nothing was written" >&2
 		return 1
+	fi
+	if [ ! -f "$upsertPath" ] ; then
+		[ -f "$upsertDir/project.inf" ] || {
+			echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: no such file: $upsertPath -- no project.inf stands beside it, so no MAGIC.md is created; nothing was written" >&2
+			return 1
+		}
+		upsertCreate=yes
 	fi
 	case "$upsertHeading" in
 		'') echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: --section <heading> is required: the text after '## ' of the section to write -- nothing was written" >&2 ; return 1 ;;
@@ -48,7 +57,6 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 	## fetched, and carries no local change, is not edited: the edit would collide with upstream work and block the next pull. A
 	## file with a local change is the member's own work in progress and is edited. No fetch runs here: a write path makes no
 	## network call, so the upstream read is the checkout's last fetch, and the refusal says to pull.
-	upsertDir="${upsertPath%/*}" ; [ "$upsertDir" != "$upsertPath" ] || upsertDir="."
 	if git -C "$upsertDir" rev-parse --is-inside-work-tree > /dev/null 2>&1 ; then
 		upsertRel="$( git -C "$upsertDir" ls-files --full-name -- "${upsertPath##*/}" 2> /dev/null | sed -n 1p )"
 		if [ -n "$upsertRel" ] && [ -z "$( git -C "$upsertDir" status --porcelain -- "${upsertPath##*/}" 2> /dev/null )" ] ; then
@@ -63,18 +71,30 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: no temp file could be made beside $upsertPath -- nothing was written" >&2
 		return 1
 	}
+	upsertSource="$upsertPath"
+	if [ -n "$upsertCreate" ] ; then
+		upsertName="$( awk '/^[[:space:]]*Name[[:space:]]*[:=]/ { sub(/^[[:space:]]*Name[[:space:]]*[:=][[:space:]]*/, "") ; sub(/[[:space:]]+$/, "") ; print ; exit ; }' "$upsertDir/project.inf" 2> /dev/null )" || :
+		[ -n "$upsertName" ] || upsertName="${upsertDir##*/}"
+		printf '# MAGIC.md — %s\n\nMaintainer notes for this package: what matters when you change the code, and that the code, the help and the docs do not readily tell you. Each entry has a name to cite and states what holds now.\n' "$upsertName" > "$upsertTemp" 2> /dev/null || {
+			rm -f "$upsertTemp"
+			echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the new MAGIC.md could not be written beside $upsertPath -- nothing was written" >&2
+			return 1
+		}
+		upsertSource="$upsertTemp"
+	fi
 	## One awk over the file: the section's body (from its heading line to the next `## ` or `# ` line, or the end) is replaced
 	## by the text given, with one blank line before the next heading and none after the body where the section ends the file; a file with no such section gets it at its end. The
 	## word printed at the end says which.
-	upsertWord="$( MDAT_MAGIC_HEADING="$upsertHeading" MDAT_MAGIC_BODY="$upsertBody" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsMagicSectionUpsert.awk" "$upsertPath" 2>&1 > "$upsertTemp" )" || { rm -f "$upsertTemp" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the file could not be read whole: $upsertPath -- nothing was written" >&2 ; return 1 ; }
+	upsertWord="$( MDAT_MAGIC_HEADING="$upsertHeading" MDAT_MAGIC_BODY="$upsertBody" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsMagicSectionUpsert.awk" "$upsertSource" 2>&1 > "$upsertTemp.2" )" || { rm -f "$upsertTemp" "$upsertTemp.2" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the file could not be read whole: $upsertPath -- nothing was written" >&2 ; return 1 ; }
 	## The title is no section here: adding it as one would copy that part of the file.
 	case "$upsertWord" in *TITLE-HEADING*)
-		rm -f "$upsertTemp"
+		rm -f "$upsertTemp" "$upsertTemp.2"
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertHeading is the level-1 heading that titles $upsertPath, never a section here: name a '## ' section under it -- nothing was written" >&2
 		return 1
 	;; esac
 	## A trailing blank the awk may leave twice at the end is cut to one.
-	awk '{ lineList[NR] = $0 ; } END { lastRow = NR ; while ( lastRow > 1 && lineList[lastRow] == "" && lineList[lastRow - 1] == "" ) lastRow-- ; for ( rowIndex = 1 ; rowIndex <= lastRow ; rowIndex++ ) print lineList[rowIndex] ; }' "$upsertTemp" > "$upsertTemp.2" 2> /dev/null && mv -f "$upsertTemp.2" "$upsertTemp" || { rm -f "$upsertTemp" "$upsertTemp.2" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the temp beside $upsertPath could not be written -- nothing was written" >&2 ; return 1 ; }
+	awk '{ lineList[NR] = $0 ; } END { lastRow = NR ; while ( lastRow > 1 && lineList[lastRow] == "" && lineList[lastRow - 1] == "" ) lastRow-- ; for ( rowIndex = 1 ; rowIndex <= lastRow ; rowIndex++ ) print lineList[rowIndex] ; }' "$upsertTemp.2" > "$upsertTemp" 2> /dev/null || { rm -f "$upsertTemp" "$upsertTemp.2" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the temp beside $upsertPath could not be written -- nothing was written" >&2 ; return 1 ; }
+	rm -f "$upsertTemp.2"
 	chmod --reference="$upsertPath" "$upsertTemp" 2> /dev/null || chmod "$( LC_ALL=C stat -f '%Lp' "$upsertPath" 2> /dev/null || echo 644 )" "$upsertTemp" 2> /dev/null || :
 	mv -f "$upsertTemp" "$upsertPath" || { rm -f "$upsertTemp" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertPath could not be replaced -- nothing was written" >&2 ; return 1 ; }
 	case "$upsertWord" in

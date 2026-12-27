@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 ## AgentsRigPortalTool.sh <command> -- the tool program of the rig portal (AgentsRigPortalApi.py names the contract): one JSON object {"person", "arguments"} on stdin, one frame {"command", "arguments"} on stdout.
 ## The API has checked the tier of the person, and that the device or the group is one the person sees. Exit 1 refuses, with the reason on stderr, and any other failure is not told to the person.
-##   try-manage   the opened session: its state and who takes part, and for tier-owner alone its checklists and the end of its transcript, which are internal to the team
+##   try-manage   the opened session: its state and who takes part, from tier-admin its checklists, and for tier-owner alone the end of its transcript
 ##   knowledge-search   the documents the person may read, by words (AgentsRigPortalSearch.exec.include)
-##   talk-search        what was said in the sessions of the rig, by words, for tier-owner alone (AgentsRigPortalTalk.exec.include)
+##   talk-search        what was said in the sessions of the rig, by words, for tier-owner of the team or of the project (AgentsRigPortalTalk.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
-##   dispatch-open      the text of one board item, for who sees the whole board (AgentsRigPortalDispatchOpen.exec.include)
+##   dispatch-open      the text of one board item, from tier-admin of the team or of its product (AgentsRigPortalDispatchOpen.exec.include)
 ##   parts-read         the parts that projects offer to the portal, those the person may open (AgentsRigPortalParts.exec.include)
 ##   part-call          one call of one part (AgentsRigPortalPartCall.exec.include)
 ##   tasks-read, task-output, task-stop   the tasks of the rig, the output of one, and its end under the name of the person (AgentsRigPortalTasks.exec.include)
@@ -25,8 +25,9 @@ ToolSessionRows(){ ## session id, tier
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 1
 	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
 	AgentsToolsManagerSessionRowsReadRows --manager-session-read "$rowsId" || return 1
-	[ "$rowsTier" = tier-owner ] || return 0
+	case "$rowsTier" in tier-owner|tier-admin) ;; *) return 0 ;; esac
 	AgentsToolsManagerSessionRowsChecklistRows "$rowsId" || return 1
+	[ "$rowsTier" = tier-owner ] || return 0
 	set -- --manager-session-transcript-read --session-id "$rowsId" --tail 60
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionTranscriptRead.exec.include" || return 1
 }

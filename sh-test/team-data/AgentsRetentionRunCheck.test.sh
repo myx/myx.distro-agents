@@ -20,19 +20,17 @@ rigTmp="$( rigTempDir AgentsRetentionRunCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/ws"
-export MMDAPP="$rigTmp/ws"
+export MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/ws/team-data"
 rigCalls="$rigTmp/calls.log"
 rigSweepRc=0 rigGcRc=2
-## The stand-in: logs the operation and what follows it, answers a line, returns what the check set.
-DistroAgentsTools(){
-	printf '%s\n' "$*" >> "$rigCalls"
-	case "$1" in
-		--intern-team-data-reflection-sweep) printf 'reflection-sweep: swept 3 of 9\n' ; return "$rigSweepRc" ;;
-		--intern-team-data-final-gc-deletion) printf 'final-gc: nothing to delete\n' ; return "$rigGcRc" ;;
-	esac
-	return 1
-}
+## The stand-ins: each logs the operation and what follows it, answers a line, returns what the check set.
 . "$rigPackage/sh-lib/team-data/AgentsTools.Retention.decl.include" || exit 1
+MDLT_ORIGIN="$rigTmp/origin"
+mkdir -p "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data"
+printf '%s\n' 'printf "%s\n" "$*" >> "$rigCalls"' 'printf "reflection-sweep: swept 3 of 9\n"' 'return "$rigSweepRc"' \
+	> "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.ReflectionSweepCutoff.decl.include"
+printf '%s\n' 'printf "%s\n" "$*" >> "$rigCalls"' 'printf "final-gc: nothing to delete\n"' 'return "$rigGcRc"' \
+	> "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternTeamDataFinalGcDeletion.decl.include"
 
 rigPassCount=0
 rigFailCount=0

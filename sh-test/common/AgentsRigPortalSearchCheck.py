@@ -38,6 +38,7 @@ def documentsOf(*projectNames):
 ownerSources = sourcesOf(search("boss", "tier-owner", "quokka"))
 check("the owner finds every document, the team's own too", [sourceName for sourceName in ownerSources if sourceName.startswith(("web-", "util."))],
       sorted(documentsOf("web-none", "web-one", "web-two") + ["web-none/MAGIC.md", "web-one/MAGIC.md", "web-two/MAGIC.md", "util.repository-farm/README.md"]))
+check("an admin of the team finds the same", sourcesOf(search("ivy", "tier-admin", "quokka")), ownerSources)
 check("and the board and the vault", [len([sourceName for sourceName in ownerSources if folderName in sourceName]) for folderName in ("task-20260101T0000Z-quokka", "epic-blueprint-20260101T0000Z-quokka")], [1, 1])
 foundEntry = next(entryData for entryData in search("boss", "tier-owner", "quokka night")["entries"] if entryData["source"].endswith("web-one/README.md"))
 check("a find names its section and shows its text, quotes whole", (foundEntry["section"], 'The quokka of "web-one" restarts at night.' in foundEntry["snippet"]), ("Order", True))

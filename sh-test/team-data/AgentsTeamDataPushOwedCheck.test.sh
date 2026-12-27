@@ -182,6 +182,13 @@ rigRun "$rigTmp/p10" 'git -C "$MDAT_DATA_ROOT" rm -q batch-one.md && git -C "$MD
 grep -F 'WARNING' "$rigTmp/p10.err"
 rigAssert "one emergency message waits for the duty session" "$( cat "$rigWs/.local/agents/sessions/rig-duty/chat.inbox"/*.msg 2> /dev/null | grep -c 'team-data conflict' )" "1"
 
+echo "-- nobody was called: a merge left unsettled calls again --"
+rm -f "$rigStore/.git/team-data-conflict.told" "$rigWs/.local/agents/sessions/rig-duty/chat.inbox"/*.msg
+rigRun "$rigTmp/p11" 'git -C "$MDAT_DATA_ROOT" merge --no-ff --no-commit origin/main > /dev/null 2>&1
+	AgentsToolsTeamDataPushIfAhead "the check close eight"'
+rigAssert "control: the merge stands unfinished" "$( [ -e "$rigStore/.git/MERGE_HEAD" ] && printf unfinished || printf none )" "unfinished"
+rigAssert "a later push calls the duty session for the unsettled merge" "$( cat "$rigWs/.local/agents/sessions/rig-duty/chat.inbox"/*.msg 2> /dev/null | grep -c 'team-data conflict' )" "1"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TEAM DATA PUSH OWED CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

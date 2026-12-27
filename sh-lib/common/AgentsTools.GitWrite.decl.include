@@ -327,9 +327,29 @@ AgentsToolsGitWriteRefused(){ ## session, member, tree, subcommand, where
 ## stop recorded, rc 1 where it is not. The session and the member are the caller's own, so both records name the run.
 AgentsToolsGitWriteStop(){ ## session, member, command text, cwd
 	if ! AgentsToolsGitWriteSeek "${3:-}" "${4:-}" ; then return 1 ; fi
+	if AgentsToolsGitWriteGranted "$agentsGitWriteTree" "${2:-}" "${1:-}" ; then return 1 ; fi
 	AgentsToolsGitWriteMessage "$agentsGitWriteTree" "$agentsGitWriteCommand"
 	AgentsToolsGitWriteRefused "$1" "$2" "$agentsGitWriteTree" "$agentsGitWriteCommand" "${4:-an unnamed place}"
 	return 0
+}
+
+## Right before a rejection: a Git grant over the tree, read as the harness gate reads one (AgentsHarnessGranted), lets it run.
+AgentsToolsGitWriteGranted(){ ## tree, member (optional), session
+	local grantMember="${2:-}" grantOut grantLine
+	case "$grantMember" in 'this run') grantMember="" ;; esac
+	if [ -z "$grantMember" ] ; then
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
+		AgentsToolsActingMemberInto grantMember
+	fi
+	## The grant store is the workspace's: none, no grant. The tool script loads in the subshell alone, so its setup never reaches the guard.
+	[ -n "$1" ] && [ -n "$grantMember" ] && [ -n "${3:-}" ] && [ -n "${MMDAPP:-}" ] || return 1
+	grantOut="$( declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-permission-grant-read "$grantMember" --session-id "$3" --tool Git --target "$1" 2> /dev/null )" || return 1
+	grantLine="$( printf '%s\n' "$grantOut" | sed -n 's/^GRANT: //p' )"
+	case "$grantLine" in
+		'session '*|'task '*|'planned '*|'standing '*) return 0 ;;
+		'once '*) ( declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-permission-grant-consume --session-id "$3" --refusal-id "${grantLine#once }" ) > /dev/null 2>&1 || return 1 ; return 0 ;;
+	esac
+	return 1
 }
 
 ## The guard `git` a run's shell runs. A wrapper whose text hides the git word -- a shell function from another file, a
@@ -338,7 +358,7 @@ AgentsToolsGitWriteStop(){ ## session, member, command text, cwd
 AgentsToolsGitGuard(){ ## the arguments of git
 	local guardDir="" guardAfter="${MDAT_GIT_GUARD_AFTER:-}" guardTarget="${MDAT_GIT_GUARD_TARGET:-}"
 	local guardSession="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" guardMember="${MDAT_SPAWN_AGENT:-this run}"
-	local guardTree="" guardVerdict=1 guardCaller="" guardLine="" guardWord="" guardIndex=0 guardWords=() guardShare="${MYXROOT:-/usr/local/share/myx.common}"
+	local guardTree="" guardVerdict=1 guardCaller="" guardLine="" guardWord="" guardIndex=0 guardWords=() guardShare="${MYXROOT:-/usr/local/share/myx.common}" guardTool="" guardSelected=""
 	## The real git, found once: the guard's own reads and its final exec run it by path, so no read starts this guard again.
 	if [ -z "$guardTarget" ] || [ ! -x "$guardTarget" ] ; then
 		guardTarget=""
@@ -363,9 +383,12 @@ AgentsToolsGitGuard(){ ## the arguments of git
 	elif [ -n "$agentsGitWriteCommand" ] && AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && AgentsToolsGitTreeIsSource "$guardTree" ; then
 		guardVerdict=0
 	fi
-	## The tooling is not guarded: where a refusal stands, the callers are read by pid, and a script of the tooling origin lifts it. The entry that serves a member ends the walk.
+	## The tooling is never guarded: where a refusal stands, the callers are read by pid. A tooling call -- a `.fn.sh`, wherever it
+	## lies, a workspace console, or a shell text calling `Distro <Tool>` whose `<Tool>.fn.sh` is an executable on PATH -- lifts it
+	## where the call's MMDAPP is the selected workspace (AgentsTools.ToolingCall.decl.include). The entry that serves a member
+	## (`--intern-*`) ends the walk.
 	if [ "$guardVerdict" -ne 1 ] ; then
-		guardCaller="$PPID"
+		guardCaller="$PPID" ; guardTool="" ; guardSelected=""
 		while [ "${guardCaller:-0}" -gt 1 ] 2> /dev/null ; do
 			guardLine="$( ps -o ppid=,command= -p "$guardCaller" 2> /dev/null )" || break
 			read -r -a guardWords <<< "$guardLine" || break
@@ -374,7 +397,13 @@ AgentsToolsGitGuard(){ ## the arguments of git
 			while : ; do
 				guardWord="${guardWords[guardIndex]:-}"
 				case "$guardWord" in
-					-c*|-[!-]*c*) guardWord="" ; break ;;
+					-c*|-[!-]*c*)
+						guardWord=""
+						if [ -z "$guardTool" ] && [[ $guardLine =~ (^|[^A-Za-z0-9_])Distro[[:space:]]+([A-Za-z0-9_.-]+) ]] ; then
+							[ ! -x "$( type -P "${BASH_REMATCH[2]}.fn.sh" )" ] || guardTool="Distro ${BASH_REMATCH[2]}"
+						fi
+						break
+					;;
 					-*) guardIndex=$(( guardIndex + 1 )) ;;
 					*) break ;;
 				esac
@@ -382,12 +411,24 @@ AgentsToolsGitGuard(){ ## the arguments of git
 			case "$guardWord" in
 				"$guardShare"/bin/git/*) guardVerdict=1 ; break ;;
 				"${guardShare%/share/myx.common}"/bin/myx.common) case "${guardWords[guardIndex + 1]:-}" in git/*) guardVerdict=1 ;; esac ; break ;;
+				*/Distro*Console.sh) guardSelected="${guardWord%/*}" ; guardTool="$guardWord" ; break ;;
+				*/sh-scripts/*.fn.sh) case "${guardWords[guardIndex + 1]:-}" in --intern-*) break ;; esac ; guardTool="$guardWord" ;;
 				*/myx.distro-agents/*|*/myx.common/*) break ;;
-				"${MDLT_ORIGIN:-/nonexistent}"/myx/*|"${MMDAPP:-/nonexistent}"/.local/myx/*|"${MMDAPP:-/nonexistent}"/Distro*Console.sh) guardVerdict=1 ; break ;;
+				"${MDLT_ORIGIN:-/nonexistent}"/myx/*|"${MMDAPP:-/nonexistent}"/.local/myx/*) guardVerdict=1 ; break ;;
 			esac
 		done
+		if [ "$guardVerdict" -ne 1 ] && [ -n "$guardTool" ] ; then
+			if [ -z "$guardSelected" ] || [ "${guardSelected%/}" = "${MMDAPP%/}" ] ; then
+				guardVerdict=1
+			else
+				printf 'ERROR: the command runs a git write (%s), and the tooling call over it is of another workspace, so nothing was run.\n' "$agentsGitWriteCommand"
+				type AgentsToolsToolingCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ToolingCall.decl.include" || return 1
+				AgentsToolsToolingCallMessage "$guardTool" "$guardSelected"
+				return 1
+			fi
+		fi
 	fi
-	if [ "$guardVerdict" -ne 1 ] ; then
+	if [ "$guardVerdict" -ne 1 ] && ! AgentsToolsGitWriteGranted "$agentsGitWriteTree" "${MDAT_SPAWN_AGENT:-}" "$guardSession" ; then
 		AgentsToolsGitWriteMessage "$agentsGitWriteTree" "$agentsGitWriteCommand"
 		AgentsToolsGitWriteRefused "$guardSession" "$guardMember" "$agentsGitWriteTree" "$agentsGitWriteCommand" "$PWD"
 		return 1
@@ -439,7 +480,8 @@ AgentsToolsGitGuardPath(){ ## [<workspace>]
 ## startup there. Kept while its text is the same, written again where it differs, and named in the environment by every
 ## process that calls this, a kept file or a new one.
 AgentsToolsGitGuardEnvFile(){ ## folder
-	local envFolder="$1" envTemp envText envHad="" envChain="${MDAT_GIT_GUARD_CHAIN:-}"
+	local envFolder="$1" envTemp envText envHad="" envChain="${MDAT_GIT_GUARD_CHAIN:-}" envCall
+	envCall="$( cd -P "${BASH_SOURCE[0]%/*}" 2> /dev/null && pwd -P )/AgentsTools.ToolingCall.decl.include"
 	printf -v envText '%s' '## The git guard of a run (AgentsTools.GitWrite.decl.include, AgentsToolsGitGuardEnvFile). A non-interactive bash reads this
 ## before its first command, and a login bash after /etc/profile has rebuilt PATH, so the git it runs is the guard’s
 ## whatever that shell does to PATH afterwards.
@@ -456,7 +498,17 @@ case "$PATH" in
 	"$MDAT_GIT_GUARD_FOLDER"|"$MDAT_GIT_GUARD_FOLDER":*) ;;
 	*) PATH="$MDAT_GIT_GUARD_FOLDER:$PATH" ; export PATH ;;
 esac
+## A tooling call -- a .fn.sh, or a shell text calling `Distro <Tool>` -- runs only where its MMDAPP is the selected workspace
+## (@TOOLING_CALL@). A pass kept above shortens the walk to the process that passed. This file runs before $0 names the
+## script, so the process reads its own command line once.
+agentsToolingLine="$( ps -o command= -p $$ 2> /dev/null )"
+case "$agentsToolingLine" in
+	*.fn.sh|*.fn.sh[[:space:]]*) agentsToolingLine="${agentsToolingLine%%.fn.sh*}" ; . "@TOOLING_CALL@" && AgentsToolsToolingCall "${agentsToolingLine##* }.fn.sh" || exit 1 ;;
+	*) [[ ! ${BASH_EXECUTION_STRING:-} =~ (^|[^A-Za-z0-9_])Distro[[:space:]] ]] || { . "@TOOLING_CALL@" && AgentsToolsToolingCall Distro ; } || exit 1 ;;
+esac
+unset agentsToolingLine
 '
+	envText="${envText//@TOOLING_CALL@/$envCall}"
 	{ IFS= read -r -d '' envHad < "$envFolder/bash-env.sh" ; } 2> /dev/null || :
 	if [ "$envHad" != "$envText" ] ; then
 		{ [ -d "$envFolder" ] || mkdir "$envFolder" ; } || return 1

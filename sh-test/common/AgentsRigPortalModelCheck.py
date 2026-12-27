@@ -61,7 +61,7 @@ statusData = next(statusRow for statusRow in ownerView["status"] if statusRow["d
 check("its state row says who runs it, since when, and how many questions wait", [statusData[fieldName] for fieldName in ("member", "started", "waiting")], ["keeper-x", "2026-11-20 10:00 +0200", "2"])
 check("a team member stands in the workspace", [memberData["kind"] for memberData in ownerView["members"] if (memberData["group"], memberData["account"]) == (WORKSPACE, "member:keeper-x")], ["member"])
 
-check("an admin of the team sees the workspace", (groupsOf(seen("ivy", "tier-admin")), sessionsOf(seen("ivy", "tier-admin"))), ([ACME, PRODUCT, WORKSPACE], ["s-one", "s-two"]))
+check("an admin of the team sees every group and session", (groupsOf(seen("ivy", "tier-admin")), sessionsOf(seen("ivy", "tier-admin"))), (groupsOf(ownerView), ["s-one", "s-two"]))
 check("a client of the team sees the products, and no other session", (groupsOf(seen("hal", "tier-client")), sessionsOf(seen("hal", "tier-client"))), ([ACME, PRODUCT], ["s-one"]))
 check("a lower tier for the product counts before the team tier", (groupsOf(seen("gil", "tier-client")), sessionsOf(seen("gil", "tier-client"))), ([ACME], []))
 adaView = seen("ada", "tier-contact")
@@ -97,7 +97,9 @@ check("a session that waits for its acceptance waits for the owner", [(entryData
 ownerFrame = runTool("try-manage", "tier-owner", {"device": "s-one"})
 check("an opened session is the frame management-start", (ownerFrame["command"], ownerFrame["arguments"]["device"], ownerFrame["arguments"]["members"]), ("management-start", "s-one", "keeper-x"))
 check("it shows the owner the checklist", ownerFrame["arguments"]["steps"], [["done", "Read the fleet"], ["", "Restart it"]])
-clientFrame = runTool("try-manage", "tier-admin", {"device": "s-one"})
+adminFrame = runTool("try-manage", "tier-admin", {"device": "s-one"})
+check("an admin too, and not what was said", (adminFrame["arguments"]["steps"], adminFrame["arguments"]["said"], ownerFrame["arguments"]["said"] != []), (ownerFrame["arguments"]["steps"], [], True))
+clientFrame = runTool("try-manage", "tier-client", {"device": "s-one"})
 check("and nobody else", (clientFrame["arguments"]["members"], clientFrame["arguments"]["steps"], clientFrame["arguments"]["said"]), ("keeper-x", [], []))
 check("a device that is no name is refused", runTool("try-manage", "tier-owner", {"device": "../ws"}), (1, "no such device"))
 check("a command that would write under a wrong name is refused", [runTool(commandName, "tier-owner", {"device": "s-one", "action": "message"}) for commandName in ("execute-action", "create-group")], [(1, "this rig does not take that command yet")] * 2)
@@ -108,7 +110,7 @@ def talkOf(queryText, roleName=""):
     return [(entryData["device"], entryData["member"]) for entryData in foundFrame["arguments"]["entries"]] if isinstance(foundFrame, dict) else foundFrame
 
 
-check("only the owner searches what was said", portalApi.commandRows.get("talk-search"), ("tool", "tier-owner"))
+check("only the owner searches what was said", (portalApi.commandRows.get("talk-search"), runTool("talk-search", "tier-admin", {"query": "quokka fed"})), (("tool", "tier-owner", "role"), (1, "choose the role of one project to search what was said there")))
 check("a find says who, when, in which session and what, quotes whole", runTool("talk-search", "tier-owner", {"query": "quokka fed"}),
       {"command": "talk-found", "arguments": {"query": "quokka fed", "entries": [{"device": "s-one", "member": "keeper-x", "since": "2026-11-20T10:05:00Z", "text": "The \"Quokka\" of the\nhall is fed at night"}], "more": False}})
 check("the newest stands first, and a session the rig no longer lists is not searched", talkOf("QUOKKA night"), [("s-two", "magic-devops"), ("s-one", "keeper-x")])

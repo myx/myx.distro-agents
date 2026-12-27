@@ -226,6 +226,26 @@ rigAssert "the installer's argv"                        "$( LC_ALL=C sed -n 1,2p
 rigAssert "the tool answered the same"                  "$( LC_ALL=C grep -o 'RIG-MCPRESULT:[A-Z-]*' "$rigTmp/launch-index.req2" )" "$( LC_ALL=C grep -o 'RIG-MCPRESULT:[A-Z-]*' "$rigTmp/launch-computed.req2" )"
 rigAssert "the tool did answer"                         "$( grep -c 'RIG-MCPRESULT:RIG-ARG-MARKER' "$rigTmp/launch-index.req2" )" 1
 
+echo "-- the server PATH: the origin's and the workspace's own folders, never the installing caller's --"
+rigPathWs="$rigTmp/path-ws"
+rigInstall "$rigPathWs" "$rigTmp/stand-in"
+mkdir -p "$rigPathWs/.local/myx/myx.distro-.local/sh-lib" || rigRefuse "the rig's origin could not be made"
+cp "$rigOrigin/myx/myx.distro-.local/sh-lib/console-.local-path.include" "$rigPathWs/.local/myx/myx.distro-.local/sh-lib/" || rigRefuse "the console path include is not at the origin"
+printf 'rig rig-cmd %s/source/rig/rig-proj/sh-scripts\n' "$rigPathWs" > "$rigPathWs/.local/distro-commands.txt"
+rigServerPath="$(
+	MMDAPP="$rigPathWs" ; MDLT_ORIGIN="$rigPathWs/.local" ; PATH="/rig-foreign/ws/source/myx/x/sh-scripts:$PATH" ; harnessMcpLoadedFor=""
+	AgentsHarnessMcpConfigResolve myx.distro
+	rigEnvIdx=0
+	while [ "$rigEnvIdx" -lt "${#harnessMcpResEnvKeys[@]}" ] ; do
+		[ "${harnessMcpResEnvKeys[$rigEnvIdx]}" != PATH ] || printf '%s' "${harnessMcpResEnvVals[$rigEnvIdx]}"
+		rigEnvIdx=$(( rigEnvIdx + 1 ))
+	done
+)"
+rigAssert "no folder of the installing caller's PATH" "$( case ":$rigServerPath:" in *":/rig-foreign/"*) printf foreign ;; *) printf clean ;; esac )" clean
+rigAssert "the guard first, then the origin's sh-scripts and the workspace's project folders" \
+	"$( case "$rigServerPath" in "$rigPathWs/.local/agents/guard-bin:"*) printf guard ;; esac ):$( case ":$rigServerPath:" in *":$rigPathWs/.local/myx/myx.distro-agents/sh-scripts:"*) printf origin ;; esac ):$( case ":$rigServerPath:" in *":$rigPathWs/source/rig/rig-proj/sh-scripts:"*) printf project ;; esac )" \
+	"guard:origin:project"
+
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MCP INDEX CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  fix:  AgentsHarnessMcpConfig.decl.include or its callers -- never the assertion" >&2

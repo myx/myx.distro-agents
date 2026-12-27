@@ -102,10 +102,10 @@ class PortalApi:
         with open(listPath, encoding="utf-8") as listFile:
             for listLine in listFile:
                 if listLine.strip() and not listLine.startswith("#"):
-                    commandName, commandKind, minimumTier = listLine.rstrip("\n").split("\t")
-                    if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS:
+                    commandName, commandKind, minimumTier, concernWord = listLine.rstrip("\n").split("\t")
+                    if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS or concernWord not in ("device", "group", "role", "rig"):
                         raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
-                    self.commandRows[commandName] = (commandKind, minimumTier)
+                    self.commandRows[commandName] = (commandKind, minimumTier, concernWord)
         self.sessionFile = os.path.join(stateRoot, "sessions.json")
         self.setupFile = os.path.join(stateRoot, "setup.json")
         self.modelProgram = modelProgram
@@ -204,7 +204,7 @@ class PortalApi:
 
     def visibleModel(self, personData):
         modelData = self.modelData
-        if personData["tier"] == "tier-owner":
+        if personData["tier"] in ("tier-owner", "tier-admin"):
             groupIds = {groupData.get("id") for groupData in modelData["groups"]}
         else:
             groupIds = {memberData.get("group") for memberData in modelData["members"] if memberData.get("account") == personData["account"]}
@@ -354,14 +354,24 @@ class PortalApi:
             commandRow = self.commandRows.get("%s:%s" % (commandName, actionName) if isinstance(actionName, str) else commandName)
             if commandRow is None:
                 raise ApiRefusal("the command is not served")
-            commandKind, minimumTier = commandRow
+            commandKind, minimumTier, concernWord = commandRow
             with apiPeer.peerLock:
                 personData, sentModel = apiPeer.personData, apiPeer.sentModel
             if minimumTier != "-":
                 if personData is None:
                     self.expectAccount(apiPeer, "sign in", sequenceNumber)
                     return
-                if TIER_RANKS[personData["tier"]] < TIER_RANKS[minimumTier]:
+                highestTier = personData["tier"]
+                if concernWord != "rig":
+                    ## the tier held for a project counts for what is of that project. With no role named any project may count, and the tool shows only what is of such a one
+                    concernedValue = argumentData.get(concernWord)
+                    projectIds = [groupData["id"] for groupData in sentModel["groups"] if groupData.get("kind") == "product" and (
+                        any(linkData.get("group") == groupData["id"] and linkData.get("device") == concernedValue for linkData in sentModel["links"]) if concernWord == "device"
+                        else groupData["id"] == concernedValue or (concernWord == "role" and not concernedValue))]
+                    highestTier = max([highestTier] + [memberData["tier"] for memberData in sentModel["members"] if memberData.get("account") == personData["account"] and memberData.get("group") in projectIds and memberData.get("tier") in TIER_RANKS], key=TIER_RANKS.get)
+                    if concernedValue:
+                        personData = dict(personData, tier=highestTier)
+                if TIER_RANKS[highestTier] < TIER_RANKS[minimumTier]:
                     raise ApiRefusal("this needs %s" % minimumTier)
             if commandKind == "tool":
                 ## a group or a device the person cannot see is answered as one that does not exist
@@ -370,7 +380,7 @@ class PortalApi:
                     if argumentValue is not None and not any(rowData.get(keyName) == argumentValue for rowData in sentModel[listName]):
                         raise ApiRefusal("no such %s" % argumentName)
                 argumentData.pop("session", None)
-                ## the role the person acts in, the group it holds for, or empty for the whole rig: what they look at and what the record says, never what they may do
+                ## the role the person acts in, the group it holds for, or empty for the whole rig: what they look at, what the record says, and whose tier counts beside that of the team
                 roleName = argumentData.pop("role", "")
                 if roleName != "" and not any(memberData.get("group") == roleName and memberData.get("account") == personData["account"] for memberData in sentModel["members"]):
                     raise ApiRefusal("no such role")

@@ -423,6 +423,21 @@ AgentsToolsTeamDataMergeSettleLocked(){ ## where
 	return 0
 }
 
+AgentsToolsTeamDataConflictCall(){ ## repository root, its git directory, branch
+	local dutySession="" conflictTip="" conflictTold=""
+	[ ! -f "$MMDAPP/.local/agents/schedule/duty-session/magic-coordinator" ] \
+		|| IFS= read -r dutySession < "$MMDAPP/.local/agents/schedule/duty-session/magic-coordinator" || :
+	[ -n "$dutySession" ] || return 0
+	conflictTip="$( git -C "$1" rev-parse "refs/remotes/origin/$3" 2> /dev/null )" || :
+	[ ! -f "$2/team-data-conflict.told" ] || IFS= read -r conflictTold < "$2/team-data-conflict.told" || :
+	[ "$conflictTold" != "$conflictTip" ] || return 0
+	type AgentsToolsSessionCommsInject > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+	printf 'Emergency: team-data conflict the tooling cannot settle, in %s on branch %s.\nJudge both sides of every conflicting file, keep what each side meant, commit the merge and push.\n' "$1" "$3" \
+		| AgentsToolsSessionCommsInject "$dutySession" magic-team magic-coordinator > /dev/null \
+		&& printf '%s\n' "$conflictTip" > "$2/team-data-conflict.told"
+	return 0
+}
+
 AgentsToolsTeamDataPushIfAhead(){ ## where
 	local pushOwed="${MMDAPP:+${MMDAPP%/}/.local/agents/team-data-push.owed}" pushTries=30
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
@@ -492,7 +507,7 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 	pushBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2> /dev/null )" || :
 	[ -n "$pushBranch" ] && [ "$pushBranch" != "HEAD" ] || return 0
 	## A merge an earlier sync left unfinished is settled first, so its commits go out with the rest and no conflict stands committed or open.
-	[ ! -e "$gitDir/MERGE_HEAD" ] || AgentsToolsTeamDataMergeSettle "$pushWhere" || :
+	[ ! -e "$gitDir/MERGE_HEAD" ] || AgentsToolsTeamDataMergeSettle "$pushWhere" || AgentsToolsTeamDataConflictCall "$repoRoot" "$gitDir" "$pushBranch"
 	## Nothing ahead of the last fetch: no push is attempted.
 	if git -C "$repoRoot" rev-parse --verify --quiet "refs/remotes/origin/$pushBranch" > /dev/null 2>&1 ; then
 		aheadCount="$( git -C "$repoRoot" rev-list --count "refs/remotes/origin/$pushBranch..HEAD" 2> /dev/null )" || :
@@ -526,23 +541,10 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 			AgentsToolsTeamDataBound "the merge of origin's branch before the push" "$MYXROOT/bin/git/cloneSync.Common" --no-push "$repoRoot" "$originUrl" "$pushBranch" 2>&1 )" \
 			|| AgentsToolsTeamDataMergeAgain "$pushWhere" "$repoRoot" "$pushBranch" || {
 				echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected and integrating origin failed; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries: $pushOut" >&2
-				local dutySession="" conflictTip="" conflictTold=""
-				[ ! -f "$MMDAPP/.local/agents/schedule/duty-session/magic-coordinator" ] \
-					|| IFS= read -r dutySession < "$MMDAPP/.local/agents/schedule/duty-session/magic-coordinator" || :
-				conflictTip="$( git -C "$repoRoot" rev-parse "refs/remotes/origin/$pushBranch" 2> /dev/null )" || :
-				[ ! -f "$gitDir/team-data-conflict.told" ] || IFS= read -r conflictTold < "$gitDir/team-data-conflict.told" || :
 				## An uncommitted file in the way clears with its own commit, so no one is called for it.
 				case "$pushOut" in
 					*'would be overwritten by merge'*) ;;
-					*)
-						if [ -n "$dutySession" ] && [ "$conflictTold" != "$conflictTip" ] ; then
-							type AgentsToolsSessionCommsInject > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
-							printf 'Emergency: team-data conflict the tooling cannot settle, in %s on branch %s.\nJudge both sides of every conflicting file, keep what each side meant, commit the merge and push.\n' \
-								"$repoRoot" "$pushBranch" \
-								| AgentsToolsSessionCommsInject "$dutySession" magic-team magic-coordinator > /dev/null \
-								&& printf '%s\n' "$conflictTip" > "$gitDir/team-data-conflict.told"
-						fi
-					;;
+					*) AgentsToolsTeamDataConflictCall "$repoRoot" "$gitDir" "$pushBranch" ;;
 				esac
 				return 0
 			}

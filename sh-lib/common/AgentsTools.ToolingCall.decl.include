@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ToolingCall.decl.include -- a tooling call runs only in the workspace it was selected for.
+##
+## A TOOLING CALL is a `.fn.sh`, wherever it lies, a workspace console, or `Distro <Tool>` (the other, not recommended, form).
+## The SELECTED WORKSPACE is the folder of the nearest `Distro*Console.sh` on the caller stack, else the MMDAPP the MCP call
+## or the harness selected. A call whose MMDAPP is not the selected workspace is rejected, naming how to select it properly.
+## Read by the guard folder's bash-env.sh before a tooling call's first command, and by the guard `git` (GitWrite).
+##
+##   AgentsToolsToolingCall <tooling call>                  rc 0 where the call's MMDAPP is the selected workspace, the pass kept
+##                                                          as MDAT_GIT_GUARD_TOOLING=<MMDAPP>|<pid>; else the rejection on stderr, rc 1
+##   AgentsToolsToolingCallMessage <call> <workspace>       the rejection: how to select the workspace, and where calling is read
+##
+
+AgentsToolsToolingCall(){ ## tooling call
+	local callCaller="$PPID" callLine="" callWords=() callWord="" callIndex=1 callSelected="" callPassed=""
+	## A pass of the same MMDAPP above ends the walk at the process that passed: a console between the two is still read.
+	case "${MDAT_GIT_GUARD_TOOLING:-}" in "${MMDAPP:-}|"*) callPassed="${MDAT_GIT_GUARD_TOOLING##*|}" ;; esac
+	while [ "${callCaller:-0}" -gt 1 ] 2> /dev/null && [ "$callCaller" != "$callPassed" ] ; do
+		callLine="$( ps -o ppid=,command= -p "$callCaller" 2> /dev/null )" || break
+		read -r -a callWords <<< "$callLine" || break
+		callCaller="${callWords[0]:-}" ; callIndex=1
+		case "${callWords[1]##*/}" in sh|bash|dash|ksh|zsh|-sh|-bash) callIndex=2 ;; esac
+		## A shell text (`-c`) names no console it runs under: only the script a process runs is read.
+		while : ; do
+			callWord="${callWords[callIndex]:-}"
+			case "$callWord" in
+				-c*|-[!-]*c*) callWord="" ; break ;;
+				-*) callIndex=$(( callIndex + 1 )) ;;
+				*) break ;;
+			esac
+		done
+		case "$callWord" in */Distro*Console.sh) callSelected="${callWord%/*}" ; break ;; esac
+	done
+	if [ -z "$callSelected" ] || [ "${callSelected%/}" = "${MMDAPP%/}" ] ; then
+		MDAT_GIT_GUARD_TOOLING="${MMDAPP:-}|$$" ; export MDAT_GIT_GUARD_TOOLING
+		return 0
+	fi
+	AgentsToolsToolingCallMessage "$1" "$callSelected" >&2
+	return 1
+}
+
+AgentsToolsToolingCallMessage(){ ## tooling call, selected workspace
+	printf '⛔ ERROR: %s is a tooling call under the console of the workspace %s, but its MMDAPP is %s, so nothing was run.\n' "$1" "$2" "${MMDAPP:-(unset)}"
+	printf 'Select the workspace properly, so the call and its MMDAPP name the same one: the MCP execute tool with its workspace parameter set to %s, or the own console of that workspace started with a clean environment. Never the console of another workspace under an inherited MMDAPP.\n' "$2"
+	printf 'How tooling is called: Skill with name magic-devops, file reference/myxdistro-pipeline.md, section "The console entry points — one tool family, every non-Eclipse workspace" (mcp__myx_distro__Skill in a native client).\n'
+}

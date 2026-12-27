@@ -10,7 +10,7 @@
 agentsPermissionFileTools=" Read Edit Write Execute Grep Glob "
 agentsPermissionReadTools=" Read Grep Glob "
 ## The tools an entry may name, listed here alone: a tool a gate comes to ask about is one more word.
-agentsPermissionEntryTools=" Read Grep Glob Edit Write MultiEdit NotebookEdit Execute Bash WebFetch WebSearch Agent Artifact cred spend rig "
+agentsPermissionEntryTools=" Read Grep Glob Edit Write MultiEdit NotebookEdit Execute Bash Git WebFetch WebSearch Agent Artifact cred spend rig "
 ## How many calls asked alone are answered for one session and task before the rest goes as one Permission set.
 agentsPermissionSingleAsks=1
 

@@ -1,39 +1,40 @@
-## The commands of the rig portal's API, declared once: a row a command, three fields with a TAB between them. Read by AgentsRigPortalApi.py. A command with no row is refused.
+## The commands of the rig portal's API, declared once: a row a command, four fields with a TAB between them. Read by AgentsRigPortalApi.py. A command with no row is refused.
 ##   command         the wire command; `<command>:<action>` where its arguments name an action, so each action has its own tier
 ##   kind            api: answered by the API itself; tool: by the tool program of the rig
 ##   minimum tier    the lowest contact tier that may call it, or `-`: no sign-in is needed
-setup-read	api	-
-restore-session	api	-
-sign-in-challenge	api	-
-sign-in-verify	api	-
-invalidate-session	api	tier-moot
-create-group	tool	tier-contact
-leave-group	tool	tier-contact
-group-invite-member	tool	tier-client
-drop-membership	tool	tier-client
-actions-drop	tool	tier-contact
-try-link	tool	tier-contact
-link-device	tool	tier-client
-link-device-accept	tool	tier-client
-unlink-device	tool	tier-client
-drop-device	tool	tier-client
-device-status	tool	tier-contact
-try-manage	tool	tier-contact
-knowledge-search	tool	tier-contact
-talk-search	tool	tier-owner
-dispatch-read	tool	tier-contact
-dispatch-open	tool	tier-admin
-parts-read	tool	tier-moot
-part-call	tool	tier-moot
-tasks-read	tool	tier-admin
-task-output	tool	tier-admin
-task-stop	tool	tier-owner
-execute-action:message	tool	tier-client
-execute-action:pause	tool	tier-admin
-execute-action:resume	tool	tier-admin
-execute-action:launch	tool	tier-owner
-execute-action:stop	tool	tier-owner
-api-tokens	tool	tier-contact
-api-token-add	tool	tier-contact
-api-token-drop	tool	tier-contact
-drop-account	tool	tier-contact
+##   concerns        what a tier held for a project counts for: the `device`, the `group` or the `role` the command names, or `rig`: the tier of the team alone
+setup-read	api	-	rig
+restore-session	api	-	rig
+sign-in-challenge	api	-	rig
+sign-in-verify	api	-	rig
+invalidate-session	api	tier-moot	rig
+create-group	tool	tier-contact	rig
+leave-group	tool	tier-contact	group
+group-invite-member	tool	tier-client	group
+drop-membership	tool	tier-client	group
+actions-drop	tool	tier-contact	rig
+try-link	tool	tier-contact	rig
+link-device	tool	tier-client	rig
+link-device-accept	tool	tier-client	rig
+unlink-device	tool	tier-client	device
+drop-device	tool	tier-client	device
+device-status	tool	tier-contact	device
+try-manage	tool	tier-contact	device
+knowledge-search	tool	tier-contact	role
+talk-search	tool	tier-owner	role
+dispatch-read	tool	tier-contact	role
+dispatch-open	tool	tier-admin	role
+parts-read	tool	tier-moot	rig
+part-call	tool	tier-moot	rig
+tasks-read	tool	tier-admin	rig
+task-output	tool	tier-admin	rig
+task-stop	tool	tier-owner	rig
+execute-action:message	tool	tier-client	device
+execute-action:pause	tool	tier-admin	device
+execute-action:resume	tool	tier-admin	device
+execute-action:launch	tool	tier-owner	rig
+execute-action:stop	tool	tier-owner	device
+api-tokens	tool	tier-contact	rig
+api-token-add	tool	tier-contact	rig
+api-token-drop	tool	tier-contact	rig
+drop-account	tool	tier-contact	rig

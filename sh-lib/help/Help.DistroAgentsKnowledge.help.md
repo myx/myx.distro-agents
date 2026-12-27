@@ -64,7 +64,9 @@
 		--magic-section-upsert <MAGIC.md path> --section <heading> (--text <text>|--from-stdin)
 			The one write to a MAGIC.md: the body of the `## <heading>` section
 			becomes the text given, or the section is added at the end where the
-			file has none. The path names a MAGIC.md that stands and is no link.
+			file has none. The path names a MAGIC.md that stands and is no link;
+			a missing one in a folder holding project.inf is created with the
+			standard title and intro.
 			The body carries no `# ` or `## ` line: one section is written at a
 			time, never the file. The file's first `# ` line is its title, never a
 			section. A later `# <heading>` named here is a stray, written as the

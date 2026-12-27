@@ -2,8 +2,9 @@
 ## AgentsMagicSectionUpsertCheck -- the one write to a MAGIC.md, by section (DistroAgentsKnowledge.fn.sh
 ## --magic-section-upsert, AgentsTools.InternOpMagicSection.exec.include; epic S10.23).
 ## Guards: an existing section's body is replaced and every other line of the file stays; a section the file has
-## not is added at its end; the file's mode is kept; a path that names no MAGIC.md, a link, a missing file, a body
-## with a `## ` line, an empty body and a missing --section are each refused with nothing written. A 20 KB body
+## not is added at its end; the file's mode is kept; a project folder with no MAGIC.md gets it with the standard
+## title and intro; a path that names no MAGIC.md, a link, a missing file outside a project, a body with a `## `
+## line, an empty body and a missing --section are each refused with nothing written. A 20 KB body
 ## lands inside 5 s with every other line byte-identical.
 ## Red: a write that touches another section fails `the other sections stand`; a body with a heading accepted fails `a body that opens a section is refused`.
 ## Offline: a temp folder of this check alone, removed at its end; nothing is requested.
@@ -53,6 +54,23 @@ echo "-- 2b. a heading naming what a package scope holds is a section --"
 mkdir -p "$rigTmp/feature"
 printf '# rig feature\n\n## What the feature holds\n\nOld feature body.\n' > "$rigTmp/feature/MAGIC.md"
 rigAssert "a package-scope heading is accepted and updated" "$( rigOp --magic-section-upsert "$rigTmp/feature/MAGIC.md" --section 'What the feature holds' --text 'New feature body.' )" "MAGIC-SECTION: updated What the feature holds in $rigTmp/feature/MAGIC.md"
+
+echo "-- 2c. a project with no MAGIC.md gets one with the standard opening and the section --"
+mkdir -p "$rigTmp/fresh"
+printf 'Name: rig-new-project\n' > "$rigTmp/fresh/project.inf"
+rigAssert "the creation and the add are said" "$( rigOp --magic-section-upsert "$rigTmp/fresh/MAGIC.md" --section 'What the project holds' --text 'New project body.' )" "MAGIC-SECTION: added What the project holds in $rigTmp/fresh/MAGIC.md"
+rigAssert "the new file starts with the standard title and one intro line" "$( head -n 3 "$rigTmp/fresh/MAGIC.md" | LC_ALL=C tr '\n' '|' )" "# MAGIC.md — rig-new-project||Maintainer notes for this package: what matters when you change the code, and that the code, the help and the docs do not readily tell you. Each entry has a name to cite and states what holds now.|"
+rigAssert "the section and its body follow" "$( tail -n 4 "$rigTmp/fresh/MAGIC.md" | LC_ALL=C tr '\n' '|' )" "|## What the project holds||New project body.|"
+rigAssert "the new project folder holds only its files" "$( LC_ALL=C ls "$rigTmp/fresh" | LC_ALL=C tr '\n' ' ' )" "MAGIC.md project.inf "
+mkdir -p "$rigTmp/freshbad"
+printf 'Name: rig-bad-project\n' > "$rigTmp/freshbad/project.inf"
+rigOp --magic-section-upsert "$rigTmp/freshbad/MAGIC.md" --section Purpose --text $'Text\n## Another\nmore' > /dev/null
+rigAssert "a refused creation leaves no MAGIC.md" "$( cat "$rigTmp/rig.rc" ):$( grep -c 'opens a section' "$rigTmp/rig.err" ):$( [ -e "$rigTmp/freshbad/MAGIC.md" ] && printf made || printf none )" "1:1:none"
+
+echo "-- 2d. a missing MAGIC.md outside a project is still refused --"
+mkdir -p "$rigTmp/plain"
+rigOp --magic-section-upsert "$rigTmp/plain/MAGIC.md" --section Purpose --text x > /dev/null
+rigAssert "a folder without project.inf still refuses and writes nothing" "$( cat "$rigTmp/rig.rc" ):$( grep -c 'no such file' "$rigTmp/rig.err" ):$( [ -e "$rigTmp/plain/MAGIC.md" ] && printf made || printf none )" "1:1:none"
 
 echo "-- 3. refusals write nothing --"
 rigBefore="$( cat "$rigMagic" )"
