@@ -71,6 +71,9 @@ rigWire="$rigTmp/wire2"
 	rigAwait 22
 	rigCall 23 WorkspaceContextExecute '{"command":"echo partial ; sleep 25","timeout":1,"timeout_action":"kill"}'
 	rigAwait 23
+	## A script that outlives the TERM keeps its tool waiting while the task ends it: the output must survive that too.
+	rigCall 24 WorkspaceContextExecute '{"command":"trap \"\" TERM ; echo held-out ; sleep 24","timeout":3,"timeout_action":"kill"}'
+	rigAwait 24
 } | ( cd "$rigTmp/task" && env -i HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/task" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID=rig-wce-task MDAT_TOOL_TASK_CEILING=60 \
 	bash "$rigTool" --intern-mcp-server --run > "$rigTmp/wire2" 2> "$rigTmp/err2" ) || :
 rigWire="$rigTmp/wire"
@@ -91,6 +94,7 @@ echo "-- under a session: a task underneath --"
 rigAssert "a quick call returns its own output with no task" "$( rigHolds 21 'quick-out' ):$( rigHolds 21 'TASK-ID' )" "yes:no"
 rigAssert "background returns at once as a task" "$( rigHolds 22 'TASK-ID=process-' )" yes
 rigAssert "timeout with timeout_action kill ends the script and says so" "$( rigHolds 23 'partial' ):$( rigHolds 23 'was ended at your timeout of 1s' )" "yes:yes"
+rigAssert "and keeps what a script that ignores TERM had written" "$( rigHolds 24 'held-out' ):$( rigHolds 24 'was ended at your timeout of 3s' )" "yes:yes"
 rigWire="$rigTmp/wire"
 echo "-- control: Bash stays refused --"
 rigAssert "Bash is refused with its own message" "$( rigHolds 15 'Bash is not served by this server' )" yes

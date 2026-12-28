@@ -104,6 +104,8 @@ echo "-- 6. timeout_action kill --"
 rigCall Bash "{\"cwd\":\"$rigTmp/work\",\"command\":\"echo partial; sleep 22\",\"timeout\":1,\"timeout_action\":\"kill\"}" kill1
 rigAssert "the call is ended at the timeout, and says so" "$( rigHead kill1 | cut -c1-40 )" "ERROR: Bash was ended at your timeout of"
 rigAssert "the sleeping process is gone" "$( ps -ax -o command | grep -c '[s]leep 22' || : )" "0"
+rigCall Bash "{\"cwd\":\"$rigTmp/work\",\"command\":\"trap '' TERM; echo held; sleep 23\",\"timeout\":3,\"timeout_action\":\"kill\"}" kill2
+rigAssert "what a command that ignores TERM had written comes back" "$( rigSaidRe '^held$' kill2 )" "1"
 
 echo "-- 7. Bash's own timeout --"
 rigCall Bash "{\"cwd\":\"$rigTmp/work\",\"command\":\"echo hi\",\"timeout\":5}" own1

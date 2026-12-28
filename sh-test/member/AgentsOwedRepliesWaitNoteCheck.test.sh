@@ -24,8 +24,8 @@ mkdir -p "$rigTmp/bin" "$rigTmp/skills/$rigMember"
 printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
 printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: dms:{{team-member}} mentions:{{team-member}}\n---\n\n# rig duty\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.work-duty.routine.md"
 cp "$rigFixtures/wait-own-post-replies.curl.stub.sh" "$rigTmp/bin/curl.stub" || rigRefuse "the fake curl fixture is missing from the package"
-## The mentions source searches the member's mentions: the fake answers that one search with no match, and everything else by the fixture.
-printf '#!/usr/bin/env bash\ncase " $* " in *api/search.messages*) cat > /dev/null ; printf %%s\\\\n %s ; exit 0 ;; esac\nexec "${0%%/*}/curl.stub" "$@"\n' "'{\"ok\":true,\"messages\":{\"total\":0,\"matches\":[]}}'" > "$rigTmp/bin/curl"
+## The mentions source searches the member's mentions: the fake answers that one search from the scenario's search.json, with no match where it has none, and everything else by the fixture.
+printf '#!/usr/bin/env bash\ncase " $* " in *api/search.messages*) cat > /dev/null ; cat "$RIG_SCENARIO/search.json" 2> /dev/null || printf %%s\\\\n %s ; exit 0 ;; esac\nexec "${0%%/*}/curl.stub" "$@"\n' "'{\"ok\":true,\"messages\":{\"total\":0,\"matches\":[]}}'" > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/curl" "$rigTmp/bin/curl.stub"
 rigWaitPath="$rigTmp/bin:$PATH"
 
@@ -232,9 +232,9 @@ echo "-- a newer message in a dismissed thread is delivered for the member to ju
 for rigThreadCase in open dismissed ; do
 	rigScene "thread$rigThreadCase"
 	rigThread="slack:CRIGXXX01:$(( rigNow - 3600 )).000001"
-	printf '{"ok":true,"messages":[{"ts":"%s.000001","thread_ts":"%s.000001","user":"URIGOTHER","text":"the thread starts"},{"ts":"%s.000001","thread_ts":"%s.000001","user":"URIGOTHER","text":"@rig-member RIG-D-NEWER one more question"}],"has_more":false}\n' "$(( rigNow - 3600 ))" "$(( rigNow - 3600 ))" "$(( rigNow - 60 ))" "$(( rigNow - 3600 ))" > "$rigDir/replies.CRIGXXX01.$(( rigNow - 3600 )).000001.json"
-	[ "$rigThreadCase" = open ] || { mkdir -p "$rigWs/.local/agents/schedule/owed" && printf '%s\t%s\tanswered in its thread\n' "$(( rigNow - 1800 ))" "$rigThread" > "$rigWs/.local/agents/schedule/owed/$rigMember.dismissed-red" ; } || rigRefuse "the dismissal could not be written"
-	rigWait thread-1 --wait-default --wait-session-id "$rigSession" --wait-source "$rigThread" --wait-addressee URIGOTHER --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 60
+	printf '{"ok":true,"messages":{"total":1,"paging":{"count":100,"total":1,"page":1,"pages":1},"matches":[{"ts":"%s.000001","user":"URIGOTHER","text":"@rig-member RIG-D-NEWER one more question","permalink":"https://rig.slack.com/archives/CRIGXXX01/p1?thread_ts=%s.000001&cid=CRIGXXX01","channel":{"id":"CRIGXXX01"}}]}}\n' "$(( rigNow - 60 ))" "$(( rigNow - 3600 ))" > "$rigDir/search.json"
+	[ "$rigThreadCase" = open ] || { mkdir -p "$rigWs/.local/agents/schedule/owed" && printf '%s\t%s\tanswered in its thread\n' "$(( rigNow - 1800 ))" "$rigThread" > "$rigWs/.local/agents/schedule/owed/$rigMember.dismissed" ; } || rigRefuse "the dismissal could not be written"
+	rigWait thread-1 --wait-default --wait-session-id "$rigSession" --wait-source "mentions:$rigMember" --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 60
 	rigAssert "$rigThreadCase thread: the wait hands the newer message over, at the thread's address" \
 		"$( awk 'NR == 1 { print ; exit ; }' "$rigOut" ):$( grep -F 'RIG-D-NEWER' "$rigOut" | grep -c -F "[reply-to: $rigThread]" )" "WAIT-RESULT: RECEIVED:1"
 	if [ "$rigThreadCase" = open ] ; then
