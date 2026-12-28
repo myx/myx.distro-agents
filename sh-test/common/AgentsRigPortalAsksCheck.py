@@ -60,7 +60,7 @@ def readAsks(accountName, tierName="tier-contact", **commandArguments):
 
 
 def idsOf(asksData):
-    return [itemData["id"] for itemData in asksData["items"]]
+    return [itemData["id"] for itemData in asksData.get("items", [])]
 
 
 def itemOf(accountName, askId):
