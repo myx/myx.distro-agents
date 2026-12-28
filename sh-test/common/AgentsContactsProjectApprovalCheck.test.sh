@@ -2,7 +2,7 @@
 ## AgentsContactsProjectApprovalCheck -- a limited project, its access rows and its parts, counts only while the owner of the rig has approved its files as they are. Run on a scratch workspace with a limited project and a trusted one. Held:
 ##   1. one that waits gives no row and no part, and its call is answered as for a part that does not exist
 ##   2. who approves and drops, and what an approval refuses
-##   3. approved, both count; a file changed, added, renamed or removed closes it again, and a new time alone does not
+##   3. approved, both count; a file changed, added, renamed or removed closes it again, and so does another declaration of the same files; a new time alone does not
 ##   4. the drop, a link, a declared file that is gone
 ##   5. one process makes the digests of one operation, and none starts with no limited project
 ## Offline; only the rig’s own trees are written.
@@ -170,6 +170,13 @@ rm "$rigLim/portal/lib/helper.sh"
 rigChanged "a file removed"
 cp "$rigTmp/helper.sh" "$rigLim/portal/lib/helper.sh"
 rigBack "the file back"
+rigDeclare(){ ## the id web-lim declares its part by: the distro tooling keeps what it read of a source tree, so that goes with it
+	rigDistroProject "$rigWs" farm web-lim "Declares: magic-team:access:data/access.list magic-team:part:$1:data/portal"$'\n' && find "$rigWs/.local/system-index" -mindepth 1 -maxdepth 1 ! -name distro-declares.txt -exec rm -rf -- {} + || rigRefuse "web-lim could not be declared again"
+}
+rigDeclare other
+rigAssert "the same files declared as a part of another id: it is changed, and everything of it is closed" "$( rigField 2 ) $( rigSees other web-lim )" "changed $rigClosed"
+rigDeclare lim
+rigBack "the declaration as it was"
 printf '# more\n' >> "$rigLim/access.list"
 rigChanged "an access file changed"
 rigApprove

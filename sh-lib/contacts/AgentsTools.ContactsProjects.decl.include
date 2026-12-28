@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.ContactsProjects.decl.include -- the projects that declare access rows or parts, and whether each limited one is approved by the owner of the rig for its files as they are. Sourced, never run. Functions only.
+## AgentsTools.ContactsProjects.decl.include -- the projects that declare access rows or parts, and whether each limited one is approved by the owner of the rig for its declarations and files as they are. Sourced, never run. Functions only.
 ## A project of `myx/myx.`, or one the setting MDAT_ACCESS_PROJECTS names, is trusted and needs no approval. Every other one is limited, and counts only while approved.
 ## The approvals stand in `access-projects.list` of the contacts store, a row `<project> <digest> <who> <date-time>` with a TAB between each (AgentsTools.ContactsProjectsSet.decl.include writes them). The digest: AgentsContactsProjectDigest.py.
 
-## One operation works it out once: it declares the three names local, calls this, and whatever it calls takes them over. A value of the environment is dropped here.
-## contactsProjectsDeclared: `<project> <rest>` a declaration of `magic-team:`. contactsProjectsRows: `<project> <approved|waiting|changed> <digest now> <who> <date-time>` a limited project, a TAB between.
+## One operation works it out once: it declares the three names local and calls this, and what it calls takes them over.
+## contactsProjectsDeclared: `<project> <rest>` a declaration. contactsProjectsRows, TAB between: `<project> <approved|waiting|changed> <digest now> <who> <date-time>` a limited project.
+
+## a value of the environment is dropped
 contactsProjectsKnown="" contactsProjectsDeclared="" contactsProjectsRows=""
 
 ## rc 1 where the declarations or the files cannot be read.
@@ -27,8 +29,8 @@ AgentsToolsContactsProjects(){ ## `say` for a reader, who says each project that
 		fi
 		case "$projTrusted" in *" $projName "*) continue ;; esac
 		case "$projRest" in
-			access:*) projWanted+="$projName"$'\t'access$'\t'"${projRest#access:}"$'\n' ;;
-			*) projWanted+="$projName"$'\t'part$'\t'"${projRest#part:*:}"$'\n' ;;
+			access:*) projWanted+="$projName"$'\t'"$projRest"$'\t'"${projRest#access:}"$'\n' ;;
+			*) projWanted+="$projName"$'\t'"$projRest"$'\t'"${projRest#part:*:}"$'\n' ;;
 		esac
 	done <<< "$contactsProjectsDeclared"
 	if [ -n "$projWanted" ] ; then

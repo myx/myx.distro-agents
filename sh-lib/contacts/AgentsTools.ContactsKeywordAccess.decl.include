@@ -9,7 +9,7 @@
 
 ## --access-read <contact id> [--role role:<id>|product:<id>] [--seen-by <tier>], --access-why <contact id> <keyword>, --access-card <contact id>, --access-giver <keyword> and --access-holders <keyword, or its start with a colon at the end>: the rows of the awk. A role as `role:<id>` in place of the contact is somebody at tier-contact who has it alone, and `tier:<tier>` for --access-read somebody at that tier with nothing else. A file of a trusted project that cannot be read counts as it was last read. rc 1 for no such contact, a role the contact does not hold, or declarations that cannot be read.
 AgentsToolsContactsKeywordAccess(){ ## the operation, contact id or keyword, its words
-	local keyOp="$1" keyRole="" keySeen="" keyWhy="" keyGiver="" keyHolders="" keyCard="" keyPeople keyTier keyRows="" keyDeclared keyProject keyFile keyKept keyTemp keyLists=() keyLimited=() keyLayer
+	local keyOp="$1" keyRole="" keySeen="" keyWhy="" keyGiver="" keyHolders="" keyCard="" keyPeople keyTier keyRows="" keyProject keyFile keyKept keyTemp keyLists=() keyLimited=() keyLayer
 	case "$keyOp:$#:${3:-}" in
 		--access-giver:2:) keyGiver="$2" ; [ -n "$keyGiver" ] || { echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <keyword>" >&2 ; return 1 ; } ;;
 		--access-holders:2:) keyHolders="$2" ; [ -n "$keyHolders" ] || { echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <keyword>" >&2 ; return 1 ; } ;;
@@ -50,9 +50,8 @@ AgentsToolsContactsKeywordAccess(){ ## the operation, contact id or keyword, its
 	fi
 	## loaded before the three names are declared, which take over what a caller worked out
 	type AgentsToolsContactsProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjects.decl.include"
-	local contactsProjectsKnown="$contactsProjectsKnown" contactsProjectsDeclared="$contactsProjectsDeclared" contactsProjectsRows="$contactsProjectsRows"
+	local contactsProjectsKnown="${contactsProjectsKnown-}" contactsProjectsDeclared="${contactsProjectsDeclared-}" contactsProjectsRows="${contactsProjectsRows-}"
 	AgentsToolsContactsProjects say || { echo "$MDSC_CMD: ⛔ ERROR: $keyOp: the declarations of the projects cannot be read" >&2 ; return 1 ; }
-	keyDeclared="$contactsProjectsDeclared"
 	while read -r keyProject keyFile ; do
 		case "$keyFile" in
 			product:*) keyFile="${keyFile#product:}" ; keyRows+=$'\n'"projprod"$'\t'"$keyProject"$'\t'"${keyFile%%:*}" ; continue ;;
@@ -76,7 +75,7 @@ AgentsToolsContactsKeywordAccess(){ ## the operation, contact id or keyword, its
 		fi
 		keyRows+=$'\n'"layer"$'\t'"$keyLayer"$'\t'"$keyProject"$'\t'"$keyFile"
 		if [ "$keyLayer" = projects ] ; then keyLists+=( "$keyFile" ) ; else keyLimited+=( "$keyFile" ) ; fi
-	done <<< "$keyDeclared"
+	done <<< "$contactsProjectsDeclared"
 	## a name is declared first by a project that is not limited
 	keyLists+=( ${keyLimited[@]+"${keyLimited[@]}"} )
 	if [ -f "${MDAT_DATA_ROOT:-/nonexistent}/contacts/access-rig.list" ] ; then

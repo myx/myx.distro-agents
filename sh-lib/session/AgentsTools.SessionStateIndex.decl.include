@@ -96,9 +96,9 @@ AgentsToolsSessionStateIndexEntryPut(){ ## session id, state word, state-at
 	return "$putRc"
 }
 
-## Drop one session-id prefix part after a failed update, or the whole legacy index and its marker.
+## Drop one session-id prefix after a failed update; a legacy index or an untakeable lock drops the whole index.
 AgentsToolsSessionStateIndexInvalidate(){ ## session id (optional)
-	local invalidStore="${MMDAPP:-}" invalidId="${1:-}" invalidIndex invalidPart
+	local invalidStore="${MMDAPP:-}" invalidId="${1:-}" invalidIndex invalidLock=""
 	[ -n "$invalidStore" ] || return 0
 	invalidIndex="${invalidStore%/}/.local/agents/sessions-state.index"
 	if [ -d "$invalidIndex" ] ; then
@@ -106,9 +106,12 @@ AgentsToolsSessionStateIndexInvalidate(){ ## session id (optional)
 			'') ;;
 			*/*|*[[:space:]]*) return 0 ;;
 			*)
-				invalidPart="$invalidIndex/${invalidId:0:2}.rows"
-				rm -f -- "$invalidPart" 2> /dev/null || :
-				return 0
+				type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+				if AgentsToolsLocalLockTakeInto invalidLock "sessions-state-index" 30 "the session-state index" 2> /dev/null ; then
+					[ ! -d "$invalidIndex" ] || rm -f -- "$invalidIndex/${invalidId:0:2}.rows" 2> /dev/null || :
+					AgentsToolsLocalLockGive "$invalidLock"
+					return 0
+				fi
 			;;
 		esac
 	fi

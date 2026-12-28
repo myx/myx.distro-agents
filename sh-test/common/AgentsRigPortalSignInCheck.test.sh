@@ -26,5 +26,8 @@ for rigMember in keeper-x magic-coordinator ; do
 	printf 'rig\n' > "$rigTmp/ws/.local/agents/members/$rigMember/$rigMember.basic.md"
 done
 cd "$rigTmp/ws" || exit 1
+## a limited project, so the owner of the rig approves its files first
+rigContacts=( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="${rigPath%%:*}:$PATH" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" )
+"${rigContacts[@]}" --access-project-approve farm/web-one "$( "${rigContacts[@]}" --access-projects 2> /dev/null | awk '{ print $3 ; }' )" > "$rigTmp/contacts.out" 2>&1 || rigRefuse "the project could not be approved: $( < "$rigTmp/contacts.out" )"
 env -i MDAT_WORKSPACE_MODE=team-rig MDAT_RIG_CALL_MEMBER=keeper-x HOME="$rigTmp/home" PATH="${rigPath%%:*}:$PATH" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" \
 	MDAT_RIG_PORTAL_NAME=rig.example MDAT_RIG_PORTAL_PROVIDERS="$rigTmp/providers" python3 "$rigPackage/sh-test/common/AgentsRigPortalSignInCheck.py" "$rigPackage" "$rigTmp"

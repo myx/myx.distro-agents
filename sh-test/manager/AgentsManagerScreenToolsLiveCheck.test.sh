@@ -67,6 +67,16 @@ printf 'part\tHall gauges\tline\ttier-client\ncall\thome\tread\ttier-client\ncal
 	printf 'trait\tbook\t%s\t%s\t%s\n' cups unit pots cups min 2 cups max 40 cups step 5 weight digits 1 date value 2026-12-31 date hint 'any week' note max 5 note hint 'the words that the keeper of the hall reads out before the doors open to the guests'
 } >> "$rigWs/source/myx/web-gauge/data/portal/part.list"
 cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools-part.sh" "$rigWs/source/myx/web-gauge/data/portal/part.sh"
+## a limited project, so the owner of the rig approves its files first
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
+rigContacts(){ ## the operation, its words...
+	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigStore" MDAT_SKILLSET_ROOT="$rigHome/skills" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" "$@" ) 2> "$rigTmp/contacts.err"
+}
+rigDigest="$( rigContacts --access-projects | LC_ALL=C awk -F '\t' '$1 == "myx/web-gauge" { print $3 ; }' )"
+rigContacts --access-project-approve myx/web-gauge "$rigDigest" || rigRefuse "the project could not be approved: $( < "$rigTmp/contacts.err" )"
+## the cases below are of an account that nobody is named for
+rm -f -- "$rigWs/.local/.agents/magic-team.agent.env"
 rigDrive rows 'rowids IDS\nshow LEVEL\nkeys DOWN\nturn\nwait view 20\nturn\nshow PAGE\nkeys ENTER\nturn\nrowids CALLS\n'
 rigAssert "a row a part, by its id, after the way up" "$( rigIds rows IDS )" ".. gauge"
 rigHold "the row and the table name the part as its project does" rows "Hall gauges"

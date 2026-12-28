@@ -17,6 +17,7 @@ AgentsToolsContactsProjectsSet(){ ## the operation, its words
 	if [ "$setOp" != --access-projects ] ; then
 		type AgentsToolsContactsTiersCallerIsOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 		if AgentsToolsContactsTiersCallerIsOwner ; then
+			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 			setWho="$( AgentsToolsActingMember )" ; setWho="${setWho:-user-$( AgentsToolsConsoleAccount )}"
 		elif AgentsToolsContactsTiersActorOwns "" ; then
 			setWho="$rssIdentity"
@@ -32,8 +33,8 @@ AgentsToolsContactsProjectsSet(){ ## the operation, its words
 			*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: there is no approval of $setProject" >&2 ; return 1 ;;
 		esac
 	else
-		local contactsProjectsKnown="" contactsProjectsDeclared="" contactsProjectsRows=""
 		type AgentsToolsContactsProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjects.decl.include"
+		local contactsProjectsKnown="" contactsProjectsDeclared="" contactsProjectsRows=""
 		AgentsToolsContactsProjects || { echo "$MDSC_CMD: ⛔ ERROR: $setOp: the projects and their files cannot be read" >&2 ; return 1 ; }
 		if [ "$setOp" = --access-projects ] ; then
 			printf '%s' "$contactsProjectsRows"

@@ -74,6 +74,12 @@ rigContacts --collect-contact --id fay --name "Fay Forms" --organisation acme --
 rigContacts --collect-contact --id gus --name "Gus Forms" --organisation acme --tier tier-client --keyword role:forms-some --reached-by keeper-x
 rigContacts --collect-contact --id sue --name "Sue Away" --organisation acme --tier tier-client --keyword login:sue-mac --suspended yes --reached-by keeper-x
 
+## the limited projects, which the owner of the rig approves for their files
+"${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --access-projects > "$rigTmp/waiting.out" 2> "$rigTmp/contacts.out" || rigRefuse "the projects could not be listed: $( < "$rigTmp/contacts.out" )"
+while read -r rigProject rigState rigDigest ; do
+	"${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --access-project-approve "$rigProject" "$rigDigest" < /dev/null > "$rigTmp/contacts.out" 2>&1 || rigRefuse "$rigProject could not be approved: $( < "$rigTmp/contacts.out" )"
+done < "$rigTmp/waiting.out"
+
 ssh-keygen -q -t ed25519 -N '' -C rig-client -f "$rigTmp/key" < /dev/null > /dev/null 2>&1 || rigRefuse "a key could not be made"
 rigContacts --collect-rig-client --contact hal --workspace Laptop < "$rigTmp/key.pub"
 rigSession(){ ## the operation of the session owner, its words...

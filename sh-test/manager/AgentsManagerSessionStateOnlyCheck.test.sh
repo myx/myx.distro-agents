@@ -395,6 +395,7 @@ touch -a -t 200001010000 "$rigStores/aa-one/control/state" "$rigStores/aa-other/
 rigAaFallbackMark="$( rigAtime "$rigStores/aa-one/control/state" )"
 rigAaOtherFallbackMark="$( rigAtime "$rigStores/aa-other/control/state" )"
 rigAbFallbackMark="$( rigAtime "$rigStores/ab-two/control/state" )"
+touch "$rigSpawned" || rigRefuse "the spawn-store stamp could not be moved for the registry fallback"
 rigFallbackPartRows="$( rigRows rebuild )"
 rigAssert "a missing partition falls back to the session state file" \
 	"$( rigSame "$( rigAtime "$rigStores/aa-one/control/state" )" "$rigAaFallbackMark" )" differs
@@ -461,6 +462,7 @@ rigAssert "the failed part update leaves another prefix part unrewritten" \
 	"$( rigMtime "$rigStateIndex/ab.rows" )" "$rigAbD40Mark"
 rigAssert "the failed part update keeps the backfill marker" \
 	"$( [ -e "$rigBackfillMarker" ] && printf present || printf absent )" present
+touch "$rigSpawned" || rigRefuse "the spawn-store stamp could not be moved for the failed-part registry read"
 rigD40Rows="$( rigRows rebuild )"
 rigAssert "manager reads the failed prefix from its state files" \
 	"$( rigRowField "$rigD40Rows" aa-one 9 ) $( rigRowField "$rigD40Rows" aa-one 10 )" "waiting 2026-11-06_15:00_+0000"

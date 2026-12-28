@@ -23,7 +23,7 @@ AgentsToolsRigPortalParts(){ ## contact id, role, part id or empty, tier of one 
 	local partsProject partsRest partsFolder partsRows="" partsLists=()
 	## loaded before the three names are declared, which take over what a caller worked out
 	type AgentsToolsContactsProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjects.decl.include"
-	local contactsProjectsKnown="$contactsProjectsKnown" contactsProjectsDeclared="$contactsProjectsDeclared" contactsProjectsRows="$contactsProjectsRows"
+	local contactsProjectsKnown="${contactsProjectsKnown-}" contactsProjectsDeclared="${contactsProjectsDeclared-}" contactsProjectsRows="${contactsProjectsRows-}"
 	AgentsToolsContactsProjects say || return 1
 	while read -r partsProject partsRest ; do
 		case "$partsRest" in "part:${3:+$3:}"*) partsRest="${partsRest#part:}" ;; *) continue ;; esac

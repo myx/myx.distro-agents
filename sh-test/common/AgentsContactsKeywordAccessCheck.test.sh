@@ -311,6 +311,8 @@ printf 'feature\tgauge-set\tnobody\ttier-admin\tTaken\tTaken\nfeature\tlamp-see\
 printf 'user:bo\trequires\tx:from-myx\n' > "$rigWs/source/myx/myx.lamp/data/access.list"
 cd "$rigWs" || exit 1
 rigContacts --collect-contact --id bo --name Bo --organisation acme --tier tier-client --reached-by keeper-x > /dev/null || rigRefuse "the contact could not be recorded: $( < "$rigTmp/err" )"
+## a limited project, so the owner of the rig approves its files first
+rigContacts --access-project-approve farm/aaa-lamp "$( rigContacts --access-projects | LC_ALL=C awk '{ print $3 ; }' )" > /dev/null || rigRefuse "the project could not be approved: $( < "$rigTmp/err" )"
 rigBrought(){ ## the keyword and feature rows of bo
 	rigContacts --access-read bo | LC_ALL=C tr '|' '\n' | LC_ALL=C awk '/^(keyword|feature) / { printf "%s|", $0 ; }'
 }

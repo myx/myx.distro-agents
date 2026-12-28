@@ -64,4 +64,9 @@ rigEnv=( env -i MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig HOME="$rig
 for rigTier in owner admin ; do
 	"${rigEnv[@]}" MDAT_RIG_CALL_MEMBER=keeper-x bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --collect-contact --id "the-$rigTier" --name "The $rigTier" --tier "tier-$rigTier" --reached-by keeper-x > "$rigTmp/contacts.out" 2>&1 || rigRefuse "the contact could not be made: $( < "$rigTmp/contacts.out" )"
 done
+## the limited projects, which the owner of the rig approves for their files
+"${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --access-projects > "$rigTmp/waiting.out" 2> "$rigTmp/contacts.out" || rigRefuse "the projects could not be listed: $( < "$rigTmp/contacts.out" )"
+while read -r rigProject rigState rigDigest ; do
+	"${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --access-project-approve "$rigProject" "$rigDigest" < /dev/null > "$rigTmp/contacts.out" 2>&1 || rigRefuse "$rigProject could not be approved: $( < "$rigTmp/contacts.out" )"
+done < "$rigTmp/waiting.out"
 "${rigEnv[@]}" python3 -B "$rigPackage/sh-test/common/AgentsRigPortalStatisticsCheck.py" "$rigPackage"

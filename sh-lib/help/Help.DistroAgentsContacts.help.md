@@ -274,8 +274,10 @@
 			<who approved> <date-time>`. A project of `myx/myx.`, and one the setting MDAT_ACCESS_PROJECTS names, is trusted,
 			needs no approval and has no row. Every other one is limited, and its access rows and parts count only while
 			the state is `approved`. `waiting` was never approved, `changed` was approved with another digest. The digest is
-			a sha256 over its declared access files and every file in the folders of its parts, each with its path. A link
+			a sha256 over what it declares, its access files and every file in the folders of its parts, each with its path. A link
 			there is not followed: the digest reads `no digest: <why>`, and the project cannot be approved. It reads only.
+			The digest covers no file outside the declared access files and the folders of the parts. A script that uses
+			such a file can therefore change without a new approval.
 
 		--access-project-approve <project> <digest>
 			Approves a limited project for its files as they are now, which the digest of `--access-projects` names. Refused
