@@ -6,7 +6,7 @@
 ## The session runs on the payer and the preset that APPLY_REVIEW_SETTINGS_WORKSPACE and APPLY_REVIEW_PRESET of the magic-team scope name (AgentsToolsApplyReviewSettings), else on what the tier of a spawn chooses; a setting that cannot be used ends the review before anything is written.
 ## MDAT_APPLY_REVIEW_STUB is the checks' alone: a script that is given the task file and then the words the spawn is given, stands for that session and prints the reply.
 ##
-local reviewDiff reviewReply="" reviewVerdict="" reviewSeen="" reviewKept="" reviewLine reviewSession="" reviewSettings reviewPayer reviewPreset reviewSpawnWords=()
+local reviewDiff reviewReply="" reviewVerdict="" reviewSeen="" reviewKept="" reviewLine reviewSession="" reviewSettings reviewPayer reviewPreset reviewSum reviewSpawnWords=()
 case "$applyScratch" in /?*) ;; *) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: --scratch takes an absolute path, the reader opens the files by it" >&2 ; return 1 ;; esac
 type AgentsToolsApplyReviewSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyReviewSettings.decl.include"
 reviewSettings="$( AgentsToolsApplyReviewSettings "${MMDAPP%/}" )" || return 1
@@ -23,6 +23,9 @@ printf '%s\n' \
 	"The lane's source folder, where each changed file stands whole: $applyScratch/source" \
 	'Write the verdict alone on its own line: VERDICT: PASS or VERDICT: RETURN.' \
 	> "$applyScratch/review.task" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.task" >&2 ; return 1 ; }
+## An earlier run's review.txt never stands in for this one's: it is replaced before the reader starts.
+reviewSum="$( cksum <<< "$reviewDiff" )"
+printf '%s\n%s\n' "$reviewSum" 'REVIEW NOT FINISHED: no verdict yet' > "$applyScratch/review.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.txt" >&2 ; return 1 ; }
 ## The reply goes to a file and the spawn's status is read: a capture would wait on every child the spawn leaves behind.
 if [ -n "${MDAT_APPLY_REVIEW_STUB:-}" ] ; then
 	"$BASH" "$MDAT_APPLY_REVIEW_STUB" "$applyScratch/review.task" ${reviewSpawnWords[@]+"${reviewSpawnWords[@]}"} > "$applyScratch/review.reply" && reviewReply="$( < "$applyScratch/review.reply" )"
@@ -43,7 +46,7 @@ while IFS= read -r reviewLine ; do
 	case "$reviewLine" in "VERDICT: PASS"|"VERDICT: RETURN") reviewVerdict="$reviewLine" ; reviewKept="$reviewSeen" ;; esac
 done <<< "$reviewReply"
 [ -z "$reviewVerdict" ] || reviewReply="${reviewKept%$'\n'}"
-printf '%s\n%s\n' "$( cksum <<< "$reviewDiff" )" "$reviewReply" > "$applyScratch/review.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.txt" >&2 ; return 1 ; }
+printf '%s\n%s\n' "$reviewSum" "$reviewReply" > "$applyScratch/review.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.txt" >&2 ; return 1 ; }
 printf '%s\n' "$reviewReply"
 case "$reviewVerdict" in
 	"VERDICT: PASS") return 0 ;;

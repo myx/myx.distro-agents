@@ -41,7 +41,7 @@ rigOpSession=""
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## The review routine's session, stubbed: it keeps the task file it is given beside itself and replies the file beside it (none = unreachable); every apply is passed unless rigAutoReview is no.
 rigStub="$rigTmp/reviewer.sh"
-printf 'cp "$1" "$0.task" && cat "$0.reply" || exit 3\n' > "$rigStub" && printf 'VERDICT: PASS\n' > "$rigStub.reply" || exit 1
+printf '%s\n' 'tail -n 1 "${1%/*}/review.txt" > "$0.seen" 2> /dev/null ; cp "$1" "$0.task" && cat "$0.reply" || exit 3' > "$rigStub" && printf 'VERDICT: PASS\n' > "$rigStub.reply" || exit 1
 rigAutoReview=yes
 
 ## One run in its own bash under set -e, as the executed tool runs, output and rc in files. A plan or apply first holds the rig session's grant of every listed live path.
@@ -260,6 +260,7 @@ rigAssert "the review calls the proxy with a dispatch-doc mode: the proxy is pas
 rigFresh ; rigOp "$rigTmp/pass.review" review --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a PASS review is kept: the diff's checksum on its first line, the verdict on its last" \
 	"$( cat "$rigTmp/pass.review.rc" ):$( [ "$( cksum < "$rigScratch/review.diff" )" = "$( LC_ALL=C sed -n 1p "$rigScratch/review.txt" )" ] && printf same || printf differ ):$( sed -n '$p' "$rigScratch/review.txt" )" "0:same:VERDICT: PASS"
+rigAssert "while the reader works, review.txt says so and holds no verdict of an earlier run" "$( cat "$rigStub.seen" )" "REVIEW NOT FINISHED: no verdict yet"
 rigAssert "the routine session is given a task: the review scope line naming the diff, the changed files and the source folder of the lane" \
 	"$( grep -c -x -F "review-scope: diff $rigScratch/review.diff" "$rigStub.task" ):$( grep -c -F "$rigScratch/changed-files.txt" "$rigStub.task" ):$( grep -c -F "$rigScratch/source" "$rigStub.task" )" 1:1:1
 rigAssert "and asks for the verdict in the one form the gate reads" \
@@ -602,7 +603,7 @@ set +m
 printf '%s\n' "$rigGatePid" > "$rigTmp/killer.sh.group"
 rigGateRc=0 ; wait "$rigGatePid" 2> /dev/null || rigGateRc=$?
 rigWaited=0
-while [ ! -s "$rigScratch/review.txt" ] && [ "$rigWaited" -lt 50 ] ; do sleep 0.1 ; rigWaited=$(( rigWaited + 1 )) ; done
+while ! grep -q '^VERDICT: ' "$rigScratch/review.txt" 2> /dev/null && [ "$rigWaited" -lt 50 ] ; do sleep 0.1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "the signal reached the starter" "$rigGateRc" 143
 rigAssert "and the review still wrote its verdict" "$( tail -n 1 "$rigScratch/review.txt" 2> /dev/null )" "VERDICT: PASS"
 
