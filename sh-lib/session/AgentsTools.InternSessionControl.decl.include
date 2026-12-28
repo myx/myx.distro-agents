@@ -235,18 +235,20 @@ AgentsToolsInternSessionControlStateRead(){
 
 ## State written aside and renamed; seq counts every write, so a live block of an older write reads stale.
 AgentsToolsInternSessionControlStateWrite(){ ## state word, reason
-	local stateSeq="" stateLine rowsTemp rowsKind rowsPath
+	local stateSeq="" stateLine stateAt="" stateId="" rowsTemp rowsKind rowsPath
 	{ while IFS= read -r stateLine || [ -n "$stateLine" ] ; do
 		case "$stateLine" in 'seq: '*) stateSeq="${stateLine#seq: }" ; break ;; esac
 	done < "$controlDir/state" ; } 2> /dev/null || :
 	case "$stateSeq" in ''|*[!0-9]*) stateSeq=0 ;; esac
 	stateSeq=$(( stateSeq + 1 ))
+	stateAt="$( date +"%Y-%m-%d %H:%M %z" )" || stateAt=""
 	{
-		printf 'state: %s\nstate-at: %s\nreason: %s\nseq: %s\n' "$1" "$( date +"%Y-%m-%d %H:%M %z" )" "$2" "$stateSeq" > "$controlDir/state.$controlPid.aside" \
+		printf 'state: %s\nstate-at: %s\nreason: %s\nseq: %s\n' "$1" "$stateAt" "$2" "$stateSeq" > "$controlDir/state.$controlPid.aside" \
 			&& mv -f "$controlDir/state.$controlPid.aside" "$controlDir/state"
 	} 2> /dev/null || { rm -f "$controlDir/state.$controlPid.aside" 2> /dev/null ; return 1 ; }
-	type AgentsToolsSessionStateIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStateIndex.decl.include"
-	AgentsToolsSessionStateIndex || rm -f "${MMDAPP%/}/.local/agents/sessions-state.index" 2> /dev/null || :
+	stateId="${controlDir%/}" ; stateId="${stateId%/*}" ; stateId="${stateId##*/}"
+	type AgentsToolsSessionStateIndexEntryPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStateIndex.decl.include"
+	AgentsToolsSessionStateIndexEntryPut "$stateId" "$1" "$stateAt" || rm -f "${MMDAPP%/}/.local/agents/sessions-state.index" 2> /dev/null || :
 	printf x > "${MMDAPP%/}/.local/agents/sessions-state.stamp" 2> /dev/null || :
 	## live.rows and the live block of the session are written with its state: readers of live sessions never walk the store.
 	if [ -n "${controlSession:-}" ] && rowsTemp="$( mktemp "$controlDir/live.rows.XXXXXX" 2> /dev/null )" ; then

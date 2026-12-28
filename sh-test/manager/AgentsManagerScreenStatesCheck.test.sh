@@ -165,20 +165,26 @@ rigAssert "Active Agents: the one that thinks, the one in a tool, the one with n
 echo "-- 4. the agents that failed, in a session that goes on and in a closed one --"
 rigFailedLive=d1d1d1d1-0000-4000-8000-0000000000d1 ; rigFailedClosed=d2d2d2d2-0000-4000-8000-0000000000d2
 rigCase failed
-rigSed="$( printf '%s\n' "$rigSessionTwo" "$rigFailedLive" "$rigSessionThree" "$rigFailedClosed" | awk '
-	{ wordList[NR] = $0 ; }
-	END { for ( wordAt = 1 ; wordAt < NR ; wordAt += 2 ) { printf "s/^session\t%s\t.*/&\\\n%s/;", wordList[wordAt], "run\t" wordList[wordAt] "\t" wordList[wordAt + 1] "\tkeeper-myx\tspawn-failed\tgone\tfailed\t2026-10-12_08:00_+0300\t2026-10-12_08:01_+0300\trig-host\tws-rig\t-" ; } }
-' )"
-sed "$rigSed" "$rigFixtureDir/rows.--manager-session-list" > "$MANAGER_SCREEN_RIG/rows.--manager-session-list"
+## a run stands right after the row of its session
+while IFS= read -r rigLine ; do
+	printf '%s\n' "$rigLine"
+	case "$rigLine" in
+		"session"$'\t'"$rigSessionTwo"*) rigRow run "$rigSessionTwo" "$rigFailedLive" keeper-myx spawn-failed gone failed 2026-10-12_08:00_+0300 2026-10-12_08:25_+0300 rig-host ws-rig - ;;
+		"session"$'\t'"$rigSessionThree"*) rigRow run "$rigSessionThree" "$rigFailedClosed" keeper-myx spawn-failed gone failed 2026-10-11_14:28_+0300 2026-10-11_14:29_+0300 rig-host ws-rig - ;;
+	esac
+done < "$rigFixtureDir/rows.--manager-session-list" > "$MANAGER_SCREEN_RIG/rows.--manager-session-list"
 rigScript <<RIGSCRIPT
 at @activity failed-agents
 wait sessions 30
 rowids failed
 keys DOWN
-show f1
+show s3
+keys R
+get asked
 RIGSCRIPT
 rigAssert "Failed Agents: the one of the session that goes on, then the one of the closed session, each once" "$( rigVal failed )" ".. $rigFailedLive $rigFailedClosed"
-rigAssert "and one of them can be started again from there" "$( rigPaneHolds f1 'keeper-myx' )" "1"
+rigAssert "its pane says how long the failed run took" "$( LC_ALL=C sed -n 's/^s3|.*took  *\([^ ]*\) .*/\1/p' <<< "$rigOut" )" "25m"
+rigAssert "R on a failed agent asks the restart of that run" "$( rigVal asked.reading )" "action:restart:$rigFailedLive"
 
 echo "-- the count --"
 if [ "$rigFailCount" -eq 0 ] ; then

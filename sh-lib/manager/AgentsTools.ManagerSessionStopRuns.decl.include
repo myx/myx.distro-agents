@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## AgentsTools.ManagerSessionStopRuns.decl.include -- which runs a stop reaches, for `--manager-session-stop` and for who tells what that would do. It writes nothing.
+
+## Of the spawn records on stdin, a path each, `<spawn id> TAB <record>` for each run a stop marks: a record still `spawn-started` that names its run.
+AgentsToolsManagerSessionStopRuns(){
+	local reachRecord reachSpawn
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	while IFS= read -r reachRecord ; do
+		[ -n "$reachRecord" ] && [ -f "$reachRecord" ] || continue
+		[ "$( AgentsToolsFrontmatterKey "$reachRecord" status )" = "spawn-started" ] || continue
+		reachSpawn="$( AgentsToolsFrontmatterKey "$reachRecord" spawn-id )"
+		case "$reachSpawn" in ''|-) continue ;; esac
+		printf '%s\t%s\n' "$reachSpawn" "$reachRecord"
+	done
+	return 0
+}

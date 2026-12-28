@@ -465,10 +465,11 @@ echo "-- his newest message is in a thread of the team channel: a permission ask
 rigStart ownerthread task
 ## The newest message he wrote that this member owes a reply to, in a thread of the team channel about another matter (the member's owed-reply store).
 mkdir -p "$rigWs/.local/agents/schedule/owed"
-## A reply posted into his thread clears what is owed there, so each post below that must answer in it is given the line again.
+## A reply posted into his thread clears what is owed there and records the address as dismissed, so each post below that must answer in it is given the line again and the record is dropped.
 rigOwed(){
 	## The row names the member by its handle: in a channel, only such a row is one the member owes a reply to.
 	printf '%s\tslack:CRIG00001:1699999999.000100\tURIGOWNER\t@%s a question about another project\n' "$( date +%s )" "$rigMember" > "$rigWs/.local/agents/schedule/owed/$rigMember"
+	rm -f "$rigWs/.local/agents/schedule/owed/$rigMember.dismissed"
 }
 rigOwed
 ## That thread of his is a real one in the fake Slack: its thread holds his message and the post a reply would be, so a post sent into it is accepted.

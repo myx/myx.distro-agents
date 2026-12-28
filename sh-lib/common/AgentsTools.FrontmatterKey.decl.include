@@ -10,19 +10,22 @@
 ## next `---`. Nothing, and rc 0, for a file that does not open with `---`, a key it lacks, or a file that
 ## is not there: a caller reads an absent key as empty.
 AgentsToolsFrontmatterKey(){ ## file, key
-	## Read by the builtin: no program is started for a key. One test a line, and the read stops at the key.
+	## Read by the builtin: no program is started for a key. The read stops at the key or the closing fence, and the test is part of the loop's own condition.
 	local fmLine
-	{ IFS= read -r fmLine && [ "$fmLine" = "---" ] && while IFS= read -r fmLine || [ -n "$fmLine" ] ; do
-		case "$fmLine" in ---) break ;; "$2: "*) printf '%s\n' "${fmLine#"$2: "}" ; break ;; esac
-	done ; } 2> /dev/null < "$1" || :
+	{ IFS= read -r fmLine && [ "$fmLine" = "---" ] && {
+		while IFS= read -r fmLine && [[ $fmLine != --- && $fmLine != "$2: "* ]] ; do : ; done
+		## also a last line with no newline, which `read` hands over with status 1
+		case "$fmLine" in "$2: "*) printf '%s\n' "${fmLine#"$2: "}" ;; esac
+	} ; } 2> /dev/null < "$1" || :
 }
 
 ## The same value into a variable, with no subshell: for a caller that reads in a loop over records.
 AgentsToolsFrontmatterKeyInto(){ ## variable, file, key
 	local fmIntoLine fmIntoValue=""
-	{ IFS= read -r fmIntoLine && [ "$fmIntoLine" = "---" ] && while IFS= read -r fmIntoLine || [ -n "$fmIntoLine" ] ; do
-		case "$fmIntoLine" in ---) break ;; "$3: "*) fmIntoValue="${fmIntoLine#"$3: "}" ; break ;; esac
-	done ; } 2> /dev/null < "$2" || :
+	{ IFS= read -r fmIntoLine && [ "$fmIntoLine" = "---" ] && {
+		while IFS= read -r fmIntoLine && [[ $fmIntoLine != --- && $fmIntoLine != "$3: "* ]] ; do : ; done
+		case "$fmIntoLine" in "$3: "*) fmIntoValue="${fmIntoLine#"$3: "}" ;; esac
+	} ; } 2> /dev/null < "$2" || :
 	## eval, not printf -v: bash 3.2 leaves the old value in place for an empty one.
 	eval "$1=\"\$fmIntoValue\""
 }

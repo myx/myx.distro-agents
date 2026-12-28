@@ -210,6 +210,55 @@ subjectRun = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalToo
 check("a subject row with a wrong name or of a call that reads is passed over and named, and no frame shows one", ([logLine.split(": gauge: ")[1] for logLine in subjectRun.stderr.splitlines() if ": gauge: " in logLine and "subject" in logLine], "subject" in subjectRun.stdout),
       (["the subject of set names no field: passed over", "the call home reads, so it logs no subject: passed over"], False))
 
+def formsRun(accountName):
+    ## the fields of each described call of the part `forms`, and what the log says of its rows
+    formsAnswer = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "parts-read"], input=json.dumps({"person": {"account": accountName, "tier": "tier-client"}, "role": "", "arguments": {}}), capture_output=True, text=True)
+    formsParts = [partData for partData in json.loads(formsAnswer.stdout)["arguments"]["parts"] if partData["id"] == "forms"]
+    return ({callData["call"]: callData["fields"] for partData in formsParts for callData in partData["described"]},
+            sorted(logLine.split(": forms: ")[1] for logLine in formsAnswer.stderr.splitlines() if ": forms: " in logLine))
+
+
+def aField(fieldName, fieldKind, fieldLabel, fieldRequired=False, **fieldTraits):
+    return {"name": fieldName, "kind": fieldKind, "label": fieldLabel, "required": fieldRequired, **fieldTraits}
+
+
+FILL_FIELDS = [
+    aField("mode", "choice", "Mode", True, options=[{"id": "on", "name": "On"}, {"id": "off", "name": 'Off "now"', "icon": "stop"}, {"id": "dim", "name": "Dim", "hint": "Half light", "icon": "run", "refusal": 'Not "yet"'}], shows="radio", value="off", hint='Pick "one"'),
+    aField("tags", "several", "Tags", options=[{"id": "a.1", "name": "First"}, {"id": "b_2", "name": "Second"}]),
+    aField("old", "choice", "Old", options=["low", "high"], shows="tabs"),
+    aField("since", "day", "Since", value="2026-01-31", when={"field": "mode", "is": ["on"]}),
+    aField("at", "clock", "At", value="08:30"),
+    aField("who", "mail", "Who", value="a@example.test", max=80),
+    aField("tel", "phone", "Phone", value="+372 5550000", max=20),
+    aField("spot", "map", "Spot", hint="Where"),
+    aField("amount", "number", "Amount", value=-0.5, min=-10, max=100, step=0.5, digits=2, unit='k"W'),
+    aField("bad", "number", "Bad"),
+    aField("note", "text", "Note", value="Hi", max=40),
+    aField("body", "long", "Body", value='Long "text"'),
+    aField("sure", "flag", "Sure", value=False, isOpen=True),
+    aField("loud", "flag", "Loud", when={"field": "sure", "is": [True, False]}),
+    aField("deep", "choice", "Deep", options=["yes", "no"], when={"field": "mode", "is": ["on", "dim"]}),
+    aField("deeper", "text", "Deeper", when={"field": "deep", "is": ["yes"]}),
+    aField("w3", "flag", "W")]
+SAID_FIELDS = [
+    aField("loud", "flag", "Loud", isOpen=True),
+    aField("count", "number", "Count", True, min=1, unit="x"),
+    aField("mode", "choice", "Mode", options=["one", "two"], value="two", when={"field": "loud", "is": [False]})]
+FORMS_OPTIONS = ["on of mode of fill", "-bad of mode of fill", "nameless of mode of fill", "mid of old of fill", ".x of empty of fill", "x of spot of fill", "x of nowhere of fill", "three of mode of said"]
+FORMS_TRAITS = ["value of tags", "shows of tags", "value of old", "shows of old", "min of since", "value of spot", "value of bad", "min of bad", "max of bad", "step of bad", "digits of bad", "unit of bad", "open of bad", "colour of bad", "hint of nowhere", "hint of note", "min of note", "max of body", "value of loud", "open of loud"]
+FORMS_LOG = sorted(["the option %s is not declared right: passed over" % rowText for rowText in FORMS_OPTIONS]
+                   + ["the trait %s of fill is not declared right: passed over" % rowText for rowText in FORMS_TRAITS]
+                   + ["the condition of w%d of fill is not declared right: the field is passed over" % fieldNumber for fieldNumber in (1, 2, 4, 5, 6, 7, 9, 10, 11)]
+                   + ["a second condition of w8 of fill: the field is passed over", "the field empty of fill has no option: passed over"])
+
+formsFields, formsLog = formsRun("fay")
+## compared as text, so a number is no boolean and a whole one no fraction
+check("every kind, option, trait and condition of a part reaches the frame", json.dumps(formsFields.get("fill"), sort_keys=True), json.dumps(FILL_FIELDS, sort_keys=True))
+check("so do those on the fields of a syntax line", json.dumps(formsFields.get("said"), sort_keys=True), json.dumps(SAID_FIELDS, sort_keys=True))
+check("each row that is turned away is said, once", formsLog, FORMS_LOG)
+check("a field that shows by a field cut for the person is cut as well, however long the chain", [fieldData["name"] for fieldData in formsRun("gus")[0].get("fill", [])], ["tags", "old", "at", "who", "tel", "spot", "amount", "bad", "note", "body", "sure", "loud", "w3"])
+check("and a value for it is refused", [callPart("gus", "tier-client", "forms", "fill", {fieldName: "x"}) for fieldName in ("since", "deep", "deeper")], [(1, "the call has no such field: %s" % fieldName) for fieldName in ("since", "deep", "deeper")])
+
 declareFile = os.path.join(sourceFolder, "web-two/project.inf")
 with open(declareFile, encoding="utf-8") as declareStream:
     declareText = declareStream.read()

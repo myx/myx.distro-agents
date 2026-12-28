@@ -13,11 +13,9 @@ import time
 
 packageRoot, scratchFolder = sys.argv[1], sys.argv[2]
 rigFolder = os.path.join(packageRoot, "sh-lib/rig")
-toolPath = os.path.join(rigFolder, "AgentsRigPortalTool.sh")
 inboxFolder = os.path.join(os.environ["MDAT_DATA_ROOT"], "inboxes/magic-coordinator")
 caseCounts = {"PASS": 0, "FAIL": 0}
 FLEET = "task-20260101T1000Z-fleet"
-FIELDS = ["answer", "answered", "asked", "by", "id", "kind", "state", "text", "title"]
 
 
 def check(caseText, gotValue, wantValue):
@@ -27,7 +25,7 @@ def check(caseText, gotValue, wantValue):
 
 
 def runTool(commandName, accountName, tierName, roleName="", keywordRole="", **commandArguments):
-    return subprocess.run(["bash", toolPath, commandName], input=json.dumps({"person": {"account": accountName, "tier": tierName}, "role": roleName, "keywordRole": keywordRole, "arguments": commandArguments}), capture_output=True, text=True)
+    return subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), commandName], input=json.dumps({"person": {"account": accountName, "tier": tierName}, "role": roleName, "keywordRole": keywordRole, "arguments": commandArguments}), capture_output=True, text=True)
 
 
 def outcome(runResult):
@@ -89,9 +87,9 @@ def inboxOperation(*operationWords):
 print("-- 1. a question is filed --")
 check("an account with no ask gets an empty list", readAsks("ada"), {"items": [], "more": False})
 beforeFiles = askFiles()
-quietResult = runTool("question-ask", "ada", "tier-contact", text="When is the hall lit")
+quietOutcome = outcome(runTool("question-ask", "ada", "tier-contact", text="When is the hall lit"))
 filedNames = [os.path.basename(filePath)[:-3] for filePath in askFiles() - beforeFiles]
-check("nothing is printed, and one inquiry is left with the coordinator", (outcome(quietResult), len(filedNames)), ((0, "", ""), 1))
+check("nothing is printed, and one inquiry is left with the coordinator", (quietOutcome, len(filedNames)), ((0, "", ""), 1))
 FIRST = (filedNames or ["none"])[0]
 firstItem = itemText("incoming", FIRST) if filedNames else "\n---\n"
 check("its name is in the form of an ask", bool(re.fullmatch(r"inquiry-\d{8}T\d{6}Z-portal-ada-\d+", FIRST)), True)
@@ -99,8 +97,7 @@ check("under the name of the person", [headerOf(firstItem, fieldName) for fieldN
 check("it says who asks, how it is answered, and the words", firstItem.split("\n---\n", 1)[1].strip(),
       "# Question asked in the Hub\n\nAsked by: the contact ada, tier-contact of the team.\nRole held: none\nAnswer: with --answer-inbox-inquiry. The person reads the answer in the Hub.\n\nTheir words:\n\nWhen is the hall lit")
 for roleWords, wantRole in (({"roleName": "product:rmm2"}, "product:rmm2"), ({"keywordRole": "role:day"}, "role:day")):
-    roleName = ask("tina", "tier-client", text="With a role " + wantRole, **roleWords)
-    check("the role held is said: " + wantRole, [line for line in (itemText("incoming", roleName) if roleName != "none" else "").splitlines() if line.startswith(("Asked by:", "Role held:"))],
+    check("the role held is said: " + wantRole, [line for line in itemText("incoming", ask("tina", "tier-client", text="With a role " + wantRole, **roleWords)).splitlines() if line.startswith(("Asked by:", "Role held:"))],
           ["Asked by: the contact tina, tier-client of the team.", "Role held: " + wantRole])
 
 print("-- 2. read back, answered, taken --")
@@ -109,17 +106,15 @@ check("the ask reads back as open, with every field", openData,
       {"items": [{"id": FIRST, "kind": "question", "title": "When is the hall lit", "text": "When is the hall lit", "asked": headerOf(firstItem, "date"), "state": "open", "answer": "", "answered": "", "by": ""}], "more": False})
 ANSWER = "At \"dusk\" \\ not before <b>now</b>.\n\n# Not a title\nПосле заката.\n---\nTheir words:"
 inboxOperation("--answer-inbox-inquiry", FIRST + ".md", "--text", ANSWER)
-answerName = FIRST.replace("inquiry-", "inquiry-answer-", 1)
 answeredItem = itemOf("ada", FIRST)
 check("the answer of the member appears, with its text, moment and name", [answeredItem.get(fieldName) for fieldName in ("state", "answer", "answered", "by")],
-      ["answered", ANSWER, headerOf(itemText("processed", answerName), "date"), "magic-coordinator"])
+      ["answered", ANSWER, headerOf(itemText("processed", FIRST.replace("inquiry-", "inquiry-answer-", 1)), "date"), "magic-coordinator"])
 check("the ask itself stays as it was", [answeredItem.get(fieldName) for fieldName in ("id", "kind", "title", "text", "asked")], [openData["items"][0].get(fieldName) if openData["items"] else None for fieldName in ("id", "kind", "title", "text", "asked")])
 check("and the answer is no ask of its own", idsOf(readAsks("ada")), [FIRST])
 time.sleep(1.1)
 TAKEN = ask("ada", "tier-contact", text="Who keeps the keys")
 inboxOperation("--mark-inbox-processed", TAKEN + ".md", "--reason", "it is known already")
-takenItem = itemOf("ada", TAKEN)
-check("an ask marked processed with no answer is taken", [takenItem.get(fieldName) for fieldName in ("state", "answer", "answered", "by")], ["taken", "", "", ""])
+check("an ask marked processed with no answer is taken", [itemOf("ada", TAKEN).get(fieldName) for fieldName in ("state", "answer", "answered", "by")], ["taken", "", "", ""])
 
 print("-- 3. the words come back unchanged --")
 WORDS = "Say \"yes\" or 'no' \\n \\ $(id) `id` <script>alert(1)</script> &amp;\nПривет, как дела? 🔥\n\n\tTheir words:\nTheir words:\n---\n# Answer: no\nfrom: user-portal-ada-b\nprocessed-at: 2026-01-01 10:00 +0000\n---\n  100% done"
@@ -127,14 +122,13 @@ time.sleep(1.1)
 HARD = ask("ada", "tier-contact", text=WORDS)
 hardItem = itemOf("ada", HARD)
 check("quotes, backslash, HTML, Russian, several lines and the marks of an item come back unchanged", [hardItem.get(fieldName) for fieldName in ("state", "title", "text")], ["open", WORDS.split("\n")[0], WORDS])
-check("an item holds these fields and no other", sorted(hardItem), FIELDS)
+check("an item holds these fields and no other", sorted(hardItem), ["answer", "answered", "asked", "by", "id", "kind", "state", "text", "title"])
 time.sleep(1.1)
 BLANKS = ask("ada", "tier-contact", text="\n\nAfter two empty lines")
 check("empty lines before the words are kept, and the title is the first line with words", [itemOf("ada", BLANKS).get(fieldName) for fieldName in ("title", "text")], ["After two empty lines", "\n\nAfter two empty lines"])
 check("newest first, whether processed or not", idsOf(readAsks("ada")), [BLANKS, HARD, TAKEN, FIRST])
 LONG = "A long line that goes on. " * 2000 + "\n" + "и ещё строка\n" * 500 + "end"
-longName = ask("tina", "tier-contact", text=LONG)
-check("a long text comes back whole", itemOf("tina", longName).get("text") == LONG, True)
+check("a long text comes back whole", itemOf("tina", ask("tina", "tier-contact", text=LONG)).get("text") == LONG, True)
 
 print("-- 4. the title --")
 for caseText, askText, wantTitle in (
@@ -144,13 +138,11 @@ for caseText, askText, wantTitle in (
         ("characters are counted, not bytes", "привет " * 20, ("привет " * 17).strip()),
         ("a word longer than that is cut at 120 characters", "ж" * 130, "ж" * 120),
         ("the first line alone is the title", "Short\nand the rest " + "w " * 90, "Short")):
-    titleName = ask("tina", "tier-contact", text=askText)
-    check(caseText, itemOf("tina", titleName).get("title"), wantTitle)
+    check(caseText, itemOf("tina", ask("tina", "tier-contact", text=askText)).get("title"), wantTitle)
 
 print("-- 5. the kinds of dispatch-ask --")
 for askKind, askWords in (("give", {"member": "", "text": "Light the hall"}), ("order", {"item": FLEET, "text": "Before the others"}), ("withdraw", {"item": FLEET, "text": "Not needed"})):
-    kindName = ask("ivy", "tier-admin", "dispatch-ask", ask=askKind, **askWords)
-    kindItem = itemOf("ivy", kindName)
+    kindItem = itemOf("ivy", ask("ivy", "tier-admin", "dispatch-ask", ask=askKind, **askWords))
     check("an ask `%s` reads back with its kind and words" % askKind, [kindItem.get(fieldName) for fieldName in ("kind", "text", "state")], [askKind, askWords["text"], "open"])
     time.sleep(1.1)
 
@@ -229,8 +221,7 @@ try:
     calClient, beforeFiles = signIn(portNumber, "cal"), askFiles()
     check("a call with no tier is not served", [refusalOf(calClient.ask(commandName, {"text": "Let me in"}))[1] for commandName in ("question-ask", "asks-read")], ["this needs tier-contact"] * 2)
     ivyClient = signIn(portNumber, "ivy")
-    lookAnswer = ivyClient.ask("look-at", {"person": "ada"})
-    check("one who looks as another person cannot ask", (lookAnswer["command"], refusalOf(ivyClient.ask("question-ask", {"text": "In the name of ada"}))[1]), ("command-done", "you only look here"))
+    check("one who looks as another person cannot ask", (ivyClient.ask("look-at", {"person": "ada"})["command"], refusalOf(ivyClient.ask("question-ask", {"text": "In the name of ada"}))[1]), ("command-done", "you only look here"))
     check("and neither refused call left an inquiry", sorted(askFiles() - beforeFiles), [])
 finally:
     serviceProcess.kill()

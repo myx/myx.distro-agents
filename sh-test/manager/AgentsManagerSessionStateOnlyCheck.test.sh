@@ -10,6 +10,8 @@
 ##   5. the state writer keeps the state index, and a full-list render reads no rendered control/state
 ##   6. a missing state index falls back to reading the rendered control/state files
 ##   7. a one-time backfill creates a missing index, and its marker prevents another build
+##   8. a state write updates its index entry without opening another session's state file
+##   9. a state write leaves a missing index absent, and the manager keeps its per-file fallback
 ## RED RECIPE: before the rendered rows read the session's control/state, rows 2 fail: the stored
 ## state and its date stay those of the registry's last rebuild.
 ## The read census checks its own sensor: a read of one state file moves its access time.
@@ -117,6 +119,13 @@ rigStateWrite(){ ## session id, state word -- the session control's own state wr
 		bash -c '. "$1" ; controlDir="$2" ; controlPid="$$" ; controlSession="" ; AgentsToolsInternSessionControlStateWrite "$3" "rig"' \
 		rig "$rigPackage/sh-lib/session/AgentsTools.InternSessionControl.decl.include" "$rigStores/$1/control" "$2" ) 2>&1
 }
+rigStateIndexBuild(){ ## build the kept index through the state-index owner
+	( cd "$rigWs" && env -i "MDAT_WORKSPACE_MODE=team-rig" "HOME=$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		"MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigData" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
+		"MDAT_SPAWN_AGENT=magic-coordinator" "MDSC_CMD=DistroAgentsTools" \
+		bash -c '. "$1" ; AgentsToolsSessionStateIndex' rig \
+			"$rigPackage/sh-lib/session/AgentsTools.SessionStateIndex.decl.include" ) 2>&1
+}
 rigPendingAsk(){ ## session id -- a new pending record through the pending-reply writer
 	( cd "$rigWs" && printf 'Rig question?\n' | env -i "MDAT_WORKSPACE_MODE=team-rig" "HOME=$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigData" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
@@ -135,6 +144,7 @@ rigSession rig-b
 rigDateSet '2026-11-06 10:00 +0000'
 rigStateWrite rig-a running > /dev/null
 rigStateWrite rig-b running > /dev/null
+rigStateIndexBuild > /dev/null || rigRefuse "the state index could not be built for the fixture"
 rigPendingAsk rig-a > /dev/null
 sleep 1
 rigBase="$( rigRows rebuild )"
@@ -150,7 +160,11 @@ rigAssert "the row before the write carries the state and state-at the state wri
 
 echo "-- 1. a state-only write reaches the rendered session-state and its date --"
 rigDateSet '2026-11-06 11:30 +0000'
+rigStateMark
+rigOtherStateMark="$( rigAtime "$rigStores/rig-b/control/state" )"
 rigStateWrite rig-a waiting > /dev/null
+rigAssert "the state write opens no other session's control/state" \
+	"$( rigAtime "$rigStores/rig-b/control/state" )" "$rigOtherStateMark"
 rigAssert "the state writer keeps the state index entry for the session" \
 	"$( LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex" 2> /dev/null )" \
 	"waiting 2026-11-06_11:30_+0000"
@@ -235,6 +249,16 @@ rm -f -- "$rigStateIndex" || rigRefuse "the state index could not be removed for
 rigBackfill "$rigTmp/backfill-two"
 rigAssert "the marker makes a second backfill a no-op even with the index absent" \
 	"$rigBackfillRc:$( [ -f "$rigStateIndex" ] && printf present || printf absent )" "0:absent"
+
+echo "-- 5. a state write leaves a missing index absent and the manager keeps the fallback --"
+rigDateSet '2026-11-06 12:00 +0000'
+rigStateWrite rig-b running > /dev/null
+rigAssert "a state write leaves a missing index absent" \
+	"$( [ -e "$rigStateIndex" ] && printf present || printf absent )" absent
+rigAfterMissing="$( rigRows rebuild )"
+rigAssert "with the index absent the row shows the newly written state" \
+	"$( rigRowField "$rigAfterMissing" rig-b 9 ) $( rigRowField "$rigAfterMissing" rig-b 10 )" \
+	"running 2026-11-06_12:00_+0000"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION STATE ONLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

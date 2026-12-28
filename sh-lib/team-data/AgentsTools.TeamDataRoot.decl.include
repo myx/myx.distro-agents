@@ -23,10 +23,8 @@
 AgentsToolsTeamDataRoot(){ ## workspace path
 	local rootWs="${1%/}" rootDir=""
 	[ -n "$rootWs" ] && [ -d "$rootWs" ] || return 1
-	rootDir="$(
-		set -- --agents-config-option magic-coordinator --select TEAM_DATA_DIRECTORY
-		MMDAPP="$rootWs" . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
-	)" || rootDir=""
+	type LocalToolsConfigScopeRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
+	rootDir="$( LocalToolsConfigScopeRead "$rootWs" magic-coordinator --select TEAM_DATA_DIRECTORY )" || rootDir=""
 	if [ -n "$rootDir" ] ; then
 		case "$rootDir" in
 			/*) printf '%s\n' "$rootDir" ; return 0 ;;

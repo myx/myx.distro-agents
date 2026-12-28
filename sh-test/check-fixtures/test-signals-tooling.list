@@ -53,6 +53,8 @@ sh-lib/session/AgentsTools.SessionControlRequest.decl.include|1|kill -TERM -- "-
 sh-lib/session/AgentsTools.SessionControlRequest.decl.include|1|kill -KILL -- "-$carryPid"|@probed
 sh-lib/harness/AgentsHarnessAccess.decl.include|1|kill -TERM "$reapPid"|the one cleanup of the harness: a pid record stands in its scratch only while the process it names is in flight, and is removed as that process is waited for
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM "$1" 2> /dev/null|@walk-now
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM ${treeList//,/ } 2> /dev/null|the polite end of a tree, at once, to what pgrep listed under the pid at that moment; the caller has the pid from its own job or from a kept start it has just compared
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL "${treeLine%% *}" 2> /dev/null|the hard end of that tree, two seconds on, only to those that are still the processes they were when read before the polite one (AgentsToolsRunProcessesBegan)
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM -- -"$repSendPid"|@probed
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|2|kill -TERM "$harnessWatchPid"|@own-watch
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|= "$harnessRunBegan" ] && kill -TERM -- "-$harnessRunPid"|@still-itself
@@ -83,7 +85,7 @@ sh-lib/member/AgentsTools.RetestQueue.decl.include|1|kill -TERM -- "-$endRunPid"
 sh-lib/member/AgentsTools.RetestQueue.decl.include|1|kill -TERM "$endRunPid"|the same pid of the same statement, signalled alone only where its group is refused
 sh-lib/schedule/AgentsTools.OpStopSessions.exec.include|1|kill -TERM "${stopHolder%% *}"|the schedule thread that holds `thread.lock`, kept there as `<pid> <start>` by one write as it took the lock, and signalled only when AgentsToolsThreadLock, in the statement before, found that pid still the process that began then (AgentsToolsRunProcessesBegan); its other answers, gone or alive with no start to compare, send nothing
 sh-lib/harness/AgentsHarnessMcpClient.sh|1|trap 'kill $( jobs -p ) 2> /dev/null ; exit 0' TERM|@running-job
-sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|AgentsToolsRunProcessesBegan 2> /dev/null )" = "$processBegan" ] && processMine=1 && { kill -TERM -"$processPid" 2> /dev/null|@own-group
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|AgentsToolsRunProcessesBegan 2> /dev/null )" = "$processBegan" ] && processMine=1 && { AgentsHarnessTreeTerm processTree "$processPid" ; kill -TERM -"$processPid" 2> /dev/null|@own-group
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM "$processPid" 2> /dev/null|@own-group
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL -"$processPid" 2> /dev/null|@own-group
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL "$processPid" 2> /dev/null|@own-group

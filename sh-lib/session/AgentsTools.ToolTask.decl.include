@@ -82,7 +82,7 @@ AgentsToolsToolTaskMessagePending(){ ## session, member, mark file, seconds betw
 ## The handle a returned task owns is the harness's to claim, so no start can take a name a Bash detach holds (AgentsHarnessProcessTaskPublish).
 AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args...
 	local callLabel="$1" callBackground="$2" callTimeout="$3" callAction="$4" callFn="$5"
-	local callSession callMember callRun="" callPid callSelf callTimer="" callMessenger="" callGrace="" callGiven="" callEffective callReason="" callElapsed callStart callHandleOut=""
+	local callSession callMember callRun="" callPid callSelf callTimer="" callMessenger="" callGrace="" callGiven="" callEffective callReason="" callElapsed callStart callHandleOut="" callTree
 	local callDefault="${MDAT_TOOL_TASK_SECONDS:-}" callCeiling="${MDAT_TOOL_TASK_CEILING:-3600}" callPoll="${MDAT_TOOL_TASK_POLL:-2}" callRemaining callHandle
 	shift 5
 	## The window is the number this tool carries: a call reads it here, and MDAT_TOOL_TASK_SECONDS replaces every row with one value.
@@ -184,11 +184,12 @@ AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args
 	fi
 	read -r callReason < "$callRun/flag" || callReason=""
 	if [ "$callReason" = timeout ] && [ -n "$callGiven" ] && [ "$callAction" = kill ] ; then
-		AgentsHarnessEndTree "$callPid"
+		AgentsHarnessTreeTerm callTree "$callPid"
 		kill -TERM -- "-$callPid" 2> /dev/null || :
 		callRemaining=0
 		while [ "$callRemaining" -lt 20 ] && { kill -0 -- "-$callPid" 2> /dev/null || kill -0 "$callPid" 2> /dev/null ; } ; do sleep 0.1 ; callRemaining=$(( callRemaining + 1 )) ; done
 		kill -KILL -- "-$callPid" 2> /dev/null || kill -KILL "$callPid" 2> /dev/null || :
+		AgentsHarnessTreeKill "$callTree"
 		agentsTaskOut="ERROR: $callLabel was ended at your timeout of ${callTimeout}s (timeout_action kill). What it had written, if anything, follows."$'\n'"$( < "$callRun/out" )"
 		[ ! -s "$callRun/err" ] || cat "$callRun/err" >&2
 		agentsTaskRc=124
@@ -202,7 +203,9 @@ AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args
 	if [ -z "$callHandle" ] || [ "$callHandle" = "$callHandleOut" ] ; then
 		agentsTaskOut="ERROR: $callLabel is still running and no handle could be claimed for it, so it is ended. Nothing more is known of what it changed."
 		agentsTaskRc=1
+		AgentsHarnessTreeTerm callTree "$callPid"
 		kill -TERM -- "-$callPid" 2> /dev/null || kill -TERM "$callPid" 2> /dev/null || :
+		AgentsHarnessTreeKill "$callTree"
 		rm -rf "$callRun"
 		return 0
 	fi
@@ -215,9 +218,11 @@ AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args
 	  AgentsToolsToolTask "$callRemaining" "$callPid" || exit 0
 	  if [ ! -f "$callRun/status" ] && kill -0 "$callPid" 2> /dev/null ; then
 		printf 'ended at the ceiling of %s seconds\n' "$callCeiling" > "$callRun/ceiling"
+		AgentsHarnessTreeTerm callTree "$callPid"
 		kill -TERM -- "-$callPid" 2> /dev/null || kill -TERM "$callPid" 2> /dev/null || :
 		sleep 2
 		kill -KILL -- "-$callPid" 2> /dev/null || kill -KILL "$callPid" 2> /dev/null || :
+		AgentsHarnessTreeKill "$callTree"
 		printf '137\n' > "$callRun/status"
 	  fi ) > /dev/null 2>&1 3>&- < /dev/null &
 	disown "$!" 2> /dev/null || :

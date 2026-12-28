@@ -27,13 +27,11 @@ AgentsToolsDocValidateRoutineNames(){
 	while IFS=$'\t' read -r routineMember routineDir ; do
 		[ -n "$routineDir" ] || continue
 		for routineFile in "$routineDir"/*.routine.md ; do
-			[ -f "$routineFile" ] || continue
-			routineNames="$routineNames ${routineFile##*/}"
+			[ ! -f "$routineFile" ] || routineNames="$routineNames ${routineFile##*/}"
 		done
 	done <<< "$( AgentsToolsTeamRegistryDirectoryText )"
 	for routineFile in "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team"/*/*.routine.md ; do
-		[ -f "$routineFile" ] || continue
-		routineNames="$routineNames ${routineFile##*/}"
+		[ ! -f "$routineFile" ] || routineNames="$routineNames ${routineFile##*/}"
 	done
 	printf '%s' "${routineNames# }"
 }

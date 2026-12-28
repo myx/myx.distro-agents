@@ -27,13 +27,13 @@ if [ "${1:-}" != "--agents-config-option" ] ; then
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		## ONE IMPLEMENTATION of the rule, shared with the supervisor's reads of another rig (AgentsTools.TeamDataRoot.decl.include, S13.12).
 		type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
-		MDAT_DATA_ROOT="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" )" || :
-		[ -n "$MDAT_DATA_ROOT" ] || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
+		MDAT_DATA_ROOT="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" )" || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
 		MDAT_DATA_ROOT_OF="${MMDAPP%/}"
 		export MDAT_DATA_ROOT MDAT_DATA_ROOT_OF
+	elif [ "${MDAT_DATA_ROOT_OF:-}" != "${MMDAPP%/}" ] ; then
+		## A root inherited from a process of another workspace is judged, and resolved again where it is not this one’s.
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.DataRootInherited.exec.include"
 	fi
-	## A root inherited from a process of another workspace is judged, and resolved again where it is not this one’s.
-	[ -z "${MDAT_DATA_ROOT:-}" ] || [ "${MDAT_DATA_ROOT_OF:-}" = "${MMDAPP%/}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.DataRootInherited.exec.include"
 	## One site for every op: a remote set and no local board yet clones before any writer touches it. The clear of a Just Agents workspace
 	## (--owner-clear-just-agents, F13.2) touches settings alone, never team data: it clones nothing, whatever it is about to clear.
 	## A store that already holds content is ensure-clone's own first early return: the include that carries it is not read for it.

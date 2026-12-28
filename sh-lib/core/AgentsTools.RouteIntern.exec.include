@@ -1,137 +1,50 @@
 #!/usr/bin/env bash
 
-## The dispatcher arms of DistroAgentsTools.fn.sh for --intern-* other than --intern-op-* and --intern-rig-*. Sourced by the dispatcher, inside its function, with its "$@".
+## The dispatcher branch of DistroAgentsTools.fn.sh for --intern-* other than --intern-op-* and --intern-rig-*. Sourced by the dispatcher, inside its function, with its "$@".
+## A row is `<operation> <file under sh-lib>`; a row ending in `-*` serves its whole family, the name up to the last dash. An --intern-mcp-request is started by the MCP server only, and no agent calls the schedule and service threads.
 
+	local routeFile routeStatus routeTable='
+--intern-mcp-execute mcp/AgentsTools.InternMcpExecute.exec.include
+--intern-validate-json common/AgentsTools.OpValidateJson.exec.include
+--intern-team-data-final-gc-deletion team-data/AgentsTools.InternTeamDataFinalGcDeletion.decl.include
+--intern-team-data-reflection-sweep inbox/AgentsTools.ReflectionSweepCutoff.decl.include
+--intern-mcp-server mcp/AgentsTools.InternMcpServer.exec.include
+--intern-mcp-request mcp/AgentsTools.InternMcpRequest.decl.include
+--intern-main-loop magic/AgentsTools.InternMainLoop.exec.include
+--intern-source-collect comms/AgentsTools.InternSourceCollect.exec.include
+--intern-comms-ingest comms/AgentsTools.InternCommsIngest.exec.include
+--intern-session-chat-writer session/AgentsTools.SessionChatWriter.decl.include
+--intern-schedule schedule/AgentsTools.InternSchedule.exec.include
+--intern-service schedule/AgentsTools.InternService.exec.include
+--intern-directory-* common/AgentsTools.InternDirectory.exec.include
+--intern-member-home-register config/AgentsTools.Install.decl.include
+--intern-root-harness harness/AgentsTools.InternRootHarness.exec.include
+--intern-merge-md-files harness/AgentsTools.InternMergeMdFiles.decl.include
+--intern-doc-validate team-data/AgentsTools.InternDocValidate.decl.include
+--intern-artifact-* common/AgentsTools.InternArtifact.decl.include
+--intern-config-board-location config/AgentsTools.OpConfigBoardLocation.exec.include
+--intern-cleanup-sweep config/AgentsTools.OpInternCleanupSweep.exec.include
+--intern-release-candidate-apply config/AgentsTools.OpInternReleaseCandidateApply.exec.include
+--intern-context-show common/AgentsTools.ContextShow.decl.include
+'
+	## assigned unquoted: bash 3.2 keeps $'\n' literal inside a quoted expansion
+	routeFile=${routeTable#*$'\n'"$1 "}
+	[ "$routeFile" != "$routeTable" ] || routeFile=${routeTable#*$'\n'"${1%"${1#--intern-*-}"}* "}
+	[ "$routeFile" != "$routeTable" ] || { echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2 ; set +e ; return 1 ; }
+
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/${routeFile%%.include*}.include"
+	routeStatus=$?
+
+	## the two rows whose file defines a function and runs nothing
 	case "$1" in
-
-		--intern-mcp-execute)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpExecute.exec.include"
-			return $?
-		;;
-
-		--intern-validate-json)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OpValidateJson.exec.include"
-			return $?
-		;;
-
-		--intern-team-data-final-gc-deletion)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternTeamDataFinalGcDeletion.decl.include"
-			return $?
-		;;
-
-		--intern-team-data-reflection-sweep)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.ReflectionSweepCutoff.decl.include"
-			return $?
-		;;
-
-		--intern-mcp-server)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpServer.exec.include"
-			return $?
-		;;
-
-		## One request of that server, in a process of its own: started by the server only.
-		--intern-mcp-request)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include"
-			return $?
-		;;
-
-		--intern-main-loop)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternMainLoop.exec.include"
-			return $?
-		;;
-
-		## the one thread that keeps members' mail and Trello notes current in their inboxes; started by scans and the main loop
-		--intern-source-collect)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternSourceCollect.exec.include"
-			return $?
-		;;
-
-		## one ingest pass for one source: the only way a source is read
-		--intern-comms-ingest)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternCommsIngest.exec.include"
-			return $?
-		;;
-
-		## The one hand that appends to the session chat files, on the shared on-demand thread.
 		--intern-session-chat-writer)
 			shift
-			type AgentsToolsSessionChatWriter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatWriter.decl.include"
 			AgentsToolsSessionChatWriter "$@"
-			return $?
 		;;
-
-		## the schedule service thread; no agent calls it
-		--intern-schedule)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.InternSchedule.exec.include"
-			return $?
-		;;
-
-		## the general steps of the schedule pass as service threads; no agent calls it
-		--intern-service)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.InternService.exec.include"
-			return $?
-		;;
-
-		## Registered places: their registration and the tooling's resolvers.
-		--intern-directory-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.exec.include"
-			return $?
-		;;
-
-		## Member homes, and the members of workspaces without agents: beside the member scan it runs.
-		--intern-member-home-register)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include"
-			return $?
-		;;
-
-		## bootstraps a root-harness instance, with an optional payload routine
-		--intern-root-harness)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.exec.include"
-			return $?
-		;;
-
-		## Markdown files merged into one document, as the Skill tool serves a member
-		--intern-merge-md-files)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.decl.include"
-			return $?
-		;;
-
-		## the one document validator, read-only: one `<file>:<line>: <rule>: <text>` row per fault
-		--intern-doc-validate)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.decl.include"
-			return $?
-		;;
-
-		## A document published to the team own place, numbered per type: the harness Artifact tool calls it.
-		--intern-artifact-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternArtifact.decl.include"
-			return $?
-		;;
-
-		--intern-config-board-location)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpConfigBoardLocation.exec.include"
-			return $?
-		;;
-
-		--intern-cleanup-sweep)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInternCleanupSweep.exec.include"
-			return $?
-		;;
-
-		--intern-release-candidate-apply)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInternReleaseCandidateApply.exec.include"
-			return $?
-		;;
-
-		## prints the context this call resolves, `<name>: <value>` a line, read-only
 		--intern-context-show)
-			type AgentsToolsContextShow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ContextShow.decl.include"
 			AgentsToolsContextShow "$@"
-			return $?
 		;;
-
 		*)
-			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
-			set +e ; return 1
+			return $routeStatus
 		;;
 	esac

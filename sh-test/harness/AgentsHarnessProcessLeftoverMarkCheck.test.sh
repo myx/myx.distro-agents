@@ -8,6 +8,9 @@
 ##   4. THE ENDER REACHES A CHILD IN A GROUP OF ITS OWN, as a `timeout` leaves one.
 ##   5. SO DOES A STOP BY HANDLE.
 ##   6. A READ OF A CLOSED HANDLE SAYS WHO CLOSED IT, and names nobody for a process that was never signalled.
+##   7. NEITHER THE ENDER NOR A STOP LEAVES A CHILD THAT IGNORES TERM in a group of its own.
+##   8. NOR DOES A TOOL TASK (sh-lib/session/AgentsTools.ToolTask.decl.include): ended at the ceiling, ended for want of a handle, or
+##      ended at the caller's timeout, its child in a group of its own goes, whether it takes TERM or ignores it.
 ## The suite's own leftover store was 2,308 records re-read at every schedule pass (76 s of it) before this mark.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -67,10 +70,14 @@ rigEndLeftovers > /dev/null
 rigAssert "a record without its begun stamp is left alone" "$( [ -f "$rigDir/left-nostamp.closed" ] && printf closed || printf open )" "open"
 
 ## A task wrapper leading its group, with its child in a group of its own, kept under a handle as a detached start keeps it.
-rigOwnGroup(){ ## handle -- sets rigWrap and rigKid
+## The child writes its own pid, after its trap where it ignores TERM, so a reader of the file never meets it unready.
+rigKidScript="$rigTmp/own-kid.sh" rigWrapScript="$rigTmp/own-wrap.sh"
+printf '%s\n' '[ -z "$2" ] || trap "" TERM' 'printf "%s\n" "$$" > "$1"' 'exec sleep 300' > "$rigKidScript" || exit 1
+printf '%s\n' 'set -m' 'bash "$1" "$2" "$3" &' 'wait' > "$rigWrapScript" || exit 1
+rigOwnGroup(){ ## handle, deaf word -- sets rigWrap and rigKid
 	local ownTurns=0
 	set -m
-	bash -c 'set -m ; sleep 300 & printf "%s\n" "$!" > "$1" ; wait' rig "$rigTmp/$1.kid" < /dev/null > /dev/null 2>&1 &
+	bash "$rigWrapScript" "$rigKidScript" "$rigTmp/$1.kid" "${2:-}" < /dev/null > /dev/null 2>&1 &
 	rigWrap=$!
 	set +m
 	disown "$rigWrap"
@@ -124,6 +131,55 @@ rigAssert "and not a stop" "$( rigSays 'stopped by' "$rigSaid4" )" 0
 rigSaid6="$( rigTool process-6 "" )"
 rigAssert "a process that was gone before the ender looked names nobody" "$( rigSays ' by ' "$( printf '%s\n' "$rigSaid6" | grep '^This process' )" )" 0
 rigAssert "and is said to be closed" "$( rigSays 'PROCESS-RESULT: CLOSED' "$rigSaid6" )" 1
+
+echo "-- 7. a child that ignores TERM in a group of its own --"
+rigOwnGroup process-7 deaf
+rigAssert "control: it stands in a group of its own" "$( ps -o pgid= -p "$rigKid" | tr -d ' ' )" "$rigKid"
+rigEndLeftovers > /dev/null
+rigAssert "the ender leaves none of it" "$( rigLives "$rigWrap" ) $( rigLives "$rigKid" )" "gone gone"
+rigOwnGroup process-8 deaf
+rigTool process-8 true > /dev/null
+rigAssert "a stop by handle leaves none of it" "$( rigLives "$rigWrap" ) $( rigLives "$rigKid" )" "gone gone"
+
+## One call of AgentsToolsToolTaskCall in a shell of its own, its body keeping a child in a group of its own.
+rigTask(){ ## name, deaf word, background, timeout, action, shell text run after the includes -- sets rigKid and rigKidGroup
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" harnessSessionId="rig-task-$1" MDAT_TOOL_TASK_OFF=no MDAT_TOOL_TASK_NO_MESSAGE=yes \
+	MDAT_TOOL_TASK_SECONDS=60 MDAT_TOOL_TASK_CEILING=3 bash -c '
+		. "$1/sh-lib/harness/AgentsHarnessToolsBash.decl.include" || exit 1
+		. "$1/sh-lib/session/AgentsTools.ToolTask.decl.include" || exit 1
+		eval "$2"
+		rigBody(){ bash "$@" ; }
+		AgentsToolsToolTaskCall rig-call "$3" "$4" "$5" rigBody "$6" "$7" "$8" "$9"
+		printf "%s\n" "$agentsTaskOut"
+	' rig-task "$rigPackage" "$6" "$3" "$4" "$5" "$rigWrapScript" "$rigKidScript" "$rigTmp/$1.kid" "$2" > "$rigTmp/$1.said" 2>&1
+	IFS= read -r rigKid < "$rigTmp/$1.kid" || { echo "⛔ ERROR: the task of $1 never started its child -- refusing to report a result" >&2 ; exit 1 ; }
+	rigProcNote "$rigKid"
+	rigStarted="$rigStarted $rigKid"
+	rigKidGroup="$( ps -o pgid= -p "$rigKid" | tr -d ' ' )"
+}
+rigCeilingStatus(){ ## name -- the status the ceiling wrote on the handle, waited for
+	local statusTurns=0 statusFile="$rigWs/.local/agents/sessions/rig-task-$1/processes/process-1.status"
+	while [ ! -s "$statusFile" ] && [ "$statusTurns" -lt 150 ] ; do sleep 0.1 ; statusTurns=$(( statusTurns + 1 )) ; done
+	cat "$statusFile" 2> /dev/null || :
+}
+rigNoHandle='AgentsHarnessProcessTaskPublish(){ return 1 ; }'
+
+echo "-- 8. a tool task ended at the ceiling, or for want of a handle --"
+for rigDeaf in "" deaf ; do
+	rigWord="${rigDeaf:-taking}"
+	rigTask "ceiling-$rigWord" "$rigDeaf" true "" "" ""
+	rigAssert "control, $rigWord: the task's child stands in a group of its own" "$rigKidGroup" "$rigKid"
+	rigAssert "$rigWord: the ceiling records its own status" "$( rigCeilingStatus "ceiling-$rigWord" )" 137
+	rigAssert "$rigWord: and the ceiling leaves no child" "$( rigLives "$rigKid" )" gone
+	rigTask "nohandle-$rigWord" "$rigDeaf" true "" "" "$rigNoHandle"
+	rigAssert "$rigWord: a task with no handle is said to be ended" "$( rigSays 'no handle could be claimed' "$( < "$rigTmp/nohandle-$rigWord.said" )" )" 1
+	rigAssert "$rigWord: and leaves no child" "$( rigLives "$rigKid" )" gone
+done
+
+echo "-- 9. a tool task ended at the caller's timeout --"
+rigTask timeout-deaf deaf "" 2 kill ""
+rigAssert "the call is said to be ended at the timeout" "$( rigSays 'was ended at your timeout' "$( < "$rigTmp/timeout-deaf.said" )" )" 1
+rigAssert "and leaves no child" "$( rigLives "$rigKid" )" gone
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS PROCESS LEFTOVER MARK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

@@ -45,11 +45,9 @@
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
-		while IFS= read -r stopRecord ; do
-			[ -n "$stopRecord" ] && [ -f "$stopRecord" ] || continue
-			[ "$( AgentsToolsFrontmatterKey "$stopRecord" status )" = "spawn-started" ] || continue
-			stopSpawn="$( AgentsToolsFrontmatterKey "$stopRecord" spawn-id )"
-			case "$stopSpawn" in ''|-) continue ;; esac
+		type AgentsToolsManagerSessionStopRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionStopRuns.decl.include"
+		while IFS=$'\t' read -r stopSpawn stopRecord ; do
+			[ -n "$stopSpawn" ] || continue
 			stopMember="$( AgentsToolsFrontmatterKey "$stopRecord" owner )"
 			if AgentsToolsSessionStoreSessionMarked "$stopSpawn" dismissed ; then
 				## Dismissed once already: its mark stands and its block was written, so nothing is written twice.
@@ -60,6 +58,6 @@
 			fi
 			printf 'stop\t%s\t%s\t%s\t%s\n' "$stopId" "$stopSpawn" "${stopMember:--}" "$stopOutcome"
 			stopCount=$(( stopCount + 1 ))
-		done <<< "$( if [ -n "$stopOwn" ] ; then AgentsToolsSessionStoreSessionRunRecordInto stopRecord "$stopId" && printf '%s\n' "$stopRecord" ; else AgentsToolsSpawnedSessionRecords "$stopId" own ; fi )"
+		done <<< "$( { if [ -n "$stopOwn" ] ; then AgentsToolsSessionStoreSessionRunRecordInto stopRecord "$stopId" && printf '%s\n' "$stopRecord" ; else AgentsToolsSpawnedSessionRecords "$stopId" own ; fi ; } | AgentsToolsManagerSessionStopRuns )"
 		[ "$stopCount" -gt 0 ] || printf 'none\t%s\t-\t-\tno live run of this workspace is named by that id\n' "$stopId"
 		return 0

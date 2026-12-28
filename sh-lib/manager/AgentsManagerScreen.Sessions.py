@@ -266,6 +266,7 @@ def runLines(run, width, info=None, limit=0):
     asks = [one for one in store.get("asks", "-").split(",") if one and one != "-"]
     milestoneAge = ageText(isoEpoch(store.get("milestoneAt", "")), nowEpoch())
     toolAge = toolAgeText(run)
+    endedAt = registryEpoch(run["resolved"])
     lines = factLines([
         ("state", run["state"], stateLook(run["state"])),
         ("death", run.get("reason", "")),
@@ -273,6 +274,7 @@ def runLines(run, width, info=None, limit=0):
         ("process", unspaced(run["live"])),
         ("started", registryDate(run["started"])),
         ("ended", registryDate(run["resolved"])),
+        ("took", ageText(registryEpoch(run["started"]), endedAt) if endedAt else ""),
         ("waits on", waitingText(run, store)),
         ("asks", "%d open: %s" % (len(asks), ", ".join(asks)) if asks else ""),
         ("model", ", ".join(word for word in (unspaced(store.get("model", "-")), "cli " + headers["cli"] if headers.get("cli") else "") if word)),
@@ -1027,6 +1029,17 @@ def closedAgentRows(state, path):
     return None if held is None else agentRows(state, lambda run: run["state"] in RUN_CLOSED_STATES, held)
 
 
+## The runs that failed, of the live list and then of the closed window. A session just closed is in both, and its runs show once.
+def failedAgentRows(state, path):
+    if state.rows.get(SESSIONS_OF) is None:
+        return None
+    failedRows = {}
+    for storeName in (SESSIONS_OF, CLOSED_OF):
+        for one in agentRows(state, lambda run: run["state"] == "failed", state.rows.get(storeName) or ()):
+            failedRows.setdefault(one["id"], one)
+    return list(failedRows.values())
+
+
 ## The agents of the session at that level; None until its list is read.
 def participantRows(state, path):
     ## Only the level above is looked in, so this list never depends on another screen's read.
@@ -1068,6 +1081,7 @@ ACTIVITY_SESSION_LISTS = (
 ACTIVITY_AGENT_LISTS = (
     ("active-agents", "Active Agents", "activeAgentRows"),
     ("waiting-agents", "Waiting Agents", "waitingAgentRows"),
+    ("failed-agents", "Failed Agents", "failedAgentRows"),
     ("closed-agents", "Closed Agents", "closedAgentRows"),
 )
 ## A participant's reads; its grants are those of its member in its session only.
@@ -1138,7 +1152,7 @@ def activityTree():
         tree["agents"].append(level)
         tree["derived"][level] = function
         tree["summaries"][level] = {"lines": "agentsSummary"}
-        if name == "closed-agents":
+        if name in ("failed-agents", "closed-agents"):
             tree["reads"]["list:" + level] = {"from": "list:activity/closed-sessions"}
         else:
             tree["reads"]["list:" + level] = {"from": "list:activity"}

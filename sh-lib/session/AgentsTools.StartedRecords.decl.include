@@ -47,8 +47,8 @@ AgentsSpawnedStoreStampInto(){ ## variable, workspace (default MMDAPP)
 ## session (own), whose `parent-session-id:` is (parent), or either (any), a line each. Six readers of a Wait round and a spawn tick asked this with a `grep` over
 ## every record (AgentsTools.SpawnSandbox.decl.include). The list is kept in `.local/agents/sessions/<session>/records.kept`, `stamp:<the store's stamp>` on its first
 ## line (AgentsSpawnedStoreStampInto), and read while the stamp is that one: one `stat` a call, and a walk of the records only after the store changed.
-## No TTL takes part. The lines are `<kind><TAB><path>`.
-AgentsToolsSpawnedSessionRecords(){ ## session, kind (own|parent|any)
+## No TTL takes part. The lines are `<kind><TAB><path>`. With `unkept`, for a caller that may write nothing, a list is read where one stands and none is written.
+AgentsToolsSpawnedSessionRecords(){ ## session, kind (own|parent|any), `unkept` or nothing
 	local sessionId="${1:-}" sessionKind="${2:-any}" sessionRoot="${MMDAPP:-}/.local/agents/spawned" sessionCache sessionStamp="" sessionNow="" sessionKept="" sessionLine sessionList sessionTemp
 	case "$sessionId" in ''|-|*/*|.|..|*[[:space:]]*) return 0 ;; esac
 	[ -n "${MMDAPP:-}" ] && [ -d "$sessionRoot" ] || return 0
@@ -65,7 +65,7 @@ AgentsToolsSpawnedSessionRecords(){ ## session, kind (own|parent|any)
 		case "$sessionStamp:$sessionNow" in *[!0-9:]*|:*|*:) sessionStamp="" ;; esac
 		sessionList="$( LC_ALL=C awk -v wantSession="$sessionId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedRecordSessions.awk" "$sessionRoot"/*/*.spawn.md 2> /dev/null )" || sessionList=""
 		## Kept only in a session folder that exists: a folder made here for an id that names nothing would be taken for a session.
-		if [ -n "$sessionStamp" ] && [ "$sessionStamp" -lt "$sessionNow" ] && [ -d "${sessionCache%/*}" ] && sessionTemp="$( mktemp "$sessionCache.XXXXXX" 2> /dev/null )" ; then
+		if [ -z "${3:-}" ] && [ -n "$sessionStamp" ] && [ "$sessionStamp" -lt "$sessionNow" ] && [ -d "${sessionCache%/*}" ] && sessionTemp="$( mktemp "$sessionCache.XXXXXX" 2> /dev/null )" ; then
 			{ printf 'stamp:%s\n' "$sessionStamp" ; [ -z "$sessionList" ] || printf '%s\n' "$sessionList" ; } > "$sessionTemp" 2> /dev/null \
 				&& mv -f "$sessionTemp" "$sessionCache" 2> /dev/null || rm -f "$sessionTemp" 2> /dev/null
 		fi

@@ -139,10 +139,13 @@ root dashboard
 turn
 wait list 10
 at @activity
+## one row more than the rest: the last session state stands on it
+size 120 41
 turn
 wait list 10
 show sessions
 roles sessionsr
+size 120 40
 ## Launchpad is a section of Magic-Team of its own, not a row of Activity
 at @magic-team launch
 turn

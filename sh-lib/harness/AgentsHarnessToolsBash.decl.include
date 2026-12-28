@@ -101,7 +101,7 @@ AgentsHarnessProcessTaskPublish(){ ## session, run folder, pid -- prints the han
 }
 
 AgentsHarnessProcessLeftoversEnd(){ ## session
-	local leftoverDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" leftoverFile leftoverHandle leftoverPid leftoverBegan leftoverTurns leftoverOut leftoverErr leftoverOwn
+	local leftoverDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" leftoverFile leftoverHandle leftoverPid leftoverBegan leftoverTurns leftoverOut leftoverErr leftoverOwn leftoverTree
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 	[ -d "$leftoverDir" ] || return 0
 	for leftoverFile in "$leftoverDir"/*.pid ; do
@@ -118,7 +118,7 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 		if [ "$( printf '%s\n' "$leftoverPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$leftoverBegan" ] ; then
 			leftoverOwn=1
 			## The tree first: a child may lead a group of its own, as a `timeout` makes one. Then the group, then the pid.
-			AgentsHarnessEndTree "$leftoverPid"
+			AgentsHarnessTreeTerm leftoverTree "$leftoverPid"
 			kill -TERM -- "-$leftoverPid" 2> /dev/null || :
 			kill -0 "$leftoverPid" 2> /dev/null && kill -TERM "$leftoverPid" 2> /dev/null || :
 			leftoverTurns=0
@@ -128,6 +128,7 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 				kill -KILL -- "-$leftoverPid" 2> /dev/null || :
 				kill -0 "$leftoverPid" 2> /dev/null && kill -KILL "$leftoverPid" 2> /dev/null || :
 			fi
+			AgentsHarnessTreeKill "$leftoverTree"
 		fi
 		## Closed whether signalled or already gone, or a dead record is read again at every pass.
 		leftoverOut=0 ; leftoverErr=0
@@ -296,8 +297,31 @@ AgentsHarnessEndTree(){ ## pid
 	kill -TERM "$1" 2> /dev/null || :
 }
 
+## The whole tree is read, each process with when it began, before any signal: once its parent is gone a child is found no other way.
+## TERM goes to the pid first, so a wrapper is ended before it sees its child end and records that as the task's own status.
+AgentsHarnessTreeTerm(){ ## variable, pid -- sets "<pid> <start>" lines, for AgentsHarnessTreeKill
+	local treeList="$2" treeNext="$2"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+	while treeNext="$( pgrep -P "$treeNext" 2> /dev/null | LC_ALL=C tr '\n' ',' )" ; [ -n "$treeNext" ] ; do
+		treeNext="${treeNext%,}" ; treeList="$treeList,$treeNext"
+	done
+	printf -v "$1" '%s' "$( printf '%s\n' ${treeList//,/ } | AgentsToolsRunProcessesBegan 2> /dev/null )"
+	kill -TERM ${treeList//,/ } 2> /dev/null || :
+}
+
+## Two seconds for the tree to go, then KILL to each that is still the process read: a number given again is left alone.
+AgentsHarnessTreeKill(){ ## the lines of AgentsHarnessTreeTerm
+	local treeLine treePids="" treeTurns=0
+	while IFS=' ' read -r treeLine _ ; do treePids="$treePids $treeLine" ; done <<< "$1"
+	while [ "$treeTurns" -lt 20 ] && kill -0 $treePids 2> /dev/null ; do sleep 0.1 ; treeTurns=$(( treeTurns + 1 )) ; done
+	[ "$treeTurns" -ge 20 ] || return 0
+	while IFS= read -r treeLine ; do
+		case $'\n'"$1"$'\n' in *$'\n'"$treeLine"$'\n'*) kill -KILL "${treeLine%% *}" 2> /dev/null || : ;; esac
+	done <<< "$( printf '%s\n' "$1" | AgentsToolsRunProcessesBegan 2> /dev/null )"
+}
+
 AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offset, limit, stdin, output mode
-	local toolCwd="$1" toolCommand="$2" toolTimeout="$3" toolDetach="$4" toolHandle="$5" toolStop="$6" toolOffset="$7" toolLimit="$8" toolStdin="$9" toolOutputMode="${10}" toolStatus=0 toolRefusedFolder processSession processDir processPid processStatus processTotal processCaps processWaited processOutBytes processErrBytes processCloseTmp processReportThread processReportNote processBegan processMine processBy processByLine toolGuardFound="" staleFrom staleTo staleCwd staleRoot staleWord toolRun=()
+	local toolCwd="$1" toolCommand="$2" toolTimeout="$3" toolDetach="$4" toolHandle="$5" toolStop="$6" toolOffset="$7" toolLimit="$8" toolStdin="$9" toolOutputMode="${10}" toolStatus=0 toolRefusedFolder processSession processDir processPid processStatus processTotal processCaps processWaited processOutBytes processErrBytes processCloseTmp processReportThread processReportNote processBegan processMine processTree processBy processByLine toolGuardFound="" staleFrom staleTo staleCwd staleRoot staleWord toolRun=()
 	case "$toolOutputMode" in
 		''|merged) toolOutputMode="" ;;
 		prefixed) ;;
@@ -335,7 +359,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			read -r processBegan 2> /dev/null < "$processDir/$toolHandle.began" || processBegan=""
 			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 			## Waited on the group, never the leader: TERM takes the wrapper while a child that ignores it lives on.
-			if [ -n "$processPid" ] && [ -n "$processBegan" ] && [ "$( printf '%s\n' "$processPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$processBegan" ] && processMine=1 && { AgentsHarnessEndTree "$processPid" ; kill -TERM -"$processPid" 2> /dev/null || kill -TERM "$processPid" 2> /dev/null || : ; } ; then
+			if [ -n "$processPid" ] && [ -n "$processBegan" ] && [ "$( printf '%s\n' "$processPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$processBegan" ] && processMine=1 && { AgentsHarnessTreeTerm processTree "$processPid" ; kill -TERM -"$processPid" 2> /dev/null || kill -TERM "$processPid" 2> /dev/null || : ; } ; then
 				processWaited=0
 				while [ "$processWaited" -lt 20 ] && kill -0 -"$processPid" 2> /dev/null ; do
 					sleep 0.1
@@ -349,6 +373,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 						processWaited=$(( processWaited + 1 ))
 					done
 				fi
+				AgentsHarnessTreeKill "$processTree"
 			fi
 			## Counted only once nothing in the group can write.
 			if [ ! -f "$processDir/$toolHandle.closed" ] ; then
