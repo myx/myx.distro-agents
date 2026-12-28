@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## --test-python <lane-folder> [--python-version <3.n>] [--requirements <file>]... [--remove]: the disposable Python of one test
-## lane, <lane-folder>/python, made by the workspace's embedded uv. Prints its python on stdout, everything else goes to stderr.
+## lane, <lane-folder>/python, made by the workspace's embedded uv, on FreeBSD by the host's own python3. Prints its python
+## on stdout, everything else goes to stderr.
 local laneFolder="${1:-}" laneUv="$MMDAPP/.local/embedded-python/uv/uv" laneBase="" laneRemove="" laneVersion="" laneArgs=()
 case "$laneFolder" in
 	/?*) shift ;;
@@ -29,11 +30,28 @@ if [ -n "$laneRemove" ] ; then
 	return
 fi
 if [ ! -x "$laneFolder/python/bin/python" ] ; then
-	laneBase="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include" )" || { set +e ; return 1 ; }
-	UV_CACHE_DIR="$MMDAPP/.local/embedded-python/cache" UV_PYTHON_INSTALL_DIR="$MMDAPP/.local/embedded-python/python" UV_PYTHON_PREFERENCE=only-managed \
-		"$laneUv" venv --python "${laneVersion:-$laneBase}" "$laneFolder/python" >&2 || { set +e ; return 1 ; }
-elif [[ -n "$laneVersion" && $'\n'"$( < "$laneFolder/python/pyvenv.cfg" )" != *$'\n'"version_info = $laneVersion."* ]] ; then
+	case "$OSTYPE" in
+		freebsd*)
+			"python${laneVersion:-3}" -m venv "$laneFolder/python" >&2 || { set +e ; return 1 ; }
+		;;
+		*)
+			laneBase="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include" )" || { set +e ; return 1 ; }
+			UV_CACHE_DIR="$MMDAPP/.local/embedded-python/cache" UV_PYTHON_INSTALL_DIR="$MMDAPP/.local/embedded-python/python" UV_PYTHON_PREFERENCE=only-managed \
+				"$laneUv" venv --python "${laneVersion:-$laneBase}" "$laneFolder/python" >&2 || { set +e ; return 1 ; }
+		;;
+	esac
+# uv writes version_info, the host's venv writes version
+elif [[ -n "$laneVersion" && $'\n'"$( < "$laneFolder/python/pyvenv.cfg" )" != *$'\n'"version_info = $laneVersion."* && $'\n'"$( < "$laneFolder/python/pyvenv.cfg" )" != *$'\n'"version = $laneVersion."* ]] ; then
 	echo "⛔ ERROR: $MDSC_CMD --test-python: $laneFolder holds another Python version, take it away with --remove first" >&2 ; set +e ; return 1
 fi
-[ "${#laneArgs[@]}" = 0 ] || UV_CACHE_DIR="$MMDAPP/.local/embedded-python/cache" "$laneUv" pip install --python "$laneFolder/python/bin/python" "${laneArgs[@]}" >&2 || { set +e ; return 1 ; }
+if [ "${#laneArgs[@]}" != 0 ] ; then
+	case "$OSTYPE" in
+		freebsd*)
+			PIP_CACHE_DIR="$MMDAPP/.local/embedded-python/pip-cache" "$laneFolder/python/bin/python" -m pip install "${laneArgs[@]}" >&2 || { set +e ; return 1 ; }
+		;;
+		*)
+			UV_CACHE_DIR="$MMDAPP/.local/embedded-python/cache" "$laneUv" pip install --python "$laneFolder/python/bin/python" "${laneArgs[@]}" >&2 || { set +e ; return 1 ; }
+		;;
+	esac
+fi
 printf '%s\n' "$laneFolder/python/bin/python"

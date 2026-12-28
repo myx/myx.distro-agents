@@ -71,8 +71,8 @@
 
 		--test-python <lane-folder> [--python-version <3.n>] [--requirements <file>]... [--remove]
 			The disposable Python of one test lane, in `<lane-folder>/python`, made
-			by the workspace's embedded Python, of the named version where one is
-			given. Each `--requirements` file is
+			by the workspace's embedded Python, on FreeBSD by the host's own
+			`python3`, of the named version where one is given. Each `--requirements` file is
 			installed into it. It prints the path of that python. `--remove` takes
 			the environment away and leaves the folder.
 

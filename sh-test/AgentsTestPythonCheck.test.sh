@@ -49,5 +49,27 @@ check "another version over a standing environment is refused" '! rigCall "$rigL
 rigCall "$rigLane" --remove
 mkdir -p "$rigLane/python/kept"
 check "remove refuses a folder that is no environment" '! rigCall "$rigLane" --remove && [ -d "$rigLane/python/kept" ]'
+
+## FreeBSD has no embedded uv: the host's own python makes the environment, and that environment's pip fills it
+mkdir -p "$rigTmp/host"
+cat > "$rigTmp/host/python3" <<PY
+#!/bin/sh
+echo "\${0##*/} \$*" >> "$rigTmp/host.log"
+mkdir -p "\$3/bin" ; echo "version = 3.11.9" > "\$3/pyvenv.cfg"
+printf '#!/bin/sh\necho "lane \$*" >> "$rigTmp/host.log"\necho "cache \$PIP_CACHE_DIR" >> "$rigTmp/host.log"\n' > "\$3/bin/python" ; chmod +x "\$3/bin/python"
+PY
+chmod +x "$rigTmp/host/python3" ; cp "$rigTmp/host/python3" "$rigTmp/host/python3.11"
+rigBsd(){
+	OSTYPE=freebsd14.0 PATH="$rigTmp/host:$PATH" rigCall "$rigTmp/lane-bsd" "$@"
+}
+: > "$rigTmp/uv.log"
+givenPath="$( rigBsd --requirements "$rigTmp/requirements.txt" )" ; givenStatus=$?
+check "on FreeBSD the host's python makes the environment" '[ "$givenStatus" = 0 ] && [ "$givenPath" = "$rigTmp/lane-bsd/python/bin/python" ] && grep -q -x -F "python3 -m venv $rigTmp/lane-bsd/python" "$rigTmp/host.log"'
+check "on FreeBSD the environment's pip takes the requirements, and uv is never asked" 'grep -q -x -F "lane -m pip install -r $rigTmp/requirements.txt" "$rigTmp/host.log" && [ ! -s "$rigTmp/uv.log" ]'
+check "on FreeBSD pip keeps its cache inside the workspace" 'grep -q -x -F "cache $rigWs/.local/embedded-python/pip-cache" "$rigTmp/host.log"'
+check "on FreeBSD the same version over a standing environment is kept" 'rigBsd --python-version 3.11 > /dev/null'
+check "on FreeBSD another version over it is refused" '! rigBsd --python-version 3.12'
+rigBsd --remove ; rigBsd --python-version 3.11 > /dev/null
+check "on FreeBSD a named version runs that host python" 'grep -q -x -F "python3.11 -m venv $rigTmp/lane-bsd/python" "$rigTmp/host.log"'
 echo "$failCount failed"
 [ "$failCount" = 0 ]
