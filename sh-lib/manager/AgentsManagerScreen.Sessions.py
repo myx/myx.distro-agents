@@ -302,6 +302,11 @@ def runLines(run, width, info=None, limit=0):
     return lines[:limit] if limit else lines
 
 
+## The values of one field over the runs of a session, each once, `-` where no run names one.
+def runsValues(runs, field):
+    return ", ".join(dict.fromkeys(run[field] for run in runs if run[field] != "-")) or "-"
+
+
 ## The summary of a list of sessions, the root of `Activity` among them; None until the list has answered.
 def sessionsSummary(state, path, row, form):
     rows = listedRows(state, path)
@@ -311,11 +316,15 @@ def sessionsSummary(state, path, row, form):
     if not held:
         return ["No sessions."]
     now = nowEpoch()
-    return tableSummaryLines(state, ("SESSION", "STATE", "AGE", "AGENTS", "TOKENS", "MEMBERS"), [
+    ## a column no session has a word for is left out, as in the table of the agents
+    places = [(head, field) for head, field in (("WORKSPACE", "workspace"), ("MACHINE", "host"))
+              if any(runsValues(one["session"]["runs"], field) != "-" for one in held)]
+    return tableSummaryLines(state, ("SESSION", "STATE", "AGE", "AGENTS", "TOKENS", "MEMBERS") + tuple(head for head, field in places), [
         [one["label"], one["tail"], ageText(registryEpoch(one["session"]["started"]), now) or "-", one["session"]["count"],
          tokensShort(one["session"]["tokens"]) if one["session"].get("tokens") else "-",
-         ", ".join(dict.fromkeys(run["member"] for run in one["session"]["runs"])) or "-"] for one in held],
-        ("key", "enum", "text", "text", "text", "text"), looks=[[None, stateLook(one["tail"])] + [None] * 4 for one in held])
+         ", ".join(dict.fromkeys(run["member"] for run in one["session"]["runs"])) or "-"]
+        + [runsValues(one["session"]["runs"], field) for head, field in places] for one in held],
+        ("key", "enum") + ("text",) * (4 + len(places)), looks=[[None, stateLook(one["tail"])] + [None] * (4 + len(places)) for one in held])
 
 
 ## The summary of a list of agents; None until the sessions list has answered.

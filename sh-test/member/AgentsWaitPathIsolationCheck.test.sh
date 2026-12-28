@@ -220,7 +220,8 @@ rigKind(){ ## kind, source
 	local kindName="$1" kindPieces kindHeld
 	kindPieces="$( rigPiecesOfKind "$kindName" )"
 	kindHeld="$kindPieces" ; [ "$kindName" = slack ] || kindHeld="${kindPieces//$rigPieceSlack/}"
-	rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-source "'"$2"'" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ; echo "wait-rc=$?" > "$RIG_WAIT_RC" ;'
+	## This loop holds no Slack read: no background comms reader may append its own includes to this loop's source log.
+	rigProcess 'export MDAT_COMMS_READER=off ; . "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-source "'"$2"'" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ; echo "wait-rc=$?" > "$RIG_WAIT_RC" ;'
 	[ -z "${RIG_DEBUG:-}" ] || { echo "== $kindName: $( LC_ALL=C head -1 "$rigTmp/wait.out" ) / $( LC_ALL=C tr '\n' ' ' < "$RIG_WAIT_RC" )" ; LC_ALL=C head -3 "$rigTmp/process.err" | LC_ALL=C cut -c1-250 ; }
 	rigAssert "$kindName: the wait ran, and was not refused for a kind it does not carry" \
 		"$( LC_ALL=C grep -c '^WAIT-RESULT: ' "$rigTmp/wait.out" | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'no input source of kind' "$rigTmp/wait.out" "$rigTmp/process.err" | LC_ALL=C awk -F: '{ sumCount += $2 ; } END { print sumCount + 0 ; }' )" "1:0"

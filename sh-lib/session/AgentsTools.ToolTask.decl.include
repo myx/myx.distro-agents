@@ -88,7 +88,7 @@ AgentsToolsToolTaskMessagePending(){ ## session, member, mark file, seconds betw
 AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args...
 	local callLabel="$1" callBackground="$2" callTimeout="$3" callAction="$4" callFn="$5"
 	local callSession callMember callRun="" callPid callSelf callTimer="" callMessenger="" callGrace="" callGiven="" callEffective callReason="" callElapsed callStart callHandleOut="" callTree
-	local callDefault="${MDAT_TOOL_TASK_SECONDS:-}" callCeiling="${MDAT_TOOL_TASK_CEILING:-3600}" callPoll="${MDAT_TOOL_TASK_POLL:-2}" callRemaining callHandle
+	local callDefault="${MDAT_TOOL_TASK_SECONDS:-}" callCeiling="${MDAT_TOOL_TASK_CEILING:-3600}" callPoll="${MDAT_TOOL_TASK_POLL:-2}" callRemaining callHandle callScript
 	shift 5
 	## The window is the number this tool carries: a call reads it here, and MDAT_TOOL_TASK_SECONDS replaces every row with one value.
 	if [ -z "$callDefault" ] ; then
@@ -128,6 +128,8 @@ AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args
 	set -m
 	( set +m
 	  export MDAT_TOOL_TASK_INNER=1
+	  ## Where a tool that runs a script names its pid. Not exported: the script itself never sees it.
+	  agentsTaskScriptFile="$callRun/script.pid"
 	  callInnerRc=0
 	  ## In a subshell of its own, as a $( ) capture would be: an exit in the function ends it and not the task's wrapper.
 	  ( "$callFn" "$@" ) > "$callRun/out" 2> "$callRun/err" < /dev/null || callInnerRc=$?
@@ -189,6 +191,13 @@ AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args
 	fi
 	read -r callReason < "$callRun/flag" || callReason=""
 	if [ "$callReason" = timeout ] && [ -n "$callGiven" ] && [ "$callAction" = kill ] ; then
+		## A named script is ended first and alone: the tool around it is what hands its output back, and is given 5 s to do it.
+		if [ -f "$callRun/script.pid" ] && read -r callScript < "$callRun/script.pid" ; then
+			AgentsHarnessTreeTerm callTree "$callScript"
+			AgentsHarnessTreeKill "$callTree"
+			callRemaining=0
+			while [ ! -f "$callRun/status" ] && [ "$callRemaining" -lt 50 ] ; do sleep 0.1 ; callRemaining=$(( callRemaining + 1 )) ; done
+		fi
 		AgentsHarnessTreeTerm callTree "$callPid" descendants-first
 		kill -TERM -- "-$callPid" 2> /dev/null || :
 		callRemaining=0

@@ -5,6 +5,9 @@
 ## Sourced, never run. Functions only. Loaded by AgentsTools.Contacts.exec.include, with the other parts it calls.
 ##
 
+## the console's write is set by its own operation after this load: a value of the environment is dropped here
+contactsConsoleWriter="" contactsConsolePlan=""
+
 ## --collect-organisation --id <slug> [--name <text>] [--domain <text>] [--note <text>] [--correct]
 AgentsToolsContactsCollect(){ ## the operation, its arguments...
 	local colOp="$1" colId="" colName="" colDomain="" colNote="" colCorrect="" colFile colNew=no colBy colStamp colNow colKeptLine
@@ -130,6 +133,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 		[ -n "$( AgentsToolsContactsTiers "$colTier" )" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: $colTier" >&2 ; return 1 ; }
 		AgentsToolsContactsRecord "$colOp" || return 1
 		if ! AgentsToolsContactsTiersCallerIsOwner && ! AgentsToolsContactsTiersActorOwns "" && ! AgentsToolsContactsTiersGiverMay "$colId" "$colTier" ; then
+			[ -z "${contactsConsoleWriter:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing was written: the team tier is the human-owner's to set" >&2 ; return 1 ; }
 			## A member's call writes a tier only where he has answered one ask about this contact and no tier has been set from that answer yet:
 			## the word he chose is the tier that is written, whatever word the caller proposed. Anything else asks him and writes nothing. The whole
 			## call is refused, so no other field of it is written either. That is said once, here, whatever the ask did. THE ANSWER IS MARKED AS USED
@@ -156,6 +160,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 			done <<< "${colScopeTier//,/$'\n'}"
 		fi
 		if [ -z "$colScopeAllowed" ] ; then
+			[ -z "${contactsConsoleWriter:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing was written: a scope tier is the human-owner's to set" >&2 ; return 1 ; }
 			## A member's scope tier is asked of him as a record tier is, one scope a call: his answer, once given and not yet used, is the tier written,
 			## whatever the member proposed. Anything else asks him and writes nothing, the whole call refused.
 			colScopeName="${colScopeTier%%=*}"
@@ -189,18 +194,32 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	[ -z "$colSlack$colHandle$colConv$colMail$colDrop$colKeyword$colKeywordDrop$colName$colOrg$colRole$colRel$colHow$colLanguage$colOwner$colSuspended$colTier$colScopeTier$colNote" ] \
 		&& { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing is given to record -- $colSyntax" >&2 ; return 1 ; }
 	colBy="$( AgentsToolsActingMember )"
-	if [ -n "$colBy" ] ; then
+	if [ -n "${contactsConsoleWriter:-}" ] ; then
+		## the console's write is no member's: reached-by stays, and the log names the person at the console
+		colMember=""
+	elif [ -n "$colBy" ] ; then
 		[ -z "$colMember" ] || [ "$colMember" = "$colBy" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --reached-by names another member than the one this session acts as ($colBy); it is for a call from no member's session" >&2 ; return 1 ; }
 		colMember="$colBy"
 	else
 		[ -n "$colMember" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: a contact is held by a member, and this call comes from no member's session: name it with --reached-by <member>" >&2 ; return 1 ; }
 	fi
-	AgentsToolsBareName "$colMember" "the member" "${colOp#--}" || return 1
+	[ -n "${contactsConsoleWriter:-}" ] || AgentsToolsBareName "$colMember" "the member" "${colOp#--}" || return 1
 	AgentsToolsContactsRecord "$colOp" || return 1
 	colFile="$contactsPersons/$colId.md"
 	if [ -n "$colOrg" ] && [ ! -f "$contactsOrgs/$colOrg.md" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $colOp: the organisation $colOrg is not recorded -- record it first: --collect-organisation --id $colOrg --name <text>" >&2
 		return 1
+	fi
+	## The console's write changes a recorded contact only, and prints a row a tier named: the team or the scope, the tier it stands at now, the tier asked.
+	if [ -n "${contactsConsoleWriter:-}" ] ; then
+		AgentsToolsContactsRecordPersonRead "$colFile" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: no contact $colId is recorded in this team data -- nothing was written" >&2 ; return 1 ; }
+		[ -z "$colTier" ] || { colScopeOld="$( AgentsToolsContactsTiersTierFor "" )" ; printf 'tier\tteam\t%s\t%s\n' "${colScopeOld:--}" "$colTier" ; }
+		while IFS= read -r colScopeEntry ; do
+			[ -n "$colScopeEntry" ] || continue
+			colScopeOld="$( AgentsToolsContactsTiersTierFor "${colScopeEntry%%=*}" )"
+			printf 'tier\t%s\t%s\t%s\n' "${colScopeEntry%%=*}" "${colScopeOld:--}" "${colScopeEntry#*=}"
+		done <<< "${colScopeTier//,/$'\n'}"
+		[ -z "${contactsConsolePlan:-}" ] || return 0
 	fi
 	AgentsToolsContactsRecordLock "$colOp" || return 1
 	collectChanged="" collectKept=""
@@ -278,12 +297,12 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 		[ -z "$colDropped" ] || collectChanged="${collectChanged:+$collectChanged, }dropped $colDropped"
 	fi
 	colBefore="$crReached"
-	crReached="$( AgentsToolsContactsRecordListAdd "$crReached" "$colMember" )"
+	[ -z "$colMember" ] || crReached="$( AgentsToolsContactsRecordListAdd "$crReached" "$colMember" )"
 	[ "$colBefore" = "$crReached" ] || collectChanged="${collectChanged:+$collectChanged, }reached-by $colMember"
 	colStamp="$( date '+%Y-%m-%d %H:%M %z' )"
 	if [ -n "$collectChanged" ] || [ -n "$colNote" ] ; then
-		[ -z "$collectChanged" ] || crLog="$crLog- $colStamp -- $colMember -- $( [ "$colNew" = yes ] && printf 'collected' || printf 'changed' ): $collectChanged"$'\n'
-		[ -z "$colNote" ] || crLog="$crLog- $colStamp -- $colMember -- note: $colNote"$'\n'
+		[ -z "$collectChanged" ] || crLog="$crLog- $colStamp -- ${colMember:-$contactsConsoleWriter} -- $( [ "$colNew" = yes ] && printf 'collected' || printf 'changed' ): $collectChanged"$'\n'
+		[ -z "$colNote" ] || crLog="$crLog- $colStamp -- ${colMember:-$contactsConsoleWriter} -- note: $colNote"$'\n'
 		AgentsToolsContactsRecordWriteFile "$colOp" "$colFile" AgentsToolsContactsRecordPersonText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
 		colNow=$( [ "$colNew" = yes ] && printf created || printf updated )
 	else

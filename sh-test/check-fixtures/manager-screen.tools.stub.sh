@@ -18,10 +18,10 @@
 ##                 stream and when, how it ends, by a status or by a signal, are the script's own; such a
 ##                 start appends nothing to $MANAGER_SCREEN_RIG/ended
 ## The read that decides whether Team Data stands in the list (`--manager-dashboard-read team-data`) is the fourth, and is noted in the file `here` alone.
-## Three operations the screen calls of its own accord, whatever a test is about, the list of the
+## Four operations the screen calls of its own accord, whatever a test is about, the list of the
 ## locations at every start (`--manager-place-list`), the blocks of the dashboard while the root
-## stands on its first row (`--manager-dashboard-read`) and the count of the asks, whatever is shown
-## (`--read-pending-reply ... --count`): a start of any is noted like any other,
+## stands on its first row (`--manager-dashboard-read`) the count of the asks, whatever is shown
+## (`--read-pending-reply ... --count`), and the records of the asks, beside every read of their list (`--manager-pending-reply-read` with no word): a start of any is noted like any other,
 ## but is not counted among the starts that mode.<n> and rows.<n> number, and it is answered only by
 ## what the rig says of it by its own name (mode.<its first argument>, rows.<its arguments>,
 ## rows.<its first argument>), with no row where the rig says nothing: the catch-all `mode` and
@@ -35,11 +35,16 @@ if [ "$*" = "--manager-dashboard-read team-data" ] ; then
 	if [ -f "$MANAGER_SCREEN_RIG/rows.$*" ] ; then cat "$MANAGER_SCREEN_RIG/rows.$*" ; elif [ -f "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read" ] ; then cat "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read" ; fi
 	exit 0
 fi
+## So is the count of the foreign projects that wait: noted nowhere, with no number where the rig gives none.
+if [ "$*" = "--manager-access-projects --count" ] ; then
+	[ ! -f "$MANAGER_SCREEN_RIG/rows.$*" ] || cat "$MANAGER_SCREEN_RIG/rows.$*"
+	exit 0
+fi
 printf '%s\n' "$*" >> "$MANAGER_SCREEN_RIG/calls"
 rigOwn=""
 case "${1:-}" in --manager-place-list|--manager-dashboard-read) rigOwn="yes" ;; esac
-case "$*" in "--read-pending-reply "*" --count") rigOwn="yes" ;; esac
-rigStart="$( grep -c -v -e '^--manager-place-list' -e '^--manager-dashboard-read' -e '^--read-pending-reply .* --count$' "$MANAGER_SCREEN_RIG/calls" )"
+case "$*" in "--read-pending-reply "*" --count"|--manager-pending-reply-read) rigOwn="yes" ;; esac
+rigStart="$( grep -c -v -e '^--manager-place-list' -e '^--manager-dashboard-read' -e '^--read-pending-reply .* --count$' -e '^--manager-pending-reply-read$' "$MANAGER_SCREEN_RIG/calls" )"
 [ -z "$rigOwn" ] || rigStart="own"
 rigWords=""
 for rigWord in "$@" ; do rigWords="$rigWords[$rigWord]" ; done

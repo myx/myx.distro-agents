@@ -37,6 +37,21 @@ def productsLevels(readKey, level, text):
 ROW_FORMS["products"] = {"parse": productsLevels}
 
 
+## What `--manager-product-list` printed, of which the `tier <product id> <contact id> <tier> <via>` rows are read here: a row for each contact that holds a tier at a product; any other row is passed over.
+def productTiersLevels(readKey, level, text):
+    rows = []
+    for line in text.splitlines():
+        fields = line.split("\t")
+        if fields[0] == "tier" and len(fields) >= 5:
+            row = newRow("%s:%s" % (fields[1], fields[2]), "%s  %s" % (fields[1], fields[2]), "product-tier", False, fields)
+            row["productTier"] = fields[1:5]
+            rows.append(row)
+    return {level: rows}
+
+
+ROW_FORMS["product-tiers"] = {"parse": productTiersLevels}
+
+
 ## The table of Products: each by its name, its id, its summary, its Confluence and Jira keys, and the projects that name it; then how many projects name no product. Plainly, with the way to record one, where there is none.
 def productsSummary(state, path, row, form):
     rows = state.rows.get(levelKey(path))
@@ -49,14 +64,20 @@ def productsSummary(state, path, row, form):
     lines = tableSummaryLines(state, ("NAME", "ID", "SUMMARY", "ACCESS", "PROJECTS", "CONFLUENCE", "JIRA", "CARD"),
                               [[one["name"], one["id"], one["summary"], one["access"], one["projects"], one["confluence"], one["jira"], one["card"]] for one in products],
                               ("key", "text", "text", "text", "text", "text", "text", "text"))
-    return lines + ["", "%s projects name no product." % products[0]["outside"]]
+    lines += ["", "%s projects name no product." % products[0]["outside"]]
+    tiers = [held["productTier"] for held in state.rows.get(pluginLevel("products", "tiers")) or () if held.get("productTier")]
+    if tiers:
+        lines += [""] + tableSummaryLines(state, ("PRODUCT", "CONTACT", "TIER", "VIA"), [list(tier) for tier in tiers], ("key", "text", "enum", "text"))
+    return lines
 
 
 ## ---- the plugin: `Products` ----
 
 PRODUCTS_READS = {
     ## Every product of the team data, recorded or named by a project, one read.
-    "list:products": {"operation": ["--manager-team-data-products"], "rows": "products"},
+    "list:products": {"operation": ["--manager-team-data-products"], "rows": "products", "also": ("list:products/tiers",)},
+    ## The tiers held at each product, read beside the list.
+    "list:products/tiers": {"operation": ["--manager-product-list"], "rows": "product-tiers"},
     ## One record, whole, read once it is selected.
     "view:products:product": {"operation": ["--manager-team-data-products", "{id}"], "once": True},
 }

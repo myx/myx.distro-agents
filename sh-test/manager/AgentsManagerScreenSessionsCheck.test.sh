@@ -141,6 +141,7 @@ wait sessions 30
 get act
 cells actRow2 3 85 119
 cells actRow3 4 85 119
+cells actRow4 5 85 119
 at @activity active-sessions
 turn
 get a
@@ -148,7 +149,7 @@ cells row1 2 85 119
 cells row2 3 85 119
 cells line1 2 1 83
 RIGSCRIPT
-rigAssert "Activity holds its session lists alone, also when there is no session"  "$( rigVal act.rows ) [$( rigVal actRow2 )][$( rigVal actRow3 )]" "7 [>Active Sessions                 ►][ Closed Sessions                 ►]"
+rigAssert "Activity holds its session lists alone, also when there is no session"  "$( rigVal act.rows ) [$( rigVal actRow2 )][$( rigVal actRow3 )][$( rigVal actRow4 )]" "8 [>Active Sessions                 ►][ Closed Sessions                 ►][ Top Tokens                      ►]"
 rigAssert "the list shows the row that goes up and nothing more"     "$( rigVal a.rows ) [$( rigVal row1 )][$( rigVal row2 )]" "1 [>..][]"
 rigAssert "and the left pane says that there is none"                "[$( rigVal line1 )]" "[No sessions.]"
 
@@ -220,7 +221,7 @@ rigAssert "each agent with its state, in a table under a heading, a column no ag
 	"[ Agents][  MEMBER             STATE     SINCE][  magic-coordinator  waiting   2026-10-12 16:57 +0300][  magic-tester       thinking  2026-10-12 17:05 +0300][  keeper-myx         finished  until 2026-10-12 18:00 +0300]"
 rigAssert "a lone run says that it is one, and when it ended"        "[$( rigPane t 3 )][$( rigPane t 4 )][$( rigPane t 7 )]" \
 	"[ one lone run with no name][  state    finished][  ended    2026-10-11 14:51 +0300 (35h ago)]"
-rigAssert "on the row that goes up the pane is every session of the list as a table, nothing above it, how many in the frame" "[$( rigPane u 3 )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | grep -c -F ' 1 row ' )" "[  SESSION                STATE     AGE  AGENTS  TOKENS  MEMBERS] 1"
+rigAssert "on the row that goes up the pane is every session of the list as a table, nothing above it, how many in the frame" "[$( rigPane u 3 )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | grep -c -F ' 1 row ' )" "[  SESSION               STATE    AGE AGENTS TOKENS MEMBERS      WORKSPACE MACHINE] 1"
 
 echo "-- the list read again --"
 rigCase again five.rows five.rows moved.rows
@@ -354,7 +355,7 @@ rigListOf(){ ## a drawing -- of each line of a screen the list alone, after the 
 }
 rigAssert "from the eight fields the pane of a session says - of its control thread, and no row of the list carries a mark" "$( printf '%s\n' "$rigDrawnEight" | grep -c -e '^s|│ control  -  ' -e '^u|│ control  -  ' ) $( rigListOf "$rigDrawnEight" | LC_ALL=C grep -c -e ' x [a-z-]*$' )" "2 0"
 rigAssert "with the three more fields it says what they tell: a thread that lives, one that ended in order, and what each stored" "$( printf '%s\n' "$rigDrawnEleven" | grep -c -F -e 's|│ control  alive; stored running, set 2026-10-12 16:58 +0300 (9h ago)  ' ) $( printf '%s\n' "$rigDrawnEleven" | grep -c -F -e 'u|│ control  none; stored finished, set 2026-10-11 14:51 +0300 (35h ago)  ' )" "1 1"
-rigAssert "the list marks the one session whose thread is gone, on each of the two screens that show the list of the sessions, and no other row differs; the table of the sessions in the left pane marks it too" "$( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | grep -c '^> ' ) $( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | grep -c -F -e '| 22222222-0000-4000-…... x waiting' ) $( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -E -e '^l\|│ 22222222-0000-4000-[0-9-]* +x waiting ' )" "2 0 1"
+rigAssert "the list marks the one session whose thread is gone, on each of the two screens that show the list of the sessions, and no other row differs; the table of the sessions in the left pane marks it too" "$( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | grep -c '^> ' ) $( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | grep -c -F -e '| 22222222-0000-4000-…... x waiting' ) $( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -E -e '^l\|│ 22222222-0000-4000-[0-9-]*(…)? +x wa' )" "2 0 1"
 rigAssert "everything else is read by position as before: but for what it says of the control thread, the screen draws and reports cell for cell what it draws from the eight" "$( [ "$( rigLeftOf "$rigDrawnEleven" )" = "$( rigLeftOf "$rigDrawnEight" )" ] && echo same || { echo differs ; diff <( rigLeftOf "$rigDrawnEight" ) <( rigLeftOf "$rigDrawnEleven" ) | sed -n 1,6p ; } )" "same"
 
 echo "-- a session one of whose runs the provider refused for its usage limit --"

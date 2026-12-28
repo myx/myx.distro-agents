@@ -72,6 +72,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-comment-post [-
 echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-comment-read [--team-member <team-member>] <file-id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-doc-read [--team-member <team-member>] <doc-id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-doc-write [--team-member <team-member>] <doc-id> (<text...>|--from-stdin|--from-file <path>)" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-doc-replace [--team-member <team-member>] <doc-id> (--from-stdin|--from-file <path>)" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-sheet-clear [--team-member <team-member>] <sheet-id> <a1-range>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-sheet-info [--team-member <team-member>] <sheet-id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-sheet-read [--team-member <team-member>] <sheet-id> <a1-range> [--unformatted]" >&2
@@ -308,6 +309,11 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-read <store> [<folder> [<item>]] [--include-processed]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-holders [<scope>]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-access-projects [--count]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-read <project>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-approve <project> <digest>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-drop <project>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>" >&2

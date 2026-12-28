@@ -66,8 +66,13 @@ def runProgram(programWords, inputData, limitSeconds):
     try:
         outputText, errorText = runProcess.communicate(json.dumps(inputData), timeout=limitSeconds)
     except subprocess.TimeoutExpired:
-        os.killpg(runProcess.pid, signal.SIGKILL)
-        runProcess.communicate()
+        ## asked first: the program of a part has a group of its own, which its runner ends
+        os.killpg(runProcess.pid, signal.SIGTERM)
+        try:
+            runProcess.communicate(timeout=2)
+        except subprocess.TimeoutExpired:
+            os.killpg(runProcess.pid, signal.SIGKILL)
+            runProcess.communicate()
         raise ApiFault("no answer in %d seconds" % limitSeconds)
     lastLine = (errorText.strip() or "refused").splitlines()[-1]
     ## bash ends a broken program with 1 too, and names the file and the line

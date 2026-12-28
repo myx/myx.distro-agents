@@ -354,5 +354,33 @@ endedDetails(nineThreads, nineDetails)
 check("after them eight of nine calls run together, and the ninth starts once one has ended", (togetherCount, waitingParts(), nineDetails), (8, 9, ["answered"] * 9))
 check("a call that finds no free place in time is a fault", tenthDetails, ["the parts are busy"])
 
+moanRun = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "part-call"], input=json.dumps(partInput("hal", "gauge", "home", {"line": "please-moan"})), capture_output=True, text=True)
+check("of a long error text the end alone is kept, with the reason in its last line", (moanRun.returncode, len(moanRun.stderr) < 20000, moanRun.stderr.strip().splitlines()[-1]), (1, True, "the last reason"))
+
+
+def hangingChild():
+    ## whether the child of the hanging part still runs a moment later. One that was never started is told apart
+    hangFile = os.path.join(os.environ["MMDAPP"], ".local/temp/part-hangs")
+    if not os.path.exists(hangFile):
+        return "never started"
+    with open(hangFile, encoding="utf-8") as hangStream:
+        childNumber = int(hangStream.read())
+    os.remove(hangFile)
+    time.sleep(1)
+    try:
+        os.kill(childNumber, 0)
+    except ProcessLookupError:
+        return "ended"
+    os.kill(childNumber, signal.SIGKILL)
+    return "still runs"
+
+
+portalApi.PART_SECONDS = 3
+check("at the limit of the service all that the part started ends with it", (endedDetails(*servedDetails(1, {"line": "please-hang"})), hangingChild()), (["no answer in 3 seconds"], "ended"))
+portalApi.PART_SECONDS = partSeconds
+consoleStart = time.time()
+consoleAnswer = askConsole("pat-mac", GAUGE_SET, '{"level":"high","line":"please-hang"}')
+check("at the console a part has 20 seconds too, and all that it started ends with it", (consoleAnswer, time.time() - consoleStart < 35, hangingChild()), ((2, "the part gave no answer in 20 seconds"), True, "ended"))
+
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

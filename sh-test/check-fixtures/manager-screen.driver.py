@@ -218,8 +218,8 @@ class TextSurface:
 ##   mode <name>                   the left window is in that mode of its VIEW_MODES, as if its key had been pressed
 ##                                 earlier in the run of the screen
 ##   plaintext <tag> <text>        that text as such a terminal is given it, as `<tag>=<text>`
-## What `get` says of the reads, the failed ones and the forced ones leaves out the read that decides whether Team Data stands in the list (TEAM_DATA_HERE):
-## it is made at every start and at every refresh whatever a test is about, as the list of the locations is, and no test is about it but its own.
+## What `get` says of the reads, the failed ones and the forced ones leaves out the read that decides whether Team Data stands in the list (TEAM_DATA_HERE) and the count of the foreign projects that wait:
+## each is made at every start and at every refresh whatever a test is about, as the list of the locations is, and no test is about it but its own.
 def scriptRun(module):
     state = module.ManagerState("")
     ## The script drives every turn itself, so the left pane follows each selection at once (followSelection, LocalManagerScreen.Pane.py).
@@ -247,6 +247,9 @@ def scriptRun(module):
                     time.sleep(0.02)
                 if call is not None and call["process"].poll() is not None:
                     state.reading = dict((kind, key) for kind, key in state.reading.items() if kind != own)
+
+    def testedReads(readKeys):
+        return ",".join(sorted(key for key in readKeys if key != "count:projects" and not key.endswith("/" + module.TEAM_DATA_HERE)))
 
     def setRows(level, rows):
         state.rows[level] = rows
@@ -333,14 +336,14 @@ def scriptRun(module):
             ("quit", "yes" if state.quit else "no"),
             ("style", module.STYLE["name"] if hasattr(module, "STYLE") else ""),
             ("colours", module.STYLE.get("scheme", "") if hasattr(module, "STYLE") else ""),
-            ("reading", ",".join(sorted(key for key in state.reading.values() if not key.endswith("/" + module.TEAM_DATA_HERE)))),
+            ("reading", testedReads(state.reading.values())),
             ("calls", len(getattr(state, "calls", ()))),
             ("answer", len(state.answer["lines"]) if getattr(state, "answer", None) else 0),
             ("restLeft", "%.2f" % module.restLeft(state, clock[0]) if hasattr(module, "restLeft") else ""),
             ("keyWait", "%.3f" % module.keyWait(state, clock[0]) if hasattr(module, "keyWait") else ""),
             ("counters", ",".join("%s=%s" % pair for pair in sorted(state.counters.items()))),
-            ("failed", ",".join(sorted(key for key in state.failed if not key.endswith("/" + module.TEAM_DATA_HERE)))),
-            ("forced", ",".join(sorted(key for key in state.forced if not key.endswith("/" + module.TEAM_DATA_HERE)))),
+            ("failed", testedReads(state.failed)),
+            ("forced", testedReads(state.forced)),
             ("spills", surface.spills), ("frames", surface.frames), ("repaints", surface.repaints), ("puts", surface.puts),
             ("cursor", "" if surface.cursorAt is None else "%d,%d" % surface.cursorAt),
             ("children", len(surface.children)),

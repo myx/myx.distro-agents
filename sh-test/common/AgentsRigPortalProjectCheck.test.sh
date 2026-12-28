@@ -17,6 +17,7 @@ rigTmp="$( rigDistroTmp AgentsRigPortalProjectCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
+	[ $# = 3 ] || rigRefuse "an assertion of $# words: $1"
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
@@ -82,7 +83,9 @@ rigApproval="{\"project\":\"farm/web-lim\",\"digest\":\"$rigDigest\"}"
 for rigPerson in amy hal ; do
 	rigAssert "$rigPerson approves nothing, though the account of the Hub is that of the human-owner" "$( rigRefused project-approve "$rigPerson" tier-owner "$rigApproval" ) $( rigInbox )" "1 the approval of a project is for the owner of the rig $rigWaits"
 done
-rigAssert "another digest than that of the files now is refused" "$( rigRefused project-approve boss tier-owner "{\"project\":\"farm/web-lim\",\"digest\":\"${rigDigest%?}x\"}" ) $( rigInbox )" "1 the files of the project changed since you read them $rigWaits"
+## bash 3.2 expands the braces of a JSON text written inside a quoted substitution, so it stands in a variable
+rigOther="{\"project\":\"farm/web-lim\",\"digest\":\"${rigDigest%?}x\"}"
+rigAssert "another digest than that of the files now is refused" "$( rigRefused project-approve boss tier-owner "$rigOther" ) $( rigInbox )" "1 the files of the project changed since you read them $rigWaits"
 rigAssert "the owner approves, and the entry is gone" "$( rigRefused project-approve boss tier-owner "$rigApproval" ) $( rigInbox )" "0 none"
 rigAssert "the record names the person" "$( cut -f 1,3 "$rigTmp/data/contacts/access-projects.list" | tr '\t' ' ' )" "farm/web-lim contact:boss"
 printf 'echo "{ }"\n' > "$rigWs/source/farm/web-lim/data/portal/part.sh"

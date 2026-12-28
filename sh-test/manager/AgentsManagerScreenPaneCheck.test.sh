@@ -224,7 +224,7 @@ get d
 show d
 RIGSCRIPT
 rigAssert "the selection moves on: at once nothing of the item before is left" "$( rigVal asked.selected ) $( rigVal asked.viewLines ) $( rigPaneHolds early 'step' ) $( rigPaneHolds early 'claude-sonnet-5' )" "permissions 0 0 0"
-rigAssert "the Transcript of another agent is shown: its marks, and who dismissed it" "[$( rigPane ks 2 )][$( rigPane ks 7 )][$( rigPane ks 8 )][$( rigPane ks 11 )]" "[ Transcript [summary] [wrap]][  ended      2026-10-12 18:00 +0000 (8h ago)][  model      gpt-rig, cli copilot][  marks      dismissed, ended (dismissed by magic-coordinator)]"
+rigAssert "the Transcript of another agent is shown: its marks, and who dismissed it" "[$( rigPane ks 2 )][$( rigPane ks 7 )][$( rigPane ks 8 )][$( rigPane ks 9 )][$( rigPane ks 12 )]" "[ Transcript [summary] [wrap]][  ended      2026-10-12 18:00 +0000 (8h ago)][  took       54m][  model      gpt-rig, cli copilot][  marks      dismissed, ended (dismissed by magic-coordinator)]"
 rigAssert "it has no transcript: its session log is shown, and the pane says so" "[$( rigPane k 3 )][$( rigPane k 4 )][$( rigPane k 5 )][$( rigPane k 6 )]" \
 	"[ lines     its session log: this run has no transcript][ starting keeper-myx][   -> tool: read the index — Read][   answering: done.]"
 rigAssert "a run with no id of its own is read by nothing"           "$( rigVal d.selected ) [$( rigVal d.reading )] $( grep -c -- '--session-id -' "$MANAGER_SCREEN_RIG/calls" || : )" "-3 [] 0"

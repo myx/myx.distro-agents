@@ -35,6 +35,7 @@
 📘 syntax: DistroAgentsContacts.fn.sh --keyword-holders [--team-member <team-member>] <start>
 📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]
 📘 syntax: DistroAgentsContacts.fn.sh --access-projects [--team-member <team-member>]
+📘 syntax: DistroAgentsContacts.fn.sh --access-project-read [--team-member <team-member>] <project>
 📘 syntax: DistroAgentsContacts.fn.sh --access-project-approve [--team-member <team-member>] <project> <digest>
 📘 syntax: DistroAgentsContacts.fn.sh --access-project-drop [--team-member <team-member>] <project>
 📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]... [--map-from-stdin]

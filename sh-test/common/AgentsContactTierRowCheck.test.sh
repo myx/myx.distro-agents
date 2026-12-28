@@ -2,7 +2,7 @@
 ## Behavioural check: a contact's tier reaches every reader of a contact row, so no run has to guess it. A sweep wrote "he is at
 ## tier-contact" of a person whose record holds tier-admin, because neither the row of --find-contact nor the [sender: ...] mark carried a tier.
 ## Held:
-##   1. THE ROW CARRIES THE TIER: --find-contact prints the record's own tier as its last column, and `-` where the record holds none.
+##   1. THE ROW CARRIES THE TIER: --find-contact prints the record's own tier as column 9 of 10, and `-` where the record holds none. Column 10 says `suspended`, `-` for one who is not.
 ##   2. THE MARK CARRIES THE TIER: the [sender: ...] mark of a line read names the tier of a contact that holds one, and names none for one that holds none.
 ## Red before the fix: row 1 reads eight columns and row 2's mark ends at the contact id.
 ## Offline: a folder of this rig's own stands for the team data. No Slack call is made: both accounts are known.
@@ -38,8 +38,8 @@ rigRow(){ ## contact id -- the row of --find-contact
 	( cd "$rigTmp/ws" && env -i PATH=/usr/bin:/bin:/opt/homebrew/bin HOME="$rigTmp" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" \
 		bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --find-contact "$1" 2> /dev/null )
 }
-rigAssert "a record with a tier: its own tier is the last column" "$( rigRow rig-admin | awk -F'\t' '{ print NF ":" $9 ; }' )" "9:tier-admin"
-rigAssert "a record with none: a dash" "$( rigRow rig-plain | awk -F'\t' '{ print NF ":" $9 ; }' )" "9:-"
+rigAssert "a record with a tier: its own tier is column 9" "$( rigRow rig-admin | awk -F'\t' '{ print NF ":" $9 ":" $10 ; }' )" "10:tier-admin:-"
+rigAssert "a record with none: a dash" "$( rigRow rig-plain | awk -F'\t' '{ print NF ":" $9 ":" $10 ; }' )" "10:-:-"
 
 echo "-- 2. the mark --"
 rigMark(){ ## line -- the line as the sender mark returns it

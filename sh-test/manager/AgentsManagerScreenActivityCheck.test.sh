@@ -192,7 +192,7 @@ rigAssert "Top Tokens are the sessions whose tokens are known, the ones that ate
 rigAssert "one read of the list of the sessions makes them all" "$( rigCalled --manager-session-active-list )" "1"
 rigAssert "a session shows by its name and its state, with its tokens at the end" "[$( rigVal r1 )][$( rigVal r2 )][$( rigVal r3 )][$( rigVal r4 )]" \
 	"[ daily of Monday  running   1.5M ►][ 22222222-0000-4… waiting   40K+ ►][ far away unknown-foreign      - ►][ keeper-app 555… unclosed    500 ►]"
-rigAssert "the left pane shows the table of that list: its sessions only" "[$( rigVal head )]" "[ SESSION              STATE     AGE AGENTS TOKENS MEMBERS]"
+rigAssert "the left pane shows the table of that list: its sessions only" "[$( rigVal head )]" "[ SESSION             STATE AGE AGENTS TOKENS MEMBERS          WORKSPACE MACHINE]"
 rigAssert "the pane names no keys of the row in a line of its own: the status line has them" "$( rigPaneHolds sel 'keys:' ) $( rigPaneHolds sel ' k Kill' )" "0 1"
 
 echo "-- 4. the lists of agents --"

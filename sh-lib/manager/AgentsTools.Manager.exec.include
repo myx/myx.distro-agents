@@ -92,6 +92,19 @@ case "$1" in
 		return $?
 	;;
 
+	## [--count] | <project> [<digest>]: the limited projects and their approval, the `--access-project*` operations of DistroAgentsContacts.fn.sh for the console; `--count` prints how many wait.
+	--manager-access-projects|--manager-access-project-read|--manager-access-project-approve|--manager-access-project-drop)
+		type AgentsToolsContactsProjectsSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjectsSet.decl.include"
+		if [ "$*" = "--manager-access-projects --count" ] ; then
+			local managerProjectRows
+			managerProjectRows="$( AgentsToolsContactsProjectsSet --access-projects )" || return 1
+			LC_ALL=C awk -F '\t' '$2 == "waiting" || $2 == "changed" { waitCount++ ; } END { print waitCount + 0 ; }' <<< "$managerProjectRows"
+			return 0
+		fi
+		AgentsToolsContactsProjectsSet "--${1#--manager-}" "${@:2}"
+		return $?
+	;;
+
 	## The questions that wait on an answer: what may be done with one, and doing it.
 	--manager-pending-reply-*)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPendingReply.decl.include"
@@ -202,6 +215,12 @@ case "$1" in
 	## What is started by hand from the console: one member, with a prompt.
 	--manager-spawn-*)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSpawn.decl.include"
+		return $?
+	;;
+
+	## One contact's tiers written from the console, under the collect's own tier gate: the rows of the plan, and the write.
+	--manager-contact-tier)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerContactTier.exec.include"
 		return $?
 	;;
 

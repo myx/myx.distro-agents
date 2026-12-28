@@ -9,8 +9,10 @@ AgentsManagerScreen.MagicTeam.py
 AgentsManagerScreen.Members.py
 AgentsManagerScreen.TeamData.py
 AgentsManagerScreen.Contacts.py
+AgentsManagerScreen.Projects.py
 AgentsManagerScreen.RigClients.py
 AgentsManagerScreen.Products.py
+AgentsManagerScreen.Grants.py
 AgentsManagerScreen.Tools.py
 AgentsManagerScreen.Routines.py
 AgentsManagerScreen.Planning.py

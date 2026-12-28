@@ -112,6 +112,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-comment-read [--team-member <team-member>] <file-id>
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-doc-read [--team-member <team-member>] <doc-id>
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-doc-write [--team-member <team-member>] <doc-id> (<text...>|--from-stdin|--from-file <path>)
+📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-doc-replace [--team-member <team-member>] <doc-id> (--from-stdin|--from-file <path>)
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-sheet-clear [--team-member <team-member>] <sheet-id> <a1-range>
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-sheet-info [--team-member <team-member>] <sheet-id>
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-sheet-read [--team-member <team-member>] <sheet-id> <a1-range> [--unformatted]
@@ -251,6 +252,11 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-read <store> [<folder> [<item>]] [--include-processed]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-holders [<scope>]
+📘 syntax: DistroAgentsTools.fn.sh --manager-access-projects [--count]
+📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-read <project>
+📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-approve <project> <digest>
+📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-drop <project>
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>
@@ -1123,6 +1129,7 @@
 		--client-comms-google-sheet-clear [--team-member <team-member>] <sheet-id> <a1-range>
 		--client-comms-google-doc-read [--team-member <team-member>] <doc-id>
 		--client-comms-google-doc-write [--team-member <team-member>] <doc-id> (<text...>|--from-stdin|--from-file <path>)
+		--client-comms-google-doc-replace [--team-member <team-member>] <doc-id> (--from-stdin|--from-file <path>)
 		--client-comms-google-comment-read [--team-member <team-member>] <file-id>
 		--client-comms-google-comment-post [--team-member <team-member>] <file-id> (<text...>|--from-stdin|--from-file <path>)
 			Runs only as a `client-*` member, on the side of the
@@ -5719,6 +5726,37 @@
 			contact id. Exit 1 with one error line, and nothing on
 			stdout, for a word that is no scope word.
 
+		--manager-access-projects [--count]
+		--manager-access-project-read <project>
+		--manager-access-project-approve <project> <digest>
+		--manager-access-project-drop <project>
+			The console's own operations (see Notes): the limited
+			projects and their approval, for the console's folder Foreign
+			projects. Each prints and does what the operation of
+			`DistroAgentsContacts.fn.sh` with the same name after
+			`--manager-` does, `--access-projects` for the first.
+			`--count` prints one number instead: how many projects wait
+			for an approval, the ones that changed since theirs included.
+
+		--manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]
+			One of the console's own operations (see Notes). Writes the
+			tiers of one recorded contact: `--tier` its tier for the
+			team, each `--scope-tier` its tier at a scope. The words and
+			the record are those of `--collect-contact`. Only the
+			human-owner at the console writes: any other account is
+			refused, and a member's session or a rig client's is refused
+			as for every operation of the family. A refusal writes
+			nothing and asks nothing. It asks for no confirmation: that
+			is its caller's. No member is added to the record's
+			`reached-by`, and its log names the console's account.
+			Prints a row a tier named, TAB-separated: `tier <team or
+			scope> <tier now> <tier asked>`, `-` where the contact
+			stands at none. With `--plan` nothing more is done; without
+			it `CONTACT: <id> updated` or `unchanged` follows. Exit 1
+			with one error line, nothing written, for a contact nobody
+			recorded, a word that is no tier or no scope, no tier named,
+			or a caller who may not.
+
 		--manager-team-member-list
 			One of the console's own operations (see Notes). Lists the
 			members of the team as this workspace knows them, one row a
@@ -8067,12 +8105,13 @@
 		--find-contact <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]
 			Contacts' operation (DistroAgentsContacts.fn.sh). The contacts a value names, as
 			TAB-separated rows `contact <id> <display-name> <organisation> <reached-by>
-			<matched-on> <scope-tiers>`: by its id, a name (equal, or contained from three characters), a
+			<matched-on> <scope-tiers> <language> <tier> <suspended>`: by its id, a name (equal, or contained from three characters), a
 			Slack id or conversation (with or without its team), a handle (with or without
 			`@`) or an e-mail (without regard to case); `matched-on` says which. `--team`
 			keeps the Slack coordinates of one team, `--reached-by` the contacts a member
 			holds, `--scope <scope>[=<tier>]` the contacts holding that scope tier. `scope-tiers` is
-			the record's `scope=tier,...` list, `-` with none. rc 1 with none, saying what was searched.
+			the record's `scope=tier,...` list; `language` and `tier` are the record's own words; `suspended`
+			is `suspended` for a suspended contact. Each is `-` with none. rc 1 with none, saying what was searched.
 
 		--all-contacts [--organisation <slug>] [--reached-by <member>] [--scope <scope>[=<tier>]]
 		--all-organisations

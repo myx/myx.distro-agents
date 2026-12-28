@@ -1,4 +1,4 @@
-local memberName waitLockRecord waitSources waitTimeout waitPoll waitSince waitListOnly waitAddressee waitIncludeOwn waitCollect waitHadOptions
+local memberName waitLockRecord waitSources waitTimeout waitPoll waitSince waitListOnly waitAddressee waitIncludeOwn waitCollect waitHadOptions=""
 local waitModes waitTtls waitTtlNext waitMode waitModeFlag waitReplace waitSessionId waitReactions waitFloors reactWord modeOne
 case "$1" in
 

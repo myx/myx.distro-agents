@@ -691,7 +691,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 	: > "$harnessScratch/run.err"
 	[ -z "$toolStdin" ] || printf '%s' "$toolStdin" > "$harnessScratch/run.stdin"
 	## The command reaches bash as an argument, and `exec` in its subshell keeps the pid kept below the command's own.
-	toolRun=( bash -c 'set -e ; unset $3 ; cd "$1" && eval "$2"' _ "$toolCwd" "$toolCommand" "${!HARNESS_*}" )
+	toolRun=( bash -c 'set -e ; [ -z "$4" ] || printf "%s\n" "$$" > "$4" ; unset $3 ; cd "$1" && eval "$2"' _ "$toolCwd" "$toolCommand" "${!HARNESS_*}" "${agentsTaskScriptFile:-}" )
 	if [ "$toolTimeout" = 0 ] || [ -n "$harnessTimeoutCmd" ] ; then
 		[ "$toolTimeout" = 0 ] || toolRun=( "$harnessTimeoutCmd" "$toolTimeout" "${toolRun[@]}" )
 		( if [ -n "$toolOutputMode" ] ; then exec 2> "$harnessScratch/run.err" ; else exec 2>&1 ; fi ; exec "${toolRun[@]}" ) < "$harnessScratch/run.stdin" > "$harnessScratch/run.out" || toolStatus=$?
@@ -789,6 +789,7 @@ AgentsHarnessToolWorkspaceContextExecuteRun(){ ## command, workspace, timeout
 			( printf '%s' "$toolCommand" | env ${toolEnv[@]+"${toolEnv[@]}"} ${toolArgs[@]+"${toolArgs[@]}"} ) > "$harnessScratch/run.out" 2>&1 &
 			harnessRunPid=$!
 			printf '%s\n' "$harnessRunPid" > "$harnessScratch/run.pid"
+			[ -z "${agentsTaskScriptFile:-}" ] || printf '%s\n' "$harnessRunPid" > "$agentsTaskScriptFile"
 			## The tree and the group are ended: the script runs in a subshell of the tooling process, and what it starts may lead a group of its own.
 			## Once it has fired, the watchdog ignores the TERM its caller sends it, so the hard end still comes.
 			(

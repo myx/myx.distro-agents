@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the tiers of the Contacts root of the console’s Magic Team block, run rather than read: its per-scope tier table and the page of one contact, both shown read-only and made from the rows
+## Behavioural check on the tiers of the Contacts root of the console’s Magic Team block, run rather than read: its per-scope tier table and the page of one contact, both made from the rows
 ## `--manager-team-data-contacts` already returns (the tier of each contact for the team, and its project and product tiers).
 ## Held: the page of Contacts carries a table of scope tiers, a row a scope entry with the scope, the contact and the tier, and names no holder derived from them; with no scope tier recorded it carries no such table; a suspended contact has that word for its tier and no scope tier; the page of
 ## a selected contact says its tier for the team and its tier at each scope; the Holders by scope level of Contacts lists the team and each scope with an entry, and the page of a scope is the table of the holders
 ## `--manager-team-data-holders <scope>` names, asked once, never the tool of the contacts. The tiers of the first three are read from `--manager-team-data-contacts`, asked once.
+## `e` on a contact opens the form of one tier of it; its plan (`--manager-contact-tier ... --plan`) is shown first, and only the word typed whole writes it, by the same operation.
 ## Offline: a rig workspace and team-data store of this check’s own, the real dispatcher, and no session of this machine.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -61,7 +62,7 @@ rigAssert "a suspended contact has that word for its tier, and no scope of it is
 rigAssert "the page asked the operation of the real dispatcher once, and no other operation about contacts" "$( rigLiveCalls '^--manager-team-data-contacts$' ctrows ) $( rigLiveCalls 'contact|holder|tier' ctrows )" "1 1"
 
 echo "-- 3. the page of one contact: its tier for the team and at each scope --"
-rigDrive ctpage "DOWN DOWN DOWN"
+rigDrive ctpage "DOWN DOWN DOWN DOWN"
 rigAssert "the selected row is Ada" "$( rigLiveVal PAGE selected ctpage )" "ada"
 rigAssert "its page says its tier for the team, and its tier at each scope" \
 	"$( rigLines ctpage 'team tier +tier-admin' ) $( rigLines ctpage 'tier at farm +tier-owner' ) $( rigLines ctpage 'tier at rmm2 +tier-client' )" "1 1 1"
@@ -88,6 +89,26 @@ rigAssert "its page is a table of holders headed HOLDER, TIER and VIA, a row a c
 rigAssert "the page asked the holders operation of the real dispatcher for that scope once, and never the tool of the contacts" "$( rigLiveCalls '^--manager-team-data-holders rmm2$' hdscope ) $( rigLiveCalls 'contact-holders' hdscope )" "1 0"
 rigDriveHolders hdteam "DOWN"
 rigAssert "the team: the contacts that hold at least tier-contact for the team, and no entry of a scope" "$( rigLines hdteam 'ada +tier-admin +team' ) $( rigLines hdteam 'boss +tier-owner +team' ) $( rigLines hdteam 'eve +tier' )" "1 1 0"
+
+echo "-- 5. a tier written from the page: the plan is read first, and the word typed whole writes it --"
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
+rigDriveWrite(){ ## tag, keys pressed in the plan's dialog
+	rigLiveWhere "$1"
+	{
+		printf 'turn\nwait list 10\nroot magic-team\nturn\nat magic-team\nturn\n'
+		printf 'at @contacts\nwait list 20\nturn\nselect ada\nturn\n'
+		printf 'keys e\nturn\nget FORM\n'
+		printf 'keys f a r m TAB UP SPACE ENTER\nturn\nwait plan 120\nturn 3\nget PLAN\nshow PLAN\n'
+		printf 'keys %s\nturn 3\nwait action 120\nwait list 20\nturn 4\nget DONE\nshow DONE\n' "$2"
+	} | rigLiveDrive
+}
+rigDriveWrite twempty "ENTER"
+rigAssert "e on a contact opens the form of its tier" "$( rigLiveVal FORM dialog twempty )" "contact-tier:scope|"
+rigAssert "its plan is read from the dispatcher and shown before anything is written" "$( rigLiveCalls '^--manager-contact-tier ada --scope-tier farm=tier-client --plan$' twempty ) $( rigLines twempty '^PLAN[|].*farm +tier-owner +-> +tier-client' )" "1 1"
+rigAssert "Enter with no word typed writes nothing" "$( rigLiveCalls '^--manager-contact-tier ada --scope-tier farm=tier-client$' twempty ) $( grep -c '^scope-tiers: rmm2=tier-client,farm=tier-owner$' "$rigStore/contacts/persons/ada.md" )" "0 1"
+rigDriveWrite twyes "y e s ENTER"
+rigAssert "the word yes and Enter asks for the write once" "$( rigLiveCalls '^--manager-contact-tier ada --scope-tier farm=tier-client$' twyes )" "1"
+rigAssert "and the record holds the tier" "$( grep -c '^scope-tiers: rmm2=tier-client,farm=tier-client$' "$rigStore/contacts/persons/ada.md" )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN CONTACT TIERS LIVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

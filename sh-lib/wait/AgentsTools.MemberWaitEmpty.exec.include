@@ -6,6 +6,7 @@
 		local waitDir waitDirKept="" waitStateDir="" waitDetachedTask="" waitDeferred="" waitReturned="" waitProbeFailures="" waitPermissionErrors="" waitNeverRead="" waitFloorsUsed=""
 		local waitHits="" waitWakeReread="" waitActivity=""
 		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+		AgentsToolsMemberWaitFolderSweep "$memberName"
 		waitStart="$( date +%s )"
 		waitSecs0=$SECONDS
 		waitPoll="$agentsWaitTickSeconds"

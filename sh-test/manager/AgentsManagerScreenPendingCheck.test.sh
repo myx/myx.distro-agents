@@ -28,6 +28,8 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigRead="--read-pending-reply --team-member magic-coordinator --any-owner"
+## The records of the asks, read beside every read of their list; `AgentsManagerScreenAuthorityViewsLiveCheck` checks them.
+rigRecords="--manager-pending-reply-read"
 ## Three open asks: a decision whose asker is gone, a permission with an item, a question with one extra field.
 cat > "$rigTmp/three.asks" <<'RIGASKS'
 PENDING-REPLY: 0d7affda-0000-4000-8000-000000000001
@@ -102,14 +104,14 @@ rigScriptWhole(){ ## the same with the read of one ask as the screen has it
 rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
-rigReading(){ ## tag -- the reads under way in that state of the screen, the count of the asks, which the root reads whatever is shown, left out
-	rigVal "$1.reading" | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -v -x -F 'count:asks' | LC_ALL=C paste -s -d, - || :
+rigReading(){ ## tag -- the reads under way in that state of the screen, the count of the asks, which the root reads whatever is shown, and the records beside the list left out
+	rigVal "$1.reading" | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -v -x -F -e 'count:asks' -e 'list:pending/asks' | LC_ALL=C paste -s -d, - || :
 }
-rigCalls(){ ## how many times the stand-in was started. The list of the locations, which every start of the screen reads, and the count of the asks, which the root reads whatever is shown, are not counted.
-	grep -c -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" || :
+rigCalls(){ ## how many times the stand-in was started. The list of the locations, which every start of the screen reads, the count of the asks, which the root reads whatever is shown, and the records beside the list are not counted.
+	grep -c -v -x -e '--manager-place-list' -e "$rigRead --count" -e "$rigRecords" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigOtherCalls(){ ## how many of its starts were anything but the read of the asks. The list of the locations, which every start of the screen reads, and the count of the asks, which the root reads whatever is shown, are not counted.
-	LC_ALL=C grep -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" | grep -c -v -x -F -- "$rigRead" || :
+	LC_ALL=C grep -v -x -e '--manager-place-list' -e "$rigRead --count" -e "$rigRecords" "$MANAGER_SCREEN_RIG/calls" | grep -c -v -x -F -- "$rigRead" || :
 }
 
 echo "-- the asks are read while the section is shown --"
@@ -510,7 +512,7 @@ rigAssert "the pane starts at the top of the ask, and does not follow its end" "
 rigAssert "with the focus on it, PageDown shows its next page"        "$( rigVal paged.focus ) $( rigVal paged.viewTop ) $( rigPaneHolds paged ' as posted:' )" "view 11 1"
 rigAssert "and reaches its last line"                                 "$( rigPaneHolds end '  ask       5c5c5c5c-0000-4000-8000-000000000005' ) $( rigVal end.spills )" "1 0"
 rigAssert "a text is typed and Enter is pressed: no line opens, nothing is submitted, nothing is dived into" "[$( rigVal typed.dialog )] [$( rigVal typed.notice )] $( rigVal typed.path ) $( rigVal typed.selected )" "[] [Answer: what can be done with this question is still being read] pending 0d7affda-0000-4000-8000-000000000001"
-rigAssert "every call was a read of the asks: the list, or one ask by its id" "$( LC_ALL=C grep -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" | grep -c -v -- '^--read-pending-reply --team-member magic-coordinator ' || : ) $( [ "$( rigReadOf "$rigAskChange" )" -ge 1 ] && printf read )" "0 read"
+rigAssert "every call was a read of the asks: the list, or one ask by its id" "$( LC_ALL=C grep -v -x -e '--manager-place-list' -e "$rigRecords" "$MANAGER_SCREEN_RIG/calls" | grep -c -v -- '^--read-pending-reply --team-member magic-coordinator ' || : ) $( [ "$( rigReadOf "$rigAskChange" )" -ge 1 ] && printf read )" "0 read"
 
 rigAskPlain=1f2e3d4c-0000-4000-8000-000000000003
 rigActs(){ ## for the case made last: what `--manager-pending-reply-read --id` prints of each of the three asks, a decision with two numbered answers and no reject, a permission with a reject and no link, a plain question, and what an answer prints

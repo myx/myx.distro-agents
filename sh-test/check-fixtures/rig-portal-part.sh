@@ -16,6 +16,9 @@ case "$partInput" in
 		for waitTurn in {1..150} ; do [ ! -e "$MMDAPP/.local/temp/part-goes" ] || break ; sleep 0.1 ; done
 		printf '{"blocks":[]}' ; exit 0
 	;;
+	*please-moan*) yes "one more complaint" | head -c 3000000 >&2 ; printf '\nthe last reason\n' >&2 ; exit 10 ;;
+	## it ends by itself after 40 seconds, and a child of its own holds its pipes
+	*please-hang*) sleep 40 & echo "$!" > "$MMDAPP/.local/temp/part-hangs" ; echo "it hangs" >&2 ; wait ; printf '{"blocks":[]}' ; exit 0 ;;
 	*please-give*) partInput="${partInput#*\"blocks\": }" ; printf '{"blocks":%s}' "${partInput%\}\}\}}" ; exit 0 ;;
 	*please-refuse*) echo "the gauge is \"sealed\"" >&2 ; exit 10 ;;
 	*please-break*) echo "a secret of the host" >&2 ; exit 1 ;;

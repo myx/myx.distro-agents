@@ -11,12 +11,15 @@ rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; 
 command -v python3 > /dev/null || rigRefuse "this machine has no python3"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-distro-workspace.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRigPortalModelCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 rigAgents="$rigTmp/ws/.local/agents"
 
 mkdir -p "$rigTmp/ws/.local/.agents" "$rigAgents/members/keeper-x" "$rigAgents/spawned" "$rigAgents/pending" "$rigAgents/sessions" "$rigAgents/live" "$rigTmp/ws/.local/temp" "$rigTmp/home" "$rigTmp/bin" "$rigTmp/data/board/running"
+## the model reads the declarations of the projects, so the workspace is a set-up one
+rigDistroWorkspace "$rigTmp/ws" farm || rigRefuse "the scratch workspace could not be made"
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigAgents/members/keeper-x/SKILL.md"
 printf 'rig\n' > "$rigAgents/members/keeper-x/keeper-x.basic.md"

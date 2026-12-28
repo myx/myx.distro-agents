@@ -48,7 +48,7 @@ rigLiveSetup(){
 	[ -x "$rigFn" ] || rigRefuse "the dispatcher is not at the origin: $rigFn"
 	rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigStore="$rigTmp/store"
 	rigLog="$rigTmp/calls.log" ; rigTools="$rigTmp/tools" ; rigOut="$rigTmp/screen.out"
-	mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/scratch" "$rigWs/.local/temp" \
+	mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/agents/scratch" "$rigWs/.local/temp" \
 		"$rigHome/skills/magic-tester" \
 		"$rigStore/board" "$rigStore/audit" "$rigStore/contacts" "$rigStore/inboxes" "$rigStore/vault" \
 		|| rigRefuse "the rig could not be made: $rigTmp"
@@ -57,6 +57,9 @@ rigLiveSetup(){
 	printf '#!/usr/bin/env bash\n## the dispatcher this rig gives the screen: the real one, every call noted first\nprintf "%%s\\n" "$*" >> "%s"\nexec bash "%s" "$@"\n' \
 		"$rigLog" "$rigFn" > "$rigTools" || rigRefuse "the dispatcher wrapper could not be written"
 	chmod +x "$rigTools" || rigRefuse "the dispatcher wrapper could not be made executable"
+	## a machine of the tooling has myx.common on its path: the source tree cannot be read without it
+	printf '#!/bin/sh\nexec "%s" "$@"\n' "$( command -v myx.common || echo /usr/local/bin/myx.common )" > "$rigTmp/bin/myx.common" \
+		&& chmod +x "$rigTmp/bin/myx.common" || rigRefuse "the rig's myx.common could not be written"
 	: > "$rigLog"
 }
 
