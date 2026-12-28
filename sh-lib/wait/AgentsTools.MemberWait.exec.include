@@ -1,4 +1,4 @@
-local memberName waitLockRecord waitSources waitTimeout waitPoll waitSince waitListOnly waitAddressee waitIncludeOwn waitCollect
+local memberName waitLockRecord waitSources waitTimeout waitPoll waitSince waitListOnly waitAddressee waitIncludeOwn waitCollect waitHadOptions
 local waitModes waitTtls waitTtlNext waitMode waitModeFlag waitReplace waitSessionId waitReactions waitFloors reactWord modeOne
 case "$1" in
 
@@ -46,6 +46,7 @@ case "$1" in
 		waitSources="" ; waitTimeout="" ; waitPoll="" ; waitSince="" ; waitListOnly="false" ; waitAddressee="" ; waitIncludeOwn="false" ; waitCollect="" ; waitModes=" " ; waitTtls=" " ; waitTtlNext=""
 		waitMode="" ; waitReplace="" ; waitSessionId="" ; waitReactions="" ; waitFloors=""
 		if [ $# -gt 0 ] ; then
+			waitHadOptions=yes
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitOptions.exec.include" || return $?
 		fi
 		## A --wait-timeout that names the window itself says nothing new and is taken (the work-duty scan passes both); another bound is refused.
@@ -66,6 +67,12 @@ case "$1" in
 				;;
 			esac
 		done
+
+		## A bare wait with no session source, held source or poll interval watches nothing: load none of the source or probe machinery.
+		if [ -z "$waitHadOptions" ] && [ -z "${MDAT_SESSION_ID:-}${harnessSessionId:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}${MDAT_SESSION_THREAD:-}${MDAT_CONVERSATION_THREADS:-}${MDAT_WAIT_POLL_SECONDS:-}" ] && [ ! -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEmpty.exec.include"
+			return $?
+		fi
 
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSources.exec.include"
 		return $?

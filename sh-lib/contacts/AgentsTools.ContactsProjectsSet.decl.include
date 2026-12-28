@@ -1,30 +1,34 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.ContactsProjectsSet.decl.include -- the operations --access-projects, --access-project-approve <project> <digest> and --access-project-drop <project>. Sourced, never run. Functions only.
-## The list they read and write, and which project is limited: AgentsTools.ContactsProjects.decl.include. The two that write are for the human-owner, and for a rig client that owns the team.
+## AgentsTools.ContactsProjectsSet.decl.include -- the operations --access-projects, --access-project-read <project>, --access-project-approve <project> <digest> and --access-project-drop <project>. Sourced, never run. Functions only.
+## The list they read and write, and which project is limited: AgentsTools.ContactsProjects.decl.include. The two that write are for the human-owner, for a rig client that owns the team, and for the person of the rig portal that does.
+## What a project declared at its approval is kept in `access-projects/<project, a dot for each slash>.list` of the contacts store, the rows of AgentsContactsProjectRows.awk without their marks.
 
 AgentsToolsContactsProjectsSet(){ ## the operation, its words
-	local setOp="$1" setProject="${2:-}" setRow="" setWho setDigest setRecord="" setStatus=0
+	local setOp="$1" setProject="${2:-}" setRow="" setWho setDigest setRecord="" setKept setStatus=0
 	case "$setOp:$#" in
-		--access-projects:1|--access-project-approve:3|--access-project-drop:2) ;;
+		--access-projects:1|--access-project-read:2|--access-project-approve:3|--access-project-drop:2) ;;
 		--access-projects:*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: it takes no words" >&2 ; return 1 ;;
 		--access-project-approve:*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: syntax is <project> <digest>" >&2 ; return 1 ;;
 		*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: syntax is <project>" >&2 ; return 1 ;;
 	esac
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	AgentsToolsContactsRecord "$setOp" || return 1
-	if [ "$setOp" != --access-projects ] ; then
+	setKept="$contactsRoot/access-projects/${setProject//\//.}.list"
+	if [ "$setOp" = --access-project-approve ] || [ "$setOp" = --access-project-drop ] ; then
 		type AgentsToolsContactsTiersCallerIsOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
-		if AgentsToolsContactsTiersCallerIsOwner ; then
+		setWho=""
+		## the portal runs as the account of the human-owner, so the person it names comes first
+		if [ -n "$contactsTiersGiver" ] ; then
+			! AgentsToolsContactsTiersGiverMay role:project tier-owner || setWho="contact:$contactsTiersGiver"
+		elif AgentsToolsContactsTiersCallerIsOwner ; then
 			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 			setWho="$( AgentsToolsActingMember )" ; setWho="${setWho:-user-$( AgentsToolsConsoleAccount )}"
 		elif AgentsToolsContactsTiersActorOwns "" ; then
 			setWho="$rssIdentity"
-		else
-			echo "$MDSC_CMD: ⛔ ERROR: $setOp: the approval of a project is the human-owner's, as --tier is" >&2
-			return 1
 		fi
+		[ -n "$setWho" ] || { echo "$MDSC_CMD: ⛔ ERROR: $setOp: the approval of a project is the human-owner's, as --tier is" >&2 ; return 1 ; }
 	fi
 	if [ "$setOp" = --access-project-drop ] ; then
 		[ ! -f "$contactsRoot/access-projects.list" ] || setRecord="$( < "$contactsRoot/access-projects.list" )" || return 1
@@ -44,16 +48,52 @@ AgentsToolsContactsProjectsSet(){ ## the operation, its words
 			*$'\n'"$setProject"$'\t'*) ;;
 			*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: no limited project that declares access rows or parts: $setProject" >&2 ; return 1 ;;
 		esac
-		setDigest=$'\n'"$contactsProjectsRows" ; setDigest="${setDigest##*$'\n'"$setProject"$'\t'}"
+		setDigest=$'\n'"$contactsProjectsRows" ; setDigest="${setDigest##*$'\n'"$setProject"$'\t'}" ; setDigest="${setDigest%%$'\n'*}"
+		if [ "$setOp" = --access-project-read ] ; then
+			printf 'project\t%s\t%s\n' "$setProject" "$setDigest"
+			case "$setDigest" in *$'\t''no digest: '*) return 0 ;; esac
+			AgentsToolsContactsProjectsDeclares "$setProject"
+			return $?
+		fi
 		setDigest="${setDigest#*$'\t'}" ; setDigest="${setDigest%%$'\t'*}"
 		case "$setDigest" in 'no digest: '*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: $setProject cannot be approved: ${setDigest#no digest: }" >&2 ; return 1 ;; esac
 		[ "$3" = "$setDigest" ] || { echo "$MDSC_CMD: ⛔ ERROR: $setOp: that is not the digest of the files of $setProject as they are now, which --access-projects gives" >&2 ; return 1 ; }
 		setRow="$setProject"$'\t'"$setDigest"$'\t'"$setWho"$'\t'"$( date '+%Y-%m-%d %H:%M %z' )"
 	fi
 	AgentsToolsContactsRecordLock "$setOp" || return 1
-	AgentsToolsContactsRecordWriteFile "$setOp" "$contactsRoot/access-projects.list" AgentsToolsContactsProjectsText || setStatus=1
+	if [ -n "$setRow" ] ; then
+		setRecord="$( AgentsToolsContactsProjectsDeclares "$setProject" new )" && AgentsToolsContactsRecordWriteFile "$setOp" "$setKept" AgentsToolsContactsProjectsKeptText || setStatus=1
+	else
+		rm -f -- "$setKept" || setStatus=1
+	fi
+	[ "$setStatus" = 1 ] || AgentsToolsContactsRecordWriteFile "$setOp" "$contactsRoot/access-projects.list" AgentsToolsContactsProjectsText || setStatus=1
 	AgentsToolsContactsRecordUnlock
 	return "$setStatus"
+}
+
+## What a project declares, the rows of AgentsContactsProjectRows.awk, after AgentsToolsContactsProjects and AgentsToolsContactsRecord.
+AgentsToolsContactsProjectsDeclares(){ ## project, `new` to mark every row as new, or nothing for the marks against what was approved
+	local declName declRest declParts="" declFiles=() declKept="$contactsRoot/access-projects/${1//\//.}.list"
+	[ -z "${2:-}" ] && [ -f "$declKept" ] || declKept=/dev/null
+	while read -r declName declRest ; do
+		[ "$declName" = "$1" ] || continue
+		case "$declRest" in
+			access:*) declName="" declRest="${declRest#access:}" ;;
+			part:*:*) declName="${declRest#part:}" declRest="${declRest#part:*:}/part.list" ;;
+			*) continue ;;
+		esac
+		case "$declRest" in ''|/*|*..*|*[!A-Za-z0-9._/-]*) continue ;; esac
+		declRest="$MMDAPP/source/$1/$declRest"
+		[ -f "$declRest" ] || continue
+		[ -z "$declName" ] || declParts+="$declRest"$'\t'"${declName%%:*}"$'\n'
+		declFiles+=( "$declRest" )
+	done <<< "$contactsProjectsDeclared"
+	PROJECT_KEPT="$declKept" PROJECT_PARTS="$declParts" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProjectRows.awk" "$declKept" ${declFiles[@]+"${declFiles[@]}"}
+}
+
+## The rows to keep, for the writer of the store: those of setRecord, all new, without their mark.
+AgentsToolsContactsProjectsKeptText(){
+	[ -z "$setRecord" ] || cut -f 2- <<< "$setRecord"
 }
 
 ## The list as it is to be, for the writer of the store: the rows of the other projects, then setRow where one is given.

@@ -21,7 +21,7 @@ for openState in $agentsBoardOpenStates ; do
 		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
 		openMap="$( AgentsToolsContactsProductMapRead --product-map )" || return 2
 		openHeld="$( LC_ALL=C awk -v contactId="$( AgentsToolsRigPortalField person.account )" -v roleGroup="$( AgentsToolsRigPortalField role )" -v listKind=products -v leastTier=tier-admin -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$openHeld"$'\n'"$openMap" )" || return 2
-		openRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" <( printf '%s\n' "$openMap" ) "$openPath" )" || return 2
+		openRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" <( printf '%s\n' "$openMap" ) "$openPath" )" || return 2
 		openRows="$( DISPATCH_HELD="$openHeld" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDispatchPick.awk" <<< "$openRows" )" || return 2
 		[ -n "$openRows" ] || break
 	fi

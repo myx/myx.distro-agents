@@ -188,6 +188,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-manual-read <user|maintainer> [<project>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-project-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-project-read <project>
+📘 syntax: DistroAgentsTools.fn.sh --manager-product-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-read <place>
@@ -204,9 +205,10 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-routine-text <selector>
 📘 syntax: DistroAgentsTools.fn.sh --manager-stats-tokens --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]
 📘 syntax: DistroAgentsTools.fn.sh --manager-stats-routines [<routine>]
-📘 syntax: DistroAgentsTools.fn.sh --manager-pending-reply-read --id <pending-id>
+📘 syntax: DistroAgentsTools.fn.sh --manager-pending-reply-read (--id <pending-id>|[--scope <word>] [--contact <id>] [--product <name>] [--closed])
 📘 syntax: DistroAgentsTools.fn.sh --manager-pending-reply-answer --id <pending-id> (--answer <word|number|text>|--reject) [--text <words>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-pending-reply-dismiss --id <pending-id> [--reason <text>]
+📘 syntax: DistroAgentsTools.fn.sh --manager-grants-read <contact|session|workspace> <id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-preset-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-preset-new <name> (--extend <preset>|--cli-service <service>)
 📘 syntax: DistroAgentsTools.fn.sh --manager-preset-delete <name> [--switch <preset>]
@@ -4222,6 +4224,26 @@
 			Exit 1, nothing printed, for an argument that is no such
 			project or a project that has no project.inf. It only reads.
 
+		--manager-product-list
+			One of the console's own operations (see Notes). The products
+			of the team data and the tiers held for each, for the console's
+			Products page. It only reads: the product map and the person
+			records of the Contacts store, and nothing is written. Rows of
+			TAB-separated fields on stdout, the first naming the row:
+			`store products <state> <products> <of them with no record>`
+			`product <id> <name> <recorded|unrecorded> <projects>`
+			`tier <product id> <contact id> <tier> <via>`
+			<state> is `present`, or `absent` where no Contacts store is
+			configured, with no other row. The product rows are by id,
+			<projects> the ids of the projects that declare it, comma
+			separated, `-` for none. A tier row is given for each contact
+			that holds at least tier-contact at the product, by the one
+			rule `--contact-holders` uses, product by product and by
+			contact id: <tier> is its highest tier there, and <via> is
+			`product` where its own entry for the product decides, `team`
+			where its tier for the team does. Exit 1 with one error line,
+			and nothing on stdout, for an argument.
+
 		--manager-deploy-target-list
 			One of the console's own operations (see Notes). Lists the
 			ssh deploy targets the workspace's projects declare, as
@@ -4556,7 +4578,7 @@
 			A run with no routine is under `-`. Exit 1, with a note on
 			stderr and no row, for a routine with no run recorded.
 
-		--manager-pending-reply-read --id <pending-id>
+		--manager-pending-reply-read (--id <pending-id>|[--scope <word>] [--contact <id>] [--product <name>] [--closed])
 			One of the console's own operations (see Notes). What can be
 			done with one pending question, as TAB-separated rows, an
 			absent value `-`. It changes nothing and reads no thread.
@@ -4571,6 +4593,33 @@
 			magic-coordinator does not hold; `not-taken`, a verdict that is the
 			human-owner's own), and the option's label. Refused, rc 1,
 			where the system gives the console no account to stand as.
+			With no `--id` it lists the questions instead, from what their
+			records hold in the live store, its closed folder and the
+			questions store, and reads no thread: the open ones, newest
+			asked first, or with `--closed` those no longer open. `--scope`
+			keeps the questions of a scope word (a project id, a product
+			id, a service or a namespace), `--contact` those about a
+			contact, naming it a holder or answered by it, `--product`
+			those of a scope that is the product or one of its projects;
+			several keep what meets each. Rows of TAB-separated fields on
+			stdout, the first naming the row, an absent value `-`:
+			`store pending <state> <questions> <open|closed>`
+			`ask <id> <status> <kind> <scope> <of> <owner> <address-to> <asked at>`
+			`holder <id> <contact id>`
+			`answer <id> <who> <verdict> <at>`
+			`quorum <id> <open|closed|withdrawn> <holders> <answers>`
+			<state> is `present`, or `absent` where the workspace holds no
+			store of questions, with no other row. <of> is what the question
+			is about, `request-of` of the record: the contact of a tier ask,
+			the session of a permission. A `holder` row is given for each
+			`holder:` line of the record. An `answer` row is given for each
+			`holder-answer: <who> <verdict> <at>` line, then for the answer
+			that closed the question, unless the same one gave it already;
+			<at> is its `answered-at`, else its `resolved-at`. A `quorum`
+			row counts the holders and the answers given. Exit 1 with one
+			error line, and nothing on stdout, for an option it does not
+			know, one with no value, a value that is no scope word, contact
+			id or product id, and a filter beside `--id`.
 
 		--manager-pending-reply-answer --id <pending-id> (--answer <word|number|text>|--reject) [--text <words>]
 			One of the console's own operations (see Notes). Answers one
@@ -4613,6 +4662,29 @@
 			the console and by which account. Prints one row: `dismissed`,
 			<pending-id>, `console:<account>`, the reason. Refused, rc 1,
 			one line: no such question, or one not pending.
+
+		--manager-grants-read <contact|session|workspace> <id>
+			One of the console's own operations (see Notes). The grants of
+			one contact, one session or one workspace, each read where its
+			owner keeps it, for the console's grants view. It only reads.
+			Rows of TAB-separated fields on stdout, the first naming the
+			row, an absent value `-`:
+			`store grants <state> <grants> <subject> <id>`
+			`grant <kind> <tool> <target> <holder> <granted by> <time>`
+			A contact's are its standing grants, as `--list-permissions
+			--contact` lists them: <kind> `standing`, <holder>
+			`contact:<id>`. A session's are the grants files of its stores,
+			its own, its coworking session's and its parent's: <kind> and
+			the signer and the time as written there, <holder> the session
+			whose store holds the grant. A workspace's are the rows
+			`<member>:<workspace>:<kind>:<rule>` of the grant files of this
+			machine that name it: <kind> that of the row, <tool> and
+			<target> those of its rule `Tool(target)`, <holder> its member,
+			no signer and no time. <state> is `present`, or `absent` for a
+			session with no store. Exit 1 with one error line, and nothing
+			on stdout, for a subject that is none of the three, an id that
+			is no bare name, a missing id, a third word, and a contact that
+			is not recorded.
 
 		--manager-scope-list
 			One of the console's own operations (see Notes). Lists the scopes of

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpManagerPendingReplyList.exec.include -- the list form of the operation `--manager-pending-reply-read`, sourced by AgentsTools.OpManagerPendingReplyRead.exec.include where the arguments name no `--id`.
+## The questions that wait on an answer, or with `--closed` those that no longer do, as TAB-separated rows, their form the help entry's: one `store` row, then for each question its `ask`, `holder`, `answer` and `quorum` rows.
+## The options `--scope`, `--contact` and `--product` keep the questions that meet each. Changes nothing, and reads no thread: what a record holds is all that is shown.
+		local listOp="$1" listScope="" listContact="" listProduct="" listState="open" listRecords listProductRows="" listRows
+		shift
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--closed) listState="closed" ; shift ;;
+				--scope|--contact|--product)
+					if [ -z "${2:-}" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD $listOp: $1 needs a value -- nothing is shown" >&2
+						set +e ; return 1
+					fi
+					case "$1" in --scope) listScope="$2" ;; --contact) listContact="$2" ;; *) listProduct="$2" ;; esac
+					shift 2
+				;;
+				*)
+					echo "⛔ ERROR: $MDSC_CMD $listOp: syntax is (--id <pending-id>|[--scope <word>] [--contact <id>] [--product <name>] [--closed]), got: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		case "$listScope" in -*|*[!A-Za-z0-9._:/-]*) echo "⛔ ERROR: $MDSC_CMD $listOp: --scope is a project id, product id, service or namespace, not: $listScope -- nothing is shown" >&2 ; set +e ; return 1 ;; esac
+		[ "${#listScope}" -le 256 ] || { echo "⛔ ERROR: $MDSC_CMD $listOp: --scope is at most 256 characters -- nothing is shown" >&2 ; set +e ; return 1 ; }
+		case "$listContact" in -*|*[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD $listOp: --contact is an id of lowercase letters, digits and hyphens, not: $listContact -- nothing is shown" >&2 ; set +e ; return 1 ;; esac
+		case "$listProduct" in -*|*[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD $listOp: --product is an id of lowercase letters, digits and hyphens, not: $listProduct -- nothing is shown" >&2 ; set +e ; return 1 ;; esac
+		type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+		## rc 1 is no store; any other status is a read that failed
+		listRecords="$( AgentsToolsPendingPathsRecordRows "$listState" )" || {
+			[ "$?" = 1 ] || { echo "⛔ ERROR: $MDSC_CMD $listOp: the questions could not be read -- nothing is shown" >&2 ; set +e ; return 1 ; }
+			printf 'store\tpending\tabsent\t0\t%s\n' "$listState"
+			return 0
+		}
+		if [ -n "$listProduct" ] ; then
+			type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+			listProductRows="$( AgentsToolsContactsProductMap rows )" || { echo "⛔ ERROR: $MDSC_CMD $listOp: the products could not be read, so --product cannot tell the questions of a product -- nothing is shown" >&2 ; set +e ; return 1 ; }
+		fi
+		listRows="$( agentsListProductRows="$listProductRows" LC_ALL=C awk -v stateWanted="$listState" -v scopeWanted="$listScope" -v contactWanted="$listContact" -v productWanted="$listProduct" \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerPendingReplyAsks.awk" <<< "$listRecords" )" || { echo "⛔ ERROR: $MDSC_CMD $listOp: the questions could not be read -- nothing is shown" >&2 ; set +e ; return 1 ; }
+		printf '%s\n' "$listRows" | LC_ALL=C sort -t $'\t' -k1,1r -k2,2 -k3,3n | cut -f4-
+		return 0

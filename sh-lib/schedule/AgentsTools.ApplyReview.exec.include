@@ -21,7 +21,7 @@ printf '%s\n' \
 	"review-scope: diff $applyScratch/review.diff" \
 	"The paths of the changed files, one a line, relative to the lane's source folder: $applyScratch/changed-files.txt" \
 	"The lane's source folder, where each changed file stands whole: $applyScratch/source" \
-	'Write the verdict alone on its own line: VERDICT: PASS or VERDICT: RETURN.' \
+	'End the findings of your handback with the verdict on its own line: VERDICT: PASS or VERDICT: RETURN. Only the handback is read, not your final answer.' \
 	> "$applyScratch/review.task" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.task" >&2 ; return 1 ; }
 ## An earlier run's review.txt never stands in for this one's: it is replaced before the reader starts.
 reviewSum="$( cksum <<< "$reviewDiff" )"

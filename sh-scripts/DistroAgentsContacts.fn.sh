@@ -14,7 +14,7 @@
 ##   --keyword-holders   every contact that holds a keyword with a given start
 ##   --contact-holders   every contact that holds a tier at the team, a project, a product, a service or a namespace
 ##   --access-read, --access-why, --access-card, --access-giver, --access-holders   what one contact has, tiers, roles, keywords and features, the way one keyword came, who may give one, and who has it by whatever way
-##   --access-projects, --access-project-approve, --access-project-drop   the approval of a limited project for its files, without which its access rows and parts do not count
+##   --access-projects, --access-project-read, --access-project-approve, --access-project-drop   what a limited project declares, and the approval of a limited project for its files, without which its access rows and parts do not count
 ##   --product-items, --product-sessions, --product-inbox   the board items, the sessions and the inbox items that record a scope, through the product map, filtered by product and by the products a contact holds
 ##   --product-map, --product-backfill   the map of products, projects, contacts and cards; the products that have no record yet, proposed or recorded
 ##   --rig-client-authorized-keys   the authorized_keys lines of the rig clients that are not revoked, for the SSH carrier of the rig
@@ -335,8 +335,8 @@ DistroAgentsContacts(){
 			return $?
 		;;
 
-		## [<project> [<digest>]]: the limited projects with the state of their approval, one approved for that digest of its files, an approval taken back; the last two are the human-owner’s.
-		--access-projects|--access-project-approve|--access-project-drop)
+		## [<project> [<digest>]]: the limited projects with the state of their approval, what one declares, one approved for that digest of its files, an approval taken back; the last two are the human-owner’s.
+		--access-projects|--access-project-read|--access-project-approve|--access-project-drop)
 			type AgentsToolsContactsProjectsSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjectsSet.decl.include"
 			AgentsToolsContactsProjectsSet "$@"
 			return $?

@@ -31,6 +31,23 @@ AgentsToolsPendingPathsRecordPathInto(){ ## variable, pending id
 	return 1
 }
 
+## The rows of every record of the stores, in one pass (AgentsPendingReplyRecordRows.awk, the one reader of a record's header): the live store and the questions store, and with `closed` the closed folder of the live store after them.
+## rc 1, and nothing on stdout, where neither store is there.
+AgentsToolsPendingPathsRecordRows(){ ## state: open or closed
+	local rowsRoot="${MMDAPP:-/nonexistent}/.local" rowsFile rowsFiles=()
+	[ -d "$rowsRoot/agents/pending" ] || [ -d "$rowsRoot/questions" ] || return 1
+	for rowsFile in "$rowsRoot/agents/pending"/*.md "$rowsRoot/questions"/*.md ; do
+		[ ! -f "$rowsFile" ] || rowsFiles+=( "$rowsFile" )
+	done
+	if [ "${1:-}" = closed ] ; then
+		for rowsFile in "$rowsRoot/agents/pending/closed"/*.md ; do
+			[ ! -f "$rowsFile" ] || rowsFiles+=( "$rowsFile" )
+		done
+	fi
+	[ "${#rowsFiles[@]}" -gt 0 ] || return 0
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyRecordRows.awk" "${rowsFiles[@]}"
+}
+
 ## THE KEYS OF THE OPEN RECORDS: each `question-ts: ` and `thread-ts: ` line of a record in pending/ itself, and its header's `status: `,
 ## `session-id: `, `item: `, `address-to: ` and `collect: ` lines, as `<id><TAB><line>`, kept in pending-keys.kept under a head naming those
 ## fields, and read while it is newer than pending/. `has <line>...`: rc 0 where a record holds one, rc 1 where none does. `ids <line>...`:

@@ -132,7 +132,8 @@ modelData = {
     "links": [{"device": "s1", "group": "g1", "name": "Session 1"}, {"device": "s2", "group": "g2", "name": "Session 2"}, {"device": "s8", "group": "product:p1", "name": "Session 8"}, {"device": "s9", "group": "product:p2", "name": "Session 9"}],
     "status": [{"device": "s1", "version": "1"}, {"device": "s2", "version": "1"}, {"device": "s8", "version": "1"}, {"device": "s9", "version": "1"}],
     "inbox": [{"id": "q1", "account": "ada", "desc": "a question"}, {"id": "q2", "account": "dan", "desc": "another"},
-              {"id": "q3", "account": "cal", "device": "s8"}, {"id": "q4", "account": "cal", "device": "s9"}, {"id": "q5", "account": "cal", "device": ""}, {"id": "q6", "account": "mia", "device": "s8"}],
+              {"id": "q3", "account": "cal", "device": "s8"}, {"id": "q4", "account": "cal", "device": "s9"}, {"id": "q5", "account": "cal", "device": ""}, {"id": "q6", "account": "mia", "device": "s8"},
+              {"id": "project:o", "account": "boss", "kind": "project"}, {"id": "project:c", "account": "cal", "kind": "project"}],
 }
 writeJson("model.json", modelData)
 for accountName, tierName in (("ada", "tier-client"), ("dan", "tier-contact"), ("boss", "tier-owner"), ("ivy", "tier-admin"), ("cal", "tier-moot")):
@@ -188,6 +189,7 @@ try:
     check("only the own groups, with their members, links and status, and the own inbox", shownIn(adaData)[2:], [["g1"], ["ada"], ["s1"], ["s1"], ["q1"]])
     bossClient, bossData = signIn(portNumber, "boss")
     check("the owner and an admin of the team see every group", [[groupData["id"] for groupData in signedData["arguments"]["groups"]] for signedData in (bossData, signIn(portNumber, "ivy")[1])], [["g1", "g2", "product:p1", "product:p2"]] * 2)
+    check("a project that waits for its approval is shown to who may approve it", shownIn(bossData)[-1], ["project:o"])
 
     print("-- 3. tools --")
     danClient, danData = signIn(portNumber, "dan")
@@ -573,7 +575,7 @@ try:
     for socketClient in (bossClient, ivyClient, danClient):
         socketClient.readNotices(1)
     check("the stranger is told that it was taken, and no more", eveClient.ask("access-request", {"note": " I mend\nthe lamps "})["arguments"], {"command": "access-request"})
-    bossInbox, ivyInbox, danNotices = [[rowData for noticeData in socketClient.readNotices(8) if noticeData["command"] == "notify-inbox" for rowData in noticeData["arguments"]["inbox"]] for socketClient in (bossClient, ivyClient, danClient)]
+    bossInbox, ivyInbox, danNotices = [[rowData for noticeData in socketClient.readNotices(8) if noticeData["command"] == "notify-inbox" for rowData in noticeData["arguments"]["inbox"] if rowData.get("kind") != "project"] for socketClient in (bossClient, ivyClient, danClient)]
     check("an owner and an admin get it at once, nobody else", ([rowData.get("name") for rowData in bossInbox], [rowData.get("name") for rowData in ivyInbox], danNotices), (["eve@example.org"], ["eve@example.org"], []))
     check("it says what was written, and the way of the proof", [[rowData.get(fieldName) for fieldName in ("kind", "note", "text", "account")] for rowData in bossInbox], [["access", "word", "I mend\nthe lamps", "boss"]])
     eveClient.ask("access-request", {"note": "again"})

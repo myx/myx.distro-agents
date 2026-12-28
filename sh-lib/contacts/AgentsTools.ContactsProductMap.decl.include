@@ -79,11 +79,11 @@ AgentsToolsContactsProductItems(){ ## the operation, options...
 	## the program knows the map by a first file under /dev/fd/
 	case "$itemsMapStdin" in
 		yes)
-			LC_ALL=C awk -v productWanted="$itemsProduct" -v contactWanted="$itemsContact" -v tierNeeded="$itemsTier" -v readText="$itemsText" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" \
+			LC_ALL=C awk -v productWanted="$itemsProduct" -v contactWanted="$itemsContact" -v tierNeeded="$itemsTier" -v readText="$itemsText" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" \
 				/dev/fd/0 "${itemsFiles[@]}"
 		;;
 		*)
-			LC_ALL=C awk -v productWanted="$itemsProduct" -v contactWanted="$itemsContact" -v tierNeeded="$itemsTier" -v readText="$itemsText" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" \
+			LC_ALL=C awk -v productWanted="$itemsProduct" -v contactWanted="$itemsContact" -v tierNeeded="$itemsTier" -v readText="$itemsText" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" \
 				<( AgentsToolsContactsProductMap map 2> /dev/null ) "${itemsFiles[@]}"
 		;;
 	esac
@@ -197,11 +197,11 @@ AgentsToolsContactsProductSessions(){ ## the operation, options...
 	case "$filterMapStdin" in
 		yes)
 			LC_ALL=C awk -v productWanted="$filterProduct" -v contactWanted="$filterContact" -v tierNeeded="$filterTier" -v rowLabel=SESSION -v stateKey=status -v nameKey=session-id -v scopedOnly=yes \
-				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" /dev/fd/0 "${sesFiles[@]}"
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" /dev/fd/0 "${sesFiles[@]}"
 		;;
 		*)
 			LC_ALL=C awk -v productWanted="$filterProduct" -v contactWanted="$filterContact" -v tierNeeded="$filterTier" -v rowLabel=SESSION -v stateKey=status -v nameKey=session-id -v scopedOnly=yes \
-				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" <( AgentsToolsContactsProductMap map 2> /dev/null ) "${sesFiles[@]}"
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" <( AgentsToolsContactsProductMap map 2> /dev/null ) "${sesFiles[@]}"
 		;;
 	esac
 }
@@ -217,5 +217,5 @@ AgentsToolsContactsProductInbox(){ ## the operation, options...
 	while IFS= read -r inbFile ; do inbFiles+=( "$inbFile" ) ; done < <( find "$MDAT_DATA_ROOT/inboxes" -type f -name '*.md' "${inbPick[@]}" -exec grep -l -E '^(mdsc-select-projects|mdsc-project-selector|item-products|projects|products): ' {} + 2> /dev/null | LC_ALL=C sort )
 	[ "${#inbFiles[@]}" -gt 0 ] || return 0
 	LC_ALL=C awk -v productWanted="$filterProduct" -v contactWanted="$filterContact" -v tierNeeded="$filterTier" -v rowLabel=INBOX -v withMember=yes -v scopedOnly=yes \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" <( AgentsToolsContactsProductMap map 2> /dev/null ) "${inbFiles[@]}"
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" <( AgentsToolsContactsProductMap map 2> /dev/null ) "${inbFiles[@]}"
 }

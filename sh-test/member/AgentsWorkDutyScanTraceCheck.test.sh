@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on MDAT_SCAN_TRACE, the seconds each section of the work-duty scan took (sh-lib/member/AgentsTools.InternOpWorkDuty.exec.include,
 ## AgentsToolsMemberWaitChatProbeScan). A slow scan names its slow part: the scan says one line per section on its stderr, and a Wait that runs it says them on its own.
-## Held: with MDAT_SCAN_TRACE=1 the scan's stderr holds a `scan-trace: <section> <n>s` line for each section, in the order the report has them, the
+## Held: with MDAT_SCAN_TRACE=1 the scan's stderr holds a `scan-trace: <section> <n>s` line for each section, in the order the scan reads them, the
 ## report is the same as without; with it unset nothing is said.
 ## Offline: a Slack-shaped fake curl logs and answers any call; every tree is this rig's own; the collect window of the scan is one second.
 set -u
@@ -57,7 +57,7 @@ rigScan(){ ## name, then env words
 }
 echo "-- traced --"
 rigScan traced MDAT_SCAN_TRACE=1
-rigAssert "one line per section, in the order of the report" "$( LC_ALL=C sed -n 's/^scan-trace: \([a-z-]*\) [0-9]*s$/\1/p' "$rigTmp/traced.err" | LC_ALL=C tr '\n' ' ' )" "inbox external-owner-items permission-asks board-digest-review-and-registries recheck-dates dependencies slack-collect "
+rigAssert "one line per section, in the order the scan reads them" "$( LC_ALL=C sed -n 's/^scan-trace: \([a-z-]*\) [0-9]*s$/\1/p' "$rigTmp/traced.err" | LC_ALL=C tr '\n' ' ' )" "inbox epic-decisions epic-steps external-owner-items permission-asks coordinator-asks orphan-asks board-digest-review-and-registries recheck-dates dependencies slack-collect "
 echo "-- not traced --"
 rigScan plain
 rigAssert "nothing is said when it is unset" "$( grep -c '^scan-trace: ' "$rigTmp/plain.err" )" 0

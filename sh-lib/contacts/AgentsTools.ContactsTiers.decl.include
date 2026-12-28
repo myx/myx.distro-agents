@@ -46,7 +46,7 @@ AgentsToolsContactsTiersActorOwns(){ ## scope
 	AgentsToolsContactsRecordSlug "${rssIdentity#contact:}" || return 1
 	ownFile="${MDAT_DATA_ROOT:-/nonexistent}/contacts/persons/${rssIdentity#contact:}.md"
 	[ -f "$ownFile" ] || return 1
-	[ -n "$( LC_ALL=C awk -v tierNeeded=tier-owner -v scopeWords="${1:-}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHolders.awk" "$ownFile" )" ]
+	[ -n "$( LC_ALL=C awk -v tierNeeded=tier-owner -v scopeWords="${1:-}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHolders.awk" "$ownFile" )" ]
 }
 
 ## The contact that is signed in to the rig portal. Its program sets it after this file is loaded, and a value of the environment is dropped here.

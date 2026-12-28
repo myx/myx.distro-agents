@@ -74,6 +74,12 @@ case "$1" in
 		return $?
 	;;
 
+	## The grants of one contact, one session or one workspace.
+	--manager-grants-*)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerGrants.decl.include"
+		return $?
+	;;
+
 	## The help of this tool as it is written: what the bare call prints, and every operation's.
 	--manager-help-*)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerHelp.exec.include"
@@ -140,6 +146,12 @@ case "$1" in
 	## The presets and the tiers: the list of the presets, a preset made, the tiers of the team and of every member.
 	--manager-preset-*)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPreset.decl.include"
+		return $?
+	;;
+
+	## The products of the team data and the tiers held for each.
+	--manager-product-*)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerProduct.decl.include"
 		return $?
 	;;
 

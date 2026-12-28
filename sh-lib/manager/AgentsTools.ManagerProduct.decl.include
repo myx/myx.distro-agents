@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerProduct.decl.include -- the --manager-product-* operations: the console's own read of the products of the team data and of the tiers held for each, for its Products page.
+## Sourced from the `--manager-product-*)` arm of AgentsTools.Manager.exec.include; who may call was asked where the family is dispatched. It only reads.
+##
+
+case "$1" in
+
+	## The products, by id, and for each the contacts that hold a tier at it. Its form is the help entry's: the store's row, a `product` row each, then a `tier` row for each contact that holds at least tier-contact at a product,
+	## by the one holds rule (AgentsToolsContactsHoldersEach, the same rule as --contact-holders, once for all the products) and never by a rule of its own.
+	--manager-product-list)
+		local productKind productId productName productSummary productConfluence productJira productProjects productState productRest productRows productHolders productLines="" productTiers="" productWords="" holderAt holderWord holderId holderTier holderVia
+		if [ $# -ne 1 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $1: takes no argument, got: $2 -- nothing is shown" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+		if ! AgentsToolsContactsRecord "$1" 2> /dev/null || [ ! -d "$contactsRoot" ] ; then
+			printf 'store\tproducts\tabsent\t0\t0\n'
+			return 0
+		fi
+		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+		type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"
+		productRows="$( AgentsToolsContactsProductMap rows )" || { set +e ; return 1 ; }
+		while IFS=$'\t' read -r productKind productId productName productSummary productConfluence productJira productProjects productState productRest ; do
+			case "$productKind" in
+				store) productLines="store"$'\t'"$productId"$'\t'"$productName"$'\t'"$productSummary"$'\t'"$productConfluence" ;;
+				product)
+					productLines="$productLines"$'\n'"product"$'\t'"$productId"$'\t'"$productName"$'\t'"$productState"$'\t'"$productProjects"
+					productWords="$productWords $productId"
+				;;
+			esac
+		done <<< "$productRows"
+		if [ -n "$productWords" ] ; then
+			productHolders="$( AgentsToolsContactsHoldersEach "$1" tier-contact $productWords )" || { set +e ; return 1 ; }
+			while IFS=$'\t' read -r holderAt holderWord holderId holderTier holderVia ; do
+				[ -n "$holderId" ] || continue
+				[ "$holderVia" = team ] || holderVia="product"
+				productTiers="$productTiers"$'\n'"tier"$'\t'"$holderWord"$'\t'"$holderId"$'\t'"$holderTier"$'\t'"$holderVia"
+			done <<< "$productHolders"
+		fi
+		printf '%s\n' "$productLines$productTiers"
+		return 0
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

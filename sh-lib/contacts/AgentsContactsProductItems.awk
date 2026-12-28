@@ -7,13 +7,7 @@
 ## It names projects with `mdsc-select-projects` (a list) and the old `projects:` line, and products with the old `products:` line and the key `item-products`. The products of a project are the map’s. The state is the folder of the file.
 ## With `-v readText=yes` the text after the front matter is read too: a product whose id, or whose name, stands in it as a word (case ignored, a letter or digit on either side makes it no word) is a mention.
 ## The row gets a sixth field with the mentions, or `-`, and the filters count a mention as the product. The names come from the `product` rows of the map.
-function rankOf( tierWord ) {
-	if ( tierWord == "tier-contact" ) return 2 ;
-	if ( tierWord == "tier-client" ) return 3 ;
-	if ( tierWord == "tier-admin" ) return 4 ;
-	if ( tierWord == "tier-owner" ) return 5 ;
-	return 1 ;
-}
+## Loaded with -f beside AgentsContactsTierRule.awk, which holds rankOf.
 function addWord( listText, newWord ) {
 	if ( newWord == "" ) return listText ;
 	if ( ( "," listText "," ) ~ ( "," newWord "," ) ) return listText ;

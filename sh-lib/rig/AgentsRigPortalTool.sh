@@ -23,6 +23,7 @@
 ##   person-suspend     a contact kept out of every sign-in, or let in again (AgentsRigPortalPersonSuspend.exec.include)
 ##   person-access      what a contact has or a role brings, and the way each came, the own for anyone (AgentsRigPortalPersonAccess.exec.include)
 ##   access-holders     everyone who has one keyword, and each way it came (AgentsRigPortalAccessHolders.exec.include)
+##   project-read, project-approve, project-drop   the limited projects and what one declares, its approval for the digest shown, and that taken back (AgentsRigPortalProject.exec.include)
 ##   look-at, look-check   the person whose Hub the one who asks looks at, and the same again for the API, which is not logged (AgentsRigPortalLookAt.exec.include)
 ##   question-read, question-answer   the answers a question takes, and one answer under the name of the person it was put to (AgentsRigPortalQuestionAnswer.exec.include)
 ##   question-words     words to search by for a question, of the local model (AgentsRigPortalQuestionWords.exec.include)
@@ -108,6 +109,9 @@ case "${1:-}" in
 	person-read) ToolInclude --person-read AgentsRigPortalPersonRead.exec.include ;;
 	person-access) ToolInclude --person-access AgentsRigPortalPersonAccess.exec.include ;;
 	access-holders) ToolInclude --access-holders AgentsRigPortalAccessHolders.exec.include ;;
+	project-read) ToolInclude --project-read AgentsRigPortalProject.exec.include ;;
+	project-approve) ToolWrite AgentsRigPortalProject.exec.include "$1" project digest ;;
+	project-drop) ToolWrite AgentsRigPortalProject.exec.include "$1" project ;;
 	look-at) ToolWrite AgentsRigPortalLookAt.exec.include "$1" person ;;
 	look-check) ToolInclude --look-check AgentsRigPortalLookAt.exec.include ;;
 	person-save) ToolWrite AgentsRigPortalPersonSave.exec.include "$1" id tier name ;;

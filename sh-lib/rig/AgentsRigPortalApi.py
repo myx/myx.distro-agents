@@ -381,7 +381,7 @@ class PortalApi:
             "members": memberRows if "people" in shownLists else [],
             "links": linkRows if "sessions" in shownLists else [],
             "status": [statusData for statusData in modelData["status"] if statusData.get("device") in deviceIds] if "sessions" in shownLists else [],
-            "inbox": [dict(actionData, **blankFields) for actionData in modelData["inbox"] if actionData.get("account") == personData["account"] and (not isProduct or not actionData.get("device") or actionData["device"] in deviceIds)] + accessRows,
+            "inbox": [dict(actionData, **blankFields) for actionData in modelData["inbox"] if actionData.get("account") == personData["account"] and (actionData.get("kind") != "project" or "project-read" in shownUser["offers"]) and (not isProduct or not actionData.get("device") or actionData["device"] in deviceIds)] + accessRows,
             "notices": modelData["notices"] if shownUser["type"] != "tier-moot" else [],
         }
 

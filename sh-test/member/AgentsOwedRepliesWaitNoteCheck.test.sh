@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on where a Wait notes the replies a member owes (sh-lib/wait/AgentsTools.MemberWaitResult.exec.include), running the real Wait over a fake Slack and a real inbox. Held: a person's Slack message a stateful Wait hands over is noted in schedule/owed/<member> by its reply address with the account and the text, a line of the tooling (`[tracking:`) in the same return is not noted, and the same message returned to another run adds no second line (a run's own next Wait is not used, since it does not hand an unchanged conversation over again); an inbox item that carries a thread address in its header is noted by that address with its author from the item body, and the Wait shows that address under the item's name as a `# reply-to:` line; only what is new is noted (an item already in the baseline of the same hit is not noted again by a later return, and with no baseline only an item younger than three owed periods is); a Wait with a Slack hit and an inbox hit notes each address once with the Wait's own epoch, as does a collect that names the member's mentions.
+## Behavioural check on where a Wait notes the replies a member owes (sh-lib/wait/AgentsTools.MemberWaitResult.exec.include), running the real Wait over a fake Slack and a real inbox. Held: a person's Slack message a stateful Wait hands over is noted in schedule/owed/<member> by its reply address with the account and the text, a line of the tooling (`[tracking:`) in the same return is not noted, and the same message returned to another run adds no second line (a run's own next Wait is not used, since it does not hand an unchanged conversation over again); an inbox item that carries a thread address in its header is noted by that address with its author from the item body, and the Wait shows that address under the item's name as a `# reply-to:` line; only what is new is noted (an item already in the baseline of the same hit is not noted again by a later return, and with no baseline only an item younger than three owed periods is); a Wait with a Slack hit and an inbox hit notes each address once with the Wait's own epoch, as does a collect that names the member's mentions; a newer message in a dismissed thread is still handed over by the Wait, for the member to judge, and is not noted as owed.
 ## The owed block is the Wait's own queue and lists only replies owed in a conversation the wait's sources read (a wait of one named conversation, in a session with no routine, lists the reply owed there and not another's; a session that reads no conversation prints no block; a floor of dms: alone lists a direct conversation's owed reply and not a channel's; a floor with mentions: lists both); what arrived comes first (with 200 replies owed and one new message the message is printed before the owed block, and the human-owner's message first among what arrived). The kinds run are slack, inbox and a collect; replies, chat, dms, mentions, channel and thread take the same arm of the same case and are not run.
 ## Each rig run is a run of a routine that declares dms: and mentions: of its member: a wait notes what is owed only where its routine's `wait-sources:` reads the member's conversations, and a session with no routine owes nothing (AgentsWaitFloorByRoutineCheck). Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no model CLI is started.
 set -u
@@ -227,6 +227,22 @@ rigAssert "control: the wait returned both messages" \
 	"$( awk 'NR == 1 { print ; exit ; }' "$rigOut" ):$( grep -c -e 'RIG-P-EARLIER' -e 'RIG-P-OWNER' "$rigOut" | LC_ALL=C tr -d ' ' )" "WAIT-RESULT: RECEIVED:2"
 rigAssert "the owner's message stands first" \
 	"$( awk '/RIG-P-OWNER/ && ! ownerAt { ownerAt = NR ; } /RIG-P-EARLIER/ && ! otherAt { otherAt = NR ; } END { print ( ownerAt && otherAt && ownerAt < otherAt ) ? "owner" : "other" ; }' "$rigOut" )" "owner"
+
+echo "-- a newer message in a dismissed thread is delivered for the member to judge, and is not owed --"
+for rigThreadCase in open dismissed ; do
+	rigScene "thread$rigThreadCase"
+	rigThread="slack:CRIGXXX01:$(( rigNow - 3600 )).000001"
+	printf '{"ok":true,"messages":[{"ts":"%s.000001","thread_ts":"%s.000001","user":"URIGOTHER","text":"the thread starts"},{"ts":"%s.000001","thread_ts":"%s.000001","user":"URIGOTHER","text":"@rig-member RIG-D-NEWER one more question"}],"has_more":false}\n' "$(( rigNow - 3600 ))" "$(( rigNow - 3600 ))" "$(( rigNow - 60 ))" "$(( rigNow - 3600 ))" > "$rigDir/replies.CRIGXXX01.$(( rigNow - 3600 )).000001.json"
+	[ "$rigThreadCase" = open ] || { mkdir -p "$rigWs/.local/agents/schedule/owed" && printf '%s\t%s\tanswered in its thread\n' "$(( rigNow - 1800 ))" "$rigThread" > "$rigWs/.local/agents/schedule/owed/$rigMember.dismissed-red" ; } || rigRefuse "the dismissal could not be written"
+	rigWait thread-1 --wait-default --wait-session-id "$rigSession" --wait-source "$rigThread" --wait-addressee URIGOTHER --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 60
+	rigAssert "$rigThreadCase thread: the wait hands the newer message over, at the thread's address" \
+		"$( awk 'NR == 1 { print ; exit ; }' "$rigOut" ):$( grep -F 'RIG-D-NEWER' "$rigOut" | grep -c -F "[reply-to: $rigThread]" )" "WAIT-RESULT: RECEIVED:1"
+	if [ "$rigThreadCase" = open ] ; then
+		rigAssert "control: in a thread not dismissed it is owed" "$( rigOwedHas "$rigThread" ):$( rigOwedCount )" "1:1"
+	else
+		rigAssert "in a dismissed thread it is not owed by itself" "$( rigOwedCount )" 0
+	fi
+done
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ OWED REPLIES WAIT NOTE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

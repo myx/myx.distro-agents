@@ -3,23 +3,7 @@
 ## else tier-contact for a member of an organisation, else none. A suspended contact (`is-suspended: yes`) stands at none. A contact holds where it stands at least at `tierNeeded` for the team (no word given) or for any of the words. Any number of contacts hold.
 ## Prints a row for each, `HOLDER: <contact id>` TAB `<its highest tier there>` TAB `<team or the word>`, in the order of the files. A record that has no contact id gives none.
 ## With `personRows` it prints everyone in place of the holders, as the access program reads them: `person <contact id> <tier for the team or -> <scope tiers> <keywords> <name>`, a TAB between.
-function rankOf( tierWord ) {
-	if ( tierWord == "tier-contact" ) return 2 ;
-	if ( tierWord == "tier-client" ) return 3 ;
-	if ( tierWord == "tier-admin" ) return 4 ;
-	if ( tierWord == "tier-owner" ) return 5 ;
-	return 1 ;
-}
-## The record's own entry for one scope word, or nothing.
-function entryFor( wordWanted,   entryAt, entryCount, entryList, foundTier ) {
-	foundTier = "" ;
-	entryCount = split( scopeEntries, entryList, "," ) ;
-	for ( entryAt = 1 ; entryAt <= entryCount ; entryAt++ ) {
-		if ( index( entryList[ entryAt ], "=" ) < 2 ) continue ;
-		if ( substr( entryList[ entryAt ], 1, index( entryList[ entryAt ], "=" ) - 1 ) == wordWanted ) foundTier = substr( entryList[ entryAt ], index( entryList[ entryAt ], "=" ) + 1 ) ;
-	}
-	return foundTier ;
-}
+## Loaded with -f beside AgentsContactsTierRule.awk, which holds rankOf and entryFor.
 function flushPerson(   baseTier, bestRank, bestTier, bestVia, wordAt, gotTier, viaWord ) {
 	if ( contactId != "" ) {
 		if ( personSuspended ) { personTier = "" ; personOrg = "" ; scopeEntries = "" ; }

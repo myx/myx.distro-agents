@@ -279,6 +279,15 @@
 			The digest covers no file outside the declared access files and the folders of the parts. A script that uses
 			such a file can therefore change without a new approval.
 
+		--access-project-read <project>
+			What one limited project declares, for its owner to approve, TAB between: first `project` and its row of
+			`--access-projects`, then a row each with its mark before it: `new`, not in what was approved, `kept`, or
+			`gone`, approved and no longer there. The rows: `feature <id> <default> <giver> <title> <purpose>`,
+			`keyword <keyword> <kind> <one or many> <giver> <title>`, `role <id> <title|meta|requires|provides|without>
+			<text>`, `part <id> <name> <minimum tier>` and `call <part> <call> <read|write> <tier or feature> <title>`.
+			Where all are `kept` and the project is `changed`, its programs changed. A project with no digest gives its
+			first row alone. Refused for a trusted or unknown project. It reads only.
+
 		--access-project-approve <project> <digest>
 			Approves a limited project for its files as they are now, which the digest of `--access-projects` names. Refused
 			for another digest, for a trusted or unknown project, and where a link stands in it. The human-owner’s, and a

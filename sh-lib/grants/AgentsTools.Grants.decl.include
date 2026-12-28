@@ -361,6 +361,19 @@ AgentsToolsGrantsSessionStores(){ ## workspace, session id
 	done
 }
 
+## The grants of a session's stores as they are kept, a row `<kind> <tool> <target as it is> <store> <granted by> <time>` for each, TAB-separated (AgentsGrantsSessionRows.awk): rc 1, and nothing on stdout, where none of the
+## folders of those stores is there.
+AgentsToolsGrantsSessionRows(){ ## workspace, session id
+	local rowsFolder rowsFiles=() rowsFound=""
+	while IFS= read -r rowsFolder ; do
+		[ -d "$rowsFolder" ] || continue
+		rowsFound="yes"
+		[ ! -f "$rowsFolder/grants" ] || rowsFiles+=( "$rowsFolder/grants" )
+	done < <( AgentsToolsGrantsSessionStores "$1" "$2" )
+	[ -n "$rowsFound" ] || return 1
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsSessionRows.awk" ${rowsFiles[@]+"${rowsFiles[@]}"} < /dev/null
+}
+
 AgentsToolsGrantsRunSeats(){ ## workspace, session id
 	local seatsWs="${1%/}" seatsSession="$2" seatsRecord seatsSelf="" seatsFront seatsLine seatsOwn="" seatsRefs=""
 	local seatsReviewId seatsPath seatsSeen=$'\n' seatsRef seatsFolder seatsState seatsParent seatsInput seatsScope seatsParentRecord

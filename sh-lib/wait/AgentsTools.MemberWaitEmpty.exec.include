@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+## AgentsTools.MemberWaitEmpty.exec.include -- a bare Wait with no session source, held source or poll interval reads no source: it returns a TIMEOUT without loading the defaults, floors or probe machinery.
+
+		local waitStart waitSecs0 waitRound=1 waitOutcome="TIMEOUT" waitBaselineMode="first-probe" waitBackoff="true" waitPoll
+		local waitDir waitDirKept="" waitStateDir="" waitDetachedTask="" waitDeferred="" waitReturned="" waitProbeFailures="" waitPermissionErrors="" waitNeverRead="" waitFloorsUsed=""
+		local waitHits="" waitWakeReread="" waitActivity=""
+		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+		waitStart="$( date +%s )"
+		waitSecs0=$SECONDS
+		waitPoll="$agentsWaitTickSeconds"
+		## No probe opens this directory; a name mktemp cannot make keeps the cleanup away from a live one.
+		waitDir="$MMDAPP/.local/temp/mdat-member-wait.$memberName.no-sources"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitResult.exec.include"
+		return $?

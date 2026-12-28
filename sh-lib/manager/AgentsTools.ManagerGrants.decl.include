@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerGrants.decl.include -- the --manager-grants-* operations: the console's own read of the grants of one contact, one session or one workspace, for its Grants view.
+## Sourced from the `--manager-grants-*)` arm of AgentsTools.Manager.exec.include; who may call was asked where the family is dispatched. It only reads: each subject is read where its owner keeps it,
+## and rows are made of what is there, never decided afresh.
+##
+
+case "$1" in
+
+	## A contact's standing grants, as the owner of its allows lists them (AgentsToolsPermissionContactAllowsList); the grants of the stores of a session (its own, its coworking session's and its parent's, AgentsToolsGrantsSessionRows); the registry rows
+	## of a workspace by its name, across the grant files of this machine (AgentsToolsTeamGrantRuleRows). Its form is the help entry's: the row `store grants present <count> <subject> <id>`, then a row
+	## `grant <kind> <tool> <target> <holder> <granted by> <time>` for each grant, `-` for an absent value. The holder is `contact:<id>`, the session whose store holds the grant, or the member of a registry row.
+	--manager-grants-read)
+		local grantsOp="$1" grantsSubject="${2:-}" grantsId="${3:-}" grantsRows grantsText="" grantsCount=0 grantsKind grantsTool grantsTarget grantsHolder grantsBy grantsTime grantsEnd grantsWs
+		case "$grantsSubject" in
+			contact|session|workspace) ;;
+			*) echo "⛔ ERROR: $MDSC_CMD $grantsOp: syntax is $grantsOp <contact|session|workspace> <id>, got: ${grantsSubject:-<nothing>} -- nothing is shown" >&2 ; set +e ; return 1 ;;
+		esac
+		case "$grantsId" in
+			''|.|..|-*|*[!A-Za-z0-9._-]*) echo "⛔ ERROR: $MDSC_CMD $grantsOp: syntax is $grantsOp <contact|session|workspace> <id>, an id of letters, digits, dot, underscore and hyphen, got: ${grantsId:-<nothing>} -- nothing is shown" >&2 ; set +e ; return 1 ;;
+		esac
+		if [ $# -ne 3 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $grantsOp: syntax is $grantsOp <contact|session|workspace> <id>, got a fourth word: $4 -- nothing is shown" >&2
+			set +e ; return 1
+		fi
+		case "$grantsSubject" in
+			contact)
+				type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+				grantsRows="$( AgentsToolsPermissionContactAllowsList "contact:$grantsId" )" || { echo "⛔ ERROR: $MDSC_CMD $grantsOp: no contact $grantsId is recorded -- find one with --find-contact <value> -- nothing is shown" >&2 ; set +e ; return 1 ; }
+				while IFS=$'\t' read -r grantsTool grantsTarget grantsBy grantsTime grantsEnd ; do
+					[ -n "$grantsTool" ] || continue
+					grantsCount=$(( grantsCount + 1 ))
+					grantsText="$grantsText"$'\n'"grant"$'\t'"standing"$'\t'"$grantsTool"$'\t'"$grantsTarget"$'\t'"contact:$grantsId"$'\t'"$grantsBy"$'\t'"$grantsTime"
+				done <<< "$grantsRows"
+			;;
+			session)
+				type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
+				## rc 1 is no store; any other status is a read that failed
+				grantsRows="$( AgentsToolsGrantsSessionRows "$MMDAPP" "$grantsId" )" || {
+					[ "$?" = 1 ] || { echo "⛔ ERROR: $MDSC_CMD $grantsOp: the grants of the session could not be read -- nothing is shown" >&2 ; set +e ; return 1 ; }
+					printf 'store\tgrants\tabsent\t0\tsession\t%s\n' "$grantsId"
+					return 0
+				}
+				while IFS=$'\t' read -r grantsKind grantsTool grantsTarget grantsHolder grantsBy grantsTime ; do
+					[ -n "$grantsKind" ] || continue
+					grantsCount=$(( grantsCount + 1 ))
+					grantsText="$grantsText"$'\n'"grant"$'\t'"$grantsKind"$'\t'"$grantsTool"$'\t'"$grantsTarget"$'\t'"$grantsHolder"$'\t'"$grantsBy"$'\t'"$grantsTime"
+				done <<< "$grantsRows"
+			;;
+			workspace)
+				type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+				grantsRows="$( AgentsToolsTeamGrantRuleRows "$MMDAPP" permissions.registry )"
+				while IFS=$'\t' read -r grantsHolder grantsWs grantsKind grantsTool grantsTarget ; do
+					[ "$grantsWs" = "$grantsId" ] || continue
+					grantsCount=$(( grantsCount + 1 ))
+					grantsText="$grantsText"$'\n'"grant"$'\t'"$grantsKind"$'\t'"$grantsTool"$'\t'"$grantsTarget"$'\t'"$grantsHolder"$'\t'-$'\t'-
+				done <<< "$grantsRows"
+			;;
+		esac
+		printf 'store\tgrants\tpresent\t%s\t%s\t%s%s\n' "$grantsCount" "$grantsSubject" "$grantsId" "$grantsText"
+		return 0
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

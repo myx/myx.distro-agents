@@ -82,6 +82,7 @@ rigList(){
 		'sh-lib/board/AgentsTools.BoardDispatchRuns.decl.include|AgentsToolsBoardDispatchRuns|1|@one-off' \
 		'sh-lib/questions/AgentsTools.PendingPaths.decl.include|AgentsToolsPendingPathsKeys|1|@kept' \
 		'sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include|AgentsToolsPendingPathsStoreKeyFiles|1|@kept' \
+		'sh-lib/questions/AgentsTools.PendingPaths.decl.include|AgentsToolsPendingPathsRecordRows|2|@one-off' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsPendingAskHousekeeping|2|@housekeeping' \
 		'sh-lib/questions/AgentsTools.PendingReplyRemindRun.decl.include|AgentsToolsPendingReplyRemindRun|1|@housekeeping' \
 		'sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include||1|@one-off' \

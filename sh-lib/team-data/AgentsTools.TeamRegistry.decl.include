@@ -92,6 +92,11 @@ AgentsToolsTeamGrantRows(){ ## workspace, permissions.registry|permissions-tags.
 	[ "${#rowsFiles[@]}" -eq 0 ] || awk -F: 'NF >= 4' "${rowsFiles[@]}"
 }
 
+## The grant rows of every workspace as rule rows, `<member> <workspace> <kind> <tool> <target>` TAB-separated, in one pass over AgentsToolsTeamGrantRows (AgentsTeamGrantRuleRows.awk): the tool and the target of a rule `Tool(target)`.
+AgentsToolsTeamGrantRuleRows(){ ## workspace, permissions.registry
+	AgentsToolsTeamGrantRows "$1" "$2" | LC_ALL=C awk -F: -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamGrantRuleRows.awk"
+}
+
 ## Adds a workspace root to the shared grant pointers when it is not there yet, under a
 ## lock. Non-zero only when the file could not be written.
 AgentsToolsTeamGrantPointerUpsert(){ ## workspace

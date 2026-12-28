@@ -6,6 +6,7 @@
 ##   links    {group, device, name}: a session, in the workspace and in each product it records
 ##   status   {device, state, member, members, started, chapter, waiting}: one a session
 ##   inbox    {id, account, kind, name, note, device, since, item}: what waits for one contact, in no order. `item` is the board item of a question to the human-owner, and empty for every other entry: names of items are the team's own words. A question to the human-owner, and a session that waits for its acceptance, wait for every contact at tier-owner.
+##            A limited project that waits for its approval, or changed since, is an entry of kind `project` for each owner of the team: its name in `name`, `waiting` or `changed` in `note`. An ID holds no slash, so the one of the name is a colon there.
 ##   notices  {id}: what holds for the whole rig. `team-disabled` stands while the team services are disabled on this host
 ##   addresses {address}: each address a contact holds. The API compares with them, and sends them to nobody
 BEGIN {
@@ -43,6 +44,7 @@ $1 == "address" { addressTexts[++addressCount] = $2 ; next ; }
 $1 == "organisation" { addGroup( "organisation:" $2, "organisation", $3 ) ; next ; }
 $1 == "product" { productIds[++productCount] = $2 ; addGroup( "product:" $2, "product", $3 ) ; next ; }
 index( $1, "SESSION: " ) == 1 { sessionProducts[$2] = ( $3 == "-" ? "" : $3 ) ; next ; }
+$1 == "access-project" { if ( $3 != "approved" ) { projectNames[++projectCount] = $2 ; projectStates[projectCount] = $3 ; } ; next ; }
 $1 == "notice" { noticeIds[++noticeCount] = $2 ; next ; }
 $1 == "member" { addMember( "workspace", "member:" $2, "member", $2, "", ( $11 == "running" ? "running" : "" ) ) ; next ; }
 $1 == "session" {
@@ -120,6 +122,10 @@ END {
 		if ( askAddressees[askIndex] == "human-owner" ) {
 			for ( ownerIndex = 1 ; ownerIndex <= ownerCount ; ownerIndex++ ) { addWaiting( askIds[askIndex], ownerIds[ownerIndex], askKinds[askIndex], askTexts[askIndex], askOwners[askIndex], askSessions[askIndex], askSinces[askIndex], askItems[askIndex] ) ; }
 		} else if ( askAddressees[askIndex] in contactName ) { addWaiting( askIds[askIndex], askAddressees[askIndex], askKinds[askIndex], askTexts[askIndex], askOwners[askIndex], askSessions[askIndex], askSinces[askIndex] ) ; }
+	}
+	for ( projectIndex = 1 ; projectIndex <= projectCount ; projectIndex++ ) {
+		projectId = projectNames[projectIndex] ; gsub( "/", ":", projectId )
+		for ( ownerIndex = 1 ; ownerIndex <= ownerCount ; ownerIndex++ ) { addWaiting( "project:" projectId, ownerIds[ownerIndex], "project", projectNames[projectIndex], projectStates[projectIndex] ) ; }
 	}
 	printf "],\"inbox\":["
 	for ( waitIndex = 1 ; waitIndex <= waitCount ; waitIndex++ ) {

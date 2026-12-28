@@ -64,6 +64,9 @@ account-key-drop	tool	tier-contact	rig	own	-
 person-read	tool	tier-admin	rig	look	-
 person-access	tool	tier-moot	rig	look	-
 access-holders	tool	tier-admin	rig	look	-
+project-read	tool	tier-owner	rig	look	-
+project-approve	tool	tier-owner	rig	own	-
+project-drop	tool	tier-owner	rig	own	-
 look-at	tool	tier-admin	rig	own	-
 look-end	api	tier-moot	rig	look	-
 person-save	tool	tier-admin	rig	own	-

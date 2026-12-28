@@ -34,7 +34,7 @@ AgentsToolsContactsKeywordAccess(){ ## the operation, contact id or keyword, its
 		AgentsToolsContactsRecord "$keyOp" || return 1
 		keyPeople=( "$contactsPersons/"*.md )
 		[ -f "${keyPeople[0]}" ] || return 0
-		keyRows="$( LC_ALL=C awk -v personRows=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHolders.awk" "${keyPeople[@]}" )" || return 1
+		keyRows="$( LC_ALL=C awk -v personRows=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHolders.awk" "${keyPeople[@]}" )" || return 1
 	elif [[ "$2" =~ ^role:[A-Za-z0-9._@/-]+$ && -z "$keyGiver" ]] ; then
 		keyRows="person"$'\t'"$2"$'\t'"tier-contact"$'\t\t'"$2"
 	elif [[ "$keyOp $2" =~ ^--access-read\ tier:tier-(contact|client|admin|owner)$ ]] ; then

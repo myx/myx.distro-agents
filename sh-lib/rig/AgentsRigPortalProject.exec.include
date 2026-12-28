@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalProject.exec.include -- the commands `project-read`, `project-approve` {project, digest} and `project-drop` {project} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the limited projects, and the approval without which nothing of one counts.
+## `project-read` {project} answers the frame `project`, and with no project the frame `projects` (AgentsRigPortalProject.awk). For tier-owner of the team alone. Nothing is printed for what is done.
+local projectName projectRow projectRows="" contactsProjectsKnown="" contactsProjectsDeclared="" contactsProjectsRows=""
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+projectName="$( AgentsToolsRigPortalField arguments.project )"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include" || return 2
+contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
+## who may give the tier of an owner: the tier on record counts, and not the one in the frame
+AgentsToolsContactsTiersGiverMay role:project tier-owner || { echo "the approval of a project is for the owner of the rig" >&2 ; return 1 ; }
+type AgentsToolsContactsProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjects.decl.include" || return 2
+AgentsToolsContactsProjects || return 2
+if [ "$1" = --project-read ] && [ -z "$projectName" ] ; then
+	printf '%s' "$contactsProjectsRows" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalProject.awk"
+	return 0
+fi
+projectRow=$'\n'"$contactsProjectsRows"
+case "$projectRow" in
+	*$'\n'"$projectName"$'\t'*) projectRow="${projectRow##*$'\n'"$projectName"$'\t'}" ; projectRow="${projectRow%%$'\n'*}" ;;
+	*) echo "no such project waits for an approval" >&2 ; return 1 ;;
+esac
+type AgentsToolsContactsProjectsSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjectsSet.decl.include" || return 2
+case "$1:$projectRow" in
+	--project-read:*)
+		case "$projectRow" in
+			*$'\t''no digest: '*) ;;
+			*) projectRows="$( AgentsToolsContactsProjectsDeclares "$projectName" )" || return 2 ;;
+		esac
+		printf '%s\t%s\n%s\n' "$projectName" "$projectRow" "$projectRows" | PROJECT_NAME="$projectName" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalProject.awk"
+	;;
+	--project-approve:*$'\t''no digest: '*) echo "the project cannot be approved: ${projectRow#*no digest: }" >&2 ; return 1 ;;
+	--project-approve:*)
+		projectRow="${projectRow#*$'\t'}"
+		[ "${projectRow%%$'\t'*}" = "$( AgentsToolsRigPortalField arguments.digest )" ] || { echo "the files of the project changed since you read them" >&2 ; return 1 ; }
+		AgentsToolsContactsProjectsSet --access-project-approve "$projectName" "${projectRow%%$'\t'*}" > /dev/null || return 2
+	;;
+	--project-drop:waiting*) echo "there is no approval of that project" >&2 ; return 1 ;;
+	--project-drop:*) AgentsToolsContactsProjectsSet --access-project-drop "$projectName" > /dev/null || return 2 ;;
+esac

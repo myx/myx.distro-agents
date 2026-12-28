@@ -32,6 +32,26 @@ AgentsToolsContactsHolders(){ ## the operation, tier, [--item <file>], scope wor
 	[ -d "${MDAT_DATA_ROOT:-/nonexistent}/contacts" ] || { echo "$MDSC_CMD: ⛔ ERROR: $holdOp: this workspace has no team data with a contacts store" >&2 ; return 1 ; }
 	holdPeople=( "$MDAT_DATA_ROOT/contacts/persons/"*.md )
 	[ -f "${holdPeople[0]}" ] || return 0
-	holdRows="$( LC_ALL=C awk -v tierNeeded="$holdTier" -v scopeWords="$holdWords" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHolders.awk" "${holdPeople[@]}" | LC_ALL=C sort -t $'\t' -k1,1 )"
+	holdRows="$( LC_ALL=C awk -v tierNeeded="$holdTier" -v scopeWords="$holdWords" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHolders.awk" "${holdPeople[@]}" | LC_ALL=C sort -t $'\t' -k1,1 )"
 	[ -z "$holdRows" ] || printf '%s\n' "$holdRows"
+}
+
+## The holders of each of several scope words in one pass over the person records, by the same rule (AgentsContactsHoldersEach.awk): a row `<place of the word>`, the word, `<contact id>`, its tier there and `team` or the word,
+## TAB between, for each contact that holds at least the tier at the word, by place of the word and then by contact id. rc 1, and nothing on stdout, for a tier or a word that is none.
+AgentsToolsContactsHoldersEach(){ ## the operation, tier, scope words...
+	local eachOp="$1" eachTier="${2:-}" eachWords="" eachPeople eachRows
+	shift 2 2> /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: $eachOp: syntax is <tier> <scope word>..." >&2 ; return 1 ; }
+	case "$eachTier" in tier-contact|tier-client|tier-admin|tier-owner) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $eachOp: the tier is tier-contact, tier-client, tier-admin or tier-owner: ${eachTier:-<nothing>}" >&2 ; return 1 ;; esac
+	[ $# -gt 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: $eachOp: syntax is <tier> <scope word>..." >&2 ; return 1 ; }
+	while [ $# -gt 0 ] ; do
+		case "$1" in ''|-*|*[!A-Za-z0-9._:/-]*) echo "$MDSC_CMD: ⛔ ERROR: $eachOp: not a scope word (a project id, product id, service or namespace): $1" >&2 ; return 1 ;; esac
+		[ "${#1}" -le 256 ] || { echo "$MDSC_CMD: ⛔ ERROR: $eachOp: not a scope word, over 256 characters: ${1:0:40}" >&2 ; return 1 ; }
+		eachWords="$eachWords $1"
+		shift
+	done
+	[ -d "${MDAT_DATA_ROOT:-/nonexistent}/contacts" ] || { echo "$MDSC_CMD: ⛔ ERROR: $eachOp: this workspace has no team data with a contacts store" >&2 ; return 1 ; }
+	eachPeople=( "$MDAT_DATA_ROOT/contacts/persons/"*.md )
+	[ -f "${eachPeople[0]}" ] || return 0
+	eachRows="$( LC_ALL=C awk -v tierNeeded="$eachTier" -v scopeWords="$eachWords" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierRule.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHoldersEach.awk" "${eachPeople[@]}" )" || { echo "$MDSC_CMD: ⛔ ERROR: $eachOp: the person records could not be read -- nothing is shown" >&2 ; return 1 ; }
+	[ -z "$eachRows" ] || LC_ALL=C sort -t $'\t' -k1,1n -k3,3 <<< "$eachRows"
 }

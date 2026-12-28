@@ -23,6 +23,14 @@ ModRows(){ ## --model
 	AgentsToolsManagerSessionRows --manager-session-list active || return 1
 	set -- --read-pending-reply magic-coordinator --any-owner
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include" || return 1
+	local modRow contactsProjectsKnown="" contactsProjectsDeclared="" contactsProjectsRows=""
+	type AgentsToolsContactsProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjects.decl.include" || return 1
+	## the source tooling reads names that may be unset
+	set +u
+	AgentsToolsContactsProjects || return 1
+	while IFS= read -r modRow ; do
+		[ -z "$modRow" ] || printf 'access-project\t%s\n' "$modRow"
+	done <<< "$contactsProjectsRows"
 	[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || printf 'notice\tteam-disabled\n'
 }
 modRows="$( ModRows --model )" || { echo "⛔ ERROR: $MDSC_CMD: the rig could not be read" >&2 ; exit 2 ; }

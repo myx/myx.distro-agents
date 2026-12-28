@@ -234,6 +234,12 @@ rigAssert "changed: what is new and what is gone are marked" "$( rigDeclares )" 
 rigContacts --access-project-drop farm/web-lim > /dev/null
 rigAssert "after a drop every row is new again" "$( rigDeclares | LC_ALL=C awk -v RS='|' 'NF { print $1 ; }' | sort -u )" new
 ln -s "$rigTmp/helper.sh" "$rigLim/portal/lib/link.sh"
+rigSettings "$( id -un )" farm/web-trust
+ln -s "$rigTmp/helper.sh" "$rigWs/source/farm/web-lim2/data/portal/lib/link.sh"
+rm "$rigLim/portal/lib/link.sh"
+rigAssert "another project that cannot be approved takes no row from this one" "$( rigDeclares | LC_ALL=C awk -v RS='|' 'NF { print $1 ; }' | sort -u )" new
+rm "$rigWs/source/farm/web-lim2/data/portal/lib/link.sh"
+ln -s "$rigTmp/helper.sh" "$rigLim/portal/lib/link.sh"
 rigAssert "of one that cannot be approved only its own row is given, with the reason" "$( rigDeclares )$( rigContacts --access-project-read farm/web-lim | grep -c 'no digest: data/portal/lib/link.sh is a link' )" 1
 rm "$rigLim/portal/lib/link.sh"
 rigAssert "a trusted project has nothing to approve, and is refused" "$( rigContacts --access-project-read farm/web-trust > /dev/null ; echo "$?" ) $( grep -c 'ERROR' "$rigTmp/err" )" "1 1"

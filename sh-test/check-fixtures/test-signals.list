@@ -274,3 +274,8 @@ common/AgentsRigPortalTasksCheck.py|1|serviceProcess.kill()|the child process th
 session/AgentsSpawnLimitLiveRunsCheck.test.sh|1|trap 'kill -9 "$rigSpawnLimitStandIn" 2> /dev/null ; chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT|the check's own process, started by this check and named in its own variable or pid file
 session/AgentsSpawnLimitRegistryCheck.test.sh|1|trap 'kill -9 "$rigSpawnLimitStandIn" 2> /dev/null ; chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT|the check's own process, started by this check and named in its own variable or pid file
 check-fixtures/AgentsHarnessHooks.legacy.sh|1|kill "$watchSleep" 2>/dev/null ; exit 0' TERM ; sleep 60 & watchSleep=$! ; wait "$watchSleep"|@kept-copy
+common/AgentsHookFireCheck.test.sh.b6|2|kill $( jobs -pr )|@running-job
+common/AgentsRigPortalAsksCheck.py|1|serviceProcess.kill()|the child process this code started itself, held in its own Popen object; no pid is read from another process's record
+common/AgentsRigPortalPartsCheck.py|1|os.killpg(runProcess.pid, signal.SIGKILL)|@uncollected
+config/AgentsTempNamesCheck.test.sh.bak4|1|kill -TERM "$$"|@text
+config/AgentsTempNamesCheck.test.sh.bak4|1|kill -KILL "$$"|@text

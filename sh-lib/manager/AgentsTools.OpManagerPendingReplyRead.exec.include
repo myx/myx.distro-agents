@@ -4,7 +4,12 @@
 ## AgentsTools.OpManagerPendingReplyRead.exec.include -- the operation `--manager-pending-reply-read`, sourced by AgentsTools.ManagerPendingReply.decl.include with the operation's arguments.
 ## What can be done with one question: one `question` row, then an `answer` row for each
 ## answer it takes while it is open. TAB-separated, their form the help entry's. Changes
-## nothing, and reads no thread.
+## nothing, and reads no thread. With no `--id` it lists the questions instead, the one list form
+## (AgentsTools.OpManagerPendingReplyList.exec.include).
+		case " $* " in
+			*" --id "*) ;;
+			*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerPendingReplyList.exec.include" ; return $? ;;
+		esac
 		local readOp="$1" readAs readStatus readText="-" readReject="-" readDismiss="no" readField readRow=""
 		shift
 		AgentsToolsManagerPendingReplyRecord "$readOp" "--id <pending-id>" "$@" || { set +e ; return 1 ; }
