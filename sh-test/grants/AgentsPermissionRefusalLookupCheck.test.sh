@@ -17,7 +17,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPermissionRefusalLookupCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2> /dev/null || : ; rm -rf -- "$rigTmp"' EXIT
+trap '[ -n "${RIG_KEEP:-}" ] || { chmod -R u+w "$rigTmp" 2> /dev/null || : ; rm -rf -- "$rigTmp" ; }' EXIT
 rigWs="$rigTmp/ws"
 rigData="$rigTmp/data"
 rigHome="$rigTmp/home"
@@ -100,6 +100,10 @@ rigTraceCount(){ ## pattern
 rigIndexFile(){
 	printf '%s/.local/agents/refusal-index/%s' "$rigWs" "$1"
 }
+rigIndexLineCount(){ ## file, exact line
+	[ -f "$1" ] || { printf 0 ; return 0 ; }
+	LC_ALL=C grep -cxF -- "$2" "$1" 2> /dev/null || :
+}
 
 echo "-- 1. the writer keeps the refusal-id lookup --"
 rigWriteRc=0
@@ -114,6 +118,13 @@ if [ -n "$rigId" ] ; then
 	rigLookupValue=""
 	{ IFS= read -r rigLookupValue < "$( rigIndexFile "$rigId" )" ; } 2> /dev/null || :
 	rigAssert "the lookup entry names the refusal session" "$rigLookupValue" "$rigSession"
+	rigAssert "the writer lists the refusal id in the session-local refusal registry" \
+		"$( rigIndexLineCount "$rigSessionDir/refusals.index" "$rigId" )" 1
+fi
+if [ -z "$rigId" ] ; then
+	echo "⛔ ERROR: no refusal id was printed; rc=$rigWriteRc" >&2
+	sed -n '1,12p' "$rigTmp/refusal.out.err" >&2 || :
+	exit 1
 fi
 
 echo "-- 2. the direct session folder still answers first, with no scan --"
@@ -137,6 +148,8 @@ rigRunTool "$rigTmp/refusal2.out" --intern-op-permission-refusal-log magic-coord
 rigId2="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/refusal2.out" | sed -n 1p )"
 rigAssert "the second refusal was recorded with its lookup entry" \
 	"$( [ -n "$rigId2" ] && [ -f "$( rigIndexFile "$rigId2" )" ] && printf present || printf absent )" present
+rigAssert "the second writer adds its id to the session-local refusal registry" \
+	"$( rigIndexLineCount "$rigSessionDir/refusals.index" "$rigId2" )" 1
 rigLookup "$rigId2" "" "$rigTmp/entry.out"
 rigAssert "a refusal logged in its session is found by id alone" "$rigLookupRc:$( cat "$rigTmp/entry.out" )" \
 	"0:$rigSessionDir/$rigId2.md"
@@ -149,7 +162,7 @@ rigAssert "that miss on the session argument invokes no AgentsToolsSessionStoreS
 	"$( rigTraceCount 'AgentsToolsSessionStoreSessionFoldersFind' )" 0
 
 echo "-- 4. a missing or unusable entry falls back to the session-folder walk and backfills --"
-rm -f -- "$( rigIndexFile "$rigId2" )"
+rm -f -- "$( rigIndexFile "$rigId2" )" "$rigSessionDir/refusals.index"
 rigLookup "$rigId2" "" "$rigTmp/missing.out"
 rigAssert "a missing entry falls back to the read-only session-folder walk and finds the record" \
 	"$rigLookupRc:$( cat "$rigTmp/missing.out" )" "0:$rigSessionDir/$rigId2.md"
@@ -158,6 +171,8 @@ rigAssert "the fallback invokes AgentsToolsSessionStoreSessionFoldersFind" \
 rigLookupValue=""
 { IFS= read -r rigLookupValue < "$( rigIndexFile "$rigId2" )" ; } 2> /dev/null || :
 rigAssert "the fallback backfills the entry with the refusal session" "$rigLookupValue" "$rigSession"
+rigAssert "the fallback backfills the session-local refusal registry" \
+	"$( rigIndexLineCount "$rigSessionDir/refusals.index" "$rigId2" )" 1
 rigLookup "$rigId2" "" "$rigTmp/backfilled.out"
 rigAssert "the backfilled entry answers with no session-folder scan" "$rigLookupRc:$( cat "$rigTmp/backfilled.out" )" \
 	"0:$rigSessionDir/$rigId2.md"
@@ -172,6 +187,8 @@ rigAssert "the unusable-entry fallback invokes AgentsToolsSessionStoreSessionFol
 rigLookupValue=""
 { IFS= read -r rigLookupValue < "$( rigIndexFile "$rigId2" )" ; } 2> /dev/null || :
 rigAssert "the unusable entry is replaced with the refusal session" "$rigLookupValue" "$rigSession"
+rigAssert "the unusable-entry backfill leaves one session-local refusal line" \
+	"$( rigIndexLineCount "$rigSessionDir/refusals.index" "$rigId2" )" 1
 
 echo "-- 5. an id no record holds keeps the not-found result --"
 rigMissingId="refusal-00000000-0000-4000-8000-000000000000"

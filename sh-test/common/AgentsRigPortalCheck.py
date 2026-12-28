@@ -259,6 +259,7 @@ try:
     check("a tier held for a product opens nothing of the whole rig", [windowKey for windowKey in offeredIn("offers", "account-save") if windowKey[0] == "cal"], [])
     check("a feature a role hides takes its commands with it", [[windowKey[1] for windowKey in offeredIn("offers", commandWord) if windowKey[0] == "mia"] for commandWord in ("try-manage", "knowledge-search", "dispatch-read")], [["", "role:dim", "product:p1"], ["role:night", "role:dim", "product:p1"], ["", "role:night", "role:dim"]])
     check("nor is a command the rig does not carry out yet", [offeredIn("offers", rowFields[0]) for rowFields in listRows["commands"] if rowFields[1] == "later" and offeredIn("offers", rowFields[0])], [])
+    check("only an owner may give the tier of an owner, and an admin asks for it in vain", (offeredIn("offers", "person-save:tier-owner"), errorOf(roleWindows["ivy", ""][0].ask("person-save", {"id": "dan", "tier": "tier-owner"}))[2]), ([("boss", "")], "this needs tier-owner"))
     callCount, takenCommands = len(toolCalls()), []
     for windowKey, (socketClient, signedData) in roleWindows.items():
         for commandWord, commandKind, minimumTier in [rowFields[:3] for rowFields in listRows["commands"]]:

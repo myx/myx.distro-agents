@@ -62,6 +62,7 @@ refusalDir="$( AgentsToolsPermissionSessionDir "$refusalSession" )" || {
 	echo "$MDSC_CMD: ⛔ ERROR: can't write the refusal record, so no refusal id exists" >&2
 	set +e ; return 1
 }
+AgentsToolsPermissionRefusalIndexAdd "$refusalId" "$refusalSession" "$refusalDir" || :
 ## The id on stdout before the post, because the record already stands without it.
 printf '%s\n' "$refusalId"
 ## How to ask for the call, one `HINT: <text>` line each, for whoever refused it to print.

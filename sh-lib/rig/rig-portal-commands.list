@@ -1,5 +1,5 @@
 ## The commands of the rig portal's API, declared once: a row a command, six fields with a TAB between them. Read by AgentsRigPortalApi.py. A command with no row is refused.
-##   command         the wire command; `<command>:<action>` where its arguments name an action, so each action has its own tier
+##   command         the wire command; `<command>:<action>` where its arguments name an action, so each action has its own tier, and `<command>:<tier>` for one that gives that tier
 ##   kind            api: answered by the API itself; tool: by the tool program of the rig, for `person-request-…` by the act it asks that program for, for `feature-request` by its `parts-read`, and for a dismissal by its log; later: neither offered nor served, as the tool program does not carry it out yet
 ##   minimum tier    the lowest contact tier that may call it, or `-`: no sign-in is needed
 ##   concerns        whose tier counts: that of the role the window acts in for `role`, and for the `device` or the `group` the command names no more than the one held for its product. For `rig` that of the team, and in the role of a product no command from tier-admin up is there
@@ -60,6 +60,7 @@ access-holders	tool	tier-admin	rig	look	-
 look-at	tool	tier-admin	rig	own	-
 look-end	api	tier-moot	rig	look	-
 person-save	tool	tier-admin	rig	own	-
+person-save:tier-owner	tool	tier-owner	rig	own	-
 person-drop	tool	tier-admin	rig	own	-
 person-keyword	tool	tier-admin	rig	own	-
 person-suspend	tool	tier-admin	rig	own	-

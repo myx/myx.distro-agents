@@ -70,6 +70,8 @@ check("a tier for the product alone opens the product alone", (groupsOf(adaView)
 check("the product shows the member who works on it", [memberData["name"] for memberData in adaView["members"] if (memberData["group"], memberData["kind"]) == (PRODUCT, "member")], ["keeper-x"])
 benView = seen("ben", "tier-contact")
 check("a contact sees the own organisation and no session", (groupsOf(benView), benView["links"], benView["status"], benView["inbox"]), ([ACME], [], [], []))
+check("a row says whom an admin may look as: a contact in use, each of whose tiers is below theirs", [sorted({memberData["account"] for memberData in seen(accountName, tierName)["members"] if "look-at" in memberData.get("offers", ())}) for accountName, tierName in (("boss", "tier-owner"), ("ivy", "tier-admin"), ("hal", "tier-client"))],
+      [["ada", "ben", "eve", "gil", "hal", "ivy"], ["ada", "ben", "eve", "gil", "hal"], []])
 eveText = json.dumps(seen("eve", "tier-contact"))
 check("a person of another organisation finds nobody of this one", [wordText for wordText in ("acme", "Acme", "boss", "ada", "rmm2", "s-one", "keeper-x") if wordText in eveText], [])
 check("the rig knows every address of its contacts, and no person is sent them", (sorted(rowData["address"] for rowData in portalApi.modelData.get("addresses", [])), "ada@example.org" in json.dumps(ownerView)), (["ada.two@example.org", "ada@example.org"], False))

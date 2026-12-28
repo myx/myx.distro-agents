@@ -83,7 +83,10 @@ AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){ ## member, the workspac
 	fi
 	if [ -z "$settleName" ] ; then
 		## The workspace's own naming: one payer for every spawn of this workspace.
-		settlePath="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || return 1
+		settlePath="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || {
+			echo "$MDSC_CMD: $3: ⛔ ERROR: the workspace that pays for this spawn of $1 could not be settled -- nothing was started" >&2
+			return 1
+		}
 		[ -n "$settlePath" ] || return 0
 		printf '%s\n' "$settlePath" ; return 0
 	fi

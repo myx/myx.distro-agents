@@ -64,12 +64,30 @@ AgentsToolsPermissionSessionDir(){ ## session id
 	printf '%s' "$sessionDir"
 }
 
-## The record of one refusal, into the named variable: the file the named session keeps for that refusal id, else the file the
-## one session that keeps it holds. rc 1, the variable empty, where no session here keeps a record of that id. The session is
-## the one the ask names, and a session this workspace does not name is looked for by the session concern's own walk
-## (AgentsToolsSessionStoreSessionFoldersFind).
+## One refusal's kept lookup: the global refusal index names its session by refusal id, and the session's
+## refusals.index names the id. Best effort; the session-folder walk finds any record they miss.
+AgentsToolsPermissionRefusalIndexAdd(){ ## refusal id, session id, session folder
+	local indexId="${1:-}" indexSession="${2:-}" indexFolder="${3:-}" indexLine=""
+	case "$indexId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$indexSession" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] && [ -n "$indexFolder" ] && [ -d "$indexFolder" ] && [ -f "$indexFolder/$indexId.md" ] || return 1
+	mkdir -p "$MMDAPP/.local/agents/refusal-index" 2> /dev/null || return 1
+	printf '%s\n' "$indexSession" > "$MMDAPP/.local/agents/refusal-index/$indexId" 2> /dev/null || return 1
+	if [ -f "$indexFolder/refusals.index" ] ; then
+		while IFS= read -r indexLine || [ -n "$indexLine" ] ; do
+			[ "$indexLine" = "$indexId" ] || continue
+			return 0
+		done < "$indexFolder/refusals.index"
+	fi
+	printf '%s\n' "$indexId" >> "$indexFolder/refusals.index" 2> /dev/null || return 1
+	return 0
+}
+
+## The record of one refusal, into the named variable: the named session's own file, else the kept refusal-id lookup,
+## else the session-folder walk, which backfills the lookup. rc 1, the variable empty, where no session here keeps a
+## record of that id.
 AgentsToolsPermissionRefusalRecordInto(){ ## variable, refusal id, session id (may be empty)
-	local recordFolder="" recordSession="${3:-}"
+	local recordFolder="" recordSession="${3:-}" recordLookup="" recordLine=""
 	case "${1:-}" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
@@ -82,11 +100,33 @@ AgentsToolsPermissionRefusalRecordInto(){ ## variable, refusal id, session id (m
 			[ -z "$recordFolder" ] || { printf -v "$1" '%s' "$recordFolder/${2}.md" ; return 0 ; }
 		;;
 	esac
+	## The kept refusal-id index: its entry names the session, whose refusals.index lists the id.
+	recordLookup="${MMDAPP%/}/.local/agents/refusal-index/${2}"
+	recordSession=""
+	if [ -f "$recordLookup" ] ; then
+		IFS= read -r recordSession < "$recordLookup" || :
+	fi
+	case "$recordSession" in ''|-|.|..|*/*|*[[:space:]]*) recordSession="" ;; esac
+	if [ -n "$recordSession" ] ; then
+		AgentsToolsSessionStoreSessionFolderInto recordFolder "$MMDAPP" "$recordSession" || recordFolder=""
+		if [ -z "$recordFolder" ] || [ ! -f "$recordFolder/${2}.md" ] ; then
+			recordFolder=""
+		else
+			recordLine=""
+			[ ! -f "$recordFolder/refusals.index" ] || while IFS= read -r recordLine || [ -n "$recordLine" ] ; do
+				[ "$recordLine" = "${2}" ] && break
+				recordLine=""
+			done < "$recordFolder/refusals.index"
+			[ "$recordLine" = "${2}" ] || recordFolder=""
+		fi
+		[ -z "$recordFolder" ] || { printf -v "$1" '%s' "$recordFolder/${2}.md" ; return 0 ; }
+	fi
 	## The store of this workspace alone: a refusal another workspace keeps is not this one's to read.
 	type AgentsToolsSessionStoreSessionFoldersFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionFoldersFind.decl.include"
 	while IFS= read -r recordFolder ; do
 		[ -f "$recordFolder/${2}.md" ] || continue
 		printf -v "$1" '%s' "$recordFolder/${2}.md"
+		AgentsToolsPermissionRefusalIndexAdd "${2}" "${recordFolder##*/}" "$recordFolder" || :
 		return 0
 	done <<< "$( AgentsToolsSessionStoreSessionFoldersFind "${MMDAPP:-}" "${2}.md" )"
 	return 1

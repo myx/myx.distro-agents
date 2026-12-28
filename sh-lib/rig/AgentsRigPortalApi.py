@@ -368,6 +368,10 @@ class PortalApi:
             ## nothing tells the rows of one person or session apart then, so each stands once. The tier in a row is the one held in its group
             linkRows = list({linkData.get("device"): dict(linkData, group="") for linkData in linkRows}.values())
             memberRows = list({memberData.get("account"): dict(memberData, group="", tier="") for memberData in memberRows}.values())
+        if "look-at" in shownUser["offers"]:
+            ## a row says whom this admin may look as: a contact in use, each of whose tiers is below the own one
+            closedAccounts = {memberData.get("account") for memberData in modelData["members"] if memberData.get("kind") != "contact" or memberData.get("note") == "suspended" or TIER_RANKS.get(memberData.get("tier"), -1) >= TIER_RANKS[personData["tier"]]}
+            memberRows = [memberData if memberData.get("account") in closedAccounts else dict(memberData, offers=["look-at"]) for memberData in memberRows]
         blankFields = {fieldName: "" for fieldName, listName in (("device", "sessions"), ("item", "dispatch")) if listName not in shownLists}
         return {
             "groups": [groupData for groupData in modelData["groups"] if groupData.get("id") in groupIds] if "groups" in shownLists else [],
@@ -501,8 +505,8 @@ class PortalApi:
             if not isinstance(frameData, dict) or type(frameData.get("sequence")) is not int or not isinstance(frameData.get("command"), str) or not isinstance(frameData.get("arguments", {}), dict):
                 raise ApiRefusal("a frame is an object with a whole number `sequence`, a text `command` and an object `arguments`")
             sequenceNumber, commandName, argumentData = frameData["sequence"], frameData["command"], frameData.get("arguments", {})
-            actionName = argumentData.get("action")
-            commandWord = "%s:%s" % (commandName, actionName) if isinstance(actionName, str) else commandName
+            ## the row of the action or the tier it names comes before the one of the command
+            commandWord = next((narrowWord for narrowWord in ("%s:%s" % (commandName, argumentData.get(fieldName)) for fieldName in ("action", "tier")) if narrowWord in self.commandRows), commandName)
             commandRow = self.commandRows.get(commandWord)
             if commandRow is None:
                 raise ApiRefusal("the command is not served")
