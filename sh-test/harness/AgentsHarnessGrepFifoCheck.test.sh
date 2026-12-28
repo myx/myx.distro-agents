@@ -23,10 +23,12 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
 rigInclude="$rigPackage/sh-lib/harness/AgentsHarnessToolsFile.decl.include"
+rigAccess="$rigPackage/sh-lib/harness/AgentsHarnessAccess.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigInclude" ] || rigRefuse "the harness file tools are not at $rigInclude"
+[ -f "$rigAccess" ] || rigRefuse "the harness access gate is not at $rigAccess"
 [ -f "$rigPackage/sh-lib/harness/AgentsHarnessGrepPatternToPosix.awk" ] || rigRefuse "the Grep pattern reader is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
@@ -56,6 +58,7 @@ rigAssert(){ ## what is asserted, got, want
 ## ones. The call is bounded at 30 seconds, and a call that overran says so in its own answer.
 cat > "$rigTmp/prelude.sh" <<'PRELUDE'
 . "$RIG_INCLUDE" || exit 1
+. "$RIG_ACCESS" || exit 1
 AgentsHarnessReadGate(){ harnessResolvedPath="$2" ; return 0 ; }
 AgentsHarnessRefusal(){ printf 'REFUSED: %s\n' "$3" ; return 1 ; }
 harnessScratch="$RIG_SCRATCH"
@@ -63,7 +66,7 @@ harnessReadCap=100000
 PRELUDE
 rigGrep(){ ## the output mode, then the path and the pattern
 	rigMode="$1" ; rigPath="$2" ; rigPattern="$3"
-	RIG_INCLUDE="$rigInclude" RIG_SCRATCH="$rigScratch" \
+	RIG_INCLUDE="$rigInclude" RIG_ACCESS="$rigAccess" RIG_SCRATCH="$rigScratch" \
 		bash -c '. "$1" ; shift ; AgentsHarnessToolGrep "$@"' rig-grep "$rigTmp/prelude.sh" "$rigPattern" "$rigPath" "" "" "" "" "$rigMode" \
 		> "$rigTmp/out" 2>&1 &
 	rigGrepPid="$!"

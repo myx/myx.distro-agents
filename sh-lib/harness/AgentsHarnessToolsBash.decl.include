@@ -299,13 +299,15 @@ AgentsHarnessEndTree(){ ## pid
 
 ## The whole tree is read, each process with when it began, before any signal: once its parent is gone a child is found no other way.
 ## TERM goes to the pid first, so a wrapper is ended before it sees its child end and records that as the task's own status.
-AgentsHarnessTreeTerm(){ ## variable, pid -- sets "<pid> <start>" lines, for AgentsHarnessTreeKill
+## A third word ends the descendants first instead, so a wrapper still gathers what its command wrote.
+AgentsHarnessTreeTerm(){ ## variable, pid, any word -- sets "<pid> <start>" lines, for AgentsHarnessTreeKill
 	local treeList="$2" treeNext="$2"
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 	while treeNext="$( pgrep -P "$treeNext" 2> /dev/null | LC_ALL=C tr '\n' ',' )" ; [ -n "$treeNext" ] ; do
 		treeNext="${treeNext%,}" ; treeList="$treeList,$treeNext"
 	done
 	printf -v "$1" '%s' "$( printf '%s\n' ${treeList//,/ } | AgentsToolsRunProcessesBegan 2> /dev/null )"
+	[ -z "${3:-}" ] || { AgentsHarnessEndTree "$2" ; return 0 ; }
 	kill -TERM ${treeList//,/ } 2> /dev/null || :
 }
 

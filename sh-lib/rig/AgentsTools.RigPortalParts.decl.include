@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.RigPortalParts.decl.include -- the parts that projects offer to the rig portal, for one person. Sourced, never run.
-## A project offers a part with `Declares: magic-team:part:<id>:<folder>` in its project.inf. It is seen once source ingest has taken it in. The folder holds:
+## A project offers a part with `Declares: magic-team:part:<id>:<folder>` in its project.inf. It is seen once source ingest has taken it in, and a limited project's only while approved (AgentsTools.ContactsProjects.decl.include). The folder holds:
 ##   part.list          rows with a TAB between the fields: `part <name> <icon> [<minimum tier>]`, then `call <id> <read|write> <tier or feature>`, where the first call the person may make opens the part. Below its call, `about <id> <purpose>` offers the call in the lists and on the command line of the portal, and `field <id> <name> <text|long|number|flag|choice|several|moment|day|clock|mail|phone|map> <required|optional> <options, with a comma between, for choice and several alone> <label>` is a value it asks for
 ##                      `option <call> <field> <option id> <name> [<hint> <icon> <refusal>]`, below the row of a choice or a several whose options cell is empty, is one of its options, in the order of the rows. The id is letters, digits, `.`, `_` and `-`, and starts with a letter or a digit
 ##                      `trait <call> <field> <trait> <value>`, below the row of the field, each once: `hint` (any kind); `value`, the start value (text, long, number, flag as `true` or `false`, choice as one of its options, day, clock, mail, phone); `min` (number); `max` (a number for number, a whole count for text, long, mail and phone); `step` (above 0), `digits` (0 to 9) and `unit` (number); `shows` as `menu`, `tabs` or `radio` (choice); `open` as `true` (flag). A number is written as in JSON, without an exponent
@@ -15,23 +15,30 @@
 ##                      `directory <id>` names the one that answers {"nodes": [{id, name, note, text, call, values, edges}]}. An edge is {name, and one of person, group, session or node with its id}. An edge to what the person cannot see is not shown
 ##                      `form <id> <html file in the project>` lays out the form of a call: `<form-field name="...">` for each field, headings, paragraphs, lists and `<section class="columns">` around them. The Hub takes nothing else from it. A field it does not name follows after it
 ##                      a call that asks for a word to type or shows a plan first is not described: the description runs it at once
-##   part.sh            run with bash as `part.sh <call> <tier held>` (AgentsRigPortalPartCall.exec.include)
+##   part.sh            run with bash as `part.sh <call> <tier held>`, for 20 s at most, with the few settings and the limit of the answer that AgentsRigPortalPartCall.exec.include names
 ##                      Where it refuses, it may write {"refusal": text, "fields": {name: reason}} on stdout, to say for each field why
 
 ## The rows of AgentsRigPortalParts.awk, of every part or of the one named. rc 1 where the declarations or the contact cannot be read.
 AgentsToolsRigPortalParts(){ ## contact id, role, part id or empty, tier of one who looks at the person or empty
-	local partsDeclared partsProject partsRest partsFolder partsRows="" partsLists=()
-	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
-	partsDeclared="$( AgentsToolsDistroDoor "$MMDAPP" "magic-team:part:${3:+$3:}" )" || return 1
+	local partsProject partsRest partsFolder partsRows="" partsLists=()
+	## loaded before the three names are declared, which take over what a caller worked out
+	type AgentsToolsContactsProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjects.decl.include"
+	local contactsProjectsKnown="$contactsProjectsKnown" contactsProjectsDeclared="$contactsProjectsDeclared" contactsProjectsRows="$contactsProjectsRows"
+	AgentsToolsContactsProjects say || return 1
 	while read -r partsProject partsRest ; do
-		[ -z "$3" ] || partsRest="$3:$partsRest"
+		case "$partsRest" in "part:${3:+$3:}"*) partsRest="${partsRest#part:}" ;; *) continue ;; esac
+		## a part of a project that is not approved is in no list, so no call of it runs
+		case $'\n'"$contactsProjectsRows" in
+			*$'\n'"$partsProject"$'\t'approved$'\t'*) ;;
+			*$'\n'"$partsProject"$'\t'*) continue ;;
+		esac
 		partsFolder="${partsRest#*:}"
 		case "${partsRest%%:*}" in ''|*[!a-z0-9-]*) continue ;; esac
 		case "$partsFolder" in ''|/*|*..*|*[!A-Za-z0-9._/-]*) echo "portal parts: $partsProject: ${partsRest%%:*} names no folder of its project: passed over" >&2 ; continue ;; esac
 		[ -f "$MMDAPP/source/$partsProject/$partsFolder/part.list" ] || { echo "portal parts: $partsProject: ${partsRest%%:*} has no part.list: passed over" >&2 ; continue ; }
 		partsRows+=$'\n'"declared"$'\t'"$partsProject"$'\t'"${partsRest%%:*}"$'\t'"$partsFolder"
 		partsLists+=( "$MMDAPP/source/$partsProject/$partsFolder/part.list" )
-	done <<< "$partsDeclared"
+	done <<< "$contactsProjectsDeclared"
 	[ "${#partsLists[@]}" -gt 0 ] || return 0
 	type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
 	partsRest="$( AgentsToolsContactsKeywordAccess --access-read "$1" ${2:+--role "$2"} ${4:+--seen-by "$4"} )" || return 1

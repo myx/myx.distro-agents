@@ -16,7 +16,9 @@
 ##   D<tracking-name>  spawned: a sandbox root starts; its name is the tracking name
 ##   S<record path>    spawned: one record in the current sandbox
 ##   T<state path>     spawned: the state file of one session, before every D and S
-## With stateIndexFile in ENVIRON, that kept index replaces the T entries.
+## With stateIndexFile in ENVIRON, that kept index replaces the T entries. With its partitioned form in
+## stateIndexDirectory and its prefix .rows files as arguments, they do; a missing prefix part reads its
+## session's own control/state in place, and stateIndexSessions names the sessions root.
 ##   E                 spawned: the current sandbox held no record
 ##   A<record path>    pending: one ask record
 ##   B<board path>     pending: one board item, a row only while it carries blocked-on
@@ -90,9 +92,51 @@ function registryBaseName(pathText,    baseText) {
 	return baseText ;
 }
 
+function registryStateFileTake(stateSession, statePath,    stateLine, stateValue, stateWord, stateDate) {
+	stateWord = "" ; stateDate = "" ;
+	while ((getline stateLine < statePath) > 0) {
+		if (stateLine ~ /^state:/) {
+			stateValue = stateLine ;
+			sub(/^state:[ \t]*/, "", stateValue) ;
+			gsub(/[ \t]+$/, "", stateValue) ;
+			gsub(/[ \t]+/, "_", stateValue) ;
+			if (stateWord == "" && stateValue ~ /^[a-z][a-z0-9-]*$/) stateWord = stateValue ;
+		} else if (stateLine ~ /^state-at:/) {
+			stateValue = stateLine ;
+			sub(/^state-at:[ \t]*/, "", stateValue) ;
+			gsub(/[ \t]+$/, "", stateValue) ;
+			gsub(/[ \t]+/, "_", stateValue) ;
+			if (stateDate == "" && stateValue != "") stateDate = stateValue ;
+		}
+	}
+	close(statePath) ;
+	if (stateWord != "") { stateWordOf[stateSession] = stateWord ; stateDateOf[stateSession] = (stateDate == "" ? "-" : stateDate) ; }
+}
+
 BEGIN {
 	stateIndexPath = ENVIRON["stateIndexFile"] ;
-	if (stateIndexPath != "") {
+	stateIndexDirectory = ENVIRON["stateIndexDirectory"] ;
+	stateSessionsDirectory = ENVIRON["stateIndexSessions"] ;
+	if (stateIndexDirectory != "") {
+		stateIndexDirectoryPrefix = stateIndexDirectory "/" ;
+		for (stateIndexArg = 1 ; stateIndexArg < ARGC ; stateIndexArg++) {
+			stateIndexFilePath = ARGV[stateIndexArg] ;
+			if (substr(stateIndexFilePath, 1, length(stateIndexDirectoryPrefix)) != stateIndexDirectoryPrefix) continue ;
+			stateIndexPart = stateIndexFilePath ;
+			sub(/.*\//, "", stateIndexPart) ;
+			sub(/\.rows$/, "", stateIndexPart) ;
+			statePartSeen[stateIndexPart] = 1 ;
+			while ((getline stateIndexLine < stateIndexFilePath) > 0) {
+				stateIndexFields = split(stateIndexLine, stateIndexField, "\t") ;
+				if (stateIndexFields >= 2 && stateIndexField[1] != "" && stateIndexField[2] ~ /^[a-z][a-z0-9-]*$/) {
+					stateWordOf[stateIndexField[1]] = stateIndexField[2] ;
+					stateDateOf[stateIndexField[1]] = (stateIndexField[3] == "" ? "-" : stateIndexField[3]) ;
+				}
+			}
+			close(stateIndexFilePath) ;
+			delete ARGV[stateIndexArg] ;
+		}
+	} else if (stateIndexPath != "") {
 		while ((getline stateIndexLine < stateIndexPath) > 0) {
 			stateIndexFields = split(stateIndexLine, stateIndexField, "\t") ;
 			if (stateIndexFields >= 2 && stateIndexField[1] != "" && stateIndexField[2] ~ /^[a-z][a-z0-9-]*$/) {
@@ -123,12 +167,7 @@ registryRows == "spawned" && entryKind == "T" {
 	stateSession = entryText ;
 	if (sub(/\/control\/state$/, "", stateSession) != 1) next ;
 	stateSession = registryBaseName(stateSession) ;
-	fmCount = 0 ;
-	while ((getline stateLine < entryText) > 0) fmLine[++fmCount] = stateLine ;
-	close(entryText) ;
-	registryIndex() ;
-	stateWord = registryHeader("state") ;
-	if (stateWord ~ /^[a-z][a-z0-9-]*$/) { stateWordOf[stateSession] = stateWord ; stateDateOf[stateSession] = registryHeader("state-at") ; }
+	registryStateFileTake(stateSession, entryText) ;
 	next ;
 }
 
@@ -153,6 +192,9 @@ registryRows == "spawned" && entryKind == "S" {
 	if ( registryColumns >= 16 ) {
 		recordSession = registryHeader("session-id") ;
 		recordStartState = registryHeader("start-state") ;
+		if ( recordSession != "-" && stateIndexDirectory != "" && stateSessionsDirectory != "" && recordSession !~ /[\/[:space:]]/ && !(substr(recordSession, 1, 2) in statePartSeen) ) {
+			registryStateFileTake(recordSession, stateSessionsDirectory "/" recordSession "/control/state") ;
+		}
 		if ( recordSession != "-" && ! ( recordSession in stateWordOf ) && recordStartState ~ /^[a-z][a-z0-9-]*$/ ) {
 			stateWordOf[recordSession] = recordStartState ;
 			stateDateOf[recordSession] = registryHeader("started-at") ;

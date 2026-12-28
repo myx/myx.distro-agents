@@ -42,6 +42,9 @@ CHECK_SECONDS = int(os.environ.get("MDAT_RIG_PORTAL_CHECK_SECONDS", 60))
 SIGN_IN_TRIES = 20
 TOOL_SECONDS = 120
 PART_SECONDS = 20
+## the calls of parts that run at once, all persons together. One more waits for a place no longer than PART_SECONDS
+PART_CALLS = 8
+PART_PLACES = threading.BoundedSemaphore(PART_CALLS)
 FOLLOW_SECONDS = 2
 MAX_ACCESS_REQUESTS = 200
 MAX_ACCESS_NOTE = 500
@@ -782,8 +785,15 @@ class PortalApi:
                     ## unless it signed out, or looks at someone already
                     if apiPeer.personData is not None and apiPeer.personData["account"] == inputData["person"]["account"]:
                         self.showPerson(apiPeer, lookedData)
+            elif commandName == "part-call":
+                if not PART_PLACES.acquire(timeout=PART_SECONDS):
+                    raise ApiFault("the parts are busy")
+                try:
+                    answerData = runProgram([self.toolProgram, commandName], inputData, PART_SECONDS)
+                finally:
+                    PART_PLACES.release()
             else:
-                answerData = runProgram([self.toolProgram, commandName], inputData, PART_SECONDS if commandName == "part-call" else TOOL_SECONDS)
+                answerData = runProgram([self.toolProgram, commandName], inputData, TOOL_SECONDS)
             answerData = answerData or {"command": "command-done", "arguments": {"command": commandName}}
             if not isinstance(answerData.get("command"), str) or not isinstance(answerData.get("arguments"), dict):
                 raise ApiFault("the answer of the rig is no frame")

@@ -504,7 +504,8 @@ A decision is a move the work needs: act, ask, or escalate. This section states 
 - A destructive or irreversible action is confirmed through the chain of command before it runs, even inside a grant. A high-stakes one reaches the human-owner every time.
 - A human's checkout and git identity are never the team's. In a tree you share, never commit, reset, stash, check out or push, unless tasked. Edit a changed file as it stands and keep every line your task does not change. Restoring, replacing or deleting it discards work. Your own sandbox and temporary files are yours. Never use his account or key, unless explicitly tasked.
 - A workspace outside the team's own source tree is edited only under a grant. A member's own skillset files are the exception, at the path its folder resolves to.
-- `$MMDAPP/.local/` is not ours to modify: diagnose against it, fix the product, release, escalate.
+- A member works on a thing only when it maintains that thing and was explicitly asked for the work. The one exception is a temporary ad-hoc patch of a real emergency.
+- `$MMDAPP/.local/` is installed tooling, never a source. Diagnose against it, fix the product, release, escalate.
 - A missing capability goes to `magic-coordinator` by `post-inquiry`.
 - Work that its owner can finish in a few minutes is asked of that owner as one inquiry. It gets no board item, no approval and no session of its own.
 - A member that is disabled in this workspace is given nothing to do here. "Disabled here" means its vacation flag is set. No task blocks on it, and no inquiry is filed to it.

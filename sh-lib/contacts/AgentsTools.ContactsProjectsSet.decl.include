@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ContactsProjectsSet.decl.include -- the operations --access-projects, --access-project-approve <project> <digest> and --access-project-drop <project>. Sourced, never run. Functions only.
+## The list they read and write, and which project is limited: AgentsTools.ContactsProjects.decl.include. The two that write are for the human-owner, and for a rig client that owns the team.
+
+AgentsToolsContactsProjectsSet(){ ## the operation, its words
+	local setOp="$1" setProject="${2:-}" setRow="" setWho setDigest setRecord="" setStatus=0
+	case "$setOp:$#" in
+		--access-projects:1|--access-project-approve:3|--access-project-drop:2) ;;
+		--access-projects:*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: it takes no words" >&2 ; return 1 ;;
+		--access-project-approve:*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: syntax is <project> <digest>" >&2 ; return 1 ;;
+		*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: syntax is <project>" >&2 ; return 1 ;;
+	esac
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "$setOp" || return 1
+	if [ "$setOp" != --access-projects ] ; then
+		type AgentsToolsContactsTiersCallerIsOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+		if AgentsToolsContactsTiersCallerIsOwner ; then
+			setWho="$( AgentsToolsActingMember )" ; setWho="${setWho:-user-$( AgentsToolsConsoleAccount )}"
+		elif AgentsToolsContactsTiersActorOwns "" ; then
+			setWho="$rssIdentity"
+		else
+			echo "$MDSC_CMD: ⛔ ERROR: $setOp: the approval of a project is the human-owner's, as --tier is" >&2
+			return 1
+		fi
+	fi
+	if [ "$setOp" = --access-project-drop ] ; then
+		[ ! -f "$contactsRoot/access-projects.list" ] || setRecord="$( < "$contactsRoot/access-projects.list" )" || return 1
+		case $'\n'"$setRecord" in
+			*$'\n'"$setProject"$'\t'*) ;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: there is no approval of $setProject" >&2 ; return 1 ;;
+		esac
+	else
+		local contactsProjectsKnown="" contactsProjectsDeclared="" contactsProjectsRows=""
+		type AgentsToolsContactsProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjects.decl.include"
+		AgentsToolsContactsProjects || { echo "$MDSC_CMD: ⛔ ERROR: $setOp: the projects and their files cannot be read" >&2 ; return 1 ; }
+		if [ "$setOp" = --access-projects ] ; then
+			printf '%s' "$contactsProjectsRows"
+			return 0
+		fi
+		case $'\n'"$contactsProjectsRows" in
+			*$'\n'"$setProject"$'\t'*) ;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: no limited project that declares access rows or parts: $setProject" >&2 ; return 1 ;;
+		esac
+		setDigest=$'\n'"$contactsProjectsRows" ; setDigest="${setDigest##*$'\n'"$setProject"$'\t'}"
+		setDigest="${setDigest#*$'\t'}" ; setDigest="${setDigest%%$'\t'*}"
+		case "$setDigest" in 'no digest: '*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: $setProject cannot be approved: ${setDigest#no digest: }" >&2 ; return 1 ;; esac
+		[ "$3" = "$setDigest" ] || { echo "$MDSC_CMD: ⛔ ERROR: $setOp: that is not the digest of the files of $setProject as they are now, which --access-projects gives" >&2 ; return 1 ; }
+		setRow="$setProject"$'\t'"$setDigest"$'\t'"$setWho"$'\t'"$( date '+%Y-%m-%d %H:%M %z' )"
+	fi
+	AgentsToolsContactsRecordLock "$setOp" || return 1
+	AgentsToolsContactsRecordWriteFile "$setOp" "$contactsRoot/access-projects.list" AgentsToolsContactsProjectsText || setStatus=1
+	AgentsToolsContactsRecordUnlock
+	return "$setStatus"
+}
+
+## The list as it is to be, for the writer of the store: the rows of the other projects, then setRow where one is given.
+AgentsToolsContactsProjectsText(){
+	[ ! -f "$contactsRoot/access-projects.list" ] || DROP_PROJECT="$setProject" awk -F '\t' '$1 != ENVIRON["DROP_PROJECT"]' "$contactsRoot/access-projects.list" || return 1
+	[ -z "$setRow" ] || printf '%s\n' "$setRow"
+}

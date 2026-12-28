@@ -1,15 +1,18 @@
 #!/usr/bin/awk -f
 ##
 ## AgentsSessionStateIndex.awk -- the kept session-state index: on stdin the path of each session's
-## control/state, one a line; prints `<session id> TAB <state> TAB <state-at>` for each file holding a state.
+## control/state, one a line. With stateIndexDirectory in ENVIRON it writes one `<prefix>.rows` file there,
+## each holding `<session id> TAB <state> TAB <state-at>` rows for the session-id prefix; else it prints them.
+## With stateIndexPrefix in ENVIRON it reads only the sessions of that prefix.
 ## The session id is the folder above control, and the word and date are those the manager rows show.
 ##
-BEGIN { OFS = "\t" }
+BEGIN { OFS = "\t" ; stateIndexDirectory = ENVIRON["stateIndexDirectory"] ; stateIndexPrefix = ENVIRON["stateIndexPrefix"] ; }
 {
 	indexStatePath = $0
 	if (sub(/\/control\/state$/, "", indexStatePath) != 1) next
 	sub(/.*\//, "", indexStatePath)
 	if (indexStatePath == "" || indexStatePath ~ /[\/[:space:]]/) next
+	if (stateIndexPrefix != "" && substr(indexStatePath, 1, 2) != stateIndexPrefix) next
 	indexStateWord = "" ; indexStateDate = ""
 	while ((getline indexStateLine < $0) > 0) {
 		if (indexStateLine ~ /^state:/) {
@@ -27,5 +30,17 @@ BEGIN { OFS = "\t" }
 		}
 	}
 	close($0)
-	if (indexStateWord != "") print indexStatePath, indexStateWord, (indexStateDate == "" ? "-" : indexStateDate)
+	if (indexStateWord != "") {
+		indexStateRow = indexStatePath "\t" indexStateWord "\t" (indexStateDate == "" ? "-" : indexStateDate)
+		if (stateIndexDirectory == "") {
+			print indexStateRow
+		} else {
+			indexStatePartFile = stateIndexDirectory "/" substr(indexStatePath, 1, 2) ".rows"
+			print indexStateRow > indexStatePartFile
+			stateIndexPartFiles[indexStatePartFile] = 1
+		}
+	}
+}
+END {
+	for (indexStatePartFile in stateIndexPartFiles) close(indexStatePartFile) ;
 }

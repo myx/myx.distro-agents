@@ -3,7 +3,7 @@
 
 ## AgentsRigPortalRuns.exec.include -- the command `runs-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `runs`, the last runs by how they ended (AgentsRigPortalRunsRows.awk, AgentsRigPortalRunsFrame.awk).
 ## tier-owner and tier-admin of the team see all. Anyone else, and either of them in the role of one product, sees the runs of sessions with a product held.
-local runsRole runsAll="" runsHeld="" runsState runsAccount runsRows runsPart runsStatus=0
+local runsRole runsAll="" runsHeld="" runsState runsAccount runsMap runsRows runsPart runsStatus=0
 ## the source tooling reads names that may be unset, and the product map would lose its projects without a word
 set +u
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
@@ -23,9 +23,10 @@ case "$( AgentsToolsRigPortalField person.tier ):$runsRole" in
 		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
 		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
 		runsHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
-		runsHeld+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		runsMap="$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		runsHeld+=$'\n'"$runsMap"
 		runsHeld="$( LC_ALL=C awk -v contactId="$runsAccount" -v roleGroup="$runsRole" -v listKind=products -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$runsHeld" )" || return 2
-		runsPart="$( AgentsToolsContactsProductSessions --product-sessions )" || return 2
+		runsPart="$( AgentsToolsContactsProductSessions --product-sessions --map-from-stdin <<< "$runsMap" )" || return 2
 		runsRows+=$'\n'"$runsPart"
 	;;
 esac

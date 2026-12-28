@@ -13,8 +13,10 @@ ModRows(){ ## --model
 	AgentsToolsContactsQueryIndex address "" "" "" "" || return 1
 	AgentsToolsContactsQueryAllOrganisations --all-organisations || return 1
 	type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
-	AgentsToolsContactsProductMapRead --product-map || return 1
-	AgentsToolsContactsProductSessions --product-sessions || return 1
+	local modMap
+	modMap="$( AgentsToolsContactsProductMapRead --product-map )" || return 1
+	printf '%s\n' "$modMap"
+	AgentsToolsContactsProductSessions --product-sessions --map-from-stdin <<< "$modMap" || return 1
 	set -- --manager-team-member-list
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include" || return 1
 	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"

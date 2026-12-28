@@ -28,8 +28,9 @@
 ## session, and reads `-` there; one of nineteen carries the refused count too.
 ## The state its control thread stored for a session stands at the end of its row beside the
 ## state derived here, each as it is: where the two differ, neither is changed. With MDAT_MANAGER_SESSIONS
-## naming the sessions root, a rendered session's stored state and date come from the kept state index
-## MDAT_MANAGER_STATE_INDEX, or from its control/state when that index is not given.
+## naming the sessions root, a rendered session's stored state and date come from the kept state index:
+## its prefix parts in MDAT_MANAGER_STATE_INDEX_DIR, or the legacy file MDAT_MANAGER_STATE_INDEX. A
+## missing prefix part falls back to that session's control/state, as a missing index does.
 ## THE TOKENS OF A SESSION are the last field but one of its row, one number: the four figures,
 ## in, cache read, cache write and out, of the session's own id and of each of its runs' ids, each id once, all added. A run whose figures
 ## are not known is left out, and the number then ends with `+`: it is not the whole. `-` where
@@ -98,15 +99,33 @@ BEGIN {
 	OFS = "\t" ;
 	sessionsDir = ENVIRON["MDAT_MANAGER_SESSIONS"] ;
 	stateIndexFile = ENVIRON["MDAT_MANAGER_STATE_INDEX"] ;
-	if (stateIndexFile != "") {
-		while ((getline stateIndexLine < stateIndexFile) > 0) {
+	stateIndexDirectory = ENVIRON["MDAT_MANAGER_STATE_INDEX_DIR"] ;
+	stateIndexTotal = 0 ;
+	if (stateIndexDirectory != "") {
+		stateIndexDirectoryPrefix = stateIndexDirectory "/" ;
+		for (stateIndexArg = 1 ; stateIndexArg < ARGC ; stateIndexArg++) {
+			stateIndexPath = ARGV[stateIndexArg] ;
+			if (substr(stateIndexPath, 1, length(stateIndexDirectoryPrefix)) != stateIndexDirectoryPrefix) continue ;
+			stateIndexPaths[++stateIndexTotal] = stateIndexPath ;
+			stateIndexPart = stateIndexPath ;
+			sub(/.*\//, "", stateIndexPart) ;
+			sub(/\.rows$/, "", stateIndexPart) ;
+			statePartSeen[stateIndexPart] = 1 ;
+			delete ARGV[stateIndexArg] ;
+		}
+	} else if (stateIndexFile != "") {
+		stateIndexPaths[++stateIndexTotal] = stateIndexFile ;
+	}
+	for (stateIndexAt = 1 ; stateIndexAt <= stateIndexTotal ; stateIndexAt++) {
+		stateIndexPath = stateIndexPaths[stateIndexAt] ;
+		while ((getline stateIndexLine < stateIndexPath) > 0) {
 			stateIndexFields = split(stateIndexLine, stateIndexField, "\t") ;
 			if (stateIndexFields >= 2 && stateIndexField[2] ~ /^[a-z][a-z0-9-]*$/) {
 				stateIndexWord[stateIndexField[1]] = stateIndexField[2] ;
 				stateIndexDate[stateIndexField[1]] = (stateIndexField[3] == "" ? "-" : stateIndexField[3]) ;
 			}
 		}
-		close(stateIndexFile) ;
+		close(stateIndexPath) ;
 	}
 	## The states a run is in, as the registry derives them, in the order a tally names them: those of a live run first.
 	## `paused` sits among the live ones: a run a pause holds is alive and held, never busy and never ended.
@@ -234,9 +253,9 @@ END {
 		if (activeOnly && sessionPhase[sessionKey] == "closed") continue ;
 		if (learnOnly && sessionState[sessionKey] != "finished") continue ;
 		## A STATE WRITE MOVES NO RECORD: the stored state of a rendered session is read from the state index,
-		## or from its own file when the index is not given.
+		## or from its own file when the whole index or its session's prefix part is not there.
 		if ( sessionsDir != "" && ( sessionKey in sessionById ) && sessionKey !~ /[\/[:space:]]/ ) {
-			if ( stateIndexFile != "" ) {
+			if ( stateIndexFile != "" || ( stateIndexDirectory != "" && (substr(sessionKey, 1, 2) in statePartSeen) ) ) {
 				sessionStored[sessionKey] = "-" ; sessionStoredAt[sessionKey] = "-" ;
 				if ( sessionKey in stateIndexWord ) { sessionStored[sessionKey] = stateIndexWord[sessionKey] ; sessionStoredAt[sessionKey] = stateIndexDate[sessionKey] ; }
 			} else {

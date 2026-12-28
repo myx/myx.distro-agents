@@ -4,7 +4,7 @@
 ## AgentsRigPortalStuck.exec.include -- the command `stuck-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `stuck-items`, a row for each cause of a standstill (AgentsRigPortalStuckRows.awk, AgentsRigPortalStuckFrame.awk).
 ## tier-owner and tier-admin of the team see all. Anyone else, and either of them in the role of one product, sees the rows of the products held.
 ## It is asked when the screen opens, never polled: it reads the whole board.
-local stuckRole stuckAll="" stuckHeld="" stuckAccount="" stuckRows stuckPart stuckPaths=()
+local stuckRole stuckAll="" stuckHeld="" stuckAccount="" stuckMap="" stuckRows stuckPart stuckPaths=()
 ## the source tooling reads names that may be unset, and the product map would lose its projects without a word
 set +u
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
@@ -12,21 +12,26 @@ stuckRole="$( AgentsToolsRigPortalField role )"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
 case "$( AgentsToolsRigPortalField person.tier ):$stuckRole" in
-	tier-owner:|tier-admin:) stuckAll=yes ;;
+	tier-owner:|tier-admin:)
+		stuckAll=yes
+		## a map that cannot be built leaves the items their own products
+		stuckMap="$( AgentsToolsContactsProductMap map 2> /dev/null )" || :
+	;;
 	*)
 		stuckAccount="$( AgentsToolsRigPortalField person.account )"
 		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
 		stuckHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
-		stuckHeld+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		stuckMap="$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		stuckHeld+=$'\n'"$stuckMap"
 		stuckHeld="$( LC_ALL=C awk -v contactId="$stuckAccount" -v roleGroup="$stuckRole" -v listKind=products -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$stuckHeld" )" || return 2
 		## in the role of a product no question is the person's own
 		[ -z "$stuckRole" ] || stuckAccount=""
 	;;
 esac
-stuckRows="$( AgentsToolsContactsProductItems --product-items )" || return 2
+stuckRows="$( AgentsToolsContactsProductItems --product-items --map-from-stdin <<< "$stuckMap" )" || return 2
 ## the items in the order of their names, which decides the row of a circle
 stuckRows="$( LC_ALL=C sort -t $'\t' -k2,2 <<< "$stuckRows" )" || return 2
-stuckPart="$( AgentsToolsContactsProductSessions --product-sessions )" || return 2
+stuckPart="$( AgentsToolsContactsProductSessions --product-sessions --map-from-stdin <<< "$stuckMap" )" || return 2
 stuckRows+=$'\n'"$stuckPart"
 type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || return 2
 AgentsToolsBoardStatesItemsInto stuckPaths "" $agentsBoardOpenStates || return 2

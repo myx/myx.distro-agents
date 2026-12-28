@@ -15,7 +15,7 @@ rigTmp="$( rigTempDir AgentsHarnessScanRefreshCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; chmod -R u+rwx -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
-cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || { echo "⛔ ERROR: the fake curl fixture is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/work-duty.curl.stub.sh" "$rigTmp/bin/curl" || { echo "⛔ ERROR: the fake curl fixture is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
 chmod +x "$rigTmp/bin/curl"
 export PATH="$rigTmp/bin:$PATH"
 
@@ -52,7 +52,7 @@ chmod -R a-w "$rigTmp/sandbox/input/$rigRun"
 rigSandboxOn=""
 rigEnv(){ ## the environment of a spawned duty's harness, and of the wait it makes; the sandbox is in it once rigSandboxOn is set
 	env -i HOME="$rigHomeDir" PATH="$PATH" MMDAPP="$rigWorkspace" MDLT_ORIGIN="$rigWorkspace/source" MDLT_OPTION="--run-from-path $rigWorkspace/source" MDAT_DATA_ROOT="$rigDataDir" MDAT_SKILLSET_ROOT="$rigWorkspace/source/myx/myx.distro-agents/skillset/magic-team" \
-		MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_AGENT=magic-coordinator ${rigSandboxOn:+MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/sandbox"} MDAT_WAIT_REMIND=off RIG_SCRATCH="$rigTmp/scratch" RIG_STORE="$rigTmp/store" RIG_OUT="$rigTmp/out" "$@"
+		MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_AGENT=magic-coordinator ${rigSandboxOn:+MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/sandbox"} MDAT_WAIT_REMIND=off RIG_SCENARIO="$rigTmp" RIG_SCRATCH="$rigTmp/scratch" RIG_STORE="$rigTmp/store" RIG_OUT="$rigTmp/out" "$@"
 }
 rigWait(){ ## result name, the mode words (optional) -- one read of the scan as a source of the Wait, as the duty's idle wait makes it
 	## A wait keeps when it last looked at a source and leaves the scan alone inside its TTL: these waits follow one another, so each looks afresh.

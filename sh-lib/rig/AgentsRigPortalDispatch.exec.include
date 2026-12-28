@@ -4,7 +4,7 @@
 ## AgentsRigPortalDispatch.exec.include -- the command `dispatch-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"state", "after"} answers the frame `dispatch-items` (AgentsRigPortalDispatchFrame.awk), the newest items first.
 ## An empty state is every open one. `after` is the last item of the page before, empty for the first page. tier-owner and tier-admin of the team see the whole board. Anyone else, and either of them in the role of one product, sees the items of the products held.
 ## It is asked when the screen opens, never polled: it reads the whole board.
-local dispatchState dispatchTier dispatchRole dispatchAll="" dispatchHeld="" dispatchRows dispatchKind dispatchStamp dispatchItemState dispatchName dispatchRest dispatchPath dispatchPaths=() dispatchLimit=50
+local dispatchState dispatchTier dispatchRole dispatchAll="" dispatchHeld="" dispatchMap dispatchRows dispatchKind dispatchStamp dispatchItemState dispatchName dispatchRest dispatchPath dispatchPaths=() dispatchLimit=50
 ## the source tooling reads names that may be unset, and the product map would lose its projects without a word
 set +u
 type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
@@ -15,15 +15,19 @@ dispatchTier="$( AgentsToolsRigPortalField person.tier )" dispatchRole="$( Agent
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
 case "$dispatchTier:$dispatchRole" in
-	tier-owner:|tier-admin:) dispatchAll=yes ;;
+	tier-owner:|tier-admin:)
+		dispatchAll=yes
+		dispatchRows="$( AgentsToolsContactsProductItems --product-items )" || return 2
+	;;
 	*)
 		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
 		dispatchHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
-		dispatchHeld+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		dispatchMap="$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		dispatchHeld+=$'\n'"$dispatchMap"
 		dispatchHeld="$( LC_ALL=C awk -v contactId="$( AgentsToolsRigPortalField person.account )" -v roleGroup="$dispatchRole" -v listKind=products -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$dispatchHeld" )" || return 2
+		dispatchRows="$( AgentsToolsContactsProductItems --product-items --map-from-stdin <<< "$dispatchMap" )" || return 2
 	;;
 esac
-dispatchRows="$( AgentsToolsContactsProductItems --product-items )" || return 2
 ## `show` sorts before `count` this way round, and the newest stamp first
 dispatchRows="$( DISPATCH_HELD="$dispatchHeld" DISPATCH_AFTER="$( AgentsToolsRigPortalField arguments.after )" LC_ALL=C awk -v wantState="$dispatchState" -v seesAll="$dispatchAll" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDispatchPick.awk" <<< "$dispatchRows" )" || return 2
 dispatchRows="$( LC_ALL=C sort -r <<< "$dispatchRows" )" || return 2

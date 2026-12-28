@@ -182,10 +182,10 @@ def toolAnswerLines(state, answerBlocks, dialogWidth=0):
     return answerLines
 
 
-## The words of the condition of a field, by the label of the other field and the names of its values.
-def toolWhenWords(whenFields, whenField):
+## The words of the condition of a field, by the label of the other field and the names of its values. `whenByName` holds the fields of the form by their names.
+def toolWhenWords(whenByName, whenField):
     whenRule = whenField["when"]
-    whenOther = next((oneField for oneField in whenFields if oneField["name"] == whenRule["field"]), {})
+    whenOther = whenByName.get(whenRule["field"], {})
     whenNames = {str(oneOption["id"]): oneOption.get("name", oneOption["id"]) for oneOption in whenOther.get("options") or () if isinstance(oneOption, dict)}
     return "when %s is %s" % (whenOther.get("label") or whenRule["field"],
                              " or ".join(("set" if ruleValue else "not set") if isinstance(ruleValue, bool) else str(whenNames.get(str(ruleValue), ruleValue)) for ruleValue in whenRule["is"]))
@@ -202,8 +202,8 @@ def toolFocus(state, row):
         return ["%s could not be read: %s" % (row["label"], focusFailed)] if focusFailed else None
     if row["kind"] == "tool":
         return [looked(row["label"], BOLD), ""] + factLines([(toolFeature["title"], ("" if toolFeature["state"] == "open" else "not given: ") + toolFeature["purpose"]) for toolFeature in row["tool"].get("features", ())], state.viewWidth)
-    focusFields, focusFacts = row["toolCall"]["fields"], []
-    for focusField in focusFields:
+    focusFields, focusFacts = {focusField["name"]: focusField for focusField in row["toolCall"]["fields"]}, []
+    for focusField in focusFields.values():
         focusWords = [focusField["kind"]] + (["required"] if focusField["required"] else []) + (["in %s" % focusField["unit"]] if focusField.get("unit") else [])
         focusWords += ["%s %s" % (boundName, focusField[boundName]) for boundName in ("min", "max") if focusField.get(boundName) is not None]
         for focusOption in focusField.get("options") or ():
@@ -255,11 +255,11 @@ def openToolForm(state, formEntry):
     for formNumber, formField in enumerate(formFields):
         formFields[formNumber + 1:formNumber + 1] = [dict({"when": {"field": formField["name"], "is": [formOption["id"]]}}, **formBrought)
                                                     for formOption in formField.get("options") or () if isinstance(formOption, dict) for formBrought in formOption.get("fields") or ()]
-    formEntry = dict(formEntry, fields=formFields)
+    formEntry, formByName = dict(formEntry, fields=formFields), {formField["name"]: formField for formField in formFields}
     for formField in formFields:
         fieldKind, fieldName, fieldLabel = formField.get("kind", "text"), "field " + formField["name"], str(formField.get("label") or formField["name"])
         fieldValue, controlKind = formEntry["values"].get(formField["name"], formField.get("value")), TOOL_CONTROLS.get(fieldKind)
-        fieldNote = "; ".join(str(notePart) for notePart in (formField.get("hint"), toolWhenWords(formFields, formField) if formField.get("when") else None) if notePart)
+        fieldNote = "; ".join(str(notePart) for notePart in (formField.get("hint"), toolWhenWords(formByName, formField) if formField.get("when") else None) if notePart)
         if controlKind in (None, "text"):
             formLines.append((fieldLabel, toolValueText(state, fieldValue, formField) if controlKind else "filled in at the Hub"))
             if fieldNote:
@@ -351,9 +351,9 @@ def submitToolForm(state, dialog, button):
                             if isinstance(formField.get(boundName), (int, float)) and (fieldValue - formField[boundName]) * boundSign > 0:
                                 return "%s: %s is %s %s" % (fieldLabel, fieldTyped, "above" if boundSign > 0 else "below", formField[boundName])
                         ## in fractions, so a step such as 0.1 is exact; counted from the min, or from 0
-                        if formField.get("step") and (fractions.Fraction(fieldTyped) - fractions.Fraction(str(formField.get("min", 0)))) % fractions.Fraction(str(formField["step"])):
+                        if formField.get("step") and (fractions.Fraction(fieldTyped) - fractions.Fraction(str(formField.get("min") or 0))) % fractions.Fraction(str(formField["step"])):
                             return "%s: %s is not in steps of %s" % (fieldLabel, fieldTyped, formField["step"])
-                        if "digits" in formField and len(fieldTyped.partition(".")[2].rstrip("0")) > int(formField["digits"]):
+                        if formField.get("digits") is not None and len(fieldTyped.partition(".")[2].rstrip("0")) > int(formField["digits"]):
                             return "%s: %s has more digits after the point than %s" % (fieldLabel, fieldTyped, formField["digits"])
                     elif fieldKind == "moment":
                         fieldValue = datetime.datetime.strptime(fieldTyped, "%Y-%m-%d %H:%M").astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:00.000Z")

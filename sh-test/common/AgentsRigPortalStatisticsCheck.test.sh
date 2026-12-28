@@ -17,7 +17,7 @@ rigPath="$( rigDistroPath )" || rigRefuse "no myx.common on PATH, which the sour
 rigDistroWorkspace "$rigTmp/ws" farm || rigRefuse "the scratch workspace could not be made"
 rigAgents="$rigTmp/ws/.local/agents"
 mkdir -p "$rigTmp/home" "$rigTmp/data" "$rigTmp/ws/.local/temp" "$rigAgents/spawned" "$rigAgents/sessions" "$rigAgents/members/keeper-x" || exit 1
-printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\nMDAT_ACCESS_PROJECTS=farm/web-syntax\n' "$( id -un )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigAgents/members/keeper-x/SKILL.md"
 printf 'rig\n' > "$rigAgents/members/keeper-x/keeper-x.basic.md"
 

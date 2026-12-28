@@ -180,6 +180,9 @@ AgentsToolsOwnerSetupOptionSpec(){
 		MDAT_RIG_OFFER_NOTIFY)
 			printf '%s\n' 'magic-team|<command>|plain|a command (its words split on spaces, run as given) that a rig client starts for each offer of the team rig that waits for the human-owner, the question on its standard input: a notifier, a script that posts a message. Empty: the question is said on standard error only.'
 		;;
+		MDAT_ACCESS_PROJECTS)
+			printf '%s\n' 'magic-team|<project>[,<project>...]|plain|the projects whose access rows count for every person and every role, beside those of myx/myx.*: the project of the host or of the organisation. Empty: every other project gives rows to its own roles alone, which bring its own features and roles.'
+		;;
 		MDAT_PRODUCT_CARDS_CQL)
 			printf '%s\n' 'magic-team|<cql>|plain|the Confluence search (CQL) that finds the product cards of the team, run once by --product-cards-refresh and kept as a cache that the Products page reads. Empty: no card is searched.'
 		;;

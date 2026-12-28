@@ -45,9 +45,13 @@ rigAssert(){ ## what is asserted, got, want
 rigAgo(){ ## hours -- a UTC stamp that many hours before now
 	date -u -v-"$1"H '+%Y-%m-%dT%H:%M:%SZ' 2> /dev/null || date -u -d "$1 hours ago" '+%Y-%m-%dT%H:%M:%SZ'
 }
-rigTicket(){ ## name, session, since, beat -- a ticket, and its beat written beside it where one is given
-	printf 'session=%s\norigin=%s\nkind=run\nsince=%s\n' "$2" "${MDLT_ORIGIN:-}" "$3" > "$rigQueue/000000000$1.000000.$2.ticket"
-	[ -z "${4:-}" ] || printf '%s\n' "$4" > "$rigQueue/000000000$1.000000.$2.ticket.beat"
+rigTicket(){ ## name, session, since, beat -- a ticket named by its since epoch, its path in rigTicketPath, and its beat beside it where one is given
+	local rigEpoch
+	rigEpoch="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$3" '+%s' 2> /dev/null || date -u -d "$3" '+%s' 2> /dev/null )" || rigEpoch="$rigNow"
+	case "$rigEpoch" in ''|*[!0-9]*) rigEpoch="$rigNow" ;; esac
+	rigTicketPath="$rigQueue/$rigEpoch.000000000$1.$2.ticket"
+	printf 'session=%s\norigin=%s\nkind=run\nsince=%s\n' "$2" "${MDLT_ORIGIN:-}" "$3" > "$rigTicketPath"
+	[ -z "${4:-}" ] || printf '%s\n' "$4" > "$rigTicketPath.beat"
 }
 rigRecord(){ ## session, status -- that session's spawn record
 	mkdir -p "$MMDAPP/.local/agents/spawned/$1"
@@ -66,35 +70,35 @@ echo "-- 2. a ticket whose run's records say it ended is given up --"
 rigTicket 2 rig-settled-run "$( rigAgo 0 )" "$rigNow"
 rigRecord rig-settled-run spawn-succeeded
 rigAssert "a ticket naming a run whose spawn record settled is given up" \
-	"$( rigQueueTicketState "$rigQueue/0000000002.000000.rig-settled-run.ticket" )" "ended"
+	"$( rigQueueTicketState "$rigTicketPath" )" "ended"
 rigTicket 3 rig-marked-run "$( rigAgo 0 )" "$rigNow"
 mkdir -p "$MMDAPP/.local/agents/sessions/rig-marked-run"
 printf 'ended-at: 2026-01-01T00:00:00Z\nreason: clear\n' > "$MMDAPP/.local/agents/sessions/rig-marked-run/ended"
 rigAssert "a ticket naming a run whose session store carries the end marker is given up" \
-	"$( rigQueueTicketState "$rigQueue/0000000003.000000.rig-marked-run.ticket" )" "ended"
+	"$( rigQueueTicketState "$rigTicketPath" )" "ended"
 rigTicket 4 rig-started-run "$( rigAgo 0 )" "$rigNow"
 rigRecord rig-started-run spawn-started
 rigAssert "control: a ticket naming a run that is still started is kept, so the give-up above is the record's" \
-	"$( rigQueueTicketState "$rigQueue/0000000004.000000.rig-started-run.ticket" )" "alive"
+	"$( rigQueueTicketState "$rigTicketPath" )" "alive"
 
 echo "-- 3. a waiting holder that stopped beating gives up its place --"
 rigTicket 5 rig-stopped-run "$( rigAgo 0 )" "$(( rigNow - 7200 ))"
 rigAssert "a beat that has stood still for two hours, past the stall bound, gives up the place" \
-	"$( rigQueueTicketState "$rigQueue/0000000005.000000.rig-stopped-run.ticket" )" "stalled"
+	"$( rigQueueTicketState "$rigTicketPath" )" "stalled"
 rigTicket 6 rig-beating-run "$( rigAgo 0 )" "$(( rigNow - 5 ))"
 rigAssert "control: a beat five seconds old keeps the place, so the give-up above is the bound" \
-	"$( rigQueueTicketState "$rigQueue/0000000006.000000.rig-beating-run.ticket" )" "alive"
+	"$( rigQueueTicketState "$rigTicketPath" )" "alive"
 rigTicket 7 rig-silent-run "$( rigAgo 0 )"
 rigAssert "a ticket that has never beaten is kept by its age alone: no beat is no evidence that its holder stopped" \
-	"$( rigQueueTicketState "$rigQueue/0000000007.000000.rig-silent-run.ticket" )" "alive"
+	"$( rigQueueTicketState "$rigTicketPath" )" "alive"
 
 echo "-- 4. a place held past the stated limit gives up, and one younger than it is kept --"
 rigTicket 8 rig-old-run "$( rigAgo 7 )" "$rigNow"
 rigAssert "a place held seven hours, past the six-hour limit, is given up" \
-	"$( rigQueueTicketState "$rigQueue/0000000008.000000.rig-old-run.ticket" )" "held"
+	"$( rigQueueTicketState "$rigTicketPath" )" "held"
 rigTicket 9 rig-young-run "$( rigAgo 0 )" "$rigNow"
 rigAssert "control: a place a moment old is kept, however idle it looks" \
-	"$( rigQueueTicketState "$rigQueue/0000000009.000000.rig-young-run.ticket" )" "alive"
+	"$( rigQueueTicketState "$rigTicketPath" )" "alive"
 
 echo "-- 5. a holder that has its turn is at work, and its stale beat is no evidence that it stopped --"
 ## TWO PLACES JUDGE A TICKET, AND THIS ROW WATCHES ONE: `rigQueueTicketState` here, and the line-taking loop
@@ -102,24 +106,26 @@ echo "-- 5. a holder that has its turn is at work, and its stale beat is no evid
 ## state is not `own` or `alive`. So a won turn answered with a sixth state word would be invisible to that loop:
 ## answer `alive`, and let the hold limit be the one thing that ends it.
 rigTicket 10 rig-working-run "$( rigAgo 0 )" "$(( rigNow - 7200 ))"
-printf 'turn-won=%s\n' "$rigNow" >> "$rigQueue/00000000010.000000.rig-working-run.ticket"
+printf 'turn-won=%s\n' "$rigNow" >> "$rigTicketPath"
 rigAssert "a holder that has won its turn is kept, though its beat went stale while it worked" \
-	"$( rigQueueTicketState "$rigQueue/00000000010.000000.rig-working-run.ticket" )" "alive"
+	"$( rigQueueTicketState "$rigTicketPath" )" "alive"
 rigTicket 11 rig-held-turn-run "$( rigAgo 7 )" "$rigNow"
-printf 'turn-won=%s\n' "$(( rigNow - 25200 ))" >> "$rigQueue/00000000011.000000.rig-held-turn-run.ticket"
+printf 'turn-won=%s\n' "$(( rigNow - 25200 ))" >> "$rigTicketPath"
 rigAssert "control: the same ticket past the hold limit is still given up, so the turn it won does not make it for ever" \
-	"$( rigQueueTicketState "$rigQueue/00000000011.000000.rig-held-turn-run.ticket" )" "held"
+	"$( rigQueueTicketState "$rigTicketPath" )" "held"
 
 echo "-- 6. a ticket of this check's own session is its own while its process lives, and given up once it is gone --"
 rigQueueSessionWas="${rigQueueSession:-}" ; rigQueueSession=rig-own-session
 rigOwnStart="$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C tr -s ' ' | sed 's/^ //;s/ $//' )"
-printf 'session=rig-own-session\norigin=%s\nkind=check\nsince=%s\npid=%s\npstart=%s\n' "${MDLT_ORIGIN:-}" "$( rigAgo 0 )" "$$" "$rigOwnStart" > "$rigQueue/00000000012.000000.rig-own-session.ticket"
+rigTicketPath="$rigQueue/$rigNow.00000000012.rig-own-session.ticket"
+printf 'session=rig-own-session\norigin=%s\nkind=check\nsince=%s\npid=%s\npstart=%s\n' "${MDLT_ORIGIN:-}" "$( rigAgo 0 )" "$$" "$rigOwnStart" > "$rigTicketPath"
 rigAssert "control: a ticket of this session whose process lives is its own, no place ahead" \
-	"$( rigQueueTicketState "$rigQueue/00000000012.000000.rig-own-session.ticket" )" "own"
+	"$( rigQueueTicketState "$rigTicketPath" )" "own"
 ## The same number, started at another moment: the process the ticket names is gone.
-printf 'session=rig-own-session\norigin=%s\nkind=check\nsince=%s\npid=%s\npstart=%s\n' "${MDLT_ORIGIN:-}" "$( rigAgo 0 )" "$$" "Thu Jan 1 00:00:00 1970" > "$rigQueue/00000000013.000000.rig-own-session.ticket"
+rigTicketPath="$rigQueue/$rigNow.00000000013.rig-own-session.ticket"
+printf 'session=rig-own-session\norigin=%s\nkind=check\nsince=%s\npid=%s\npstart=%s\n' "${MDLT_ORIGIN:-}" "$( rigAgo 0 )" "$$" "Thu Jan 1 00:00:00 1970" > "$rigTicketPath"
 rigAssert "a ticket of this session whose process is gone is given up" \
-	"$( rigQueueTicketState "$rigQueue/00000000013.000000.rig-own-session.ticket" )" "gone"
+	"$( rigQueueTicketState "$rigTicketPath" )" "gone"
 rigQueueSession="$rigQueueSessionWas"
 
 if [ "$rigFailCount" -ne 0 ] ; then

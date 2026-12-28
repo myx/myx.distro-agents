@@ -109,6 +109,14 @@ rigAssert "a product filter finds the item that names it by the key" "$rigRc $( 
 rigAs bash "$rigTool" --product-items --board-state archived --contact bob
 rigAssert "a contact finds the item of a product it holds by the key" "$rigRc $( rigNames )" "0 task-nine "
 
+echo "-- 4c. the map from stdin --"
+rigAs bash "$rigTool" --product-items --contact ada --by-text
+rigPlain="$rigRc $( rigOut )"
+rigAs bash -c 'bash "$1" --product-map | bash "$1" --product-items --contact ada --map-from-stdin --by-text' rig "$rigTool"
+rigAssert "--map-from-stdin with the rows of --product-map gives the same rows" "$rigRc $( rigOut )" "$rigPlain"
+rigAs bash -c 'bash "$1" --product-map | sed "s/farm/barn/g" | bash "$1" --product-items --contact ada --map-from-stdin' rig "$rigTool"
+rigAssert "a map from stdin that names another product changes the rows: none is built" "$rigRc $( rigOut )" "0 ITEM: backlog task-one barn myx/proj.one no|ITEM: backlog task-six barn,rmm2 myx/proj.one,myx/proj.two no|"
+
 echo "-- 5. only a read --"
 rigAssert "no file was made, changed or removed" "$( rigSums )" "$rigBefore"
 

@@ -334,6 +334,13 @@ DistroAgentsContacts(){
 			return $?
 		;;
 
+		## [<project> [<digest>]]: the limited projects with the state of their approval, one approved for that digest of its files, an approval taken back; the last two are the human-owner’s.
+		--access-projects|--access-project-approve|--access-project-drop)
+			type AgentsToolsContactsProjectsSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjectsSet.decl.include"
+			AgentsToolsContactsProjectsSet "$@"
+			return $?
+		;;
+
 		## <tier> [--item <file>] [<scope word>...]: the contacts that hold at least that tier at the team or at any of the scopes, a row each.
 		--contact-holders)
 			type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"

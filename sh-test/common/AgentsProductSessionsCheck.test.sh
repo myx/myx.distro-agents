@@ -100,6 +100,16 @@ rigAssert "a product" "$rigRc $( rigNames )" "0 keeper-x/inquiry-c "
 rigAs bash "$rigTool" --product-inbox --contact ada
 rigAssert "a contact" "$rigRc $( rigNames )" "0 magic-coordinator/note-a "
 
+echo "-- 3b. the map from stdin --"
+rigAs bash "$rigTool" --product-sessions --contact bob
+rigPlain="$rigRc $( rigOut )"
+rigAs bash -c 'bash "$1" --product-map | bash "$1" --product-sessions --map-from-stdin --contact bob' rig "$rigTool"
+rigAssert "--map-from-stdin with the rows of --product-map gives the same rows" "$rigRc $( rigOut )" "$rigPlain"
+rigAs bash -c 'bash "$1" --product-map | sed "s/farm/barn/g" | bash "$1" --product-sessions --map-from-stdin' rig "$rigTool"
+rigAssert "a map from stdin that names another product changes the rows: none is built" "$rigRc $( rigOut )" "0 SESSION: running sess-2 rmm2 myx/proj.two no|SESSION: spawn-succeeded sess-1 barn,camunda myx/proj.one no|SESSION: spawn-succeeded sess-4 - - yes|"
+rigAs bash "$rigTool" --product-inbox --map-from-stdin
+rigAssert "--map-from-stdin is not for the inbox: refused" "$rigRc $( wc -c < "$rigTmp/out" | tr -d ' ' )" "1 0"
+
 echo "-- 4. refused --"
 for rigVerb in --product-sessions --product-inbox ; do
 	for rigBad in '--bogus' '--contact Bad_Id' '--contact ada --tier admin' '--product Bad_Id' '--contact' ; do

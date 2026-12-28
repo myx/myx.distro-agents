@@ -76,6 +76,15 @@ def readRuns(accountName, tierName, roleName="", **askArguments):
     return frameData["arguments"]
 
 
+def mapBuilds(askCall):
+    ## the product maps one call builds, as the stand-in awk of the rig notes them
+    countPath = os.path.join(scratchFolder, "map.count")
+    open(countPath, "w").close()
+    askCall()
+    with open(countPath, encoding="utf-8") as countStream:
+        return len(countStream.readlines())
+
+
 def runsOf(runsData):
     return [itemData["run"] for itemData in runsData["items"]]
 
@@ -114,6 +123,10 @@ check("a client is told no word of another product", [wordText for wordText in (
 for personWords in (("boss", "tier-owner"), ("ivy", "tier-admin")):
     roleData = readRuns(*personWords, "product:zeta")
     check("in the role of a product %s sees that product alone, and no number of the rest" % personWords[0], (runsOf(roleData), sorted(roleData)), (["box-zeta"], ["items", "more"]))
+
+
+check("one call builds the product map once for a person of one product or in its role, and never for the owner",
+      [mapBuilds(lambda: readRuns(*personWords)) for personWords in (("boss", "tier-owner"), ADA, ("ivy", "tier-admin", "product:zeta"))], [0, 1, 1])
 
 
 def refused(runResult):

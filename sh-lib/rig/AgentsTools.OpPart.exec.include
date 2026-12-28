@@ -24,6 +24,10 @@ if [ -n "${MDAT_SESSION_ID:-}" ] ; then
 		consoleContact="$rssContact"
 	fi
 fi
+## the approvals of the limited projects, worked out once for the look for who is here and for the parts
+type AgentsToolsContactsProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProjects.decl.include"
+local contactsProjectsKnown="$contactsProjectsKnown" contactsProjectsDeclared="$contactsProjectsDeclared" contactsProjectsRows="$contactsProjectsRows"
+AgentsToolsContactsProjects say || { echo "⛔ ERROR: $MDSC_CMD $1: the declarations of the projects cannot be read" >&2 ; set +e ; return 1 ; }
 if [ -z "$consoleContact" ] ; then
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	AgentsToolsActingMemberInto consoleName

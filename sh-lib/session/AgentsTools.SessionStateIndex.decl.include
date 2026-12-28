@@ -1,68 +1,131 @@
 #!/usr/bin/env bash
 
 ## AgentsTools.SessionStateIndex.decl.include -- the kept session-state index the manager rows read in one
-## pass: `.local/agents/sessions-state.index`, `<session id> TAB <state> TAB <state-at>` a line, rebuilt from
-## every session's control/state under one lock by the session-state writer. Sourced, never run: functions only.
+## pass: `.local/agents/sessions-state.index/<session-id prefix>.rows`, `<session id> TAB <state> TAB <state-at>`
+## a line, rebuilt from every session's control/state under one lock. A single index file migrates on backfill.
+## Sourced, never run: functions only.
 
 AgentsToolsSessionStateIndex(){
 	local indexStore="${MMDAPP:-}" indexFile indexLock indexTemp indexState indexRc=0
+	local indexBackup=""
 	[ -n "$indexStore" ] || return 1
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	indexFile="$indexStore/.local/agents/sessions-state.index"
 	AgentsToolsLocalLockTakeInto indexLock "sessions-state-index" 30 "the session-state index" 2> /dev/null || return 1
-	indexTemp="$( mktemp "$indexFile.XXXXXX" 2> /dev/null )" || { AgentsToolsLocalLockGive "$indexLock" ; return 1 ; }
+	indexTemp="$( mktemp -d "$indexFile.XXXXXX" 2> /dev/null )" || { AgentsToolsLocalLockGive "$indexLock" ; return 1 ; }
 	{
 		for indexState in "$indexStore/.local/agents/sessions"/*/control/state ; do
 			[ -f "$indexState" ] || continue
 			printf '%s\n' "$indexState"
 		done
-	} | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionStateIndex.awk" > "$indexTemp" 2> /dev/null || indexRc=1
+	} | LC_ALL=C stateIndexDirectory="$indexTemp" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionStateIndex.awk" > /dev/null 2> /dev/null || indexRc=1
 	if [ "$indexRc" -eq 0 ] ; then
-		mv -f "$indexTemp" "$indexFile" 2> /dev/null || { rm -f "$indexTemp" 2> /dev/null ; indexRc=1 ; }
+		if [ -d "$indexFile" ] ; then
+			indexBackup="$( mktemp -d "$indexFile.old.XXXXXX" 2> /dev/null )" || indexRc=1
+			[ "$indexRc" -ne 0 ] || rmdir "$indexBackup" 2> /dev/null || indexRc=1
+		elif [ -e "$indexFile" ] ; then
+			indexBackup="$( mktemp "$indexFile.old.XXXXXX" 2> /dev/null )" || indexRc=1
+		fi
+		if [ "$indexRc" -eq 0 ] && [ -e "$indexFile" ] ; then
+			mv -f "$indexFile" "$indexBackup" 2> /dev/null || indexRc=1
+		fi
+		if [ "$indexRc" -eq 0 ] ; then
+			mv -f "$indexTemp" "$indexFile" 2> /dev/null || indexRc=1
+		fi
+		if [ "$indexRc" -eq 0 ] ; then
+			if [ -n "$indexBackup" ] ; then rm -rf -- "$indexBackup" 2> /dev/null || : ; fi
+		else
+			if [ -n "$indexBackup" ] && [ -e "$indexBackup" ] ; then
+				if [ -d "$indexBackup" ] ; then
+					[ -d "$indexFile" ] || mv -f "$indexBackup" "$indexFile" 2> /dev/null || :
+				else
+					[ -e "$indexFile" ] || mv -f "$indexBackup" "$indexFile" 2> /dev/null || :
+				fi
+			fi
+			if [ -e "$indexTemp" ] ; then rm -rf -- "$indexTemp" 2> /dev/null || : ; fi
+		fi
 	else
-		rm -f "$indexTemp" 2> /dev/null
+		rm -rf -- "$indexTemp" 2> /dev/null
 	fi
 	AgentsToolsLocalLockGive "$indexLock"
 	return "$indexRc"
 }
 
-## Put one session's state entry, or leave a missing index absent.
+## Put one session's state entry in its prefix part, or leave a missing index absent.
 AgentsToolsSessionStateIndexEntryPut(){ ## session id, state word, state-at
-	local putId="${1:-}" putWord="${2:-}" putAt="${3:-}" putStore="${MMDAPP:-}" putFile putLock putTemp putRc=0
+	local putId="${1:-}" putWord="${2:-}" putAt="${3:-}" putStore="${MMDAPP:-}" putIndex putPart putLock putTemp putRc=0 putPrefix putState
 	case "$putId" in ''|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -n "$putStore" ] || return 1
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
-	putFile="$putStore/.local/agents/sessions-state.index"
+	putIndex="$putStore/.local/agents/sessions-state.index"
+	putPrefix="${putId:0:2}"
+	[ ! -f "$putIndex" ] || AgentsToolsSessionStateIndex || return 1
 	AgentsToolsLocalLockTakeInto putLock "sessions-state-index" 30 "the session-state index" 2> /dev/null || return 1
-	if [ ! -f "$putFile" ] ; then
+	if [ ! -d "$putIndex" ] ; then
 		AgentsToolsLocalLockGive "$putLock"
 		return 0
 	fi
-	putTemp="$( mktemp "$putFile.XXXXXX" 2> /dev/null )" || { AgentsToolsLocalLockGive "$putLock" ; return 1 ; }
-	if LC_ALL=C stateIndexId="$putId" stateIndexWord="$putWord" stateIndexAt="$putAt" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionStateIndexEntry.awk" < "$putFile" > "$putTemp" 2> /dev/null ; then
-		mv -f "$putTemp" "$putFile" 2> /dev/null || { rm -f "$putTemp" 2> /dev/null ; putRc=1 ; }
+	putPart="$putIndex/$putPrefix.rows"
+	if [ ! -f "$putPart" ] ; then
+		if [ -z "$putWord" ] ; then
+			AgentsToolsLocalLockGive "$putLock"
+			return 0
+		fi
+		putTemp="$( mktemp "$putPart.XXXXXX" 2> /dev/null )" || { AgentsToolsLocalLockGive "$putLock" ; return 1 ; }
+		{
+			for putState in "$putStore/.local/agents/sessions"/*/control/state ; do
+				[ -f "$putState" ] || continue
+				printf '%s\n' "$putState"
+			done
+		} | LC_ALL=C stateIndexPrefix="$putPrefix" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionStateIndex.awk" > "$putTemp" 2> /dev/null || putRc=1
+		if [ "$putRc" -eq 0 ] ; then
+			mv -f "$putTemp" "$putPart" 2> /dev/null || { rm -f "$putTemp" 2> /dev/null ; putRc=1 ; }
+		else
+			rm -f "$putTemp" 2> /dev/null
+		fi
+		if [ "$putRc" -ne 0 ] ; then AgentsToolsLocalLockGive "$putLock" ; return 1 ; fi
+	fi
+	putTemp="$( mktemp "$putPart.XXXXXX" 2> /dev/null )" || { AgentsToolsLocalLockGive "$putLock" ; return 1 ; }
+	LC_ALL=C stateIndexId="$putId" stateIndexWord="$putWord" stateIndexAt="$putAt" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionStateIndexEntry.awk" < "$putPart" > "$putTemp" 2> /dev/null || putRc=1
+	if [ "$putRc" -eq 0 ] ; then
+		mv -f "$putTemp" "$putPart" 2> /dev/null || { rm -f "$putTemp" 2> /dev/null ; putRc=1 ; }
 	else
 		rm -f "$putTemp" 2> /dev/null
-		putRc=1
 	fi
 	AgentsToolsLocalLockGive "$putLock"
 	return "$putRc"
 }
 
-## Drop the index and its backfill marker after a failed update.
-AgentsToolsSessionStateIndexInvalidate(){
-	[ -n "${MMDAPP:-}" ] || return 0
-	rm -f -- "${MMDAPP%/}/.local/agents/sessions-state.index" "${MMDAPP%/}/.local/agents/sessions-state.index.backfilled" 2> /dev/null || :
+## Drop one session-id prefix part after a failed update, or the whole legacy index and its marker.
+AgentsToolsSessionStateIndexInvalidate(){ ## session id (optional)
+	local invalidStore="${MMDAPP:-}" invalidId="${1:-}" invalidIndex invalidPart
+	[ -n "$invalidStore" ] || return 0
+	invalidIndex="${invalidStore%/}/.local/agents/sessions-state.index"
+	if [ -d "$invalidIndex" ] ; then
+		case "$invalidId" in
+			'') ;;
+			*/*|*[[:space:]]*) return 0 ;;
+			*)
+				invalidPart="$invalidIndex/${invalidId:0:2}.rows"
+				rm -f -- "$invalidPart" 2> /dev/null || :
+				return 0
+			;;
+		esac
+	fi
+	rm -rf -- "$invalidIndex" "$invalidIndex.backfilled" 2> /dev/null || :
 	return 0
 }
 
-## Pre-warm an absent index once; the marker keeps the pass one-time.
+## Pre-warm an absent index once and migrate a single-file index; the marker keeps the pass one-time.
 AgentsToolsSessionStateIndexBackfillOnce(){
 	local backfillMarker
 	[ -n "${MMDAPP:-}" ] || return 1
 	backfillMarker="${MMDAPP%/}/.local/agents/sessions-state.index.backfilled"
+	if [ -f "${MMDAPP%/}/.local/agents/sessions-state.index" ] ; then
+		AgentsToolsSessionStateIndex || return 1
+	fi
 	[ ! -f "$backfillMarker" ] || return 0
-	if [ ! -f "${MMDAPP%/}/.local/agents/sessions-state.index" ] ; then
+	if [ ! -d "${MMDAPP%/}/.local/agents/sessions-state.index" ] ; then
 		AgentsToolsSessionStateIndex || return 1
 	fi
 	printf 'yes\n' > "$backfillMarker" 2> /dev/null || return 1

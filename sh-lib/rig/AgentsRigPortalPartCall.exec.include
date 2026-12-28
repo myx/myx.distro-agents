@@ -3,6 +3,7 @@
 
 ## AgentsRigPortalPartCall.exec.include -- the command `part-call` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {part, call, values} answers the frame `part-result` with what the program of the part gave.
 ## The program is run as `part.sh <call> <tier held>`, with the object of AgentsRigPortalPartInput.awk on stdin: the person with keywords, whose meaning is the part's own, and with the state of each feature of the part, the role, and the values under `arguments.values`. It answers {"blocks": [...]}, and may add a line "log". Exit 10 refuses, its last error line the reason. The columns that need a feature the person has not are cut out of the answer.
+## The program gets no setting but PATH HOME USER LOGNAME SHELL TMPDIR LANG LC_ALL MMDAPP MDLT_ORIGIN, and an answer of more than 4194304 bytes is a fault.
 ## A refusal may say why on stdout too, as {"refusal", "fields"}: it goes out without the fields that are cut, and as one line that names each, for the reason (AgentsRigPortalPartRefusal.py).
 ## The log says for whom or for what a write was made, by the value of the field a `subject` row names, or by the text `subject` of the answer once done.
 ## Any other failure is a fault, and its text goes to the log of the service alone: a program that breaks ends with 1 by itself, and its text names paths of the host.
@@ -46,7 +47,19 @@ if [ "$partMode" = write ] ; then
 	[ -z "$partSubjectField" ] || partSubject="$( AgentsToolsRigPortalField "arguments.values.$partSubjectField" )"
 	AgentsToolsRigPortalLog asked "$partStart" "$partWanted" "$partCall" "$partSubject" "" || return 2
 fi
-partAnswer="$( bash "$partPath" "$partCall" "$partTier" <<< "$partInput" )" || partRc=$?
+## the short list, that of KEPT_SETTINGS of myx.distro-source SourceRunner.py
+local partSettings=()
+for partName in PATH HOME USER LOGNAME SHELL TMPDIR LANG LC_ALL MMDAPP MDLT_ORIGIN ; do
+	[ -z "${!partName+x}" ] || partSettings+=( "$partName=${!partName}" )
+done
+## one byte past the limit is read, to tell too much from full. A NUL is counted as a space, and the dot keeps the last newlines for the count
+partAnswer="$( env -i "${partSettings[@]}" bash "$partPath" "$partCall" "$partTier" <<< "$partInput" | head -c 4194305 | LC_ALL=C tr '\000' ' ' ; partRc=${PIPESTATUS[0]} ; printf . ; exit "$partRc" )" || partRc=$?
+## bytes are counted, not characters
+local LC_ALL=C
+partAnswer="${partAnswer%.}"
+[ "${#partAnswer}" -le 4194304 ] || { partRc=2 partAnswer="" ; echo "the part answered more than 4194304 bytes" >&2 ; }
+case "$partAnswer" in *$'\n') partAnswer="$( printf %s "$partAnswer" )" ;; esac
+unset LC_ALL
 if [ "$partMode" = write ] ; then
 	case "$partRc" in
 		0) partNote="$( LC_ALL=C awk -v jsonPath=log -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$partAnswer" )" || partNote="the line of the part could not be read"

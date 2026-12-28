@@ -11,6 +11,7 @@
 ##   8. what one of a lower tier sees of it, who looks at the Hub as that person or as a role
 ##   9. a person who is suspended has what one with no tier has, no keyword, and is no holder of one
 ##  10. a feature that everyone has, and what each role hides of it
+##  11. a limited project: rows for its own roles alone, which bring its own features and roles; which projects are not limited
 ## Offline; only the rig’s own trees are written.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -34,7 +35,7 @@ rigRows(){ ## layer, source, rows as printf text
 rigPerson(){ ## tier, scope tiers, keywords, role, keyword to explain, kinds of rows wanted, tier of who looks; the rows wanted on one line
 	local askLayer askRows="person"$'\t'"ada"$'\t'"$1"$'\t'"$2"$'\t'"$3" askFiles=()
 	askRows+=$'\n'"projprod"$'\t'"farm/one"$'\t'"alpha"$'\n'"projprod"$'\t'"farm/one"$'\t'"beta"
-	for askLayer in projects.one projects.two directory.org rig.roles ; do
+	for askLayer in ${rigLayers:-projects.one projects.two directory.org rig.roles} ; do
 		askRows+=$'\n'"layer"$'\t'"${askLayer%.*}"$'\t'"farm/${askLayer#*.}"$'\t'"$rigTmp/rows/$askLayer"
 		askFiles+=( "$rigTmp/rows/$askLayer" )
 	done
@@ -169,7 +170,7 @@ echo "-- 6. the operations --"
 rigPath="$( rigDistroPath )" || rigRefuse "no myx.common on PATH, which the source scan needs"
 rigDistroWorkspace "$rigTmp/ws" farm || rigRefuse "the scratch workspace could not be made"
 mkdir -p "$rigTmp/home" "$rigTmp/data" "$rigTmp/ws/.local/agents/members/keeper-x" "$rigTmp/ws/.local/temp" || exit 1
-printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\nMDAT_ACCESS_PROJECTS=farm/web-one\n' "$( id -un )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigTmp/ws/.local/agents/members/keeper-x/SKILL.md"
 printf 'rig\n' > "$rigTmp/ws/.local/agents/members/keeper-x/keeper-x.basic.md"
 rigDistroProject "$rigTmp/ws" farm web-one $'Declares: magic-team:product:rmm2 magic-team:access:data/access.list magic-team:access:../web-two/data/access.list magic-team:access:data/none.list magic-team:part:gauge:data/portal\n' || rigRefuse "the project could not be made"
@@ -179,7 +180,7 @@ printf 'role:support\ttitle\tSupport line\nrole:support\trequires\thide:feature:
 printf 'part\tGauge\tline\ttier-client\nfeature\tgauge-set\ttier-client\ttier-admin\tSet the gauge\tSets it\n' > "$rigTmp/ws/source/farm/web-one/data/portal/part.list"
 cd "$rigTmp/ws" || exit 1
 rigContacts(){ ## the operation, its words...
-	env -i MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" MDAT_RIG_CALL_MEMBER=keeper-x \
+	env -i MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="${rigWs:-$rigTmp/ws}" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" MDAT_RIG_CALL_MEMBER=keeper-x \
 		bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" "$@" 2> "$rigTmp/err" < /dev/null | LC_ALL=C tr '\t\n' ' |'
 	return "${PIPESTATUS[0]}"
 }
@@ -251,6 +252,73 @@ rigAssert "a role that hides it does so in the whole rig and in that role, and n
 rigAssert "a word on the person hides it in every role" "$( rigPerson tier-client "" "role:tight, hide:feature:hall" "" "" hides )" "hides - hall|hides role:tight hall|hides product hall|"
 rigAssert "a star hides all of them" "$( rigPerson tier-client "" role:shut "" "" hides )" "hides - hall|hides - yard|hides role:shut hall|hides role:shut yard|"
 rigAssert "a card says it too, and a read in one role does not" "$( ACCESS_CARD=1 rigPerson tier-client "" role:quiet "" "" hides )$( rigPerson tier-client "" role:quiet role:quiet "" hides )" "hides - hall|hides role:quiet hall|"
+
+echo "-- 11. a limited project --"
+rigRows projects lead 'feature\tdoor\tnobody\ttier-client\tDoor\tThe door
+role:staff\ttitle\tStaff
+role:boss\ttitle\tBoss
+role:boss\trequires\tx:boss
+user:ada\tprovides\trole:staff, role:first, role:lamp
+'
+rigFirst='feature\taaa-own\tnobody\ttier-client\tOwn\tOwn
+role:first\ttitle\tFirst
+user:ada\trequires\tfeature:aaa-own
+role:staff\trequires\tfeature:aaa-own
+'
+rigLamp='role:first\trequires\tfeature:bbb-first
+role:staff\ttitle\tTaken over
+role:lamp\ttitle\tLamp
+role:lamp\trequires\tfeature:lamp-see, role:bulb
+role:lamp\trequires\tfeature:door, role:boss, feature:*, feature:lamp-*, feature:lamp-dim
+role:lamp\tprovides\tshow:feature:door, hide:feature:door, x:from-lamp, show:feature:lamp-see
+role:lamp\twithout\tfeature:lamp-dim, role:boss
+role:bulb\trequires\tfeature:lamp-see
+role:bare\ttitle\tBare
+feature\tbbb-first\tnobody\ttier-client\tFirst\tFirst
+feature\tlamp-see\tnobody\ttier-client\tSee\tSee
+feature\tlamp-dim\tnobody\ttier-client\tDim\tDim
+keyword\trole:bare\tflag\tone\ttier-client\tBare
+keyword\tx:foreign\tflag\tone\ttier-client\tForeign
+'
+rigRows limited aaa "$rigFirst"
+rigRows limited bbb "$rigLamp"
+rigRows projects aaa "$rigFirst"
+rigRows projects bbb "$rigLamp"
+rigLayers="projects.lead limited.aaa limited.bbb"
+rigAssert "a limited project gives rows to its own roles alone, which bring its own features and roles, one declared further down too" \
+	"$( rigPerson tier-client "" "" "" "" "role keyword" )" \
+	"role staff Staff|role first First|role lamp Lamp|role bulb bulb|keyword role:staff|keyword role:first|keyword role:lamp|keyword feature:lamp-see|keyword role:bulb|keyword show:feature:lamp-see|"
+rigAssert "each row and word left out is said once" "$( LC_ALL=C tr '\n' '|' < "$rigTmp/err" )" \
+	"access: farm/aaa: the row user:ada requires: passed over|access: farm/aaa: the row role:staff requires: passed over|access: farm/bbb: the row role:first requires: passed over|access: farm/bbb: the row role:staff title: passed over|access: farm/bbb: role:lamp requires feature:door: passed over|access: farm/bbb: role:lamp requires role:boss: passed over|access: farm/bbb: role:lamp requires feature:*: passed over|access: farm/bbb: role:lamp requires feature:lamp-*: passed over|access: farm/bbb: role:lamp provides show:feature:door: passed over|access: farm/bbb: role:lamp provides hide:feature:door: passed over|access: farm/bbb: role:lamp provides x:from-lamp: passed over|access: farm/bbb: role:lamp without role:boss: passed over|access: farm/bbb: the keyword x:foreign: passed over|"
+rigAssert "its keyword rows count for its own words alone" "$( rigGivers x:foreign role:bare )" "owner client "
+rigRows limited ccc 'feature\tdoor\tnobody\ttier-owner\tMine\tMine\nfeature\tccc-own\tnobody\ttier-owner\tOwn\tOwn\nformer\tccc-own\tdoor\nformer\tccc-own\tlamp-see\nformer\tccc-own\tccc-old\n'
+rigLayers="projects.lead limited.ccc limited.bbb"
+rigAssert "it does not change who gives the feature of another project, by a second declaration or by a former id" "$( rigGivers feature:door feature:lamp-see feature:ccc-old )" "client client owner "
+rigLayers="projects.lead projects.aaa projects.bbb"
+rigAssert "the same rows of a project that is not limited all count" "$( rigPerson tier-client "" "" "" "" "role keyword" ) $( rigGivers x:foreign role:bare )" \
+	"role staff Taken over|role first First|role lamp Lamp|role bulb bulb|keyword role:staff|keyword role:first|keyword role:lamp|keyword feature:aaa-own|keyword feature:bbb-first|keyword feature:lamp-see|keyword role:bulb|keyword feature:door|keyword feature:*|keyword feature:lamp-*|keyword show:feature:door|keyword hide:feature:door|keyword x:from-lamp|keyword show:feature:lamp-see| client client "
+rigLayers=""
+## the operation, in a workspace of its own: farm/aaa-lamp is limited and comes first by name, farm/web-one is named in the setting, myx/myx.lamp is trusted by its name
+rigWs="$rigTmp/ws-limited"
+rigDistroWorkspace "$rigWs" farm || rigRefuse "the second scratch workspace could not be made"
+mkdir -p "$rigWs/.local/agents/members/keeper-x" "$rigWs/.local/temp" "$rigWs/source/myx" "$rigWs/source/farm/web-one/data" "$rigWs/source/farm/aaa-lamp/data" "$rigWs/source/myx/myx.lamp/data" || exit 1
+cp "$rigTmp/ws/.local/agents/members/keeper-x/SKILL.md" "$rigTmp/ws/.local/agents/members/keeper-x/keeper-x.basic.md" "$rigWs/.local/agents/members/keeper-x/" || exit 1
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\nMDAT_ACCESS_PROJECTS=farm/web-one\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'Name: myx\n' > "$rigWs/source/myx/repository.inf"
+rigDistroProject "$rigWs" farm web-one $'Declares: magic-team:access:data/access.list\n' && rigDistroProject "$rigWs" farm aaa-lamp $'Declares: magic-team:access:data/access.list\n' && rigDistroProject "$rigWs" myx myx.lamp $'Declares: magic-team:access:data/access.list\n' || rigRefuse "the projects could not be made"
+printf 'feature\tgauge-set\ttier-client\ttier-admin\tSet the gauge\tSets it\nuser:bo\tprovides\trole:lamp\n' > "$rigWs/source/farm/web-one/data/access.list"
+printf 'feature\tgauge-set\tnobody\ttier-admin\tTaken\tTaken\nfeature\tlamp-see\tnobody\ttier-admin\tLamp\tLamp\nuser:bo\trequires\tx:lamp-grab\nrole:lamp\trequires\tfeature:lamp-see\n' > "$rigWs/source/farm/aaa-lamp/data/access.list"
+printf 'user:bo\trequires\tx:from-myx\n' > "$rigWs/source/myx/myx.lamp/data/access.list"
+cd "$rigWs" || exit 1
+rigContacts --collect-contact --id bo --name Bo --organisation acme --tier tier-client --reached-by keeper-x > /dev/null || rigRefuse "the contact could not be recorded: $( < "$rigTmp/err" )"
+rigBrought(){ ## the keyword and feature rows of bo
+	rigContacts --access-read bo | LC_ALL=C tr '|' '\n' | LC_ALL=C awk '/^(keyword|feature) / { printf "%s|", $0 ; }'
+}
+rigAssert "a limited project takes no word and no feature of a trusted one, and a myx project or a named one is trusted" "$( rigBrought )" \
+	"keyword role:lamp|keyword x:from-myx|keyword feature:lamp-see|feature gauge-set open farm/web-one Set the gauge Sets it|feature lamp-see open farm/aaa-lamp Lamp Lamp|"
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\nMDAT_ACCESS_PROJECTS=farm/web-one, farm/aaa-lamp\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
+rigAssert "a project named in MDAT_ACCESS_PROJECTS is trusted" "$( rigBrought )" \
+	"keyword x:lamp-grab|keyword role:lamp|keyword x:from-myx|keyword feature:lamp-see|feature gauge-set hidden farm/aaa-lamp Taken Taken|feature lamp-see open farm/aaa-lamp Lamp Lamp|"
 
 printf 'AgentsContactsKeywordAccessCheck: %s passed, %s failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

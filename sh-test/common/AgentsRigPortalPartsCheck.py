@@ -5,6 +5,7 @@ import glob
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -280,6 +281,78 @@ try:
 except portalApi.ApiFault as faultError:
     hangAnswer = str(faultError)
 check("a program that hangs is ended at the limit with what it started", (hangAnswer, time.time() - startMoment < 5), ("no answer in 1 seconds", True))
+
+KEPT_NAMES = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_ALL", "MMDAPP", "MDLT_ORIGIN"}
+envNames = set(callPart("hal", "tier-client", "gauge", "home", {"line": "please-env"})["names"].split())
+## the last four are what bash sets by itself
+check("the program gets the short list of settings alone, not what else the caller has exported", ("MDAT_DATA_ROOT" in os.environ, "MDAT_DATA_ROOT" in envNames, "MMDAPP" in envNames, sorted(envNames - KEPT_NAMES - {"PWD", "OLDPWD", "SHLVL", "_"})), (True, False, True, []))
+
+
+def boundedPart(callName, partValues):
+    ## the exit status, stdout and the last line of the reason; everything it started is ended where it does not end in 8 seconds
+    runProcess = subprocess.Popen(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "part-call"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        outputText, errorText = runProcess.communicate(json.dumps(partInput("hal", "gauge", callName, partValues)), timeout=8)
+    except subprocess.TimeoutExpired:
+        os.killpg(runProcess.pid, signal.SIGKILL)
+        runProcess.communicate()
+        return "no end in 8 seconds"
+    return runProcess.returncode, outputText[:100], (errorText.strip().splitlines() or [""])[-1]
+
+
+TOO_MUCH = (2, "", "the part answered more than 4194304 bytes")
+check("a program that prints without end is a fault at the limit, and nothing of it goes out", boundedPart("home", {"line": "please-flood"}), TOO_MUCH)
+loggedBefore = logRows()
+check("so is a write of that kind, which the log says failed", (boundedPart("set", {"line": "please-flood"}), [rowData[0] for rowData in logRows()[len(loggedBefore):]]), (TOO_MUCH, ["asked", "failed"]))
+check("one byte past the limit is too much", boundedPart("home", {"line": "please-fill", "size": 4194305}), TOO_MUCH)
+fullAnswer = callPart("hal", "tier-client", "gauge", "home", {"line": "please-fill", "size": 4194304})
+check("an answer of exactly the limit comes through whole", len(fullAnswer["pad"]) if isinstance(fullAnswer, dict) else fullAnswer, 4194304 - 22)
+linedRun = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "part-call"], input=json.dumps(partInput("hal", "gauge", "home", {"line": "please-fill", "size": 30, "lines": 3})), capture_output=True, text=True)
+check("empty lines after an answer do not reach the frame", linedRun.stdout, '{"command":"part-result","arguments":{"blocks":[],"pad":"xxxxxxxx"}}\n')
+check("a refusal with an answer is still a refusal with its reason", refusedPart("gauge", "home", sayValues({"refusal": "no sale"})), (1, {"refusal": "no sale", "fields": {}}, "no sale"))
+
+
+def servedDetails(callCount, partValues):
+    ## that many calls of the service at once, and what each was answered with
+    detailList = []
+    callThreads = [threading.Thread(target=lambda: detailList.append(servedPart("home", partValues)[0][1].get("detail", "answered"))) for callNumber in range(callCount)]
+    for callThread in callThreads:
+        callThread.start()
+    return callThreads, detailList
+
+
+def waitingParts():
+    return len(glob.glob(os.path.join(os.environ["MMDAPP"], ".local/temp/part-waits.*")))
+
+
+def endedDetails(callThreads, detailList):
+    for callThread in callThreads:
+        callThread.join()
+    return detailList
+
+
+partSeconds = portalApi.PART_SECONDS
+brokenDetails = endedDetails(*servedDetails(8, {"line": "please-break"}))
+portalApi.PART_SECONDS = 1
+lateDetails = endedDetails(*servedDetails(8, {"line": "please-wait"}))
+portalApi.PART_SECONDS = partSeconds
+check("eight calls that end with a fault, and eight at the time limit", (brokenDetails, lateDetails), (["the rig could not answer"] * 8, ["no answer in 1 seconds"] * 8))
+for waitFile in glob.glob(os.path.join(os.environ["MMDAPP"], ".local/temp/part-waits.*")):
+    os.remove(waitFile)
+nineThreads, nineDetails = servedDetails(9, {"line": "please-wait"})
+waitLimit = time.time() + 12
+while waitingParts() < 8 and time.time() < waitLimit:
+    time.sleep(0.1)
+time.sleep(2)
+togetherCount = waitingParts()
+portalApi.PART_SECONDS = 1
+tenthDetails = endedDetails(*servedDetails(1, {"line": "please-wait"}))
+portalApi.PART_SECONDS = partSeconds
+with open(os.path.join(os.environ["MMDAPP"], ".local/temp/part-goes"), "w", encoding="utf-8"):
+    pass
+endedDetails(nineThreads, nineDetails)
+check("after them eight of nine calls run together, and the ninth starts once one has ended", (togetherCount, waitingParts(), nineDetails), (8, 9, ["answered"] * 9))
+check("a call that finds no free place in time is a fault", tenthDetails, ["the parts are busy"])
 
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

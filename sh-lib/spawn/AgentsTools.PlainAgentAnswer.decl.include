@@ -38,7 +38,7 @@ AgentsToolsPlainAgentAnswer(){ ## variable, the dispatch, preset, effort, tools-
 		answerWatch=$!
 	fi
 	{ wait "$answerPid" ; } 2> /dev/null || answerRc=$?
-	[ -z "$answerWatch" ] || AgentsHarnessEndTree "$answerWatch"
+	[ -z "$answerWatch" ] || { AgentsHarnessEndTree "$answerWatch" ; wait "$answerWatch" || : ; } 2> /dev/null
 	if [ -f "$answerOut.late" ] ; then
 		rm -f "$answerOut.late"
 		echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the run took more than --max-seconds ($MDAT_SPAWN_MAX_SECONDS) and was ended" >&2

@@ -87,6 +87,13 @@ subprocess.run(["bash", os.path.join(packageRoot, "sh-scripts/DistroAgentsTools.
 portalApi.readModel()
 check("an answered question leaves the inbox", (portalApi.modelFault, seen("ada", "tier-contact")["inbox"]), ("", []))
 
+## the product maps one read builds, as the stand-in awk of the rig notes them
+mapCountPath = os.path.join(scratchFolder, "map.count")
+open(mapCountPath, "w").close()
+portalApi.readModel()
+with open(mapCountPath, encoding="utf-8") as mapCountStream:
+    check("one read of the rig builds the product map once", (portalApi.modelFault, len(mapCountStream.readlines())), ("", 1))
+
 disabledMarker = os.path.join(os.environ["MMDAPP"], ".local/agents/mdci-daemon-disabled.flag")
 check("while the team services run, no notice stands", ownerView["notices"], [])
 with open(disabledMarker, "w", encoding="utf-8"):

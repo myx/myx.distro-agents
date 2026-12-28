@@ -15,7 +15,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 rigPath="$( rigDistroPath )" || rigRefuse "no myx.common on PATH, which the source scan needs"
 rigDistroWorkspace "$rigTmp/ws" farm || rigRefuse "the scratch workspace could not be made"
 mkdir -p "$rigTmp/home" "$rigTmp/data" "$rigTmp/ws/.local/agents/members/keeper-x" "$rigTmp/ws/.local/temp" || exit 1
-printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\nMDAT_ACCESS_PROJECTS=farm/web-lamp\n' "$( id -un )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigTmp/ws/.local/agents/members/keeper-x/SKILL.md"
 printf 'rig\n' > "$rigTmp/ws/.local/agents/members/keeper-x/keeper-x.basic.md"
 

@@ -7,12 +7,18 @@
 
 AgentsToolsRegistrySpawnedSessions(){
 	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
-	local sandboxDir sessionFile sawRecord rowTracking stateIndexFile=""
-	if [ -f "$MMDAPP/.local/agents/sessions-state.index" ] ; then
+	local sandboxDir sessionFile sawRecord rowTracking stateIndexFile="" stateIndexDirectory="" stateIndexPart stateIndexParts=()
+	if [ -d "$MMDAPP/.local/agents/sessions-state.index" ] ; then
+		stateIndexDirectory="$MMDAPP/.local/agents/sessions-state.index"
+		for stateIndexPart in "$stateIndexDirectory"/*.rows ; do
+			[ -f "$stateIndexPart" ] || continue
+			stateIndexParts+=( "$stateIndexPart" )
+		done
+	elif [ -r "$MMDAPP/.local/agents/sessions-state.index" ] ; then
 		stateIndexFile="$MMDAPP/.local/agents/sessions-state.index"
 	fi
 	{
-		if [ -z "$stateIndexFile" ] ; then
+		if [ -z "$stateIndexFile" ] && [ -z "$stateIndexDirectory" ] ; then
 			for sessionFile in "$MMDAPP/.local/agents/sessions"/*/control/state ; do
 				[ -f "$sessionFile" ] || continue
 				AgentsToolsRegistriesRowsEntry T "$sessionFile"
@@ -36,7 +42,7 @@ AgentsToolsRegistrySpawnedSessions(){
 			## An empty sandbox is a listed session, not a missing one. It has no session id to be reached by, and saying so is the point.
 			[ "$sawRecord" = "true" ] || printf 'E\n'
 		done
-	} | LC_ALL=C stateIndexFile="$stateIndexFile" awk -v registryRows=spawned -v registryColumns=18 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk"
+	} | LC_ALL=C stateIndexFile="$stateIndexFile" stateIndexDirectory="$stateIndexDirectory" stateIndexSessions="$MMDAPP/.local/agents/sessions" awk -v registryRows=spawned -v registryColumns=18 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" ${stateIndexParts[@]+"${stateIndexParts[@]}"} -
 	return 0
 }
 

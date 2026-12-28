@@ -185,7 +185,8 @@ rigBig moresmall 8 'keys o\nkeys ENTER\nkeys DOWN TAB DOWN DOWN TAB x TAB TAB 9 
 rigHold "the fields of an option not chosen are not sent, not even the value its entry brings, and a map starts as lines" moresmall "set {size:s,extras:[],marks:{a:1,b:two}}"
 rigBig morebig 8 'keys o\nkeys ENTER\nkeys DOWN DOWN TAB DOWN DOWN TAB TAB SPACE TAB 9 BACKSPACE BACKSPACE 9 ENTER\nget NEED\nkeys BACKTAB BACKTAB x ENTER\nwait action 30\nturn\nshow PAGE\n'
 rigAssert "a required field of a chosen option is asked for" "$( rigLiveVal NEED dialogSays morebig )" "nothing is done: Brake is empty"
-rigHold "the fields of the chosen options are sent" morebig "set {size:b,wheels:four,brake:x,extras:[lamp],watts:9,marks:{a:1,b:two}}"
+## a value the entry brings keeps its place, first
+rigHold "the fields of the chosen options are sent, the typed value over the one brought" morebig "set {watts:9,size:b,wheels:four,brake:x,extras:[lamp],marks:{a:1,b:two}}"
 
 echo "-- 8. the screen names no part --"
 rigNamed=""

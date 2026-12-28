@@ -13,8 +13,12 @@
 ##   8. a state write updates its index entry without opening another session's state file
 ##   9. a state write leaves a missing index absent, and the manager keeps its per-file fallback
 ##  10. the registry rebuild reads states from the index instead of opening control/state files
-##  11. a failed index update clears the index and its backfill marker so housekeeping can rebuild
+##  11. a failed part update removes only that prefix part and keeps the index and marker
 ##  12. session retention removes the pruned session's state-index entry
+##  13. the state index is partitioned by session-id prefix; one write touches one part
+##  14. a missing partition falls back to its session state files and other parts stay unread
+##  15. a single legacy index migrates once to the partitioned form
+##  16. a failed partition update keeps healthy parts, the marker and the per-prefix fallback
 ## RED RECIPE: before the rendered rows read the session's control/state, rows 2 fail: the stored
 ## state and its date stay those of the registry's last rebuild.
 ## The read census checks its own sensor: a read of one state file moves its access time.
@@ -62,6 +66,22 @@ rigStamp(){ ## epoch -- a touch -t stamp of it, BSD or GNU date
 }
 rigAtime(){ ## file -- its access time in epoch seconds, BSD or GNU stat
 	stat -f '%a' "$1" 2> /dev/null || stat -c '%X' "$1"
+}
+rigMtime(){ ## file -- its modification time in epoch seconds, BSD or GNU stat
+	stat -f '%m' "$1" 2> /dev/null || stat -c '%Y' "$1"
+}
+rigStateIndexRows(){ ## every row of the state index, whether one file or its prefix parts
+	local rigPart
+	if [ -d "$rigStateIndex" ] ; then
+		for rigPart in "$rigStateIndex"/*.rows ; do
+			[ -f "$rigPart" ] && cat "$rigPart"
+		done
+	elif [ -f "$rigStateIndex" ] ; then
+		cat "$rigStateIndex"
+	fi
+}
+rigStateIndexRemove(){
+	rm -rf -- "$rigStateIndex" || rigRefuse "the state index could not be removed"
 }
 ## The read census: a reader moves an access time off the mark; both rendered state files are set to it again.
 rigStateMark(){ touch -a -t "200001010000" "$rigStores/rig-a/control/state" "$rigStores/rig-b/control/state" || rigRefuse "the rendered control/state files could not be marked" ; }
@@ -181,7 +201,7 @@ rigStateWrite rig-a waiting > /dev/null
 rigAssert "the state write opens no other session's control/state" \
 	"$( rigAtime "$rigStores/rig-b/control/state" )" "$rigOtherStateMark"
 rigAssert "the state writer keeps the state index entry for the session" \
-	"$( LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex" 2> /dev/null )" \
+	"$( rigStateIndexRows | LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { print $2 " " $3 ; exit ; }' 2> /dev/null )" \
 	"waiting 2026-11-06_11:30_+0000"
 sleep 1
 touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigCache" || rigRefuse "the kept copy could not be dated young"
@@ -221,7 +241,7 @@ rigAssert "a second list read returns the same rows and the same written state" 
 rigAssert "and it makes no freshness find either" "$( rigFinds )" 0
 
 echo "-- 3. a missing state index falls back to the per-session control/state read --"
-rm -f "$rigStateIndex" || rigRefuse "the state index could not be removed"
+rigStateIndexRemove
 rigStateMark
 rigFallback="$( rigRows rebuild )"
 rigAssert "a missing state index falls back: the row still carries the state the session wrote" \
@@ -246,11 +266,12 @@ rigBackfill(){ ## output file
 		bash "$rigBackfillScript" > "$1.out" 2> "$1.err" || rigBackfillRc=$?
 }
 rigBackfillMarker="$rigWs/.local/agents/sessions-state.index.backfilled"
-rm -f -- "$rigStateIndex" "$rigBackfillMarker" || rigRefuse "the state index or its marker could not be removed"
+rigStateIndexRemove
+rm -f -- "$rigBackfillMarker" || rigRefuse "the state-index marker could not be removed"
 rigBackfill "$rigTmp/backfill-one"
 rigAssert "the one-time state-index backfill exits zero" "$rigBackfillRc" 0
 rigAssert "the backfill creates the state index for the existing state files" \
-	"$( LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex" 2> /dev/null )" \
+	"$( rigStateIndexRows | LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { print $2 " " $3 ; exit ; }' 2> /dev/null )" \
 	"waiting 2026-11-06_11:30_+0000"
 rigAssert "the backfill records its one-time marker" "$( [ -f "$rigBackfillMarker" ] && printf yes || printf no )" yes
 rigStateMark
@@ -260,7 +281,7 @@ rigAssert "the restored index shows the state the state writer stored" \
 rigAssert "the render reads the restored index and opens no rendered control/state" \
 	"$( rigAtime "$rigStores/rig-a/control/state" ) $( rigAtime "$rigStores/rig-b/control/state" )" \
 	"$rigStateMarkAt $rigStateMarkAt"
-rm -f -- "$rigStateIndex" || rigRefuse "the state index could not be removed for the second pass"
+rigStateIndexRemove
 rigBackfill "$rigTmp/backfill-two"
 rigAssert "the marker makes a second backfill a no-op even with the index absent" \
 	"$rigBackfillRc:$( [ -f "$rigStateIndex" ] && printf present || printf absent )" "0:absent"
@@ -275,11 +296,11 @@ rigAssert "with the index absent the row shows the newly written state" \
 	"$( rigRowField "$rigAfterMissing" rig-b 9 ) $( rigRowField "$rigAfterMissing" rig-b 10 )" \
 	"running 2026-11-06_12:00_+0000"
 
-echo "-- 6. a failed index update clears the index and its backfill marker --"
+echo "-- 6. a failed part update clears its prefix part and keeps the index and marker --"
 rm -f -- "$rigBackfillMarker" || rigRefuse "the backfill marker could not be removed for the failure scene"
 rigBackfill "$rigTmp/backfill-three"
 rigAssert "the backfill rebuilds the index before the failure scene" \
-	"$rigBackfillRc:$( [ -f "$rigStateIndex" ] && printf present || printf absent )" "0:present"
+	"$rigBackfillRc:$( [ -e "$rigStateIndex" ] && printf present || printf absent )" "0:present"
 rigRealAwk="$( command -v awk 2> /dev/null )" || rigRefuse "no awk on PATH to hand the other calls to"
 cat > "$rigTmp/bin/awk" <<RIGAWK
 #!/bin/sh
@@ -292,14 +313,20 @@ chmod +x "$rigTmp/bin/awk" || rigRefuse "the failing awk stand-in could not be m
 rigDateSet '2026-11-06 12:30 +0000'
 rigStateWrite rig-b finished > /dev/null
 rm -f "$rigTmp/bin/awk" || rigRefuse "the failing awk stand-in could not be removed"
-rigAssert "a failed index update leaves no state index" \
-	"$( [ -e "$rigStateIndex" ] && printf present || printf absent )" absent
-rigAssert "a failed index update clears the backfill marker" \
-	"$( [ -e "$rigBackfillMarker" ] && printf present || printf absent )" absent
-rigBackfill "$rigTmp/backfill-four"
-rigAssert "the next backfill rebuilds the index after a failed update" \
-	"$rigBackfillRc:$( LC_ALL=C awk -F'\t' -v wantId='rig-b' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex" 2> /dev/null )" \
-	"0:finished 2026-11-06_12:30_+0000"
+rigAssert "a failed part update keeps the partitioned state index" \
+	"$( [ -d "$rigStateIndex" ] && printf directory || printf other )" directory
+rigAssert "a failed part update removes only its prefix part" \
+	"$( [ -e "$rigStateIndex/ri.rows" ] && printf present || printf absent )" absent
+rigAssert "a failed part update keeps the backfill marker" \
+	"$( [ -e "$rigBackfillMarker" ] && printf present || printf absent )" present
+rigAfterFailedPart="$( rigRows rebuild )"
+rigAssert "the failed prefix falls back to its session state file" \
+	"$( rigRowField "$rigAfterFailedPart" rig-b 9 ) $( rigRowField "$rigAfterFailedPart" rig-b 10 )" \
+	"finished 2026-11-06_12:30_+0000"
+rigStateWrite rig-b finished > /dev/null
+rigAssert "a later successful write repairs the removed prefix part" \
+	"$( rigStateIndexRows | LC_ALL=C awk -F'\t' -v wantId='rig-b' '$1 == wantId { print $2 " " $3 ; exit ; }' 2> /dev/null )" \
+	"finished 2026-11-06_12:30_+0000"
 
 echo "-- 7. session retention removes the pruned session from the state index --"
 touch -t 200001010000 "$rigStores/rig-a" || rigRefuse "the pruned session's folder could not be back-dated"
@@ -307,7 +334,7 @@ rigPruned="$( rigStatePrune )"
 rigAssert "the session prune removed the old session folder" \
 	"$rigPruned:$( [ -e "$rigStores/rig-a" ] && printf present || printf absent )" "1:absent"
 rigAssert "the pruned session has no state-index row" \
-	"$( LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { count++ ; } END { print count + 0 ; }' "$rigStateIndex" 2> /dev/null )" 0
+	"$( rigStateIndexRows | LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { count++ ; } END { print count + 0 ; }' 2> /dev/null )" 0
 rigAfterPrune="$( rigRows rebuild )"
 rigAssert "the pruned session is still listed by its retained registry record" \
 	"$( rigRowField "$rigAfterPrune" rig-a 2 )" rig-a
@@ -316,6 +343,142 @@ rigAssert "the pruned session shows no stale stored state" \
 rigAssert "another session keeps its indexed state after the prune" \
 	"$( rigRowField "$rigAfterPrune" rig-b 9 ) $( rigRowField "$rigAfterPrune" rig-b 10 )" \
 	"finished 2026-11-06_12:30_+0000"
+
+echo "-- 8. the state index is partitioned by session-id prefix; one write touches one part --"
+rigSession aa-one
+rigSession aa-other
+rigSession ab-two
+rigDateSet '2026-11-06 13:00 +0000'
+rigStateWrite aa-one running > /dev/null
+rigStateWrite aa-other waiting > /dev/null
+rigStateWrite ab-two waiting > /dev/null
+rigAssert "the built state index is a directory of session-id prefix parts" \
+	"$( [ -d "$rigStateIndex" ] && printf directory || printf not-directory )" directory
+rigAssert "a state write puts a session under its prefix part" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='aa-one' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex/aa.rows" 2> /dev/null )" \
+	"running 2026-11-06_13:00_+0000"
+rigAssert "a prefix part holds every session of that prefix" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='aa-other' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex/aa.rows" 2> /dev/null )" \
+	"waiting 2026-11-06_13:00_+0000"
+rigAssert "another prefix has its own part" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='ab-two' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex/ab.rows" 2> /dev/null )" \
+	"waiting 2026-11-06_13:00_+0000"
+touch -t 200001010000 "$rigStateIndex/ab.rows" 2> /dev/null || :
+rigAbOld="$( rigMtime "$rigStateIndex/ab.rows" 2> /dev/null )"
+rigDateSet '2026-11-06 13:30 +0000'
+rigStateWrite aa-one waiting > /dev/null
+rigAssert "a state write leaves another prefix part unrewritten" "$( rigMtime "$rigStateIndex/ab.rows" 2> /dev/null )" "$rigAbOld"
+
+echo "-- 9. the manager and registry read all prefix parts as one state index --"
+touch -a -t 200001010000 "$rigStores/aa-one/control/state" "$rigStores/aa-other/control/state" "$rigStores/ab-two/control/state" || rigRefuse "the new state files could not be marked"
+rigAaPartMark="$( rigAtime "$rigStores/aa-one/control/state" )"
+rigAaOtherMark="$( rigAtime "$rigStores/aa-other/control/state" )"
+rigAbPartMark="$( rigAtime "$rigStores/ab-two/control/state" )"
+rigPartsRows="$( rigRows rebuild )"
+rigAssert "the manager reads the state of the first partition" \
+	"$( rigRowField "$rigPartsRows" aa-one 9 ) $( rigRowField "$rigPartsRows" aa-one 10 )" "waiting 2026-11-06_13:30_+0000"
+rigAssert "the manager reads the state of the second partition" \
+	"$( rigRowField "$rigPartsRows" ab-two 9 ) $( rigRowField "$rigPartsRows" ab-two 10 )" "waiting 2026-11-06_13:00_+0000"
+rigAssert "a second session of one prefix is read from its same partition" \
+	"$( rigRowField "$rigPartsRows" aa-other 9 ) $( rigRowField "$rigPartsRows" aa-other 10 )" "waiting 2026-11-06_13:00_+0000"
+rigAssert "all prefix parts together replace the per-session state opens" \
+	"$( rigAtime "$rigStores/aa-one/control/state" ) $( rigAtime "$rigStores/aa-other/control/state" ) $( rigAtime "$rigStores/ab-two/control/state" )" \
+	"$rigAaPartMark $rigAaOtherMark $rigAbPartMark"
+rigAssert "the registry rebuild reads the first partition" \
+	"$( LC_ALL=C awk '$2 == "aa-one" { print $15, $16 ; exit ; }' "$rigRegistry" )" "waiting 2026-11-06_13:30_+0000"
+rigAssert "the registry rebuild reads the second partition" \
+	"$( LC_ALL=C awk '$2 == "ab-two" { print $15, $16 ; exit ; }' "$rigRegistry" )" "waiting 2026-11-06_13:00_+0000"
+
+echo "-- 10. a missing partition falls back to session state files; other parts stay unread --"
+rm -f "$rigStateIndex/aa.rows" 2> /dev/null || :
+touch -a -t 200001010000 "$rigStores/aa-one/control/state" "$rigStores/aa-other/control/state" "$rigStores/ab-two/control/state" || rigRefuse "the state files could not be marked for the fallback"
+rigAaFallbackMark="$( rigAtime "$rigStores/aa-one/control/state" )"
+rigAaOtherFallbackMark="$( rigAtime "$rigStores/aa-other/control/state" )"
+rigAbFallbackMark="$( rigAtime "$rigStores/ab-two/control/state" )"
+rigFallbackPartRows="$( rigRows rebuild )"
+rigAssert "a missing partition falls back to the session state file" \
+	"$( rigSame "$( rigAtime "$rigStores/aa-one/control/state" )" "$rigAaFallbackMark" )" differs
+rigAssert "every session of the missing prefix falls back to its state file" \
+	"$( rigSame "$( rigAtime "$rigStores/aa-other/control/state" )" "$rigAaOtherFallbackMark" )" differs
+rigAssert "the fallback still reads the session's stored state" \
+	"$( rigRowField "$rigFallbackPartRows" aa-one 9 ) $( rigRowField "$rigFallbackPartRows" aa-other 9 )" "waiting waiting"
+rigAssert "another prefix part still answers without its state file" \
+	"$( rigAtime "$rigStores/ab-two/control/state" )" "$rigAbFallbackMark"
+rigAssert "the registry rebuild falls back only for the missing partition" \
+	"$( LC_ALL=C awk '$2 == "aa-one" { print $15, $16 ; exit ; }' "$rigRegistry" )" "waiting 2026-11-06_13:30_+0000"
+rigAssert "the registry fallback includes the other session of the missing prefix" \
+	"$( LC_ALL=C awk '$2 == "aa-other" { print $15, $16 ; exit ; }' "$rigRegistry" )" "waiting 2026-11-06_13:00_+0000"
+rigAbRepairMark="$( rigMtime "$rigStateIndex/ab.rows" )"
+rigDateSet '2026-11-06 14:00 +0000'
+rigStateWrite aa-one finished > /dev/null
+rigAssert "a write to a missing partition rebuilds that partition from the state files" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='aa-one' '$1 == wantId { print $2 ; exit ; }' "$rigStateIndex/aa.rows" 2> /dev/null )" finished
+rigAssert "the rebuilt partition keeps the other session of that prefix" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='aa-other' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex/aa.rows" 2> /dev/null )" \
+	"waiting 2026-11-06_13:00_+0000"
+rigAssert "the missing-partition repair leaves another prefix part unrewritten" \
+	"$( rigMtime "$rigStateIndex/ab.rows" )" "$rigAbRepairMark"
+
+echo "-- 11. a single legacy index migrates once to the partitioned form --"
+rigStateIndexBuild > /dev/null || rigRefuse "the partition fixture could not be rebuilt"
+cat "$rigStateIndex"/*.rows > "$rigTmp/state-index.legacy" 2> /dev/null || :
+rm -rf "$rigStateIndex" || rigRefuse "the partition directory could not be removed"
+mv "$rigTmp/state-index.legacy" "$rigStateIndex" || rigRefuse "the legacy index fixture could not be put in place"
+rigAssert "the legacy fixture is one index file with its marker already present" \
+	"$( [ -f "$rigStateIndex" ] && printf file || printf other ):$( [ -f "$rigBackfillMarker" ] && printf marked || printf unmarked )" "file:marked"
+rigBackfill "$rigTmp/backfill-migrate"
+rigAssert "the backfill migrates the existing single index" \
+	"$rigBackfillRc:$( [ -d "$rigStateIndex" ] && printf directory || printf other )" "0:directory"
+rigAssert "the migration keeps a row in its prefix part" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='aa-one' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex/aa.rows" 2> /dev/null )" \
+	"finished 2026-11-06_14:00_+0000"
+touch -t 200001010000 "$rigStateIndex/aa.rows" 2> /dev/null || :
+rigMigratedOld="$( rigMtime "$rigStateIndex/aa.rows" 2> /dev/null )"
+rigBackfill "$rigTmp/backfill-migrated-again"
+rigAssert "a second backfill leaves the partitioned index alone" "$( rigMtime "$rigStateIndex/aa.rows" 2> /dev/null )" "$rigMigratedOld"
+
+echo "-- 12. a failed part update keeps healthy parts, the marker and the per-prefix fallback --"
+rigAbD40Mark="$( rigMtime "$rigStateIndex/ab.rows" )"
+rigAbD40Sum="$( LC_ALL=C cksum < "$rigStateIndex/ab.rows" )"
+cat > "$rigTmp/bin/awk" <<RIGAWK
+#!/bin/sh
+for rigArg in "\$@" ; do
+	case "\$rigArg" in *AgentsSessionStateIndexEntry.awk) exit 1 ;; esac
+done
+exec "$rigRealAwk" "\$@"
+RIGAWK
+chmod +x "$rigTmp/bin/awk" || rigRefuse "the D40 failing awk stand-in could not be made executable"
+rigDateSet '2026-11-06 15:00 +0000'
+rigStateWrite aa-one waiting > /dev/null
+rm -f "$rigTmp/bin/awk" || rigRefuse "the D40 failing awk stand-in could not be removed"
+rigAssert "the failed part update keeps the index directory" \
+	"$( [ -d "$rigStateIndex" ] && printf directory || printf other )" directory
+rigAssert "the failed part update removes the affected prefix part" \
+	"$( [ -e "$rigStateIndex/aa.rows" ] && printf present || printf absent )" absent
+rigAssert "the failed part update leaves another prefix part byte-identical" \
+	"$( LC_ALL=C cksum < "$rigStateIndex/ab.rows" )" "$rigAbD40Sum"
+rigAssert "the failed part update leaves another prefix part unrewritten" \
+	"$( rigMtime "$rigStateIndex/ab.rows" )" "$rigAbD40Mark"
+rigAssert "the failed part update keeps the backfill marker" \
+	"$( [ -e "$rigBackfillMarker" ] && printf present || printf absent )" present
+rigD40Rows="$( rigRows rebuild )"
+rigAssert "manager reads the failed prefix from its state files" \
+	"$( rigRowField "$rigD40Rows" aa-one 9 ) $( rigRowField "$rigD40Rows" aa-one 10 )" "waiting 2026-11-06_15:00_+0000"
+rigAssert "manager keeps reading a healthy prefix from its index part" \
+	"$( rigRowField "$rigD40Rows" ab-two 9 ) $( rigRowField "$rigD40Rows" ab-two 10 )" "waiting 2026-11-06_13:00_+0000"
+rigAssert "registry reads the failed prefix from its state files" \
+	"$( LC_ALL=C awk '$2 == "aa-one" { print $15, $16 ; exit ; }' "$rigRegistry" )" "waiting 2026-11-06_15:00_+0000"
+rigAbD40RepairMark="$( rigMtime "$rigStateIndex/ab.rows" )"
+rigDateSet '2026-11-06 15:30 +0000'
+rigStateWrite aa-one finished > /dev/null
+rigAssert "a later successful write repairs the failed prefix part" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='aa-one' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex/aa.rows" 2> /dev/null )" \
+	"finished 2026-11-06_15:30_+0000"
+rigAssert "the repaired prefix part keeps the other session of that prefix" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='aa-other' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex/aa.rows" 2> /dev/null )" \
+	"waiting 2026-11-06_13:00_+0000"
+rigAssert "the failed-part repair leaves another prefix part unrewritten" \
+	"$( rigMtime "$rigStateIndex/ab.rows" )" "$rigAbD40RepairMark"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION STATE ONLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

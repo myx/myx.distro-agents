@@ -2,26 +2,40 @@
 
 ## AgentsTools.SessionParentThreadFind.decl.include -- one thread reader of a run, parsed only where it is asked.
 
-## The thread of the session this run reports to (AgentsToolsRunRoute), from this run's own
-## spawn record, the one MDAT_SPAWN_SESSION_ID names: prints "<channel>:<ts> <session>" and
-## returns 0. Returns 1, nothing printed, when it reports to no session (a member, a person,
-## or no record), and 2, the session printed, when that session has no thread to find
+## The parent session of this run and its thread, from this run's own spawn record, the one
+## MDAT_SPAWN_SESSION_ID names: prints "<channel>:<ts> <session>" and returns 0. The parent is
+## the session of its `reports-to:`, else its `parent-session-id:`, whether or not a member runs
+## there; with neither recorded, the address the run reports to (AgentsToolsRunRoute). Returns 1,
+## nothing printed, when that names no session (a member, a person, or no record), and 2,
+## the session printed, when that session has no thread to find
 ## (AgentsToolsReviewFlowToolsSpawnParentThread, which finds magic-coordinator's where the session has none).
 ## The sandbox folder is named by tracking name or session id, so the store's own query finds the record.
 AgentsToolsSessionParentThreadFind(){
-	local parentRecord="" parentRoute parentSession parentThread=""
+	local parentRecord="" parentRoute parentSession parentThread="" parentBox="" parentSaid
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsSessionStoreSpawnRecordFindInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnRecordFindInto.decl.include"
 	AgentsToolsSessionStoreSpawnRecordFindInto parentRecord "${MMDAPP:-}" "${MDAT_SPAWN_SESSION_ID:-}" || return 1
-	## A run that reports to a session names that session's thread whether or not the member it reports to still runs there:
-	## naming the thread is no routing, and only a handback's route skips a member that is gone (AgentsToolsRunRoute).
-	parentRoute="$( AgentsToolsFrontmatterKey "$parentRecord" "reports-to" )"
+	## Naming the parent is no routing: only a handback's route skips a member that is gone (AgentsToolsRunRoute).
+	parentRoute="$( AgentsToolsFrontmatterKey "$parentRecord" "$agentsRunRouteField" )"
+	AgentsToolsRunRouteValid "$parentRoute" || parentRoute="$( AgentsToolsFrontmatterKey "$parentRecord" parent-session-id )"
+	AgentsToolsRunRouteValid "$parentRoute" || parentRoute="$( AgentsToolsRunRoute "$parentRecord" )"
 	case "$parentRoute" in
-		*:*) AgentsToolsRunRouteValid "$parentRoute" || parentRoute="" ;;
-		*) parentRoute="" ;;
+		*:*) ;;
+		*)
+			## A parent with no agent is hopped, once: to where it reports, else to the session that started it.
+			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			if [ "$( AgentsToolsFrontmatterKey "$parentRecord" agent-less )" != true ] \
+				&& AgentsToolsSessionStoreSessionRunRecordInto parentBox "$parentRoute" \
+				&& [ "$( AgentsToolsFrontmatterKey "$parentBox" agent-less )" = true ] ; then
+				parentSaid="$( AgentsToolsFrontmatterKey "$parentBox" "$agentsRunRouteField" )"
+				## A parent naming itself is no hop.
+				AgentsToolsRunRouteValid "$parentSaid" && [ "${parentSaid%%:*}" != "$parentRoute" ] \
+					|| parentSaid="$( AgentsToolsFrontmatterKey "$parentBox" parent-session-id )"
+				! AgentsToolsRunRouteValid "$parentSaid" || parentRoute="$parentSaid"
+			fi
+		;;
 	esac
-	[ -n "$parentRoute" ] || parentRoute="$( AgentsToolsRunRoute "$parentRecord" )"
 	[ "$( AgentsToolsRunRouteKind "$parentRoute" )" = session ] || return 1
 	parentSession="${parentRoute%%:*}"
 	type AgentsToolsReviewFlowToolsSpawnParentThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowToolsSpawnParentThread.decl.include"

@@ -50,6 +50,15 @@ def readClosed(accountName, tierName, roleName="", **askArguments):
     return frameData["arguments"]
 
 
+def mapBuilds(askCall):
+    ## the product maps one call builds, as the stand-in awk of the rig notes them
+    countPath = os.path.join(scratchFolder, "map.count")
+    open(countPath, "w").close()
+    askCall()
+    with open(countPath, encoding="utf-8") as countStream:
+        return len(countStream.readlines())
+
+
 def idsOf(closedData):
     return [itemData["id"] for itemData in closedData["items"]]
 
@@ -96,6 +105,9 @@ check("an admin of the team sees all", pageOf(readClosed("ivy", "tier-admin")), 
 check("a person whose product closed nothing is told nothing, and may page on", pageOf(readClosed("pam", "tier-contact")), ([], True, 0))
 wordsTold = json.dumps([readClosed(*ADA), readClosed(*ADA, page=1)])
 check("a client is told no session of another product", [sessionId for sessionId in numbered(range(1, 40, 2)) if sessionId in wordsTold], [])
+
+check("one call builds the product map once for a person of one product or in its role, and never for the owner",
+      [mapBuilds(lambda: readClosed(*personWords)) for personWords in (BOSS, ADA, ("ivy", "tier-admin", "product:zeta"))], [0, 1, 1])
 
 closeSessions([("s-05", "", "", "finished")])
 check("a session closed again is listed once, at its last close", pageOf(readClosed(*BOSS)), (["s-05"] + numbered(number for number in range(40, 1, -1) if number != 5), True, 0))

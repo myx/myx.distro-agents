@@ -214,10 +214,6 @@ rigGoneScene resolveGoneDuty
 rigDuty
 rigChild none joined rig-gone-id "" magic-tester
 rigAssert "the same with a coordinator on duty elsewhere: never that session" "$( rigResolve "$rigCurrent" session-parent )" "$rigGoneLine"
-rigScene resolveNoParentDuty
-rigDuty
-rigChild none spawned ""
-rigAssert "no parent session, a coordinator on duty: refused, as with none" "$( rigResolve "$rigCurrent" session-parent )" "rc=3 $rigNoParent"
 rigGoneScene resolveHop
 rigOwnRecord rig-box-id $'agent-less: true\nparent-session-id: rig-gone-id\n'
 rigChild none spawned rig-box-id

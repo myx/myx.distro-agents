@@ -40,6 +40,15 @@ def readStuck(accountName, tierName, roleName=""):
     return frameData["arguments"]
 
 
+def mapBuilds(askCall):
+    ## the product maps one call builds, as the stand-in awk of the rig notes them
+    countPath = os.path.join(scratchFolder, "map.count")
+    open(countPath, "w").close()
+    askCall()
+    with open(countPath, encoding="utf-8") as countStream:
+        return len(countStream.readlines())
+
+
 def rowsById(stuckData):
     return {rowData["id"]: rowData for rowData in stuckData["items"]}
 
@@ -81,6 +90,10 @@ check("the own question of the client has its text, the others have none", [pick
 roleData = readStuck("ivy", "tier-admin", "product:zeta")
 check("an admin in the role of a product sees that product alone", (sorted(rowsById(roleData)), [wordText for wordText in ("rmm2", "s-idle", BASE) if wordText in json.dumps(roleData)]), (sorted([ASK_ZETA, ZTOP, ZHID, "s-zfail"]), []))
 check("and is told neither the question nor the words of the wait", [pick(rowData, "name", "waits") for rowData in roleData["items"] if rowData["id"] in (ASK_ZETA, ZHID)], [("", ""), ("Zebra own wait", "")])
+
+
+check("one call builds the product map once: for the owner, a client of one product and an admin in the role of one",
+      [mapBuilds(lambda: readStuck(*personWords)) for personWords in (("boss", "tier-owner"), ("ada", "tier-contact"), ("ivy", "tier-admin", "product:zeta"))], [1, 1, 1])
 
 
 def rigRun(commandWords, inputText, **envValues):
@@ -134,6 +147,14 @@ check("a review asked of the person says so, and names nobody else", {rowId: row
 manyRows = "".join("row\t0\t%d\tid-%02d\titem\tTitle\tblocked\t\t\t\t\n" % (rowNumber, rowNumber) for rowNumber in range(51))
 cutFrame = json.loads(subprocess.run(["awk", "-v", "shownLimit=50", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalStuckFrame.awk")], input=manyRows, capture_output=True, text=True, check=True).stdout)["arguments"]
 check("rows past the limit are cut, and it says so, with the numbers of all", (len(cutFrame["items"]), cutFrame["items"][-1]["id"], cutFrame["more"], cutFrame["counts"]), (50, "id-49", True, {"item": 51}))
+
+## the store the product map is built from, gone
+contactsFolder = os.path.join(os.environ["MDAT_DATA_ROOT"], "contacts")
+os.rename(contactsFolder, contactsFolder + ".away")
+bareRuns = [subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "stuck-read"], input=json.dumps({"person": {"account": accountName, "tier": tierName}, "role": "", "arguments": {}}), capture_output=True, text=True)
+            for accountName, tierName in (("boss", "tier-owner"), ("ada", "tier-contact"))]
+os.rename(contactsFolder + ".away", contactsFolder)
+check("with no store of contacts the owner is still answered, and a client of a product is refused", [runResult.returncode for runResult in bareRuns], [0, 2])
 
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

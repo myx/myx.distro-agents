@@ -248,7 +248,7 @@ AgentsToolsInternSessionControlStateWrite(){ ## state word, reason
 	} 2> /dev/null || { rm -f "$controlDir/state.$controlPid.aside" 2> /dev/null ; return 1 ; }
 	stateId="${controlDir%/}" ; stateId="${stateId%/*}" ; stateId="${stateId##*/}"
 	type AgentsToolsSessionStateIndexEntryPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStateIndex.decl.include"
-	AgentsToolsSessionStateIndexEntryPut "$stateId" "$1" "$stateAt" || AgentsToolsSessionStateIndexInvalidate
+	AgentsToolsSessionStateIndexEntryPut "$stateId" "$1" "$stateAt" || AgentsToolsSessionStateIndexInvalidate "$stateId"
 	printf x > "${MMDAPP%/}/.local/agents/sessions-state.stamp" 2> /dev/null || :
 	## live.rows and the live block of the session are written with its state: readers of live sessions never walk the store.
 	if [ -n "${controlSession:-}" ] && rowsTemp="$( mktemp "$controlDir/live.rows.XXXXXX" 2> /dev/null )" ; then

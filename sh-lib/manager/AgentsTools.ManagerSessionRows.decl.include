@@ -169,18 +169,24 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 ## The one render of every session list: facts, open asks, grouping, order, counts and the kept copy.
 AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry file, "active" or empty, 1 for learning or empty, kept copy or empty, control text or empty, sessions root or empty
 	local renderRows="$1" renderPending="$2" renderActive="${3:-}" renderLearn="${4:-}" renderKept="${5:-}" renderControl="${6:-}" renderStates="${7:-}"
-	local renderTab=$'\t' renderKeep renderStateIndex=""
+	local renderTab=$'\t' renderKeep renderStateIndex="" renderStateDir="" renderStatePart renderStateParts=()
 	type AgentsToolsManagerRunActivity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include"
 	## The control column comes from the caller's blocks where given, so no session folder is probed for a row.
 	[ -n "$renderControl" ] || renderControl="$( AgentsToolsManagerSessionRowsControls )"
-	## The kept state index answers every rendered row in one pass; a missing one falls back to each control/state file.
-	if [ -n "$renderStates" ] && [ -r "${renderStates%/}/../sessions-state.index" ] ; then
+	## The kept state index prefix parts answer in one pass; a missing part falls back to its sessions' control/state files.
+	if [ -n "$renderStates" ] && [ -d "${renderStates%/}/../sessions-state.index" ] ; then
+		renderStateDir="${renderStates%/}/../sessions-state.index"
+		for renderStatePart in "$renderStateDir"/*.rows ; do
+			[ -f "$renderStatePart" ] || continue
+			renderStateParts+=( "$renderStatePart" )
+		done
+	elif [ -n "$renderStates" ] && [ -r "${renderStates%/}/../sessions-state.index" ] ; then
 		renderStateIndex="${renderStates%/}/../sessions-state.index"
 	fi
 	type AgentsToolsSessionStoreSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunFacts.decl.include"
 	printf '%s' "$renderRows" \
-		| MDAT_MANAGER_CONTROL="$renderControl" MDAT_MANAGER_SESSIONS="$renderStates" MDAT_MANAGER_STATE_INDEX="$renderStateIndex" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
-			<( printf '%s\n' "$renderRows" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) "$renderPending" - \
+		| MDAT_MANAGER_CONTROL="$renderControl" MDAT_MANAGER_SESSIONS="$renderStates" MDAT_MANAGER_STATE_INDEX="$renderStateIndex" MDAT_MANAGER_STATE_INDEX_DIR="$renderStateDir" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
+			<( printf '%s\n' "$renderRows" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) "$renderPending" - ${renderStateParts[@]+"${renderStateParts[@]}"} \
 		| LC_ALL=C sort -t "$renderTab" -k1,1nr -k2,2n -k3,3n -k4,4n -k5,5n \
 		| LC_ALL=C cut -f6- \
 		| { if [ -n "$renderKept" ] && renderKeep="$( mktemp "$renderKept.XXXXXX" 2> /dev/null )" ; then tee "$renderKeep" 2> /dev/null ; if [ -s "$renderKeep" ] ; then mv -f "$renderKeep" "$renderKept" 2> /dev/null || rm -f "$renderKeep" 2> /dev/null ; else rm -f "$renderKeep" 2> /dev/null ; fi ; else cat ; fi ; }

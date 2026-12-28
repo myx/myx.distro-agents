@@ -22,6 +22,9 @@ printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigAgen
 printf 'rig\n' > "$rigAgents/members/keeper-x/keeper-x.basic.md"
 ## no process of this machine is seen, and no process of the rig lives
 printf '#!/bin/sh\nexit 0\n' > "$rigTmp/bin/ps" && chmod +x "$rigTmp/bin/ps" || rigRefuse "the stand-in for ps could not be made"
+## a stand-in awk notes each product map that is built, and the real awk runs
+rigAwk="$( command -v awk )" || rigRefuse "this machine has no awk"
+printf '#!/bin/sh\ncase "$*" in *AgentsContactsProductMap.awk*) echo map >> %q ;; esac\nexec %q "$@"\n' "$rigTmp/map.count" "$rigAwk" > "$rigTmp/bin/awk" && chmod +x "$rigTmp/bin/awk" || rigRefuse "the stand-in for awk could not be made"
 cd "$rigTmp/ws" || exit 1
 rigEnv=( env -i AGENTS_REGISTRY_HOUSEKEEPING=1 MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:$PATH" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" )
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-## AgentsRigPortalDispatchCheck.py <package> -- the cases of AgentsRigPortalDispatchCheck.test.sh, which makes the scratch rig. One line a case, and exit 1 with any failed.
+## AgentsRigPortalDispatchCheck.py <package> <rig folder> -- the cases of AgentsRigPortalDispatchCheck.test.sh, which makes the scratch rig. One line a case, and exit 1 with any failed.
 
 import glob
 import json
@@ -28,6 +28,15 @@ def askBoard(commandName, answerName, accountName, tierName, roleName, commandAr
     if frameData["command"] != answerName:
         sys.exit("⛔ ERROR: no answer of the board: %r" % frameData)
     return frameData["arguments"]
+
+
+def mapBuilds(askCall):
+    ## the product maps one call builds, as the stand-in awk of the rig notes them
+    countPath = os.path.join(sys.argv[2], "map.count")
+    open(countPath, "w").close()
+    askCall()
+    with open(countPath, encoding="utf-8") as countStream:
+        return len(countStream.readlines())
 
 
 def readBoard(accountName, tierName, stateName="", roleName="", afterItem=""):
@@ -82,6 +91,8 @@ check("and never what the team wrote of the wait", [wordText for wordText in ("s
 check("a lower tier for a product counts before the team tier", namesOf(readBoard("gil", "tier-client")), [BOTH, ZETA])
 check("a contact with no product sees nothing, no number either", [readBoard(accountName, tierName)[fieldName] for accountName, tierName in (("ben", "tier-contact"), ("stranger", "tier-moot")) for fieldName in ("items", "counts")], [[], {}, [], {}])
 check("a state that is no open one is refused", [readBoard("boss", "tier-owner", stateName) for stateName in ("processed", "../vault")], [(1, "no such state of the board")] * 2)
+
+check("a read of the board builds the product map once: for the owner and for a client of one product", [mapBuilds(lambda: readBoard(accountName, tierName)) for accountName, tierName in (("boss", "tier-owner"), ("ada", "tier-contact"))], [1, 1])
 
 openedText = '# Care for the "fleet" \\ north\n\nThe text of the item, secret-body.\n'
 check("the owner and an admin of the team open the text of an item, with no header line", [openItem(accountName, tierName, FLEET) for accountName, tierName in (("boss", "tier-owner"), ("ivy", "tier-admin"))],

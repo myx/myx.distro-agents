@@ -41,11 +41,12 @@ AgentsToolsContactsProductItemScopes(){ ## item file
 	printf '%s\n' "$scopeWords" | LC_ALL=C sort -u | LC_ALL=C awk 'NF'
 }
 
-## --product-items [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...: the board items of the team data through the product map, a row `ITEM:` each (AgentsContactsProductItems.awk), in ONE
+## --product-items [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]... [--map-from-stdin]: the board items of the team data through the product map, a row `ITEM:` each (AgentsContactsProductItems.awk), in ONE
 ## pass over the item files. With --contact, the items of the products that contact holds at the tier (tier-client by default) or higher, with --product also, one of them. The states default to the active ones (backlog,
 ## running, pending, review, blocked, parked). A project selector is not expanded: the row says `yes`. With --by-text the text of an item is read too and a sixth field names the products it mentions as a word. rc 1, and nothing on stdout, for an option that is none.
+## With --map-from-stdin the rows of the map are on stdin, as --product-map prints them, and no map is built.
 AgentsToolsContactsProductItems(){ ## the operation, options...
-	local itemsOp="$1" itemsProduct="" itemsContact="" itemsTier="tier-client" itemsText="" itemsStates=() itemsState itemsFiles=() itemsFound
+	local itemsOp="$1" itemsProduct="" itemsContact="" itemsTier="tier-client" itemsText="" itemsMapStdin="" itemsStates=() itemsState itemsFiles=() itemsFound
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -61,10 +62,11 @@ AgentsToolsContactsProductItems(){ ## the operation, options...
 				case "${2:-}" in tier-contact|tier-client|tier-admin|tier-owner) itemsTier="$2" ; shift 2 ;; *) echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: --tier is tier-contact, tier-client, tier-admin or tier-owner: ${2:-<nothing>}" >&2 ; return 1 ;; esac
 			;;
 			--by-text) itemsText=yes ; shift ;;
+			--map-from-stdin) itemsMapStdin=yes ; shift ;;
 			--board-state)
 				case "${2:-}" in backlog|running|pending|review|blocked|parked|processed|archived|retained) itemsStates+=( "$2" ) ; shift 2 ;; *) echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: --board-state is a state of the board: ${2:-<nothing>}" >&2 ; return 1 ;; esac
 			;;
-			*) echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: syntax is [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...: $1" >&2 ; return 1 ;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: syntax is [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]... [--map-from-stdin]: $1" >&2 ; return 1 ;;
 		esac
 	done
 	[ "${#itemsStates[@]}" -gt 0 ] || itemsStates=( backlog running pending review blocked parked )
@@ -74,8 +76,17 @@ AgentsToolsContactsProductItems(){ ## the operation, options...
 		[ -f "${itemsFound[0]}" ] && itemsFiles+=( "${itemsFound[@]}" )
 	done
 	[ "${#itemsFiles[@]}" -gt 0 ] || return 0
-	LC_ALL=C awk -v productWanted="$itemsProduct" -v contactWanted="$itemsContact" -v tierNeeded="$itemsTier" -v readText="$itemsText" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" \
-		<( AgentsToolsContactsProductMap map 2> /dev/null ) "${itemsFiles[@]}"
+	## the program knows the map by a first file under /dev/fd/
+	case "$itemsMapStdin" in
+		yes)
+			LC_ALL=C awk -v productWanted="$itemsProduct" -v contactWanted="$itemsContact" -v tierNeeded="$itemsTier" -v readText="$itemsText" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" \
+				/dev/fd/0 "${itemsFiles[@]}"
+		;;
+		*)
+			LC_ALL=C awk -v productWanted="$itemsProduct" -v contactWanted="$itemsContact" -v tierNeeded="$itemsTier" -v readText="$itemsText" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" \
+				<( AgentsToolsContactsProductMap map 2> /dev/null ) "${itemsFiles[@]}"
+		;;
+	esac
 }
 
 ## --product-map: the whole map, TAB rows, `store`, `noproduct`, a `product` row each, then `projprod` and `prodcontact` rows.
@@ -143,8 +154,8 @@ AgentsToolsContactsProductCardDeclares(){ ## the operation
 	[ "$declFailed" -eq 0 ]
 }
 
-## The filter words of --product-sessions and --product-inbox: --product <id>, --contact <id>, --tier <tier>, and --include-processed where the caller allows it. They set filterProduct, filterContact, filterTier and
-## filterProcessed in the caller’s scope. rc 1, with a line, for any other word.
+## The filter words of --product-sessions and --product-inbox: --product <id>, --contact <id>, --tier <tier>, then --include-processed where the caller allows it (the inbox) and --map-from-stdin where it does not (the sessions).
+## They set filterProduct, filterContact, filterTier, filterProcessed and filterMapStdin in the caller’s scope. rc 1, with a line, for any other word.
 AgentsToolsContactsProductFilterArgs(){ ## operation, allow --include-processed (yes or no), words...
 	local filterOp="$1" filterAllow="$2"
 	shift 2
@@ -165,22 +176,34 @@ AgentsToolsContactsProductFilterArgs(){ ## operation, allow --include-processed 
 				[ "$filterAllow" = yes ] || { echo "$MDSC_CMD: ⛔ ERROR: $filterOp: --include-processed is for the inbox: $1" >&2 ; return 1 ; }
 				filterProcessed=yes ; shift
 			;;
-			*) echo "$MDSC_CMD: ⛔ ERROR: $filterOp: syntax is [--product <id>] [--contact <id> [--tier <tier>]]$( [ "$filterAllow" = yes ] && echo ' [--include-processed]' ): $1" >&2 ; return 1 ;;
+			--map-from-stdin)
+				[ "$filterAllow" = no ] || { echo "$MDSC_CMD: ⛔ ERROR: $filterOp: --map-from-stdin is for the sessions: $1" >&2 ; return 1 ; }
+				filterMapStdin=yes ; shift
+			;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $filterOp: syntax is [--product <id>] [--contact <id> [--tier <tier>]]$( [ "$filterAllow" = yes ] && echo ' [--include-processed]' || echo ' [--map-from-stdin]' ): $1" >&2 ; return 1 ;;
 		esac
 	done
 }
 
-## --product-sessions [--product <id>] [--contact <id> [--tier <tier>]]: the sessions that record a scope, through the product map, in ONE pass over their spawn records, the ones the kept index names (a spawn adds its record to it
-## when the record carries a scope line, so no scan of every record is made). A session started before the index has no row. A session records the scope lines of the board item it works on. A row `SESSION: <status>` TAB `<session id>` TAB `<products or ->` TAB `<projects or ->` TAB `<yes|no>`, once for a session of several runs. The filters are those of --product-items.
+## --product-sessions [--product <id>] [--contact <id> [--tier <tier>]] [--map-from-stdin]: the sessions that record a scope, through the product map, in ONE pass over their spawn records, the ones the kept index names (a spawn adds its record to it
+## when the record carries a scope line, so no scan of every record is made). A session started before the index has no row. A session records the scope lines of the board item it works on. A row `SESSION: <status>` TAB `<session id>` TAB `<products or ->` TAB `<projects or ->` TAB `<yes|no>`, once for a session of several runs. The filters and --map-from-stdin are those of --product-items.
 AgentsToolsContactsProductSessions(){ ## the operation, options...
-	local sesOp="$1" filterProduct="" filterContact="" filterTier="tier-client" filterProcessed="" sesFiles=() sesFile
+	local sesOp="$1" filterProduct="" filterContact="" filterTier="tier-client" filterProcessed="" filterMapStdin="" sesFiles=() sesFile
 	shift
 	AgentsToolsContactsProductFilterArgs "$sesOp" no "$@" || return 1
 	[ -s "${MMDAPP:?}/.local/agents/session-scopes.index" ] || return 0
 	while IFS= read -r sesFile ; do [ ! -f "$MMDAPP/$sesFile" ] || sesFiles+=( "$MMDAPP/$sesFile" ) ; done < <( LC_ALL=C sort -u "$MMDAPP/.local/agents/session-scopes.index" )
 	[ "${#sesFiles[@]}" -gt 0 ] || return 0
-	LC_ALL=C awk -v productWanted="$filterProduct" -v contactWanted="$filterContact" -v tierNeeded="$filterTier" -v rowLabel=SESSION -v stateKey=status -v nameKey=session-id -v scopedOnly=yes \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" <( AgentsToolsContactsProductMap map 2> /dev/null ) "${sesFiles[@]}"
+	case "$filterMapStdin" in
+		yes)
+			LC_ALL=C awk -v productWanted="$filterProduct" -v contactWanted="$filterContact" -v tierNeeded="$filterTier" -v rowLabel=SESSION -v stateKey=status -v nameKey=session-id -v scopedOnly=yes \
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" /dev/fd/0 "${sesFiles[@]}"
+		;;
+		*)
+			LC_ALL=C awk -v productWanted="$filterProduct" -v contactWanted="$filterContact" -v tierNeeded="$filterTier" -v rowLabel=SESSION -v stateKey=status -v nameKey=session-id -v scopedOnly=yes \
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" <( AgentsToolsContactsProductMap map 2> /dev/null ) "${sesFiles[@]}"
+		;;
+	esac
 }
 
 ## --product-inbox [--product <id>] [--contact <id> [--tier <tier>]] [--include-processed]: the inbox items of every member that carry a scope line, through the product map, in ONE pass. A row `INBOX: <incoming|processed>` TAB

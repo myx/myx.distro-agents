@@ -30,11 +30,14 @@
 📘 syntax: DistroAgentsContacts.fn.sh --product-cards [--team-member <team-member>]
 📘 syntax: DistroAgentsContacts.fn.sh --product-card-read [--team-member <team-member>] <product-id> [--projects]
 📘 syntax: DistroAgentsContacts.fn.sh --product-card-declares [--team-member <team-member>]
-📘 syntax: DistroAgentsContacts.fn.sh --product-sessions [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]]
+📘 syntax: DistroAgentsContacts.fn.sh --product-sessions [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]] [--map-from-stdin]
 📘 syntax: DistroAgentsContacts.fn.sh --product-inbox [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]] [--include-processed]
 📘 syntax: DistroAgentsContacts.fn.sh --keyword-holders [--team-member <team-member>] <start>
 📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]
-📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...
+📘 syntax: DistroAgentsContacts.fn.sh --access-projects [--team-member <team-member>]
+📘 syntax: DistroAgentsContacts.fn.sh --access-project-approve [--team-member <team-member>] <project> <digest>
+📘 syntax: DistroAgentsContacts.fn.sh --access-project-drop [--team-member <team-member>] <project>
+📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]... [--map-from-stdin]
 📘 syntax: DistroAgentsContacts.fn.sh --product-map [--team-member <team-member>]
 📘 syntax: DistroAgentsContacts.fn.sh --product-backfill [--team-member <team-member>] [--apply]
 📘 syntax: DistroAgentsContacts.fn.sh [--help-syntax [<op>]]
@@ -266,6 +269,22 @@
 			`without`, or stands at no tier above tier-moot, is not listed. `--keyword-holders` lists what stands on
 			the contacts themselves alone. It reads only.
 
+		--access-projects
+			Each limited project that declares access rows or parts, a row each, TAB between: `<project> <state> <digest now>
+			<who approved> <date-time>`. A project of `myx/myx.`, and one the setting MDAT_ACCESS_PROJECTS names, is trusted,
+			needs no approval and has no row. Every other one is limited, and its access rows and parts count only while
+			the state is `approved`. `waiting` was never approved, `changed` was approved with another digest. The digest is
+			a sha256 over its declared access files and every file in the folders of its parts, each with its path. A link
+			there is not followed: the digest reads `no digest: <why>`, and the project cannot be approved. It reads only.
+
+		--access-project-approve <project> <digest>
+			Approves a limited project for its files as they are now, which the digest of `--access-projects` names. Refused
+			for another digest, for a trusted or unknown project, and where a link stands in it. The human-owner’s, and a
+			rig client’s that is at tier-owner for the team.
+
+		--access-project-drop <project>
+			Takes the approval back. Refused where there is none. Who may run it: as for `--access-project-approve`.
+
 		--product-map
 			The product map of the team data, TAB rows: `store products present <count> <count no record has>`,
 			`noproduct <count of projects that name no product>`, a `product` row each (id, name, summary, Confluence keys,
@@ -273,7 +292,7 @@
 			`prodcontact <product> <contact> <tier>`. Built for each call from the records, the persons, the projects of the
 			workspace and the cache of cards. It calls no network.
 
-		--product-items [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...
+		--product-items [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]... [--map-from-stdin]
 			The board items of the team data with their products and projects, filtered through the product map in one pass
 			over the item files: `ITEM: <state>`, the item name, its products, its projects and `yes` where it names a
 			project selector, which the filter does not expand, a TAB between. `--product` keeps one product. `--contact`
@@ -281,7 +300,8 @@
 			are the two levels, contact then product: the product must be one the contact holds. `--board-state` is repeated
 			and defaults to backlog, running, pending, review, blocked and parked. `--by-text` reads the text of each item
 			too: a product whose id or name stands in it as a word (case ignored) is a mention, shown in a sixth field and
-			counted by the filters. It reads only.
+			counted by the filters. `--map-from-stdin` takes the rows of the map from stdin, as `--product-map`
+			prints them, and builds none. It reads only.
 
 		--product-backfill [--apply]
 			The products that a project names, a contact holds a tier for or a card describes, and that no record holds.
@@ -289,14 +309,14 @@
 			alone: each recorded with its name and nothing more, a record that is there never touched, so a second run records
 			nothing. Prints `PRODUCT-BACKFILL: <count> proposed` or `<count> recorded`.
 
-		--product-sessions [--product <id>] [--contact <id> [--tier <tier>]]
+		--product-sessions [--product <id>] [--contact <id> [--tier <tier>]] [--map-from-stdin]
 			The sessions that record a scope, through the product map, in one pass over their spawn records. A session records the
 			scope lines of the board item it works on (`mdsc-select-projects`, `mdsc-project-selector`, `item-products`, and the
 			earlier `projects` and `products`). A row `SESSION: <status>` TAB `<session id>` TAB `<products or ->` TAB `<projects
 			or ->` TAB `<yes where it names a project selector, which is not expanded, else no>`, once for a session of several
 			runs. A session with no scope has no row. The records are the ones a kept index names, which a spawn adds its
-			record to when the record carries a scope, so a session started before the index has no row. The filters are
-			those of `--product-items`.
+			record to when the record carries a scope, so a session started before the index has no row. The filters and
+			`--map-from-stdin` are those of `--product-items`.
 
 		--product-inbox [--product <id>] [--contact <id> [--tier <tier>]] [--include-processed]
 			The inbox items of every member that carry a scope line, through the product map, in one pass. A row `INBOX:

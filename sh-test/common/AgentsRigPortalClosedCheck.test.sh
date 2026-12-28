@@ -21,6 +21,9 @@ for rigName in keeper-x magic-coordinator ; do
 	printf 'rig\n' > "$rigWs/.local/agents/members/$rigName/$rigName.basic.md"
 done
 printf '#!/bin/sh\nexit 0\n' > "$rigTmp/bin/ps" && chmod +x "$rigTmp/bin/ps" || rigRefuse "the stand-in for ps could not be made"
+## a stand-in awk notes each product map that is built, and the real awk runs
+rigAwk="$( command -v awk )" || rigRefuse "this machine has no awk"
+printf '#!/bin/sh\ncase "$*" in *AgentsContactsProductMap.awk*) echo map >> %q ;; esac\nexec %q "$@"\n' "$rigTmp/map.count" "$rigAwk" > "$rigTmp/bin/awk" && chmod +x "$rigTmp/bin/awk" || rigRefuse "the stand-in for awk could not be made"
 cd "$rigWs" || exit 1
 rigEnv=( env -i AGENTS_REGISTRY_HOUSEKEEPING=1 MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" )
 rigContacts(){ ## the operation, its words...

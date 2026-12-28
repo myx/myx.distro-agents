@@ -189,7 +189,7 @@ AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args
 	fi
 	read -r callReason < "$callRun/flag" || callReason=""
 	if [ "$callReason" = timeout ] && [ -n "$callGiven" ] && [ "$callAction" = kill ] ; then
-		AgentsHarnessTreeTerm callTree "$callPid"
+		AgentsHarnessTreeTerm callTree "$callPid" descendants-first
 		kill -TERM -- "-$callPid" 2> /dev/null || :
 		callRemaining=0
 		while [ "$callRemaining" -lt 20 ] && { kill -0 -- "-$callPid" 2> /dev/null || kill -0 "$callPid" 2> /dev/null ; } ; do sleep 0.1 ; callRemaining=$(( callRemaining + 1 )) ; done

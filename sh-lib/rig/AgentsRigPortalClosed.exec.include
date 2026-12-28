@@ -3,7 +3,7 @@
 
 ## AgentsRigPortalClosed.exec.include -- the command `closed-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `closed-sessions`, 40 lines of the closed index a page, newest first (AgentsRigPortalClosedFrame.awk).
 ## tier-owner and tier-admin of the team see all. Anyone else, and either of them in the role of one product, sees the sessions with a product held, so a page may hold fewer.
-local closedPage closedRole closedAll="" closedHeld="" closedAccount closedRows=""
+local closedPage closedRole closedAll="" closedHeld="" closedAccount closedMap closedRows=""
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
 closedPage="$( AgentsToolsRigPortalField arguments.page )"
 case "$closedPage" in *[!0-9]*) echo "no such page" >&2 ; return 1 ;; esac
@@ -21,9 +21,10 @@ case "$( AgentsToolsRigPortalField person.tier ):$closedRole" in
 		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
 		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
 		closedHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
-		closedHeld+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		closedMap="$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		closedHeld+=$'\n'"$closedMap"
 		closedHeld="$( LC_ALL=C awk -v contactId="$closedAccount" -v roleGroup="$closedRole" -v listKind=products -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$closedHeld" )" || return 2
-		closedRows="$( AgentsToolsContactsProductSessions --product-sessions )" || return 2
+		closedRows="$( AgentsToolsContactsProductSessions --product-sessions --map-from-stdin <<< "$closedMap" )" || return 2
 	;;
 esac
 type AgentsToolsSessionClosedAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionClosedAppend.decl.include" || return 2

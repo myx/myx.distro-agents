@@ -345,10 +345,10 @@ while IFS= read -r setProjectWordOne ; do
 	setProjectAt=$(( setProjectAt + 1 ))
 	[ -z "$setProjectKeptOne" ] || setProjectKept="${setProjectKept}${setProjectWordOne}"$'\n'
 done <<< "$setProjects"
-## A deny on record for these entries and this item is given back and nothing is asked again; an allow is held as a grant, and an edit asks another set.
+## A deny on record for these entries, this item and every member of this set is given back and nothing is asked again; an allow is held as a grant, and an edit asks another set.
 setDenied=""
 if [ -n "$setItem" ] ; then
-	setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C awk 'index( $0, "EARLIER-RECORD " ) == 1 { print substr( $0, 16 ) ; exit ; }' )" || :
+	setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" --set-participants "${setParticipants//$'\n'/ }" < /dev/null | LC_ALL=C awk 'index( $0, "EARLIER-RECORD " ) == 1 { print substr( $0, 16 ) ; exit ; }' )" || :
 	if [ -n "$setDenied" ] ; then
 		printf 'PERMISSION-SET: denied %s\n' "$setDenied"
 		return 0

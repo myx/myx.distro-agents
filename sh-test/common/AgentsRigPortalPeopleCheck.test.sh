@@ -16,7 +16,7 @@ rigWs="$rigTmp/ws"
 rigPath="$( rigDistroPath )" || rigRefuse "no myx.common on PATH, which the source scan needs"
 rigDistroWorkspace "$rigWs" farm || rigRefuse "the scratch workspace could not be made"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/home" "$rigTmp/data" || exit 1
-printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\nMDAT_ACCESS_PROJECTS=farm/web-lamp\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
 for rigMember in keeper-x magic-coordinator ; do
 	mkdir -p "$rigWs/.local/agents/members/$rigMember"
 	printf '%s\n' '---' "name: $rigMember" 'description: rig member' '---' > "$rigWs/.local/agents/members/$rigMember/SKILL.md"
@@ -40,6 +40,6 @@ rigContacts --collect-contact --id ivy --name "Ivy Admin" --organisation acme --
 rigContacts --collect-contact --id ian --name "Ian Admin" --organisation acme --tier tier-admin --email ian@example.org --reached-by keeper-x
 rigContacts --collect-contact --id kim --name "Kim Project" --organisation acme --tier tier-contact --scope-tier rmm2=tier-admin --email kim@example.org --reached-by keeper-x
 rigContacts --collect-contact --id hal --name "Hal Client" --organisation acme --role Buyer --tier tier-client --scope-tier rmm2=tier-client --email hal@example.org --email hal.two@example.org --reached-by keeper-x
-printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=nobody-on-this-rig\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=nobody-on-this-rig\nMDAT_ACCESS_PROJECTS=farm/web-lamp\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 
 "${rigEnv[@]}" python3 -B "$rigPackage/sh-test/common/AgentsRigPortalPeopleCheck.py" "$rigPackage" "$rigTmp"

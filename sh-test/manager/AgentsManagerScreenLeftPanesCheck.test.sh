@@ -327,6 +327,122 @@ rigAssert "a view that is no table has no count: an ask, a session, a location" 
 rigAssert "Locations and a subject: the header the first line, nothing above it" "$( rigFirstHas places 'PLACE' ) $( rigFirstHas subject 'SETTING' ) $( rigHas places 'locations:' )" "1 1 0"
 rigAssert "nothing was drawn past a pane" "$( printf '%s\n' "$rigOut" | grep -c 'DRIVER-FAILED\|Traceback' || : )" "0"
 
+echo "-- Closed Sessions: the older pages --"
+export MANAGER_SCREEN_RIG="$rigTmp/older"
+mkdir -p "$MANAGER_SCREEN_RIG"
+echo rows > "$MANAGER_SCREEN_RIG/mode"
+: > "$MANAGER_SCREEN_RIG/rows.--manager-session-active-list"
+## one closed session as the operation prints it: a `-` run for each of its lines of the closed index, so a session closed twice has two and stands in one row
+rigClosed(){ ## id, name, index lines, state of one further agent (none where empty)
+	printf 'session\tS-%s\t%s\tfinished\t2026-10-01_10:00_+0000\t2026-10-01_11:00_+0000\t%s\t-\tfinished\t-\tnone\t-\t-\t-\t-\tclosed\n' "$1" "$2" "$3"
+	for rigLine in $( seq 1 "$3" ) ; do
+		printf 'run\tS-%s\tS-%s\t-\tspawn-succeeded\tgone\tfinished\t2026-10-01_10:00_+0000\t2026-10-01_11:00_+0000\trig-host\t-\t-\n' "$1" "$1"
+	done
+	[ -z "${4:-}" ] || printf 'run\tS-%s\tagent-%s\tkeeper-rig\tspawn-succeeded\tgone\t%s\t2026-10-01_10:00_+0000\t2026-10-01_11:00_+0000\trig-host\t/rig/ws\t-\n' "$1" "$1" "$4"
+}
+## page 0: 40 lines of the index, 39 sessions, since the first was closed twice
+{ rigClosed c01 closed_01 2 ; for rigNo in $( seq -f %02g 2 39 ) ; do rigClosed "c$rigNo" "closed_$rigNo" 1 ; done ; } > "$MANAGER_SCREEN_RIG/page0"
+## page 0 read again after one more session closed: the last one of it has moved on to page 1
+{ rigClosed n00 newest 1 ; rigClosed c01 closed_01 2 ; for rigNo in $( seq -f %02g 2 38 ) ; do rigClosed "c$rigNo" "closed_$rigNo" 1 ; done ; } > "$MANAGER_SCREEN_RIG/page0later"
+{ rigClosed c39 stale_39 1 ; rigClosed p01 past_01 1 failed ; for rigNo in $( seq -f %02g 2 5 ) ; do rigClosed "p$rigNo" "past_$rigNo" 1 ; done ; } > "$MANAGER_SCREEN_RIG/page1short"
+{ for rigNo in $( seq -f %02g 1 40 ) ; do rigClosed "p$rigNo" "past_$rigNo" 1 ; done ; } > "$MANAGER_SCREEN_RIG/page1full"
+printf 'cat "$MANAGER_SCREEN_RIG/page1short"\n[ -f "$MANAGER_SCREEN_RIG/asked" ] && exit 0\n: > "$MANAGER_SCREEN_RIG/asked"\necho "rig-tools: ERROR: the rig said fail once" >&2\nexit 1\n' > "$MANAGER_SCREEN_RIG/failsonce.sh"
+printf 'if [ -f "$MANAGER_SCREEN_RIG/asked0" ] ; then cat "$MANAGER_SCREEN_RIG/page0later" ; else : > "$MANAGER_SCREEN_RIG/asked0" ; cat "$MANAGER_SCREEN_RIG/page0" ; fi\n' > "$MANAGER_SCREEN_RIG/grows.sh"
+rigPage="$MANAGER_SCREEN_RIG/rows.--manager-session-closed-list"
+rigOlderRun(){ ## the further commands of the driver on standard input, after the list of the closed sessions has answered
+	rm -f "$MANAGER_SCREEN_RIG/asked" "$MANAGER_SCREEN_RIG/asked0"
+	: > "$MANAGER_SCREEN_RIG/calls"
+	rigOut="$( { printf 'tools bash %s\nsize 120 60\nroot dashboard\nat @activity closed-sessions\nwait closed-sessions 10\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
+}
+rigVal(){ ## name -- the value of the first `<name>=` line
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+}
+rigIds(){ ## prefix, first, last -- ids of the fixtures, each after a space
+	for rigNo in $( seq -f %02g "$2" "$3" ) ; do printf ' S-%s%s' "$1" "$rigNo" ; done
+}
+rigAsked(){ ## page -- how many times that page was asked for
+	grep -c -x -F -- "--manager-session-closed-list --page $1" "$MANAGER_SCREEN_RIG/calls" || :
+}
+
+cp "$MANAGER_SCREEN_RIG/page0" "$rigPage"
+cp "$MANAGER_SCREEN_RIG/page1short" "$rigPage --page 1"
+echo 'sleep 2' > "$MANAGER_SCREEN_RIG/mode.--manager-session-closed-list --page 1"
+rigOlderRun <<'RIGSCRIPT'
+rowids before
+keys PGDN
+get on
+cells onRow 42 85 119
+cells onKeys 59 0 120
+keys ENTER
+turn
+cells readingRow 42 85 119
+keys ENTER
+wait older 10
+get after
+rowids after
+cells staleRow 41 85 119
+RIGSCRIPT
+rigAssert "a full page 0, 40 lines of the index for its 39 sessions, gives a last row under the sessions" "$( rigVal before ) [$( rigVal onRow )] $( rigVal on.selected )" ".. $( rigIds c 01 39 | cut -c2- ) older [>Older sessions…] older"
+rigAssert "the status line names Enter on that row" "$( rigVal onKeys | grep -c -F ' ENTER Older ' )" 1
+rigAssert "while the page is read the row says so, and a second Enter asks nothing more" "[$( rigVal readingRow )] $( rigAsked 1 )" "[>Reading older sessions…] 1"
+rigAssert "page 1 stands below, each session once, and a short page takes the row away" "$( rigVal after )" ".. $( rigIds c 01 39 | cut -c2- )$( rigIds p 01 05 )"
+rigAssert "of a session on both pages the newer page's row stands" "[$( rigVal staleRow )]" "[ closed 39       finished      - ►]"
+rigAssert "the selection keeps its place, on the first row that came, and the keys stay in the list" "$( rigVal after.index ) $( rigVal after.selected ) $( rigVal after.focus )" "$( rigVal on.index ) S-p01 list"
+
+echo "script failsonce.sh" > "$MANAGER_SCREEN_RIG/mode.--manager-session-closed-list --page 1"
+rigOlderRun <<'RIGSCRIPT'
+keys PGDN ENTER
+wait older 10
+get failed
+cells failedRow 42 85 119
+keys ENTER
+wait older 10
+rowids again
+at @activity failed-agents
+turn
+rowids failed
+RIGSCRIPT
+rigAssert "a read that failed is said on the row, with no box, the selection on it" "[$( rigVal failedRow )] [$( rigVal failed.dialog )] $( rigVal failed.selected )" "[>Not read — Enter asks again] [] older"
+rigAssert "and Enter asks again" "$( rigAsked 1 ) $( rigVal again )" "2 .. $( rigIds c 01 39 | cut -c2- )$( rigIds p 01 05 )"
+rigAssert "Failed Agents shows the agent of an older page once it is read" "$( rigVal failed )" ".. agent-p01"
+
+rm -f "$MANAGER_SCREEN_RIG/mode.--manager-session-closed-list --page 1"
+cp "$MANAGER_SCREEN_RIG/page1full" "$rigPage --page 1"
+: > "$rigPage --page 2"
+rigOlderRun <<'RIGSCRIPT'
+keys PGDN ENTER
+wait older 10
+rowids one
+keys PGDN PGDN ENTER
+wait older 10
+rowids two
+RIGSCRIPT
+rigAssert "a full page 1 leaves the row, and an empty page 2 takes it away" "$( rigVal one )|$( rigVal two ) $( rigAsked 2 )" ".. $( rigIds c 01 39 | cut -c2- )$( rigIds p 01 40 ) older|.. $( rigIds c 01 39 | cut -c2- )$( rigIds p 01 40 ) 1"
+
+{ rigClosed c01 closed_01 1 ; for rigNo in $( seq -f %02g 2 39 ) ; do rigClosed "c$rigNo" "closed_$rigNo" 1 ; done ; } > "$rigPage"
+rigOlderRun <<'RIGSCRIPT'
+rowids short
+RIGSCRIPT
+rigAssert "a page 0 that is not full gives no row" "$( rigVal short )" ".. $( rigIds c 01 39 | cut -c2- )"
+
+{ for rigNo in $( seq -f %02g 2 6 ) ; do rigClosed "p$rigNo" "past_$rigNo" 1 ; done ; } > "$rigPage --page 1"
+echo 'script grows.sh' > "$MANAGER_SCREEN_RIG/mode.--manager-session-closed-list"
+## the mode of the first page would answer the older ones too
+echo rows > "$MANAGER_SCREEN_RIG/mode.--manager-session-closed-list --page 1"
+rigOlderRun <<'RIGSCRIPT'
+keys PGDN ENTER
+wait older 10
+keys UP UP UP
+get held
+advance 600
+turn
+wait closed-sessions 10
+get later
+rowids later
+RIGSCRIPT
+rigAssert "page 0 read again on its period keeps the pages read below it, and the session that moved off it" "$( rigVal later )" ".. S-n00 $( rigIds c 01 39 | cut -c2- )$( rigIds p 02 06 )"
+rigAssert "and the selection stays on its session" "$( rigVal held.selected ) $( rigVal later.selected )" "S-c37 S-c37"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN LEFT PANES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

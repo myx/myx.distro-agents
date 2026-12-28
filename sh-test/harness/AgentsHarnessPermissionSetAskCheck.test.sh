@@ -444,6 +444,27 @@ rigAssert "control: another set for the same item is asked as before" \
 	"$rigKilled:$( rigCalls chat.postMessage ):$( rigRecordCount ):$( rigRecordField status 2 ):$( rigRecordField kind 2 )" "yes:3:2:reply-pending:permission-set"
 rigCall 60 RequestPermission "{\"pending_id\":\"$( rigRecordId 2 )\",\"withdraw\":\"the rig is done with this set\"}"
 
+echo "-- a deny holds for the members its set was for, and a later allow of the same set lifts it --"
+rigStart narrowed task
+rigRunRecord "$rigSession" "$rigItem"
+rigFirst="$( rigRefused "$rigOut/reports/one.txt" )"
+rigThreadNow 1 x
+rigAskSet "$rigFirst" '["Read,Write:@rig-out:reports/**"]'
+rigEntries="$( LC_ALL=C sed -n 's/^entry: //p' "$( rigSetFile )" )"
+rigDenyFor(){ ## the members a set would be for -> the verdict on record, or none
+	rigOp --intern-op-pending-reply-earlier "$rigMember" --session-id "$rigSession" --kind permission-set --item "$rigItem" --set-entries "$rigEntries" --set-participants "$1" < /dev/null
+	[ "$rigOpRc" = 0 ] || rigRefuse "the earlier-answer finder failed: $( cat "$rigScenarioDir/op.err" )"
+	awk '$1 == "EARLIER-RECORD" { print $4 ; hasRow = 1 ; } END { if ( ! hasRow ) { print "none" ; } ; }' "$rigScenarioDir/op.out"
+}
+rigAssert "a deny is given back for the member its set was for, not for another nor for a set of both" \
+	"$( rigDenyFor "$rigMember" ):$( rigDenyFor magic-devops ):$( rigDenyFor "$rigMember magic-devops" )" "deny:none:none"
+sleep 1
+rigOp --request-permission-set --team-member magic-coordinator "$rigItem" --session-id "$rigSession" --entry "Read,Write:$rigOut/reports/**" --participant "$rigMember" --participant magic-devops
+rigThreadNow 3 unlock
+rigCall 60 RequestPermission "{\"pending_id\":\"$( rigRecordId 2 )\"}"
+rigAssert "a later allow of the same set, for members it covers, lifts the deny" \
+	"$( rigRecordCount ):$( rigRecordField verdict 2 ):$( rigDenyFor "$rigMember" )" "2:allow-set:none"
+
 echo "-- a set that names no item stays with its run: it is withdrawn when the run ends, and a later run asks again --"
 rigStart noitem
 rigRunOne="$rigSession"

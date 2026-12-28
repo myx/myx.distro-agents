@@ -53,6 +53,7 @@ rigList(){
 		'sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include|AgentsToolsManagerSessionRows|2|@kept' \
 		'sh-lib/session/AgentsTools.SessionStoreSessionRowsInto.decl.include|AgentsToolsSessionStoreSessionRowsInto|1|@rebuild' \
 		'sh-lib/session/AgentsTools.SessionStateIndex.decl.include|AgentsToolsSessionStateIndex|1|@kept' \
+		'sh-lib/session/AgentsTools.SessionStateIndex.decl.include|AgentsToolsSessionStateIndexEntryPut|1|@fallback' \
 		'sh-lib/manager/AgentsTools.OpManagerSessionControlStart.exec.include||1|@rebuild' \
 		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include||1|@fallback' \
 		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartCheckWorkspace|1|@rebuild' \

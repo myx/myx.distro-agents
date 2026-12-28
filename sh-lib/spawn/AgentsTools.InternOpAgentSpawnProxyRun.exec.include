@@ -1187,9 +1187,11 @@ if [ -z "$spawnCachePrefix" ] && [ -n "$parentSessionId" ] ; then
 fi
 ## The store’s own writer moves its stamp; this block is a subshell, so nothing it sets is kept.
 type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
-type AgentsToolsSpawnScopeLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
 spawnScopeLines=""
-[ -z "$trackedItemName" ] || spawnScopeLines="$( AgentsToolsSpawnScopeLines "${trackedItemName%.md}" )"
+if [ -n "$trackedItemName" ] ; then
+	type AgentsToolsSpawnScopeLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
+	spawnScopeLines="$( AgentsToolsSpawnScopeLines "${trackedItemName%.md}" )"
+fi
 {
 	printf '%s\n' "---"
 	printf 'session-id: %s\n' "$sessionId"
@@ -1275,6 +1277,7 @@ spawnScopeLines=""
 }
 ## A record that carries a scope is named in the kept index, which `--product-sessions` reads.
 if [ -n "$spawnScopeLines" ] || [ ${#sessionSelectorWords[@]} -gt 0 ] || [ -n "$sessionProductsSaid" ] ; then
+	type AgentsToolsSpawnScopeLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
 	AgentsToolsSpawnScopeIndexAdd "$sandboxTracking" || :
 fi
 for (( spawnClaimAt = 0 ; spawnClaimAt < ${#agentsTempClaimed[@]} ; spawnClaimAt++ )) ; do
