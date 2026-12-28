@@ -157,12 +157,13 @@ cells row4 5 85 119
 cells row5 6 85 119
 cells row6 7 85 119
 cells row7 8 85 119
+cells row8 9 85 119
 cells head 2 1 83
 RIGSCRIPT
-rigAssert "Active Sessions, Closed Sessions, Top Tokens, Active Agents, Waiting Agents, Closed Agents, and no Launchpad of its own" \
-	"$( rigVal act )" ".. active-sessions closed-sessions top-tokens active-agents waiting-agents closed-agents"
-rigAssert "they show by those names" "[$( rigVal row2 )][$( rigVal row3 )][$( rigVal row4 )][$( rigVal row5 )][$( rigVal row6 )][$( rigVal row7 )]" \
-	"[ Active Sessions                 ►][ Closed Sessions                 ►][ Top Tokens                      ►][ Active Agents                   ►][ Waiting Agents                  ►][ Closed Agents                   ►]"
+rigAssert "Active Sessions, Closed Sessions, Top Tokens, Active Agents, Waiting Agents, Failed Agents, Closed Agents, and no Launchpad of its own" \
+	"$( rigVal act )" ".. active-sessions closed-sessions top-tokens active-agents waiting-agents failed-agents closed-agents"
+rigAssert "they show by those names" "[$( rigVal row2 )][$( rigVal row3 )][$( rigVal row4 )][$( rigVal row5 )][$( rigVal row6 )][$( rigVal row7 )][$( rigVal row8 )]" \
+	"[ Active Sessions                 ►][ Closed Sessions                 ►][ Top Tokens                      ►][ Active Agents                   ►][ Waiting Agents                  ►][ Failed Agents                   ►][ Closed Agents                   ►]"
 rigAssert "the left pane on Activity is the table every root draws: its subsections and what each holds, and no session of any of them" "$( printf '%s' "$( rigVal head )" | sed 's/  */ /g' )" " FOLDER WHAT"
 
 echo "-- 3. the lists of sessions --"

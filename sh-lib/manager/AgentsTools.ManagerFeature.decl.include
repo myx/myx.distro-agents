@@ -101,7 +101,7 @@ AgentsToolsManagerFeatureJsonText(){ ## chat|stt, the JSON on standard input
 	local jsonKind="$1" jsonRaw
 	jsonRaw="$( cat )"
 	if command -v python3 > /dev/null 2>&1 ; then
-		printf '%s' "$jsonRaw" | python3 -I -c '
+		printf '%s' "$jsonRaw" | python3 -I -B -c '
 import sys, json
 try:
     data = json.load(sys.stdin)

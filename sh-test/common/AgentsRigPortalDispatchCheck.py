@@ -97,8 +97,8 @@ longText = "---\ntype: task\n---\n\n" + "a" * 9 + "\n---\n" + "b" * 9 + "\nc\n"
 cutItem = json.loads(subprocess.run(["awk", "-v", "textLimit=14", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalDispatchItem.awk")], input=longText, capture_output=True, text=True, check=True).stdout)["arguments"]
 check("a long text is cut at a line, nothing after the cut, and it says so", (cutItem["text"], cutItem["more"]), ("a" * 9 + "\n---\n", True))
 
-def answerLine(accountName):
-    return "Answer: ask or write to the contact " + accountName + ", then mark this inquiry processed. A person has no inbox.\n\nTheir words:\n\n"
+def answerLine():
+    return "Answer: with --answer-inbox-inquiry. The person reads the answer in the Hub.\n\nTheir words:\n\n"
 
 
 WORK_TEXT = "Light the \"hall\" $(id) `id`\n---\nand the office, 100% \\n"
@@ -107,13 +107,13 @@ check("work is asked of the coordinator, once, and nothing else is answered", (w
 workItems = workItems or ["\n---\n"]
 check("under the name of the person", [headerLine for headerLine in workItems[0].splitlines() if headerLine.startswith(("type: ", "from: ", "owner: "))], ["type: inquiry", "from: user-portal-ivy", "owner: magic-coordinator"])
 check("with the member wished, who asks by what right, and the words whole", bodyOf(workItems[0]),
-      "# Work asked for in the Hub\n\nAsked by: the contact ivy, tier-admin of the team.\nMember wished: keeper-x\n" + answerLine("ivy") + WORK_TEXT)
+      "# Work asked for in the Hub\n\nAsked by: the contact ivy, tier-admin of the team.\nMember wished: keeper-x\n" + answerLine() + WORK_TEXT)
 check("a second work on the same day stands by itself", len(askWork("ivy", "tier-admin", ask="give", member="", text="Light the hall")[1]), 1)
 orderAnswer, orderItems = askWork("kim", "tier-contact", "product:rmm2", ask="order", item=FLEET, text="Before the others")
 check("an admin of one product asks for another order of its item, in that role", (orderAnswer, [bodyOf(itemText) for itemText in orderItems]),
-      ((0, "", ""), ["# Another order of work asked for in the Hub\n\nAsked by: the contact kim, an admin of product:rmm2.\nBoard item: " + FLEET + "\n" + answerLine("kim") + "Before the others"]))
+      ((0, "", ""), ["# Another order of work asked for in the Hub\n\nAsked by: the contact kim, an admin of product:rmm2.\nBoard item: " + FLEET + "\n" + answerLine() + "Before the others"]))
 check("an item is asked back", [bodyOf(itemText) for itemText in askWork("boss", "tier-owner", ask="withdraw", item=ZETA, text="Not needed")[1]],
-      ["# Work asked back in the Hub\n\nAsked by: the contact boss, tier-owner of the team.\nBoard item: " + ZETA + "\n" + answerLine("boss") + "Not needed"])
+      ["# Work asked back in the Hub\n\nAsked by: the contact boss, tier-owner of the team.\nBoard item: " + ZETA + "\n" + answerLine() + "Not needed"])
 check("with no role chosen an admin of one product asks about its item, and gives no work to the team", [(askAnswer, len(askItems)) for askAnswer, askItems in (askWork("kim", "tier-contact", ask="order", item=FLEET, text="Before the others"), askWork("kim", "tier-contact", ask="give", member="", text="Light the hall"))],
       [((0, "", ""), 1), ((1, "", "choose the role this work is for"), 0)])
 check("who may not open an item asks nothing about it", [askWork(accountName, tierName, roleName, ask="withdraw", item=itemName, text="Not needed") for accountName, tierName, roleName, itemName in (("kim", "tier-contact", "product:rmm2", ZETA), ("ivy", "tier-admin", "product:zeta", FLEET))],

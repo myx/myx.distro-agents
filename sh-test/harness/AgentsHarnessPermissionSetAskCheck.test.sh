@@ -499,12 +499,11 @@ rigOp --slack-send-message --team-member "$rigMember" human-owner "A plain note 
 rigAssert "control: the member's own plain message to him still answers in the thread he is owed a reply in" \
 	"$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" 'the human-owner asked in the thread CRIG00001:1699999999.000100' ):$( rigHolds "$rigScenarioDir/post.4" '"thread_ts":"1699999999.000100"' )" "0:yes:yes"
 rigOwed
-rigCall 20 AskQuestion '{"to":"human-owner","question":"Should the rig proceed with the second scenario now?"}' settle
-( cd "$rigScenarioDir" && echo "RIGDEBUG" post.* && head -c 1500 out ) >&2
+rigCall 20 AskQuestion '{"to":"human-owner","level":"scope","question":"Should the rig proceed with the second scenario now?"}' settle
 rigAssert "control: a plain question to him is posted into the thread he is owed a reply in, as the send does" \
 	"$( rigHolds "$rigScenarioDir/post.5" '"thread_ts":"1699999999.000100"' ):$( rigHolds "$rigScenarioDir/post.5" 'CRIG00001' )" "yes:yes"
 rigOwed
-rigCall 20 ConfirmReadback '{"to":"human-owner","question":"Is this what the rig is to do next?","understood":"the rig runs the second scenario","source":"the rig brief","will_do":"run the second scenario"}' settle
+rigCall 20 ConfirmReadback '{"to":"human-owner","level":"scope","question":"Is this what the rig is to do next?","understood":"the rig runs the second scenario","source":"the rig brief","will_do":"run the second scenario"}' settle
 rigAssert "control: a readback to him is posted into the thread he is owed a reply in, as the send does" \
 	"$( rigHolds "$rigScenarioDir/post.6" '"thread_ts":"1699999999.000100"' ):$( rigHolds "$rigScenarioDir/post.6" 'CRIG00001' )" "yes:yes"
 

@@ -9,6 +9,7 @@
 ##   4. without another state write the next list read leaves the row as it is
 ##   5. the state writer keeps the state index, and a full-list render reads no rendered control/state
 ##   6. a missing state index falls back to reading the rendered control/state files
+##   7. a one-time backfill creates a missing index, and its marker prevents another build
 ## RED RECIPE: before the rendered rows read the session's control/state, rows 2 fail: the stored
 ## state and its date stay those of the registry's last rebuild.
 ## The read census checks its own sensor: a read of one state file moves its access time.
@@ -198,6 +199,42 @@ rigAssert "a missing state index falls back: the row still carries the state the
 	"$( rigRowField "$rigFallback" rig-a 9 ) $( rigRowField "$rigFallback" rig-a 10 )" "waiting 2026-11-06_11:30_+0000"
 rigAssert "the fallback reads the rendered control/state: its access time moves" \
 	"$( rigSame "$( rigAtime "$rigStores/rig-a/control/state" )" "$rigStateMarkAt" )" differs
+
+echo "-- 4. a one-time backfill creates the missing index, and its marker stops a second build --"
+rigBackfillScript="$rigTmp/state-index-backfill.sh"
+cat > "$rigBackfillScript" <<'RIG_BACKFILL'
+#!/usr/bin/env bash
+set -u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStateIndex.decl.include" || exit 90
+AgentsToolsSessionStateIndexBackfillOnce || exit 1
+RIG_BACKFILL
+rigBackfillRc=0
+rigBackfill(){ ## output file
+	rigBackfillRc=0
+	env -i "MDAT_WORKSPACE_MODE=team-rig" "HOME=$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		"MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigData" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
+		"MDAT_SPAWN_AGENT=magic-coordinator" "MDSC_CMD=DistroAgentsTools" \
+		bash "$rigBackfillScript" > "$1.out" 2> "$1.err" || rigBackfillRc=$?
+}
+rigBackfillMarker="$rigWs/.local/agents/sessions-state.index.backfilled"
+rm -f -- "$rigStateIndex" "$rigBackfillMarker" || rigRefuse "the state index or its marker could not be removed"
+rigBackfill "$rigTmp/backfill-one"
+rigAssert "the one-time state-index backfill exits zero" "$rigBackfillRc" 0
+rigAssert "the backfill creates the state index for the existing state files" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex" 2> /dev/null )" \
+	"waiting 2026-11-06_11:30_+0000"
+rigAssert "the backfill records its one-time marker" "$( [ -f "$rigBackfillMarker" ] && printf yes || printf no )" yes
+rigStateMark
+rigRestored="$( rigRows rebuild )"
+rigAssert "the restored index shows the state the state writer stored" \
+	"$( rigRowField "$rigRestored" rig-a 9 ) $( rigRowField "$rigRestored" rig-a 10 )" "waiting 2026-11-06_11:30_+0000"
+rigAssert "the render reads the restored index and opens no rendered control/state" \
+	"$( rigAtime "$rigStores/rig-a/control/state" ) $( rigAtime "$rigStores/rig-b/control/state" )" \
+	"$rigStateMarkAt $rigStateMarkAt"
+rm -f -- "$rigStateIndex" || rigRefuse "the state index could not be removed for the second pass"
+rigBackfill "$rigTmp/backfill-two"
+rigAssert "the marker makes a second backfill a no-op even with the index absent" \
+	"$rigBackfillRc:$( [ -f "$rigStateIndex" ] && printf present || printf absent )" "0:absent"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION STATE ONLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

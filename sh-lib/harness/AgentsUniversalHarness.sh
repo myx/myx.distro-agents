@@ -4,6 +4,8 @@
 ## find code here by exact spellings, so a rename changes both. Design decisions: MAGIC.md.
 ## Entry point: C collation, so a range such as [A-Z] is exact and text keeps its characters.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+## Python children write no bytecode beside the source.
+export PYTHONDONTWRITEBYTECODE=1
 set -e
 
 ## A PATH with no `bash` gains this bash's directory at its END, so nothing is ever shadowed.

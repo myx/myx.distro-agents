@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalQuestionAsk.exec.include -- the command `question-ask` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: a question {text} of a person, left as one inquiry with the coordinator.
+## Nothing is printed for what is left. The person reads it back with `asks-read`, by its title here and the line `Their words:`.
+local askText askRole askAccount askBody
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+askText="$( AgentsToolsRigPortalField arguments.text )"
+case "$askText" in *[![:space:]]*) ;; *) echo "the text is empty" >&2 ; return 1 ;; esac
+askAccount="$( AgentsToolsRigPortalField person.account )"
+[ -n "$askAccount" ] || return 2
+## a role of a product is in `role`, a role by keyword in `keywordRole`
+askRole="$( AgentsToolsRigPortalField role )"
+[ -n "$askRole" ] || askRole="$( AgentsToolsRigPortalField keywordRole )"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+printf -v askBody '# Question asked in the Hub\n\nAsked by: the contact %s, %s of the team.\nRole held: %s\nAnswer: with --answer-inbox-inquiry. The person reads the answer in the Hub.\n\nTheir words:\n\n%s\n' "$askAccount" "$( AgentsToolsRigPortalField person.tier )" "${askRole:-none}" "$askText"
+set -- --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-portal-$askAccount-$$.md" --from-member "user-portal-$askAccount"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include" > /dev/null <<< "$askBody" || return 2
+return 0

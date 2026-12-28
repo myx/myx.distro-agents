@@ -132,6 +132,9 @@ time.sleep(1.1)
 BLANKS = ask("ada", "tier-contact", text="\n\nAfter two empty lines")
 check("empty lines before the words are kept, and the title is the first line with words", [itemOf("ada", BLANKS).get(fieldName) for fieldName in ("title", "text")], ["After two empty lines", "\n\nAfter two empty lines"])
 check("newest first, whether processed or not", idsOf(readAsks("ada")), [BLANKS, HARD, TAKEN, FIRST])
+LONG = "A long line that goes on. " * 2000 + "\n" + "и ещё строка\n" * 500 + "end"
+longName = ask("tina", "tier-contact", text=LONG)
+check("a long text comes back whole", itemOf("tina", longName).get("text") == LONG, True)
 
 print("-- 4. the title --")
 for caseText, askText, wantTitle in (
@@ -216,7 +219,7 @@ def refusalOf(frameData):
 
 serviceProcess = subprocess.Popen(
     [sys.executable, "-B", os.path.join(rigFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", os.path.join(rigFolder, "rig-portal-commands.list"),
-     "--state-root", os.path.join(scratchFolder, "state"), "--model-program", os.path.join(scratchFolder, "model.sh"), "--tool-program", toolPath, "--sign-in", "word=" + os.path.join(scratchFolder, "sign-in.sh"),
+     "--state-root", os.path.join(scratchFolder, "state"), "--model-program", os.path.join(scratchFolder, "model.sh"), "--tool-program", os.path.join(scratchFolder, "tool.sh"), "--sign-in", "word=" + os.path.join(scratchFolder, "sign-in.sh"),
      "--allow-origin", "https://rig.example", "--runner-program", os.path.join(scratchFolder, "runner.sh")],
     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 try:

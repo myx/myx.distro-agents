@@ -210,6 +210,6 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 			printf '%s\n' "$sigNotice" \
 				| AgentsToolsSessionChatAppend "$sigSession" reaction "$sigPoster" - "printback:$sigSession" printback > /dev/null 2>&1 && AgentsSessionToldAdd "$sigSession" "$sigTs $sigEmoji $sigUser" || :
 		fi
-	done < <( printf '%s' "$1" | python3 -I "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackReactionSignals.py" "$sigOwn" - 2> /dev/null )
+	done < <( printf '%s' "$1" | python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackReactionSignals.py" "$sigOwn" - 2> /dev/null )
 	return 0
 }

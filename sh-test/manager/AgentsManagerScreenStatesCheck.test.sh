@@ -12,6 +12,7 @@
 ##   4. the left pane of a session names the chapter in a line of its own, and no such line stands where there is none
 ##   5. a session awaiting review is among the active sessions and reads parked; a finished one is closed
 ##   6. the agents that wait and those that work stay in their lists, and a parked agent is one of those that are not closed
+##   7. the agents that failed have a list of their own, each once, those of a session that goes on before those of the closed ones
 ## Red before S27.4: an agent read `thinking working` and `waiting waiting`, the new words had no look, and a chapter was shown nowhere.
 ## Offline: no operation of the real tooling is called.
 set -u
@@ -160,6 +161,24 @@ RIGSCRIPT
 rigAssert "Active Agents: the one that thinks, the one in a tool, the one with nothing to do, and the two that handed back; Waiting Agents: the one in a Wait; Closed Agents: the two that ended" \
 	"$( rigVal active ) | $( rigVal waiting ) | $( rigVal closed )" \
 	".. $rigAgentOne $rigAgentTwo $rigAgentFour -$rigSessionOne.4 $rigParkedAgent | .. $rigAgentThree | .. -$rigSessionOne.5 $rigClosedAgent"
+
+echo "-- 4. the agents that failed, in a session that goes on and in a closed one --"
+rigFailedLive=d1d1d1d1-0000-4000-8000-0000000000d1 ; rigFailedClosed=d2d2d2d2-0000-4000-8000-0000000000d2
+rigCase failed
+rigSed="$( printf '%s\n' "$rigSessionTwo" "$rigFailedLive" "$rigSessionThree" "$rigFailedClosed" | awk '
+	{ wordList[NR] = $0 ; }
+	END { for ( wordAt = 1 ; wordAt < NR ; wordAt += 2 ) { printf "s/^session\t%s\t.*/&\\\n%s/;", wordList[wordAt], "run\t" wordList[wordAt] "\t" wordList[wordAt + 1] "\tkeeper-myx\tspawn-failed\tgone\tfailed\t2026-10-12_08:00_+0300\t2026-10-12_08:01_+0300\trig-host\tws-rig\t-" ; } }
+' )"
+sed "$rigSed" "$rigFixtureDir/rows.--manager-session-list" > "$MANAGER_SCREEN_RIG/rows.--manager-session-list"
+rigScript <<RIGSCRIPT
+at @activity failed-agents
+wait sessions 30
+rowids failed
+keys DOWN
+show f1
+RIGSCRIPT
+rigAssert "Failed Agents: the one of the session that goes on, then the one of the closed session, each once" "$( rigVal failed )" ".. $rigFailedLive $rigFailedClosed"
+rigAssert "and one of them can be started again from there" "$( rigPaneHolds f1 'keeper-myx' )" "1"
 
 echo "-- the count --"
 if [ "$rigFailCount" -eq 0 ] ; then

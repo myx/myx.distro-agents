@@ -39,6 +39,13 @@ rigOwnerBoardReady || rigRefuse "the board could not be made"
 printf -- '---\ntype: task\nowner: keeper-x\ndate: 2026-01-01 10:00 +0200\nitem-products: rmm2\n---\n\n# Care for the fleet\n' | rigOwnerBoardPut running task-20260101T1000Z-fleet.md || rigRefuse "the board item could not be written"
 
 ## the stand-ins of the service: an empty model, a sign-in that takes the person named by the word sent, and a runner
+## the tool of the service is the real one, but for the look at another person, which would take the declarations of projects
+cat > "$rigTmp/tool.sh" <<RIG_TOOL
+case "\$1" in
+	look-at|look-check) printf '{"command":"look-person","arguments":%s}\n' "\$( cat "$rigTmp/person-ada.json" )" ;;
+	*) exec bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" "\$1" ;;
+esac
+RIG_TOOL
 printf 'echo %s\n' "'{\"groups\":[],\"members\":[],\"links\":[],\"status\":[],\"inbox\":[]}'" > "$rigTmp/model.sh"
 printf 'exit 0\n' > "$rigTmp/runner.sh"
 cat > "$rigTmp/sign-in.sh" <<RIG_SIGN

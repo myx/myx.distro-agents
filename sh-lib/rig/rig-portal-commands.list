@@ -52,6 +52,8 @@ api-token-add	later	tier-contact	rig	own	-
 api-token-drop	later	tier-contact	rig	own	-
 question-read	tool	tier-moot	rig	look	-
 question-answer	tool	tier-moot	rig	own	-
+question-ask	tool	tier-contact	rig	own	-
+asks-read	tool	tier-contact	rig	look	-
 account-keys	tool	tier-contact	rig	own	-
 drop-account	tool	tier-contact	rig	own	-
 account-save	tool	tier-contact	rig	own	-

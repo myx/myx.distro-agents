@@ -27,6 +27,8 @@ case "${MMDAPP%/}/" in "${MDLT_ORIGIN:-/nonexistent}/"|"${MDLT_ORIGIN:-/nonexist
 
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
 export MDLT_ORIGIN
+## Python children write no bytecode beside the source.
+export PYTHONDONTWRITEBYTECODE=1
 export MDLC_INMODE=".local"
 export MDLT_OPTION="--run-from-.local"
 export MDSC_INMODE=".local"

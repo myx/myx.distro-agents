@@ -7,6 +7,8 @@
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
 ##   dispatch-open      the text of one board item, from tier-admin of the team or of its product (AgentsRigPortalDispatchOpen.exec.include)
 ##   dispatch-ask       planned work asked for, its order or its end, left with the coordinator (AgentsRigPortalDispatchAsk.exec.include)
+##   question-ask       a question asked of the team, left with the coordinator (AgentsRigPortalQuestionAsk.exec.include)
+##   asks-read          what the person asked the team and what came of it, the newest first (AgentsRigPortalAsks.exec.include)
 ##   stuck-read         what stands still that the person may see, a row for each cause, and what waits for it (AgentsRigPortalStuck.exec.include)
 ##   runs-read          the last runs the person may see, by how they ended, first the ones that failed lately (AgentsRigPortalRuns.exec.include)
 ##   parts-read         the parts that projects offer to the portal, those the person may open (AgentsRigPortalParts.exec.include)
@@ -92,6 +94,8 @@ case "${1:-}" in
 	task-stop) ToolWrite AgentsRigPortalTasks.exec.include "$1" task ;;
 	question-read) ToolInclude --question-read AgentsRigPortalQuestionAnswer.exec.include ;;
 	question-answer) ToolWrite AgentsRigPortalQuestionAnswer.exec.include "$1" question ;;
+	question-ask) ToolWrite AgentsRigPortalQuestionAsk.exec.include "$1" ;;
+	asks-read) ToolInclude --asks-read AgentsRigPortalAsks.exec.include ;;
 	execute-action) ToolWrite AgentsRigPortalSessionAct.exec.include "$1" device action member run ;;
 	account-keys) ToolInclude --account-keys AgentsRigPortalKeys.exec.include ;;
 	account-save) ToolWrite AgentsRigPortalAccountSave.exec.include "$1" ;;

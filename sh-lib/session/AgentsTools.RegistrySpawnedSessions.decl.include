@@ -58,6 +58,8 @@ AgentsToolsRegistryHousekeepingDue(){
 		fi
 		type AgentsToolsPermissionRefusalIndexBackfillOnce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
 		AgentsToolsPermissionRefusalIndexBackfillOnce || :
+		type AgentsToolsSessionStateIndexBackfillOnce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStateIndex.decl.include"
+		AgentsToolsSessionStateIndexBackfillOnce || :
 		## The main loop's collect, for a rig with no main loop running: an answer standing in an ask's thread
 		## closes its record within minutes, whether or not its asker's Wait names it (InternMainLoop.include).
 		collectTmp="$( mktemp "$MMDAPP/.local/agents/pending-collect.last.XXXXXX" 2> /dev/null )" || { AgentsToolsLocalLockGive "$dueLock" ; exit 0 ; }
