@@ -176,6 +176,7 @@ AgentsHarnessAsk(){
 						## A run started for a person's message asks that person in that thread, if the thread is its own and its person may read it.
 						askRequestWhere="" ; askRequestOwn="${MDAT_SESSION_THREAD:-}"
 						type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include" || echo "⛔ ERROR: AgentsTools.SessionThreads.decl.include did not load, so the thread this run was started for is not looked up" >&2
+						type AgentsToolsRequestThreadInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.RequestThreadInto.decl.include"
 						if AgentsToolsRequestThreadInto askRequestWhere ; then
 							[ -n "$askRequestOwn" ] || askRequestOwn="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 							if [ "$askRequestOwn" = "$askRequestWhere" ] ; then
@@ -385,7 +386,7 @@ AgentsHarnessAsk(){
 		## A call a running participant already holds is not asked of the human-owner, unless escalate is set.
 		if [ -n "$askOwnerBot" ] && [ "$toolKind" = "permission" ] && [ -z "$toolEntries" ] && [ -n "$toolRefusalId" ] && [ -n "$harnessAgent" ] ; then
 			askHeldOwner="" ; askHeldTool="" ; askHeldTarget="" ; askHolder=""
-			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			type AgentsToolsSessionStoreSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include"
 			if AgentsToolsSessionStoreSessionRefusalHeadersInto "$askSession" "$toolRefusalId" askHeldOwner=owner askHeldTool=tool askHeldTarget=target ; then
 				type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 				askHeldTarget="$( AgentsToolsPermissionRecordDecode "$askHeldTarget" 2> /dev/null )"

@@ -28,10 +28,10 @@ AgentsToolsMemberWaitDms(){
 	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeKey="" probePointer="" probeRoster="" probeRosterFile="" probeLine probeConv probeKind probeIdentity probeParty probeIdentArg
 	local probeAsBot="" probeBotFlag="" probeParts=0 probeFailed=0 probeSeenConvs="" probeNow probeClientConvs="" probeClientConv probeRosterRc=0 probeText="" probeLatest="" probeRosterAt=0
 	[ "$probeTarget" = "$probeMember" ] || return 2
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 2
 	probeKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionKnown "$probeKey" || probeKey=""
+	[ -z "$probeKey" ] || type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 2
 	if [ -n "$probeKey" ] ; then
 		AgentsToolsSessionChatPointerInto probePointer "$probeKey" "dms:$probeMember" 2> /dev/null || probePointer=""
 		AgentsToolsMemberWaitDmsRosterInto probeRosterFile "$probeKey" "$probeMember" || probeRosterFile=""
@@ -65,6 +65,10 @@ AgentsToolsMemberWaitDms(){
 				while [ "${probeRoster%$'\n'}" != "$probeRoster" ] ; do probeRoster="${probeRoster%$'\n'}" ; done
 			else
 				type AgentsToolsCoordinatorCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.decl.include"
+			## The roster and the round's later reads call the sender and the settings in subshells: loaded here, each is parsed once a process.
+			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+			type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+			type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 				## A roster one identity could not list is a partial one, used for what it names. A roster that lists nothing is a member
 				## with no DM; only a roster that could not be listed at all is a failure.
 				probeRosterRc=0

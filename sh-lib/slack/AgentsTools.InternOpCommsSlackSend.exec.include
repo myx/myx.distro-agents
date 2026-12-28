@@ -214,7 +214,7 @@ case "$1" in
 				case " $* " in *" --update-ts "*|*" --told "*) ;; *)
 					case "$answerAge" in ''|*[!0-9]*|0) answerAge=1800 ;; esac
 					type AgentsToolsOwedReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.decl.include" || echo "⛔ ERROR: $MDSC_CMD --slack-send-message: AgentsTools.OwedReplies.decl.include did not load, so no owed reply is looked up" >&2
-					type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include" || echo "⛔ ERROR: $MDSC_CMD --slack-send-message: AgentsTools.SessionThreads.decl.include did not load, so no request thread is looked up" >&2
+					type AgentsToolsRequestThreadInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.RequestThreadInto.decl.include" || echo "⛔ ERROR: $MDSC_CMD --slack-send-message: AgentsTools.RequestThreadInto.decl.include did not load, so no request thread is looked up" >&2
 					if AgentsToolsOwedRepliesNewest answerWhere "$memberName" "$sendChannel" "" "$(( 10#$answerAge * 3 ))" ; then
 						answerWhy="the person asked in the thread slack:$answerWhere"
 					elif AgentsToolsRequestThreadInto answerWhere && [ "${answerWhere%%:*}" = "$sendChannel" ] ; then

@@ -23,7 +23,7 @@ AgentsToolsRunActivity(){ ## spawn id, live word
 	local actSpawn="$1" actLive="${2:-}" actRound="" actAt="" actWord=""
 	case "$actSpawn" in ''|-|.|..|*/*) return 1 ;; esac
 	[ "$actLive" = running ] || return 1
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStoreSessionActivityInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionActivityInto.decl.include"
 	AgentsToolsSessionStoreSessionActivityInto actAt actWord "$actSpawn" "" actRound || { printf 'thinking\n' ; return 0 ; }
 	case "$actRound:$actAt" in *[!0-9:]*|:*) printf 'thinking\n' ; return 0 ;; esac
 	case "$actWord" in
@@ -54,10 +54,10 @@ AgentsToolsRunKilled(){ ## session id, run id (may be empty)
 }
 
 AgentsToolsRunDeriveState(){ ## status, live, session-id, run id
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
 	local dsStatus="$1" dsLive="$2" dsSession="$3" dsSpawn="${4:-}"
 	## A run not running that control/closed names is finished, before any other mark is read.
+	type AgentsToolsSessionStoreSessionRunClosed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunClosed.decl.include"
 	[ "$dsLive" = running ] || ! AgentsToolsSessionStoreSessionRunClosed "$dsSession" "$dsSpawn" || { printf 'finished\n' ; return 0 ; }
 	## A settled run the console ended is finished, never failed: the kill mark decides, as the closing shell leaves the spawn-failed word.
 	if [ "$dsLive" != running ] && [ "$dsStatus" = spawn-failed ] && AgentsToolsRunKilled "$dsSession" "$dsSpawn" ; then printf 'finished\n' ; return 0 ; fi
@@ -72,6 +72,7 @@ AgentsToolsRunDeriveState(){ ## status, live, session-id, run id
 	case "$dsStatus" in
 		spawn-failed|spawn-succeeded)
 			[ "$dsLive" != "running" ] || { printf 'running\n' ; return 0 ; }
+			type AgentsToolsSessionStoreSessionRunDead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunDead.decl.include"
 			AgentsToolsSessionStoreSessionRunDead "$dsSession" "$dsSpawn" && { printf 'failed\n' ; return 0 ; }
 			case "$dsStatus" in spawn-failed) printf 'failed\n' ;; *) printf 'finished\n' ;; esac
 			return 0
@@ -82,6 +83,7 @@ AgentsToolsRunDeriveState(){ ## status, live, session-id, run id
 			return 0
 		;;		spawn-ended-without-close)
 			## The advance pass closes a clean handback and a death with this status alike; control/dead tells them apart.
+			type AgentsToolsSessionStoreSessionRunDead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunDead.decl.include"
 			if AgentsToolsSessionStoreSessionRunDead "$dsSession" "$dsSpawn"
 			then
 				printf 'failed\n'
@@ -99,9 +101,9 @@ AgentsToolsRunDeriveState(){ ## status, live, session-id, run id
 
 ## AgentsToolsRunDeriveState without a fork: the same answer into derivedState, the open asks read from a set.
 AgentsToolsRunDeriveStateFromSet(){ ## status, live, session-id, open-session set, run id
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
 	## A run not running that control/closed names is finished, before any other mark is read.
+	type AgentsToolsSessionStoreSessionRunClosed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunClosed.decl.include"
 	[ "$2" = running ] || ! AgentsToolsSessionStoreSessionRunClosed "$3" "${5:-}" || { derivedState="finished" ; return 0 ; }
 	## A settled run the console ended is finished, never failed: the same mark the forking form reads.
 	if [ "$2" != running ] && [ "$1" = spawn-failed ] && AgentsToolsRunKilled "$3" "${5:-}" ; then derivedState="finished" ; return 0 ; fi
@@ -116,6 +118,7 @@ AgentsToolsRunDeriveStateFromSet(){ ## status, live, session-id, open-session se
 		spawn-failed|spawn-succeeded)
 			## A run still here is running, and one its session records as dead is failed: the two readings of the forking form.
 			[ "$2" != "running" ] || { derivedState="running" ; return 0 ; }
+			type AgentsToolsSessionStoreSessionRunDead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunDead.decl.include"
 			if AgentsToolsSessionStoreSessionRunDead "$3" "${5:-}"
 			then
 				derivedState="failed" ; return 0
@@ -125,6 +128,7 @@ AgentsToolsRunDeriveStateFromSet(){ ## status, live, session-id, open-session se
 		spawn-ended-without-close)
 			## The same death check as AgentsToolsRunDeriveState: control/dead tells a settled death from a clean close.
 			derivedState="finished"
+			type AgentsToolsSessionStoreSessionRunDead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunDead.decl.include"
 			if AgentsToolsSessionStoreSessionRunDead "$3" "${5:-}"
 			then
 				derivedState="failed"

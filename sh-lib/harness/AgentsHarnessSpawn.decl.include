@@ -282,6 +282,7 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 		case "$toolOutputFile" in
 			"$MDAT_DATA_ROOT"/*) ;;
 			*)
+				type AgentsToolsSessionStoreSessionLogPathOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionLogPathOk.decl.include"
 				if ! AgentsToolsSessionStoreSessionLogPathOk "$toolOutputFile" ; then
 					printf 'ERROR: output_file is accepted only inside the team data store at %s, or as the session log of a session this workspace keeps, and this one is neither: %s. Give the dispatch item name or the session id as handle instead.\n' "$MDAT_DATA_ROOT" "$toolOutputFile" ; return 0
 				fi

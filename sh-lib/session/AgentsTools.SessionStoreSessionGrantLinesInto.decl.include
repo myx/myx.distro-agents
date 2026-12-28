@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionGrantLinesInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## The grant lines a session keeps, `<kind>:<tool>:<target>:<by>:<stamp>:<refusal>` a line, into the named variable; empty for none.
+AgentsToolsSessionStoreSessionGrantLinesInto(){ ## variable, session
+	local grantLine grantAll=""
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	[ -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/grants" ] || return 0
+	while IFS= read -r grantLine ; do grantAll="$grantAll$grantLine"$'\n' ; done < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/grants"
+	printf -v "$1" '%s' "$grantAll"
+}

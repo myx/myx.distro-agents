@@ -10,6 +10,7 @@
 ##   7. who has a keyword, by whatever way: on the record, by a role, a team or a row on the person, by its start and by a star, and not where it is cut or the person has no tier
 ##   8. what one of a lower tier sees of it, who looks at the Hub as that person or as a role
 ##   9. a person who is suspended has what one with no tier has, no keyword, and is no holder of one
+##  10. a feature that everyone has, and what each role hides of it
 ## Offline; only the rig’s own trees are written.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -81,7 +82,7 @@ role:moved\trequires\tfeature:power, x:old
 role:layered\trequires\thide:feature:power
 role:listed\tcolour\tred
 '
-rigRows projects two 'role:shared\tprovides\tx:from-two\nformer\tlist\ttaken-over\nfeature\tshy\ttier-client\ttier-admin\tShy\tShy\nkeyword\tx:clash\tflag\tone\ttier-admin\tClash\n'
+rigRows projects two 'role:shared\tprovides\tx:from-two\nformer\tlist\ttaken-over\nfeature\tshy\ttier-client\ttier-admin\tShy\tShy\nkeyword\tx:clash\tflag\tone\ttier-admin\tClash\nfeature\thall\teveryone\ttier-admin\tHall\tThe hall\nfeature\tyard\teveryone\ttier-admin\tYard\tThe yard\nrole:quiet\trequires\thide:feature:hall\n'
 rigRows directory org 'role:moved\ttitle\tMoved\nrole:moved\trequires\tx:new\nrole:layered\trequires\tshow:feature:power\nrole:upper\trequires\tx:up\nfeature\tsneaked\ttier-contact\ttier-owner\tSneaked\tFrom outside\n'
 rigRows rig roles 'role:layered\trequires\tfeature:power\nrole:upper\twithout\tx:up\nrole:upper\trequires\tx:own-setting\n'
 
@@ -242,6 +243,14 @@ rigContacts --collect-contact --id noa --name Noa --reached-by keeper-x > /dev/n
 rigLooked="$( rigContacts --access-read noa )"
 rigAssert "the owner suspends one, who then has what a person with no tier has, and no keyword" \
 	"$( rigContacts --collect-contact --id hal --suspended yes --reached-by keeper-x ) $? $( rigContacts --access-read hal ) $? $( rigContacts --access-holders x:user-id:7 ) $?" "CONTACT: hal updated| 0 $rigLooked 0  0"
+
+echo "-- 10. a feature that everyone has --"
+rigAssert "it is open to whoever signs in, in the role of a product too, and a word on the person closes it there" \
+	"$( rigPerson tier-moot "" "" "" "" feature:hall )$( rigFeature "" product:alpha hall ) $( rigFeature hide:feature:hall product:alpha hall )" "feature hall open farm/two Hall The hall|open hidden"
+rigAssert "a role that hides it does so in the whole rig and in that role, and not in another one or in that of a product" "$( rigPerson tier-client "" "role:quiet, role:tight" "" "" hides )" "hides - hall|hides role:quiet hall|"
+rigAssert "a word on the person hides it in every role" "$( rigPerson tier-client "" "role:tight, hide:feature:hall" "" "" hides )" "hides - hall|hides role:tight hall|hides product hall|"
+rigAssert "a star hides all of them" "$( rigPerson tier-client "" role:shut "" "" hides )" "hides - hall|hides - yard|hides role:shut hall|hides role:shut yard|"
+rigAssert "a card says it too, and a read in one role does not" "$( ACCESS_CARD=1 rigPerson tier-client "" role:quiet "" "" hides )$( rigPerson tier-client "" role:quiet role:quiet "" hides )" "hides - hall|hides role:quiet hall|"
 
 printf 'AgentsContactsKeywordAccessCheck: %s passed, %s failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

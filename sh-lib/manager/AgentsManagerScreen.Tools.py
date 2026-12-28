@@ -20,6 +20,7 @@ def toolsLevels(readKey, level, text):
         toolLevels[level + "/" + toolPart["id"]] = callRows = []
         for toolCall in toolPart["described"]:
             callRow = newRow(toolCall["call"], toolCall["purpose"], "tool-call")
+            callRow["tool"] = toolPart
             callRow["toolCall"] = toolCall
             callRow["toolAsks"] = [toolPart["id"], toolCall["call"]] if toolCall["mode"] == "read" and not any(callField["required"] for callField in toolCall["fields"]) else []
             callRows.append(callRow)
@@ -42,115 +43,337 @@ def toolsSummary(state, path, row, form):
 
 ## ---- an answer: blocks of the kinds of the library of the Hub ----
 
-## The blocks of the frame of `--part-call`; a program that answered something else is a message in their place.
+## What a block that its program wrote wrong raises where it is read.
+TOOL_WRONG = (AttributeError, IndexError, KeyError, TypeError, ValueError)
+
+
+## What a block offers to do, each as its name and its entry: a form, the entries of a menu, and those of a row by the first cell of that row.
+def toolOffersOf(offerBlock):
+    offerKind = offerBlock.get("kind")
+    if offerKind == "form":
+        return [(str(offerBlock.get("name") or offerBlock.get("command") or offerBlock["call"]), offerBlock)]
+    if offerKind == "menu":
+        return [(str(offerItem["name"]), offerItem) for offerItem in offerBlock["items"]]
+    if offerKind == "select":
+        return [offerFound for offerOption in offerBlock["options"] for offerFound in toolOffersOf(offerOption["block"])]
+    offerList = []
+    for offerNumber, offerRow in enumerate(offerBlock["rows"] if offerKind == "table" else (), 1):
+        if isinstance(offerRow, dict) and offerRow.get("menu"):
+            offerCells = offerRow.get("cells", offerRow)
+            offerCell = offerCells[0] if isinstance(offerCells, list) else next(iter(offerCells.values()))
+            offerList += [("%s: %s" % (offerCell if isinstance(offerCell, (str, int, float)) else "row %d" % offerNumber, offerItem["name"]), offerItem) for offerItem in offerRow["menu"]]
+    return offerList
+
+
+## The blocks of the frame of `--part-call`, and what they offer to do; a program that answered something else is a message in their place.
 def parseToolAnswer(text):
     try:
         answerBlocks = json.loads(text)["arguments"]["blocks"]
-    except (ValueError, KeyError, TypeError):
+    except TOOL_WRONG:
         answerBlocks = None
-    return answerBlocks if isinstance(answerBlocks, list) else [{"kind": "message", "level": "error", "text": "The tool answered in a form the screen does not know."}]
+    if not isinstance(answerBlocks, list):
+        answerBlocks = [{"kind": "message", "level": "error", "text": "The tool answered in a form the screen does not know."}]
+    answerOffers = []
+    for answerBlock in answerBlocks:
+        try:
+            answerOffers += toolOffersOf(answerBlock)
+        except TOOL_WRONG:
+            ## the block says so where it is drawn
+            continue
+    return {"blocks": answerBlocks, "offers": answerOffers}
 
 
 VIEW_FORMS["tool-answer"] = {"parse": parseToolAnswer, "applies": "always", "fills": "info"}
 
 
 ## A value as the text of a cell or of a fact, by the kind of its field. A value that is a block of its own gives the words of that block.
-def toolValueText(state, value, field):
-    if value is None:
+def toolValueText(state, valueGiven, valueField):
+    if valueGiven is None:
         return ""
-    if isinstance(value, dict) and value.get("kind"):
-        return " ".join(" ".join(toolBlockLines(state, value)).split())
-    if isinstance(value, list):
-        return ", ".join(toolValueText(state, valueItem, field) for valueItem in value)
-    valueKind = field.get("kind")
+    if isinstance(valueGiven, dict) and valueGiven.get("kind"):
+        return " ".join(" ".join(toolBlockLines(state, valueGiven)).split())
+    if isinstance(valueGiven, list):
+        return ", ".join(toolValueText(state, valueItem, valueField) for valueItem in valueGiven)
+    valueKind = valueField.get("kind")
     if valueKind == "password":
         return "******"
-    if isinstance(value, bool) or valueKind == "flag":
-        return "yes" if value is True else "no"
-    if valueKind == "moment" or isinstance(value, dict) and "time" in value:
-        valueTime = value["time"] if isinstance(value, dict) else value
+    if isinstance(valueGiven, bool) or valueKind == "flag":
+        return "yes" if valueGiven is True else "no"
+    if valueKind == "moment" or isinstance(valueGiven, dict) and "time" in valueGiven:
+        valueTime = valueGiven["time"] if isinstance(valueGiven, dict) else valueGiven
         if isinstance(valueTime, str):
             try:
                 valueTime = datetime.datetime.fromisoformat(valueTime.replace("Z", "+00:00")).timestamp()
             except ValueError:
                 return valueTime
         return time.strftime("%Y-%m-%d %H:%M", time.localtime(valueTime))
-    if isinstance(value, dict):
-        return "%s (%s)" % (value["name"], value["address"]) if value.get("name") else str(value["address"])
-    if valueKind in ("bytes", "period") and isinstance(value, (int, float)):
-        return (shortBytes if valueKind == "bytes" else shortSpan)(str(round(value)))
-    for fieldOption in field.get("options") or ():
-        if isinstance(fieldOption, dict) and str(fieldOption.get("id")) == str(value):
-            return str(fieldOption.get("name", value))
-    return " ".join(str(value).split())
+    if isinstance(valueGiven, dict):
+        return "%s (%s)" % (valueGiven["name"], valueGiven["address"]) if valueGiven.get("name") else str(valueGiven["address"])
+    if valueKind in ("bytes", "period") and isinstance(valueGiven, (int, float)):
+        return (shortBytes if valueKind == "bytes" else shortSpan)(str(round(valueGiven)))
+    for fieldOption in valueField.get("options") or ():
+        if isinstance(fieldOption, dict) and str(fieldOption.get("id")) == str(valueGiven):
+            return str(fieldOption.get("name", valueGiven))
+    return " ".join(str(valueGiven).split())
 
 
-## The lines of one block. `alone` says that the answer is this block and no other, so its table takes the keys of a table. A kind that is not known gives its text.
-def toolBlockLines(state, block, alone=False):
-    blockKind = block.get("kind")
-    blockLines = [looked(str(block["title"]), BOLD)] if block.get("title") else []
+## The lines of one block, for the left window, or for a dialog where its width is given. `blockAlone` says that the window shows this block and no other, so its table takes the keys of a table. A kind that is not known gives its text.
+def toolBlockLines(state, blockItem, blockAlone=False, dialogWidth=0):
+    blockKind, blockWidth = blockItem.get("kind"), dialogWidth or state.viewWidth
+    blockLines = [looked(str(blockItem["title"]), BOLD)] if blockItem.get("title") else []
     if blockKind == "table":
-        tableColumns = [tableColumn if isinstance(tableColumn, dict) else {"name": tableColumn} for tableColumn in block["columns"]]
+        tableColumns = [tableColumn if isinstance(tableColumn, dict) else {"name": tableColumn} for tableColumn in blockItem["columns"]]
         tableRows = []
-        for tableRow in block["rows"]:
+        for tableRow in blockItem["rows"]:
             tableCells = tableRow.get("cells", tableRow) if isinstance(tableRow, dict) else tableRow
             if isinstance(tableCells, list):
                 tableCells = dict(zip((tableColumn["name"] for tableColumn in tableColumns), tableCells))
             tableRows.append([toolValueText(state, tableCells.get(tableColumn["name"]), tableColumn) for tableColumn in tableColumns if not tableColumn.get("hidden")])
         tableHeads = [str(tableColumn.get("label", tableColumn["name"])) for tableColumn in tableColumns if not tableColumn.get("hidden")]
-        return blockLines + (tableSummaryLines(state, tableHeads, tableRows) if alone else summaryTable(tableHeads, tableRows, state.viewWidth))
+        return blockLines + (tableSummaryLines(state, tableHeads, tableRows) if blockAlone else summaryTable(tableHeads, tableRows, blockWidth))
     if blockKind == "record":
         recordFacts = []
-        for recordField in block["fields"]:
+        for recordField in blockItem["fields"]:
             if isinstance(recordField, list):
                 recordFacts.append((str(recordField[0]), toolValueText(state, recordField[1], {})))
             elif not recordField.get("hidden"):
-                recordValue = (block.get("values") or {}).get(recordField["name"])
+                recordValue = (blockItem.get("values") or {}).get(recordField["name"])
                 recordFacts.append((str(recordField.get("label", recordField["name"])), toolValueText(state, recordField.get("value") if recordValue is None else recordValue, recordField)))
-        return blockLines + factLines(recordFacts, state.viewWidth)
+        return blockLines + factLines(recordFacts, blockWidth)
     if blockKind == "figures":
-        return blockLines + factLines([(str(figureItem["name"]), "%s %s" % (toolValueText(state, figureItem["value"], {}), figureItem.get("note") or ""), stateLook(str(figureItem.get("state")))) for figureItem in block["items"]], state.viewWidth)
+        return blockLines + factLines([(str(figureItem["name"]), "%s %s" % (toolValueText(state, figureItem["value"], {}), figureItem.get("note") or ""), stateLook(str(figureItem.get("state")))) for figureItem in blockItem["items"]], blockWidth)
     if blockKind == "chart":
-        ## the bars go by whole numbers, so an amount below one is counted in thousandths; its label says it as it is
-        return blockLines + viewKindLines(state, {"kind": "chart", "names": [chartItem["name"] for chartItem in block["items"]], "values": [chartItem["value"] * 1000 for chartItem in block["items"]],
-                                                  "valueLabels": [str(chartItem.get("label", chartItem["value"])) for chartItem in block["items"]]})
+        chartNames, chartLabels = [str(chartItem["name"]) for chartItem in blockItem["items"]], [str(chartItem.get("label", chartItem["value"])) for chartItem in blockItem["items"]]
+        ## the bars are as wide as the left window; they go by whole numbers, so an amount below one is counted in thousandths, and its label says it as it is
+        return blockLines + (factLines(list(zip(chartNames, chartLabels)), blockWidth) if dialogWidth else
+                             viewKindLines(state, {"kind": "chart", "names": chartNames, "values": [chartItem["value"] * 1000 for chartItem in blockItem["items"]], "valueLabels": chartLabels}))
     if blockKind == "markdown":
-        return blockLines + viewKindLines(state, {"kind": "markdown", "text": block["text"]})
+        markdownText, markdownSpans = markdownLines(blockItem["text"], blockWidth)
+        return blockLines + [lookedAt(markdownLine, markdownSpans.get(markdownNumber)) for markdownNumber, markdownLine in enumerate(markdownText)]
     if blockKind == "select":
-        for selectOption in block["options"]:
-            blockLines += [looked(str(selectOption["name"]), BOLD)] + toolBlockLines(state, selectOption["block"])
+        for selectOption in blockItem["options"]:
+            blockLines += [looked(str(selectOption["name"]), BOLD)] + toolBlockLines(state, selectOption["block"], False, dialogWidth)
         return blockLines
     if blockKind == "form":
-        return blockLines + factLines([("form", str(block.get("name") or block.get("command") or block["call"]))], state.viewWidth)
+        return blockLines + factLines([("form", str(blockItem.get("name") or blockItem.get("command") or blockItem["call"]))], blockWidth)
     if blockKind == "menu":
-        return blockLines + factLines([("menu", ", ".join(str(menuItem["name"]) for menuItem in block["items"]))], state.viewWidth)
-    blockLook = {"error": LEVEL_BAD, "warn": LEVEL_WARN}.get(block.get("level"))
-    for blockText in str(block["text"]).split("\n"):
-        blockLines += [looked(blockPiece, blockLook) if blockLook else blockPiece for blockPiece in wrapToCells(blockText, max(10, state.viewWidth - 1))]
-    if block.get("detail"):
-        blockLines += toolBlockLines(state, block["detail"] if isinstance(block["detail"], dict) else {"text": block["detail"]})
+        return blockLines + factLines([("menu", ", ".join(str(menuItem["name"]) for menuItem in blockItem["items"]))], blockWidth)
+    blockLook = {"error": LEVEL_BAD, "warn": LEVEL_WARN}.get(blockItem.get("level"))
+    for blockText in str(blockItem["text"]).split("\n"):
+        blockLines += [looked(blockPiece, blockLook) if blockLook else blockPiece for blockPiece in wrapToCells(blockText, max(10, blockWidth - 1))]
+    if blockItem.get("detail"):
+        blockLines += toolBlockLines(state, blockItem["detail"] if isinstance(blockItem["detail"], dict) else {"text": blockItem["detail"]}, False, dialogWidth)
     return blockLines
 
 
-## What the left window shows of a part and of a call of one: the answer of what it asks, else why none came, else what the call is for and what it takes. A block written wrong says so in its place, and the others stand.
+## The lines of the blocks of an answer, an empty line between two. A block written wrong says so in its place, and the others stand.
+def toolAnswerLines(state, answerBlocks, dialogWidth=0):
+    answerLines = []
+    for answerBlock in answerBlocks:
+        try:
+            blockLines = toolBlockLines(state, answerBlock, len(answerBlocks) == 1 and not dialogWidth, dialogWidth)
+        except TOOL_WRONG:
+            blockLines = [looked("This block could not be drawn.", LEVEL_BAD)]
+        answerLines += ([""] if answerLines else []) + blockLines
+    return answerLines
+
+
+## What the left window shows of a part and of a call of one: the answer of what it asks, else why none came, else what the call is for and what it takes.
 def toolFocus(state, row):
     if row["kind"] == "up":
         return None
     if state.view["info"] is not None:
-        shownLines = []
-        for focusBlock in state.view["info"]:
-            try:
-                blockLines = toolBlockLines(state, focusBlock, len(state.view["info"]) == 1)
-            except (AttributeError, IndexError, KeyError, TypeError, ValueError):
-                blockLines = [looked("This block could not be drawn.", LEVEL_BAD)]
-            shownLines += ([""] if shownLines else []) + blockLines
-        return shownLines
+        return toolAnswerLines(state, state.view["info"]["blocks"])
     if row["toolAsks"]:
         focusFailed = state.failed.get("view:" + viewKeyOf(state))
         return ["%s could not be read: %s" % (row["label"], focusFailed)] if focusFailed else None
     if row["kind"] == "tool":
         return [looked(row["label"], BOLD), ""] + factLines([(toolFeature["title"], ("" if toolFeature["state"] == "open" else "not given: ") + toolFeature["purpose"]) for toolFeature in row["tool"].get("features", ())], state.viewWidth)
     return [looked(row["label"], BOLD), ""] + factLines([(callField["label"], ", ".join([callField["kind"]] + (["required"] if callField["required"] else []) + callField.get("options", []))) for callField in row["toolCall"]["fields"]], state.viewWidth)
+
+
+## ---- a call with its values: a form, a word to type, a plan, and what an answer offers ----
+
+## The control of a dialog for each kind of field: a text where the field is only shown. A kind that is not here is filled in at the Hub.
+TOOL_CONTROLS = {"text": "input", "password": "input", "number": "input", "moment": "input", "colour": "input", "long": "area", "choice": "list", "several": "checks", "flag": "checks",
+                 "link": "text", "code": "text", "bytes": "text", "period": "text", "list": "text"}
+## How a value of a kind is written, after its label.
+TOOL_HINTS = {"moment": ", as 2026-12-31 18:00", "colour": ", as #336699"}
+
+
+## A call is asked of its tool, once, its values on the standard input. The answer takes the place of what the left window shows of the row the call was asked on.
+def askToolCall(state, callEntry, callValues):
+    askCall(state, "tool-call", callEntry["part"] + " " + callEntry["call"], ["--part-call", callEntry["part"], callEntry["call"], "--from-stdin"], json.dumps(callValues),
+            {"toolName": callEntry["name"], "toolView": state.view})
+    state.notice = "asked of the tool: %s" % callEntry["name"]
+    state.noticeOf = None
+
+
+## A call that failed printed nothing here: its reason stands in the box that opens.
+def toolCallAnswer(text, about, width):
+    if text:
+        about["toolView"]["info"] = parseToolAnswer(text)
+    return about["toolName"], [], "%s: answered" % about["toolName"]
+
+
+ACTION_ANSWERS["tool-call"] = toolCallAnswer
+
+
+## The dialog of a call: its text, a control for each field with the value it starts with, and the word to type. With a plan, the word is asked beside the plan.
+def openToolForm(state, formEntry):
+    formLines = str(formEntry["text"]).split("\n") if formEntry.get("text") else []
+    formControls, formFill = [], {}
+    for formField in formEntry["fields"]:
+        fieldKind, fieldName, fieldLabel = formField.get("kind", "text"), "field " + formField["name"], str(formField.get("label") or formField["name"])
+        fieldValue, controlKind = formEntry["values"].get(formField["name"], formField.get("value")), TOOL_CONTROLS.get(fieldKind)
+        if controlKind in (None, "text"):
+            formLines.append((fieldLabel, toolValueText(state, fieldValue, formField) if controlKind else "filled in at the Hub"))
+            continue
+        formControls.append({"name": fieldName, "kind": controlKind, "label": fieldLabel + TOOL_HINTS.get(fieldKind, "")})
+        if formField.get("required") and fieldKind != "flag":
+            formControls[-1]["required"] = "nothing is done: %s is empty" % fieldLabel
+        if fieldKind == "flag":
+            formFill[fieldName] = {"options": [("yes", "yes")], "value": ["yes"] if fieldValue is True else []}
+        elif controlKind in ("list", "checks"):
+            fieldOptions = [(str(fieldOption["id"]), str(fieldOption.get("name", fieldOption["id"]))) if isinstance(fieldOption, dict) else (str(fieldOption), str(fieldOption)) for fieldOption in formField.get("options") or ()]
+            formFill[fieldName] = {"options": fieldOptions, "value": [str(fieldChosen) for fieldChosen in fieldValue or ()]} if controlKind == "checks" else {
+                "options": [SLOT_CHOOSE_FIRST] + fieldOptions, "value": "" if fieldValue is None else str(fieldValue)}
+        elif fieldValue is not None:
+            formFill[fieldName] = {"value": toolValueText(state, fieldValue, formField) if fieldKind == "moment" else str(fieldValue)}
+    if formEntry.get("word") and not formEntry.get("plan"):
+        formControls.append({"name": "word", "kind": "input", "label": "Type %s" % formEntry["word"], "exactly": formEntry["word"], "required": "nothing is done: the word typed is not %s" % formEntry["word"]})
+    formFirst = formControls[0]["name"] if formControls else ""
+    if formLines or not formControls:
+        formControls.insert(0, {"name": "about", "kind": "text"})
+        formFill["about"] = {"lines": formLines or ["There is nothing to fill in."]}
+    DIALOGS["tool-form"] = {"title": formEntry["name"], "feeds": "toolform", "first": formFirst, "level": "bad" if formEntry.get("isDanger") else "", "controls": tuple(formControls),
+                            "buttons": (("ok", "Next" if formEntry.get("plan") else str(formEntry.get("command") or "Run")), ("cancel", "Cancel"))}
+    openDialog(state, "tool-form", formFill, {"toolEntry": formEntry})
+
+
+## The button of that dialog: what was typed becomes the values of the call, over those its entry brings; what is written wrong is said, and the dialog stays. A plan is asked with those values first, and stands in the next dialog.
+def submitToolForm(state, dialog, button):
+    formEntry = dialog["about"]["toolEntry"]
+    formValues = dict(formEntry["values"])
+    for formField in formEntry["fields"]:
+        fieldKind, fieldLabel, fieldValue = formField.get("kind", "text"), formField.get("label") or formField["name"], dialogValue(dialog, "field " + formField["name"])
+        if fieldValue is None:
+            continue
+        if fieldKind == "flag":
+            fieldValue = bool(fieldValue)
+        elif fieldKind in ("choice", "several"):
+            fieldChosen = [optionId for optionId in (fieldOption["id"] if isinstance(fieldOption, dict) else fieldOption for fieldOption in formField.get("options") or ())
+                           if (str(optionId) in fieldValue if fieldKind == "several" else str(optionId) == fieldValue)]
+            fieldValue = fieldChosen if fieldKind == "several" else fieldChosen[0] if fieldChosen else None
+        elif fieldKind in ("number", "moment", "colour"):
+            fieldTyped = fieldValue.strip()
+            fieldValue = None
+            if fieldTyped and fieldKind == "number":
+                if not re.fullmatch(r"-?[0-9]+(\.[0-9]+)?", fieldTyped):
+                    return "%s: %s is no number" % (fieldLabel, fieldTyped)
+                fieldValue = float(fieldTyped) if "." in fieldTyped else int(fieldTyped)
+                for boundName, boundSign in (("min", -1), ("max", 1)):
+                    if isinstance(formField.get(boundName), (int, float)) and (fieldValue - formField[boundName]) * boundSign > 0:
+                        return "%s: %s is %s %s" % (fieldLabel, fieldTyped, "above" if boundSign > 0 else "below", formField[boundName])
+            elif fieldTyped and fieldKind == "moment":
+                try:
+                    fieldValue = datetime.datetime.strptime(fieldTyped, "%Y-%m-%d %H:%M").astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:00.000Z")
+                except ValueError:
+                    return "%s: %s is no date and time%s" % (fieldLabel, fieldTyped, TOOL_HINTS["moment"])
+            elif fieldTyped:
+                if not re.fullmatch("#[0-9A-Fa-f]{6}", fieldTyped):
+                    return "%s: %s is no colour%s" % (fieldLabel, fieldTyped, TOOL_HINTS["colour"])
+                fieldValue = fieldTyped.lower()
+        formValues[formField["name"]] = fieldValue
+    if not formEntry.get("plan"):
+        askToolCall(state, formEntry, formValues)
+        return None
+    DIALOGS["tool-plan"] = {"title": formEntry["name"], "feeds": "toolplan", "level": "bad" if formEntry.get("isDanger") else "", "controls": ({"name": "about", "kind": "text"},) + ((
+        {"name": "word", "kind": "input", "label": "Type %s" % formEntry["word"], "exactly": formEntry["word"], "required": "nothing is done: the word typed is not %s" % formEntry["word"]},) if formEntry.get("word") else ()),
+                            "buttons": (("ok", str(formEntry.get("command") or "Run")), ("cancel", "Cancel"))}
+    planDialog = openDialog(state, "tool-plan", {"about": {"lines": ["What will be done is being read."]}}, {"toolEntry": formEntry, "toolValues": formValues})
+    askCall(state, "tool-plan", formEntry["part"] + " " + formEntry["plan"], ["--part-call", formEntry["part"], formEntry["plan"], "--from-stdin"], json.dumps(formValues), {"viewKey": None, "toolPlan": planDialog["about"]})
+    return None
+
+
+DIALOG_HANDLERS["tool-form"] = submitToolForm
+
+
+## The answer of a plan waits for its dialog.
+def toolPlanAnswer(text, about, width):
+    about["toolPlan"]["planText"] = text
+    return "the plan", [], ""
+
+
+ACTION_ANSWERS["tool-plan"] = toolPlanAnswer
+
+
+## Once the plan has come it stands in the dialog, with nothing in it to press; where it failed the dialog closes, and the box with the reason opens.
+def fillToolPlan(state, dialog):
+    planText = dialog["about"].pop("planText", None)
+    if planText:
+        dialog["about"]["isPlanned"] = True
+        dialogControl(dialog, "about")["lines"] = toolAnswerLines(state, [planBlock for planBlock in parseToolAnswer(planText)["blocks"] if not isinstance(planBlock, dict) or planBlock.get("kind") not in ("form", "menu")], DIALOG_COLUMNS - 2 * DIALOG_SIDE)
+    elif planText is not None:
+        closeDialog(state)
+
+
+DIALOG_FILLS["tool-plan"] = fillToolPlan
+
+
+def submitToolPlan(state, dialog, button):
+    if not dialog["about"].get("isPlanned"):
+        return "nothing is done yet: the plan is still being read"
+    askToolCall(state, dialog["about"]["toolEntry"], dialog["about"]["toolValues"])
+    return None
+
+
+DIALOG_HANDLERS["tool-plan"] = submitToolPlan
+
+
+## Enter on a call that writes, or that takes values.
+def askToolForm(state, row):
+    openToolForm(state, {"part": row["tool"]["id"], "name": row["label"], "call": row["id"], "fields": row["toolCall"]["fields"], "values": {}})
+    return ""
+
+
+ACTION_HANDLERS["toolform"] = askToolForm
+ACTION_FITS["toolform"] = lambda state, row: bool(row and row["kind"] == "tool-call" and (row["toolCall"]["fields"] or row["toolCall"]["mode"] == "write"))
+
+DIALOGS["tool-offers"] = {"title": "What the answer offers", "feeds": "tooloffers", "first": "offer", "controls": ({"name": "offer", "kind": "list"},), "buttons": (("ok", "OK"), ("cancel", "Cancel"))}
+
+
+## What the answer shown offers to do, as a list to pick from.
+def askToolOffers(state, row):
+    offerList = state.view["info"]["offers"]
+    openDialog(state, "tool-offers", {"offer": {"options": [(str(offerNumber), offerName) for offerNumber, (offerName, offerEntry) in enumerate(offerList)]}}, {"offers": offerList, "tool": row["tool"]})
+    return ""
+
+
+ACTION_HANDLERS["tooloffers"] = askToolOffers
+## the window may still hold the item selected before, of whatever feature
+ACTION_FITS["tooloffers"] = lambda state, row: bool(row and row.get("tool") and state.view["key"] == viewKeyOf(state) and state.view["info"] and state.view["info"]["offers"])
+
+
+## The entry picked: it opens its dialog, or runs at once where it asks for nothing. A form without fields of its own takes those its call is described with.
+def submitToolOffer(state, dialog, button):
+    offerName, offerItem = dialog["about"]["offers"][int(dialogValue(dialog, "offer"))]
+    offerTool = dialog["about"]["tool"]
+    try:
+        offerFields = offerItem.get("fields")
+        if offerFields is None and offerItem.get("kind") == "form":
+            offerFields = next((toolCall["fields"] for toolCall in offerTool["described"] if toolCall["call"] == offerItem["call"]), None)
+        offerEntry = dict(offerItem, part=offerTool["id"], call=str(offerItem["call"]), name=offerName, fields=offerFields or [], values=dict(offerItem.get("values") or {}))
+        if offerEntry["fields"] or offerEntry.get("word") or offerEntry.get("plan") or offerEntry.get("isDanger"):
+            openToolForm(state, offerEntry)
+        else:
+            askToolCall(state, offerEntry, offerEntry["values"])
+    except TOOL_WRONG:
+        tell(state, offerName, "This entry could not be opened: its tool wrote it wrong.")
+    return None
+
+
+DIALOG_HANDLERS["tool-offers"] = submitToolOffer
 
 
 ## ---- the plugin: `Tools` ----
@@ -177,4 +400,10 @@ registerPlugin({
         "view:tools:tool": TOOL_ANSWER_READ,
         "view:tools/*:tool-call": TOOL_ANSWER_READ,
     },
+    "commands": (
+        {"name": "toolform", "keys": ("ENTER",), "menu": ("view", 3), "label": "~F~ill in and run...", "status": "Fill in", "views": ("tools/*",), "for": "a call that writes or takes values",
+         "on": ("tools/*:tool-call",), "only": True, "enters": True, "says": "fill in", "does": ("action", "toolform")},
+        {"name": "tooloffers", "keys": ("o",), "menu": ("view", 3), "label": "What the answer ~o~ffers...", "status": "Offers", "views": ("tools", "tools/*"), "for": "an answer with a menu or a form",
+         "on": ("tools:tool", "tools/*:tool-call"), "does": ("action", "tooloffers")},
+    ),
 })

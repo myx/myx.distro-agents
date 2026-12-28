@@ -381,6 +381,7 @@ AgentsToolsSpawnProxyStaleParkClear(){
 	AgentsToolsSessionStorePathsSessionStoreDirInto staleStore "$MMDAPP" || return 0
 	[ -d "$staleStore" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSessionStoreSessionsMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionsMarked.decl.include"
 	for staleRun in $( AgentsToolsSessionStoreSessionsMarked parked ) ; do
 		staleMark=""
 		AgentsToolsSessionStorePaths staleMark "$staleRun" parked || continue

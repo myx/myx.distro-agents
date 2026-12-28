@@ -135,8 +135,8 @@ AgentsHarnessMcpConfigCommonServerScript(){ ## workspace
 AgentsHarnessMcpConfigServersPrimary(){
 	AgentsHarnessMcpConfigSpecReset
 	local mcpCommonServer="" mcpGuardFolder="${MMDAPP%/}/.local/agents/guard-bin" mcpPathValue=""
-	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" ] || {
-		type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include"
+	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitGuardMake.decl.include" ] || {
+		type AgentsToolsGitGuardMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitGuardMake.decl.include"
 		AgentsToolsGitGuardMake "$mcpGuardFolder"
 	}
 	## The server's PATH is its origin's and its workspace's own folders, composed as the console composes them, on the system's

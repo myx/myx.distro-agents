@@ -118,7 +118,7 @@ def toolCalls():
 modelData = {
     "groups": [{"id": "g1", "name": "One"}, {"id": "g2", "name": "Two"}, {"id": "product:p1", "kind": "product", "name": "Lamps"}, {"id": "product:p2", "kind": "product", "name": "Doors"}],
     "members": [{"account": "ada", "group": "g1", "role": "admin"}, {"account": "dan", "group": "g2", "role": "guest"},
-                {"account": "cal", "group": "product:p1", "tier": "tier-admin"}, {"account": "cal", "group": "product:p2", "tier": "tier-client"}],
+                {"account": "cal", "group": "product:p1", "tier": "tier-admin"}, {"account": "cal", "group": "product:p2", "tier": "tier-client"}, {"account": "mia", "group": "product:p1", "tier": "tier-client"}],
     "links": [{"device": "s1", "group": "g1", "name": "Session 1"}, {"device": "s2", "group": "g2", "name": "Session 2"}, {"device": "s8", "group": "product:p1", "name": "Session 8"}, {"device": "s9", "group": "product:p2", "name": "Session 9"}],
     "status": [{"device": "s1", "version": "1"}, {"device": "s2", "version": "1"}],
     "inbox": [{"id": "q1", "account": "ada", "desc": "a question"}, {"id": "q2", "account": "dan", "desc": "another"}],
@@ -128,6 +128,8 @@ for accountName, tierName in (("ada", "tier-client"), ("dan", "tier-contact"), (
     writeJson("person-%s.json" % accountName, {"account": accountName, "name": accountName.title(), "email": accountName + "@example.org", "tier": tierName})
 writeJson("person-cal.json", {"account": "cal", "name": "Cal", "email": "cal@example.org", "tier": "tier-moot", "tiers": {"p1": "tier-admin", "p2": "tier-client"}, "roles": {"role:support": "Support line"}})
 writeJson("person-lea.json", {"account": "lea", "name": "Lea", "email": "lea@example.org", "tier": "tier-admin", "tiers": {"p1": "tier-client"}})
+writeJson("person-mia.json", {"account": "mia", "name": "Mia", "email": "mia@example.org", "tier": "tier-client", "keywords": ["feature:hub-dispatch"], "tiers": {}, "roles": {"role:day": "Day", "role:night": "Night"},
+                             "hidden": {"": ["hub-knowledge"], "role:night": ["hub-sessions", "hub-tasks"], "product": ["hub-dispatch"]}})
 
 serviceProcess, portNumber = startService()
 try:
@@ -167,7 +169,7 @@ try:
     print("-- 2. what a person sees --")
     adaClient, adaData = signIn(portNumber, "ada")
     check("the reply has the sequence of the request", (adaData["sequence"], adaData["command"]), (1, "session-data"))
-    check("the user", adaData["arguments"]["user"], {"account": "ada", "name": "Ada", "email": "ada@example.org", "type": "tier-client", "roles": {}})
+    check("the user", adaData["arguments"]["user"], {"account": "ada", "name": "Ada", "email": "ada@example.org", "type": "tier-client", "roles": {}, "hidden": {}})
     check("the session lives 7 days", abs(adaData["arguments"]["expire"] - time.time() - 7 * 86400) < 60, True)
     check("only the own groups, with their members, links and status, and the own inbox",
           [[rowData.get("id") or rowData.get("device") or rowData.get("account") for rowData in adaData["arguments"][listName]] for listName in ("groups", "members", "links", "status", "inbox")],
@@ -220,6 +222,28 @@ try:
     check("an admin of the team with a lower tier for a project has the lower one there", [errorOf(leaClient.ask("execute-action", {"action": "pause", "device": "s8"}))[2], errorOf(leaClient.ask("dispatch-open", {"item": "task-1", "role": "product:p1"}))[2], len(toolCalls())], ["this needs tier-admin"] * 2 + [callCount])
     leaClient.ask("execute-action", {"action": "pause", "device": "s9"})
     check("and the one of the team elsewhere", (len(toolCalls()), tierGiven()), (callCount + 1, "tier-admin"))
+
+    print("-- 3b. a feature of the Hub that a role hides --")
+    miaClient, miaData = signIn(portNumber, "mia")
+    check("the page is told what each role hides", miaData["arguments"]["user"].get("hidden"), {"": ["hub-knowledge"], "role:night": ["hub-sessions", "hub-tasks"], "product": ["hub-dispatch"]})
+    callCount = len(toolCalls())
+    check("its commands are not served in that role", [errorOf(miaClient.ask(commandName, dict(argumentData, device="s8", role="role:night")))[2] for commandName, argumentData in (("try-manage", {}), ("execute-action", {"action": "message"}))], ["the command is not served"] * 2)
+    check("nor in the whole rig, or in the role of a product, where it is hidden there", [errorOf(miaClient.ask("knowledge-search", {"query": "y"}))[2], errorOf(miaClient.ask("dispatch-read", {"role": "product:p1"}))[2]], ["the command is not served"] * 2)
+    check("none of these reached the tool", len(toolCalls()), callCount)
+    check("in every other role they are", [miaClient.ask("try-manage", {"device": "s8", "role": roleName})["command"] for roleName in ("", "role:day", "product:p1")], ["management-start"] * 3)
+    check("a keyword opens no command above the tier", errorOf(miaClient.ask("dispatch-open", {"item": "task-1"}))[2], "this needs tier-admin")
+    listRows = {}
+    for listName in ("commands", "features"):
+        with open(os.path.join(codeFolder, "rig-portal-%s.list" % listName), encoding="utf-8") as listStream:
+            listRows[listName] = [listLine.rstrip("\n").split("\t") for listLine in listStream if listLine.strip() and not listLine.startswith("#")]
+    check("each feature that a command names is declared", {rowFields[5] for rowFields in listRows["commands"]} - {rowFields[1] for rowFields in listRows["features"]}, {"-"})
+    check("each is open to everyone, and says its title and its purpose", [rowFields for rowFields in listRows["features"] if len(rowFields) != 6 or rowFields[0] != "feature" or rowFields[2] != "everyone" or "" in rowFields], [])
+    with open(scratchPath("wrong-commands.list"), "w", encoding="utf-8") as listStream:
+        listStream.write("try-manage\ttool\ttier-contact\tdevice\tlook\thub sessions\n")
+    wrongStart = subprocess.run([sys.executable, os.path.join(codeFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", scratchPath("wrong-commands.list"), "--state-root", scratchPath("state-wrong"),
+                                 "--model-program", scratchPath("model.sh"), "--tool-program", scratchPath("tool.sh"), "--sign-in", "word=" + scratchPath("sign-in.sh"), "--runner-program", scratchPath("runner.sh")], capture_output=True, text=True, timeout=20)
+    check("a row with a word that is no feature starts no service", (wrongStart.returncode != 0, "a wrong row" in wrongStart.stderr), (True, True))
+
     print("-- 4. changes --")
     for socketClient in (adaClient, danClient, bossClient):
         socketClient.readNotices(1)
@@ -624,7 +648,7 @@ try:
     check("the changed lists stand before the person is named", lookNotices[-1]["command"], "notify-user")
     check("the other window of the same person stays as it is", shownBy(otherWindow.readNotices(1)), [])
     with open(os.path.join(codeFolder, "rig-portal-commands.list"), encoding="utf-8") as listStream:
-        ownCommands = [listLine.split("\t")[0] for listLine in listStream if listLine.rstrip("\n").endswith("\town")]
+        ownCommands = [listLine.split("\t")[0] for listLine in listStream if listLine.rstrip("\n").split("\t")[4:5] == ["own"]]
     callCount = len(toolCalls())
     refusedWords = {errorOf(ivyClient.ask(commandWord.partition(":")[0], {"action": commandWord.partition(":")[2]} if ":" in commandWord else {}))[2] for commandWord in ownCommands}
     check("whatever writes is refused before the rig hears of it", (refusedWords, {"person-keyword", "question-answer", "execute-action:message", "look-at"} <= set(ownCommands), [toolCall.split(" ", 1)[0] for toolCall in toolCalls()[callCount:] if not toolCall.startswith("look-check ")]), ({"you only look here"}, True, []))

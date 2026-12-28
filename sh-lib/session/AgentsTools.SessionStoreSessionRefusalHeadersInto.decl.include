@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## `<variable>=<key>` pairs of `<refusal id>.md`, no process; rc 1 no such record, rc 0 with no pairs it is kept
+AgentsToolsSessionStoreSessionRefusalHeadersInto(){ ## session, refusal id, variable=key...
+	local refusalSession="${1:-}" refusalId="${2:-}" refusalFile refusalPair refusalName refusalLine refusalFront=""
+	shift 2
+	for refusalPair in "$@" ; do printf -v "${refusalPair%%=*}" '%s' "" ; done
+	case "$refusalSession" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$refusalId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	refusalFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$refusalSession/$refusalId.md"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	[ -f "$refusalFile" ] || { AgentsToolsSessionStoreSessionFolderInto refusalFile "${MMDAPP:-}" "$refusalSession" || return 1 ; refusalFile="$refusalFile/$refusalId.md" ; [ -f "$refusalFile" ] || return 1 ; }
+	[ $# -gt 0 ] || return 0
+	while IFS= read -r refusalLine ; do
+		case "$refusalFront:$refusalLine" in
+			':---') refusalFront=1 ; continue ;;
+			'1:---'|'1:# '*|':# '*) break ;;
+			':'*) continue ;;
+		esac
+		for refusalPair in "$@" ; do
+			refusalName="${refusalPair%%=*}"
+			case "$refusalLine" in
+				"${refusalPair#*=}: "*) [ -n "${!refusalName}" ] || printf -v "$refusalName" '%s' "${refusalLine#"${refusalPair#*=}: "}" ;;
+			esac
+		done
+	done < "$refusalFile"
+	return 0
+}

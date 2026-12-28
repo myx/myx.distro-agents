@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionStorePartsInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## the workspace and session of a session store folder; rc 1 where the path is none
+AgentsToolsSessionStoreSessionStorePartsInto(){ ## workspace variable, session variable, store directory
+	local partsDir="${3%/}"
+	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
+	case "$partsDir" in *"/.local/agents/sessions/"?*) ;; *) return 1 ;; esac
+	printf -v "$2" '%s' "${partsDir##*/}"
+	printf -v "$1" '%s' "${partsDir%"/.local/agents/sessions/"*}"
+}

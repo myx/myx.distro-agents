@@ -267,7 +267,7 @@ case "$1" in
 				&& mainLoopTmp="$( mktemp "$MMDAPP/.local/agents/pending-remind.last.XXXXXX" )" \
 				&& (
 					type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
-					type AgentsToolsPendingReplyRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include"
+					type AgentsToolsPendingReplyRemindRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemindRun.decl.include"
 					AgentsToolsPendingReplyRemindRun
 				) > "$mainLoopTmp" 2> /dev/null \
 				&& mv -f "$mainLoopTmp" "$MMDAPP/.local/agents/pending-remind.last" \

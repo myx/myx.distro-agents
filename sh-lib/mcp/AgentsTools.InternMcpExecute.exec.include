@@ -51,11 +51,12 @@
 			## and writes a changed one, so the folder this puts on PATH never serves an old guard. Without a guard folder the
 			## call runs as before.
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" && AgentsToolsLnGuardMake "$MMDAPP/.local/agents/guard-bin" && AgentsToolsGrepGuardMake "$MMDAPP/.local/agents/guard-bin" \
-				&& . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" && AgentsToolsGitGuardMake "$MMDAPP/.local/agents/guard-bin" \
+				&& { type AgentsToolsGitGuardMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitGuardMake.decl.include" ; } && AgentsToolsGitGuardMake "$MMDAPP/.local/agents/guard-bin" \
 				&& PATH="$MMDAPP/.local/agents/guard-bin:$PATH" && export PATH
 			## The script is read here, so a git write over a source tree is refused before any of it runs.
 			execScript="$( cat )"
-			type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include"
+			type AgentsToolsGitWriteStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWriteStop.decl.include" \
+				|| { echo "$MDSC_CMD: ⛔ ERROR: mcp-execute: the git write guard could not load, so nothing was run." >&2 ; return 1 ; }
 			if AgentsToolsGitWriteStop "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" "${MDAT_SPAWN_AGENT:-this run}" "$execScript" "$PWD" ; then
 				return 0
 			fi

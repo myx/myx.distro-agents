@@ -81,6 +81,7 @@ rigRun(){ ## --spawn-session arguments... -- its output and, on the last line, i
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
 			AgentsToolsSpawnSessionParentStart(){
 				local startFile=""
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnPartitionFileInto.decl.include" || return 1
 				AgentsToolsSessionStoreSpawnPartitionFileInto startFile "$MMDAPP" "$1" args || return 1
 				LC_ALL=C tr "\0" "\n" < "$startFile" > "$RIG_TMP/partition-args"
 				printf "rig-child-%s\n" "$2"

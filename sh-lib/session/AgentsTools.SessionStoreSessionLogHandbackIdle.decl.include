@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionLogHandbackIdle.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## Whether a run's session log shows a handback with no tool but Wait after it: rc 0 it does. The run's own log, else its session's.
+AgentsToolsSessionStoreSessionLogHandbackIdle(){ ## run, session (may be empty)
+	local idleLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${1:-}/session.log"
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -f "$idleLog" ] || idleLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${2:-}/session.log"
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionLogHandbackIdle.awk" "$idleLog" 2> /dev/null
+}

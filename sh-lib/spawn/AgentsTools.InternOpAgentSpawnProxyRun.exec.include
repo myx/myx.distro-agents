@@ -612,6 +612,7 @@ elif [ -z "$spawnStartedBy" ] && [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 		AgentsToolsRoutineRootHarnessInto startedByRoutine "$CLAUDE_CODE_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" || startedByRoutine=""
 		startedByRoutine="${startedByRoutine%.routine.md}" ; startedByRoutine="${startedByRoutine#*.}"
 	else
+		type AgentsToolsSessionStoreSessionFolderFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionFolderFilesInto.decl.include"
 		AgentsToolsSessionStoreSessionFolderFilesInto startedRecords "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" "$CLAUDE_CODE_SESSION_ID" .checklist.md
 		startedByMember="${startedRecords[0]:-}" ; startedByMember="${startedByMember##*/}" ; startedByMember="${startedByMember%.checklist.md}"
 	fi

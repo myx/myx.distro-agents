@@ -108,11 +108,12 @@ AgentsToolsAuthorityAddressHeld(){ ## address
 AgentsToolsAuthorityGranted(){ ## session
 	local grantedLines grantedKind grantedTool grantedTarget grantedBy grantedStamp grantedRefusal grantedOwner
 	[ -n "$1" ] || return 1
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStoreSessionGrantLinesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionGrantLinesInto.decl.include"
 	AgentsToolsSessionStoreSessionGrantLinesInto grantedLines "$1"
 	[ -n "$grantedLines" ] || return 1
 	while IFS=: read -r grantedKind grantedTool grantedTarget grantedBy grantedStamp grantedRefusal ; do
 		[ "$grantedTool" = authority ] || continue
+		type AgentsToolsSessionStoreSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include"
 		AgentsToolsSessionStoreSessionRefusalHeadersInto "$1" "$grantedRefusal" grantedOwner=owner || :
 		[ "$grantedOwner" = "$agentsAuthorityCallerId" ] || continue
 		return 0

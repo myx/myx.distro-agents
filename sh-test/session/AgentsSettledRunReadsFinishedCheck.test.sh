@@ -71,6 +71,7 @@ AgentsToolsRegistrySpawnedSessions > "$RIG_ROWS" || exit 1
 AgentsToolsRegistryMeasureRows "$RIG_ROWS" '' '' 17 '' > /dev/null || exit 1
 ## The store's facts, as its owner hands them: the store this rig wrote is read by the owner, never by the reader under test.
 . "$RIG_STORE" || exit 1
+. "${RIG_STORE%.decl.include}SessionRunFacts.decl.include" || exit 1
 printf '%s\n' "$measuredDated" \
 	| MDAT_MANAGER_CONTROL='' awk -v loadAverage=- \
 		-f "$RIG_TOKENS" -f "$RIG_MINUTES" -f "$RIG_ROWSAWK" \

@@ -10,8 +10,8 @@
 ## naming one large file must read as a breach, and the clean one as none.
 ## Offline: one traced call, one awk pass; no store is read or written.
 ##
-## TWO PERCENTAGES beside the budget, per call path, over every bash process of the call. A path fails above 19% never-run bytes or above
-## 29% unrelated lines; the targets are 5% and 10%. Each process reads AgentsCallPathTrace.bash-env.sh as its BASH_ENV, and
+## TWO PERCENTAGES beside the budget, per call path, over every bash process of the call. A path fails above 13% never-run bytes or above
+## 29% unrelated lines; the targets are 7% and 17%. Each process reads AgentsCallPathTrace.bash-env.sh as its BASH_ENV, and
 ## AgentsCallPathProfile.awk reads its rows.
 ## unrelated bytes parsed %: bytes of code the call never runs (a function no process of it entered, a whole file no line of which ran),
 ##   over all bytes parsed; a file parsed twice counts twice.
@@ -48,7 +48,7 @@ rigClassify(){ ## trace file, budget, cap, absent names, present names
 
 rigTraceEnv="$rigPackage/sh-test/harness/AgentsCallPathTrace.bash-env.sh"
 rigProfile(){ ## rows file, paths left out
-	LC_ALL=C awk -v skipText="$2" -v bytesLimit=19 -v linesLimit=29 -f "$rigPackage/sh-test/harness/AgentsCallPathProfile.awk" "$1"
+	LC_ALL=C awk -v skipText="$2" -v bytesLimit=13 -v linesLimit=29 -f "$rigPackage/sh-test/harness/AgentsCallPathProfile.awk" "$1"
 }
 mkdir -p "$rigTmp/store.error" || exit 1
 
@@ -170,8 +170,8 @@ for rigPathName in error spawn permission ask wait schedule start workwait duty 
 	rigShares="$( rigProfile "$rigTmp/store.$rigPathName/lines" "$rigStartStore/bin/curl $rigStartStore/ws/DistroAgentsConsole.sh" )" || rigShares="the profile did not run"
 	echo "  -- shares, $rigPathName: $rigShares"
 	rigAssert "the shares of the $rigPathName path are taken from lines it ran" "$( [ "$( rigField "$rigShares" lines )" -gt 0 ] && echo yes || echo no )" "yes"
-	rigAssert "the $rigPathName path: never-run bytes $( rigField "$rigShares" unused-bytes-pct )%, at most 19%, target 5%" "$( rigField "$rigShares" bytes-limit )" "kept"
-	rigAssert "the $rigPathName path: unrelated lines $( rigField "$rigShares" unrelated-lines-pct )%, at most 29%, target 10%" "$( rigField "$rigShares" lines-limit )" "kept"
+	rigAssert "the $rigPathName path: never-run bytes $( rigField "$rigShares" unused-bytes-pct )%, at most 13%, target 7%" "$( rigField "$rigShares" bytes-limit )" "kept"
+	rigAssert "the $rigPathName path: unrelated lines $( rigField "$rigShares" unrelated-lines-pct )%, at most 29%, target 17%" "$( rigField "$rigShares" lines-limit )" "kept"
 done
 
 ## THE RED of the percentages: a fixture of two processes with nothing unrelated, then one addition at a time.

@@ -26,8 +26,9 @@ mkdir -p "$rigTmp/ws/source/farm/web-stats/$rigDeclared" "$rigTmp/ws/source/farm
 cp "$rigPackage/$rigDeclared"/part.* "$rigTmp/ws/source/farm/web-stats/$rigDeclared/" || exit 1
 cp "$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include" "$rigTmp/ws/source/farm/web-stats/sh-lib/help/" || exit 1
 
-rigDistroProject "$rigTmp/ws" farm web-syntax "Declares: magic-team:part:lines:portal"$'\n' || rigRefuse "the project web-syntax could not be made"
+rigDistroProject "$rigTmp/ws" farm web-syntax "Declares: magic-team:part:lines:portal magic-team:access:portal/access.list"$'\n' || rigRefuse "the project web-syntax could not be made"
 mkdir -p "$rigTmp/ws/source/farm/web-syntax/portal" || exit 1
+printf 'role:plain\ttitle\tPlain\nrole:plain\trequires\thide:feature:hub-statistics\n' > "$rigTmp/ws/source/farm/web-syntax/portal/access.list"
 cat > "$rigTmp/ws/source/farm/web-syntax/portal/lines.help" <<'LINES'
 📘 syntax: Lines.fn.sh --draw-more [--other]
 📘 syntax: Lines.fn.sh --draw [--team-member <team-member>] <place> --as red|dark-blue [--since-day <date>] [--wide] [--copies <n>] [<note>]

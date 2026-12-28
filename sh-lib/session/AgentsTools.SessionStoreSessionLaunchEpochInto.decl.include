@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionLaunchEpochInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## the run's launch moment, epoch seconds: its own launch marker's time, else its session store's; empty where none
+AgentsToolsSessionStoreSessionLaunchEpochInto(){ ## variable, session, launch marker the run was given (may be empty)
+	local launchMark="" launchAt=""
+	printf -v "$1" '%s' ""
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	for launchMark in "${3:-}" "${MMDAPP:-/nonexistent}/.local/agents/sessions/${2:-.}/launch" ; do
+		[ -n "$launchMark" ] && [ -f "$launchMark" ] || continue
+		AgentsToolsFileMtime launchAt "$launchMark" || launchAt=""
+		launchAt="${launchAt%%$'\n'*}"
+		case "$launchAt" in ''|*[!0-9]*) continue ;; esac
+		printf -v "$1" '%s' "$launchAt"
+		return 0
+	done
+	return 0
+}

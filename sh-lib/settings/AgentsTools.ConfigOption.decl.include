@@ -10,11 +10,6 @@
 ##
 
 AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
-	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
-	## The borrowing rules this arm reads (AgentsToolsMemberSettingsBorrow*Say, AgentsToolsMemberWorkspaceSettingsSettingSystemOf,
-	## and the settings store's AgentsToolsSettingsHoldsKeys) are taken here, once, whatever branch the call takes.
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
-	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 	set -- --agents-config-option "$@"
 			## A write into a preset, or of a key that belongs to presets or to the tiers, asks the write check first.
 			case "${3:-}" in
@@ -28,7 +23,7 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 								local presetStdinThere=""
 								case "$2:${4:-}" in
 									*:SPAWN_TIER_LOW|*:SPAWN_TIER_NORMAL|*:SPAWN_TIER_HIGH)
-										type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+										type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 										AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$2" "${4:-}" || { set +e ; return 1 ; }
 										presetStdinThere="$agentsConfigOptionElsewhere"
 									;;
@@ -71,9 +66,15 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 					fi
 					## A spawn setting of the team, where tier settings are configured, is the preset's of the spawn (AgentsToolsPresetOverlay, AgentsTools.PresetOverlay.decl.include).
 					if [ "$2" = "magic-team" ] ; then
-						local overlayOut overlayRc=0
-						type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetOverlay.decl.include"
-						overlayOut="$( AgentsToolsPresetOverlay "${4:-}" )" || overlayRc=$?
+						local overlayOut="" overlayRc=0
+						## An outside system's key is no spawn setting (no harness leg declares a credential by these prefixes), so the presets are not read for it.
+						case "${4:-}" in
+							SLACK_*|EMAIL_*|JIRA_*|CONFLUENCE_*|TRELLO_*|GOOGLE_*|WAIT_*) overlayRc=1 ;;
+							*)
+								type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetOverlay.decl.include"
+								overlayOut="$( AgentsToolsPresetOverlay "${4:-}" )" || overlayRc=$?
+							;;
+						esac
 						case "$overlayRc" in
 							0)
 								if [ -n "$overlayOut" ] ; then printf '%s\n' "$overlayOut" ; elif [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-}" ; fi
@@ -89,7 +90,7 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 							*) set +e ; return 1 ;;
 						esac
 					fi
-					type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+					type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 					AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$2" "${4:-}" || { set +e ; return 1 ; }
 					if [ -n "$agentsConfigOptionElsewhere" ] ; then
 						( MMDAPP="$agentsConfigOptionElsewhere" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )
@@ -100,10 +101,9 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 					## A write is this workspace's own; the first setting of a borrowed system ends the borrowing, said once (AgentsToolsMemberWorkspaceSettingsBorrowEndedSay).
 					## A tier setting is the exception: it is the paying workspace's, so it is written where it is read.
 					local optionScope="$2" optionKey="${4:-}" optionThere="" optionRc=0
-					type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+					type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 					case "$optionScope:$optionKey" in
 						magic-team:SPAWN_TIER_LOW|magic-team:SPAWN_TIER_NORMAL|magic-team:SPAWN_TIER_HIGH)
-							type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 							AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$optionScope" "$optionKey" || { set +e ; return 1 ; }
 							optionThere="$agentsConfigOptionElsewhere" ;;
 						magic-team:*) ;;
@@ -114,6 +114,7 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 							magic-team:*|*:SPAWN_TIER_LOW|*:SPAWN_TIER_NORMAL|*:SPAWN_TIER_HIGH) ( MMDAPP="$optionThere" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" ) ; return $? ;;
 						esac
 						. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" || optionRc=$?
+						type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 						[ "$optionRc" -ne 0 ] || AgentsToolsMemberWorkspaceSettingsBorrowEndedSay "$optionScope" "$optionKey" "$optionThere"
 						return "$optionRc"
 					fi
@@ -124,18 +125,23 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 					local optionScope="$2" optionKey="${4:-}" optionPrefix="" optionRc=0
 					case "$optionScope:$optionKey" in
 						*:SPAWN_TIER_LOW|*:SPAWN_TIER_NORMAL|*:SPAWN_TIER_HIGH)
-							type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+							type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 							AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$optionScope" "$optionKey" || { set +e ; return 1 ; }
 							[ -z "$agentsConfigOptionElsewhere" ] || { ( MMDAPP="$agentsConfigOptionElsewhere" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" ) ; return $? ; }
 						;;
 						magic-team:*) ;;
-						*) optionPrefix="$( AgentsToolsMemberWorkspaceSettingsSettingSystemOf "$optionKey" )" ;;
+						*)
+							type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+							optionPrefix="$( AgentsToolsMemberWorkspaceSettingsSettingSystemOf "$optionKey" )"
+							type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+						;;
 					esac
 					if [ -n "$optionPrefix" ] && AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" "$optionScope" "$optionPrefix" ; then
 						. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" || optionRc=$?
 						if [ "$optionRc" -eq 0 ] ; then
-							type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+							type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 							AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$optionScope" "$optionKey" 2> /dev/null || :
+							type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 							[ -z "$agentsConfigOptionElsewhere" ] || AgentsToolsMemberWorkspaceSettingsBorrowBegunSay "$optionScope" "$optionKey" "$agentsConfigOptionElsewhere"
 						fi
 						return "$optionRc"

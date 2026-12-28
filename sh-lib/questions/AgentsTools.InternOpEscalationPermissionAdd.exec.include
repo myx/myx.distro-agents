@@ -63,7 +63,7 @@ type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro
 type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 ## The call asked for, from its refusal record: never from the asker's words.
 addEntry="" ; addOwner=""
-type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+type AgentsToolsSessionStoreSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include"
 if ! AgentsToolsSessionStoreSessionRefusalHeadersInto "$addSession" "$addRefusal" addOwner=owner || [ "$addOwner" != "$addMember" ] ; then
 	printf 'NOT-ADDED: no refusal %s of %s is recorded for session %s\n' "$addRefusal" "$addMember" "$addSession"
 	return 0
@@ -94,6 +94,7 @@ while IFS= read -r addFile ; do
 		permission)
 			addLine="$( AgentsToolsEscalation "$addFile" refusal-id )"
 			case "$addLine" in ''|*/*|.|..) continue ;; esac
+			type AgentsToolsSessionStoreSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include"
 			AgentsToolsSessionStoreSessionRefusalHeadersInto "$addSession" "$addLine" || continue
 		;;
 		permission-set)

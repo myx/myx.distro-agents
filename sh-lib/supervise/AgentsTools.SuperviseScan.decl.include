@@ -158,6 +158,7 @@ AgentsToolsSuperviseScan(){
 				{ postKey = "from " $2 ": " substr( $3, 1, 160 ) ; if ( !seenPost[postKey]++ ) print "msg " rigName " " substr( $1, 1, 8 ) " " postKey ; }
 			'
 			## Event-track lines from the local copies: only what needs a look, each event once.
+			type AgentsToolsSessionStoreSessionFeedLinesSince > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionFeedLinesSince.decl.include"
 			MMDAPP="$scanWs" AgentsToolsSessionStoreSessionFeedLinesSince "$scanSince" "$scanSinceIso" | LC_ALL=C awk -v rigName="${scanWs##*/}" '
 				{
 					feedSession = $0 ; sub( /\t.*/, "", feedSession ) ; feedLine = $0 ; sub( /^[^\t]*\t/, "", feedLine )
@@ -204,6 +205,7 @@ AgentsToolsSuperviseScan(){
 			fi
 			## A run parked or dismissed on its handback waits for its verdict: no dead line, and no verdict of its own.
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			type AgentsToolsSessionStoreSessionActivityInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionActivityInto.decl.include"
 			MMDAPP="$scanWs" AgentsToolsSessionStoreSessionRunStoreIdInto scanStoreId "$scanSpid" "$scanSid"
 			scanSetAside=no
 			for scanMarkName in parked dismissed ; do
@@ -255,6 +257,8 @@ AgentsToolsSuperviseScan(){
 			## The three findings of before read a run whose record is open, as they always did.
 			if [ "$scanOpen" = yes ] ; then
 				## Idle after its handback: no tool but Wait since the last one, so a run that took new work is not idle.
+				type AgentsToolsSessionStoreSessionLogHandbackIdle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionLogHandbackIdle.decl.include"
+				type AgentsToolsSessionStoreSessionLogEpochInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionLogEpochInto.decl.include"
 				if MMDAPP="$scanWs" AgentsToolsSessionStoreSessionLogHandbackIdle "$scanSpid" "$scanSid" && [ "$scanListAny" = no ] ; then
 					printf 'idle-done %s %s %s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanMember"
 				elif [ "$scanListKept" = no ] && [ -n "$scanRecordAge" ] && [ "$scanRecordAge" -gt 600 ] ; then

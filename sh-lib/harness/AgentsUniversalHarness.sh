@@ -10,7 +10,7 @@ set -e
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac
 
 ## The git guard goes on PATH before any server starts, so every child and its shells meet it.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitGuardMake.decl.include" || exit 1
 AgentsToolsGitGuardPath "${MMDAPP:-}"
 
 ## Also the leg `universal`, run with no stub: each value is filled only where empty, so a stub wins.
@@ -645,7 +645,7 @@ if [ -n "$harnessResultsKey" ] && [ -n "${MMDAPP:-}" ] ; then
 	while IFS= read -r harnessChildRecord ; do
 		[ -n "$harnessChildRecord" ] || continue
 		harnessChildRoot="${harnessChildRecord%/*}"
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		type AgentsToolsSessionStoreSpawnedFolderNameInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnedFolderNameInto.decl.include"
 		if AgentsToolsSessionStoreSpawnedFolderNameInto harnessChildName "$harnessChildRoot" \
 			&& [ ! -L "$harnessChildRoot" ] && [ -d "$harnessChildRoot/output" ] && [ ! -L "$harnessChildRoot/output" ] && [ -d "$harnessChildRoot/input" ] && [ ! -L "$harnessChildRoot/input" ] ; then
 			[ -n "$harnessSpawnedReal" ] || AgentsHarnessResolveDir "$MMDAPP/.local/agents/spawned" harnessSpawnedReal
@@ -1258,6 +1258,7 @@ while : ; do
 		type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 		for harnessWatchFile in "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "${MDAT_SESSION_ID:-}" ; do
 			[ -n "$harnessWatchFile" ] && AgentsHarnessSpawn "$harnessWatchFile" || continue
+			type AgentsToolsSessionStoreSessionEffortInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionEffortInto.decl.include"
 			AgentsToolsSessionStoreSessionEffortInto harnessWatchValue "$harnessWatchFile" || continue
 			harnessWatchAsked="yes" ; break
 		done

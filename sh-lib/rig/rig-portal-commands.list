@@ -1,65 +1,66 @@
-## The commands of the rig portal's API, declared once: a row a command, five fields with a TAB between them. Read by AgentsRigPortalApi.py. A command with no row is refused.
+## The commands of the rig portal's API, declared once: a row a command, six fields with a TAB between them. Read by AgentsRigPortalApi.py. A command with no row is refused.
 ##   command         the wire command; `<command>:<action>` where its arguments name an action, so each action has its own tier
 ##   kind            api: answered by the API itself; tool: by the tool program of the rig, for `person-request-…` by the act it asks that program for, for `feature-request` by its `parts-read`, and for a dismissal by its log
 ##   minimum tier    the lowest contact tier that may call it, or `-`: no sign-in is needed
 ##   concerns        what a tier held for a project counts for: the `device`, the `group` or the `role` the command names, or `rig`: the tier of the team alone
 ##   window          whose window may send it: `look`, also one in which an admin looks at the Hub as another person, or `own`, as it writes, signs or asks under a name
-setup-read	api	-	rig	look
-restore-session	api	-	rig	look
-sign-in-challenge	api	-	rig	look
-sign-in-verify	api	-	rig	look
-invalidate-session	api	tier-moot	rig	look
-access-request	api	-	rig	own
-access-request-drop	tool	tier-admin	rig	own
-feature-request	tool	tier-moot	rig	own
-feature-request-drop	tool	tier-admin	rig	own
-create-group	tool	tier-contact	rig	own
-leave-group	tool	tier-contact	group	own
-group-invite-member	tool	tier-client	group	own
-drop-membership	tool	tier-client	group	own
-actions-drop	tool	tier-contact	rig	own
-try-link	tool	tier-contact	rig	own
-link-device	tool	tier-client	rig	own
-link-device-accept	tool	tier-client	rig	own
-unlink-device	tool	tier-client	device	own
-drop-device	tool	tier-client	device	own
-device-status	tool	tier-contact	device	look
-try-manage	tool	tier-contact	device	look
-knowledge-search	tool	tier-contact	role	look
-question-words	tool	tier-client	role	look
-talk-search	tool	tier-owner	role	look
-outside-search	tool	tier-admin	rig	look
-dispatch-read	tool	tier-contact	role	look
-dispatch-open	tool	tier-admin	role	look
-dispatch-ask	tool	tier-admin	role	own
-parts-read	tool	tier-moot	rig	look
-part-call	tool	tier-moot	rig	look
-tasks-read	tool	tier-admin	rig	look
-task-output	tool	tier-admin	rig	look
-task-stop	tool	tier-admin	rig	own
-execute-action:message	tool	tier-client	device	own
-execute-action:pause	tool	tier-admin	device	own
-execute-action:resume	tool	tier-admin	device	own
-execute-action:launch	tool	tier-admin	rig	own
-execute-action:stop	tool	tier-admin	device	own
-api-tokens	tool	tier-contact	rig	own
-api-token-add	tool	tier-contact	rig	own
-api-token-drop	tool	tier-contact	rig	own
-question-read	tool	tier-moot	rig	look
-question-answer	tool	tier-moot	rig	own
-account-keys	tool	tier-contact	rig	own
-drop-account	tool	tier-contact	rig	own
-account-save	tool	tier-contact	rig	own
-account-key-add	tool	tier-contact	rig	own
-account-key-drop	tool	tier-contact	rig	own
-person-read	tool	tier-admin	rig	look
-person-access	tool	tier-moot	rig	look
-access-holders	tool	tier-admin	rig	look
-look-at	tool	tier-admin	rig	own
-look-end	api	tier-moot	rig	look
-person-save	tool	tier-admin	rig	own
-person-drop	tool	tier-admin	rig	own
-person-keyword	tool	tier-admin	rig	own
-person-suspend	tool	tier-admin	rig	own
-person-request-answer	tool	tier-admin	rig	own
-person-request-drop	tool	tier-admin	rig	own
+##   feature         the feature of rig-portal-features.list the command belongs to, or `-`. It is not served in a role that hides that feature
+setup-read	api	-	rig	look	-
+restore-session	api	-	rig	look	-
+sign-in-challenge	api	-	rig	look	-
+sign-in-verify	api	-	rig	look	-
+invalidate-session	api	tier-moot	rig	look	-
+access-request	api	-	rig	own	-
+access-request-drop	tool	tier-admin	rig	own	-
+feature-request	tool	tier-moot	rig	own	-
+feature-request-drop	tool	tier-admin	rig	own	-
+create-group	tool	tier-contact	rig	own	hub-groups
+leave-group	tool	tier-contact	group	own	hub-groups
+group-invite-member	tool	tier-client	group	own	hub-groups
+drop-membership	tool	tier-client	group	own	hub-groups
+actions-drop	tool	tier-contact	rig	own	-
+try-link	tool	tier-contact	rig	own	hub-sessions
+link-device	tool	tier-client	rig	own	hub-sessions
+link-device-accept	tool	tier-client	rig	own	hub-sessions
+unlink-device	tool	tier-client	device	own	hub-sessions
+drop-device	tool	tier-client	device	own	hub-sessions
+device-status	tool	tier-contact	device	look	hub-sessions
+try-manage	tool	tier-contact	device	look	hub-sessions
+knowledge-search	tool	tier-contact	role	look	hub-knowledge
+question-words	tool	tier-client	role	look	hub-knowledge
+talk-search	tool	tier-owner	role	look	hub-talk
+outside-search	tool	tier-admin	rig	look	hub-outside
+dispatch-read	tool	tier-contact	role	look	hub-dispatch
+dispatch-open	tool	tier-admin	role	look	hub-dispatch
+dispatch-ask	tool	tier-admin	role	own	hub-dispatch
+parts-read	tool	tier-moot	rig	look	-
+part-call	tool	tier-moot	rig	look	-
+tasks-read	tool	tier-admin	rig	look	hub-tasks
+task-output	tool	tier-admin	rig	look	hub-tasks
+task-stop	tool	tier-admin	rig	own	hub-tasks
+execute-action:message	tool	tier-client	device	own	hub-sessions
+execute-action:pause	tool	tier-admin	device	own	hub-sessions
+execute-action:resume	tool	tier-admin	device	own	hub-sessions
+execute-action:launch	tool	tier-admin	rig	own	hub-sessions
+execute-action:stop	tool	tier-admin	device	own	hub-sessions
+api-tokens	tool	tier-contact	rig	own	-
+api-token-add	tool	tier-contact	rig	own	-
+api-token-drop	tool	tier-contact	rig	own	-
+question-read	tool	tier-moot	rig	look	-
+question-answer	tool	tier-moot	rig	own	-
+account-keys	tool	tier-contact	rig	own	-
+drop-account	tool	tier-contact	rig	own	-
+account-save	tool	tier-contact	rig	own	-
+account-key-add	tool	tier-contact	rig	own	-
+account-key-drop	tool	tier-contact	rig	own	-
+person-read	tool	tier-admin	rig	look	-
+person-access	tool	tier-moot	rig	look	-
+access-holders	tool	tier-admin	rig	look	-
+look-at	tool	tier-admin	rig	own	-
+look-end	api	tier-moot	rig	look	-
+person-save	tool	tier-admin	rig	own	-
+person-drop	tool	tier-admin	rig	own	-
+person-keyword	tool	tier-admin	rig	own	-
+person-suspend	tool	tier-admin	rig	own	-
+person-request-answer	tool	tier-admin	rig	own	-
+person-request-drop	tool	tier-admin	rig	own	-

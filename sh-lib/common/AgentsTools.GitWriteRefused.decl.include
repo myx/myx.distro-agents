@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.GitWriteRefused.decl.include -- a refusal of the git write guard: its message, its records, and the grant that lifts it.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsGitWriteMessage(){ ## tree, subcommand
+	printf 'ERROR: the command runs a git write (%s) over a source tree, so nothing was run.\n' "$2"
+	printf 'Tree: %s\n' "$1"
+	[ "$2" != push ] || printf 'A push is judged by where it lands: Tree is its destination, a repository inside a source tree or a remote that does not resolve.\n'
+	printf 'Rule: no run writes a source tree with git. A member never commits and never reverts, and recovery goes forward from the sources of what was lost.\n'
+	printf 'A read-only git runs: status, log, diff, show, rev-parse and ls-remote. A write outside a source tree runs as before.\n'
+	printf 'To bring a source tree up to date, run the Pull or Sync tooling of the workspace: the guard never judges the git that tooling runs.\n'
+	printf 'A git that writes runs in your own clone of this tree, made in the output folder of your session sandbox by DistroAgentsSession.fn.sh --session-git-clone <source-tree> [<clone-name>] (ThisSession operation session-git-clone), which prints its path.\n'
+}
+
+## The stop, in the two records of the run it happened in: its audit log, which is the session transcript, and its session
+## thread, which is the session chat file. Both are best effort, and neither one lifts the refusal.
+AgentsToolsGitWriteRefused(){ ## session, member, tree, subcommand, where
+	local refusedSession="$1" refusedMember="${2:-this run}" refusedTree="$3" refusedSub="$4" refusedWhere="${5:-an unnamed place}"
+	[ -n "$refusedSession" ] || return 0
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	AgentsToolsSessionTranscriptEvent "$refusedSession" NOTE "stopped a git $refusedSub over a source tree" 4096 \
+		tree "$refusedTree" by "$refusedMember" where "$refusedWhere" 2> /dev/null || :
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	printf 'STOPPED: a git %s over a source tree (%s), refused before the write landed. Nothing was run.\n' "$refusedSub" "$refusedTree" \
+		| AgentsToolsSessionChatAppend "$refusedSession" "$refusedMember" "$refusedMember" - "$refusedWhere" notice > /dev/null 2>&1 || :
+	return 0
+}
+
+## Right before a rejection: a Git grant over the tree, read as the harness gate reads one (AgentsHarnessGranted), lets it run.
+AgentsToolsGitWriteGranted(){ ## tree, member (optional), session
+	local grantMember="${2:-}" grantOut grantLine
+	case "$grantMember" in 'this run') grantMember="" ;; esac
+	if [ -z "$grantMember" ] ; then
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
+		AgentsToolsActingMemberInto grantMember
+	fi
+	## The grant store is the workspace's: none, no grant. The tool script loads in the subshell alone, so its setup never reaches the guard.
+	[ -n "$1" ] && [ -n "$grantMember" ] && [ -n "${3:-}" ] && [ -n "${MMDAPP:-}" ] || return 1
+	grantOut="$( declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-permission-grant-read "$grantMember" --session-id "$3" --tool Git --target "$1" 2> /dev/null )" || return 1
+	grantLine="$( printf '%s\n' "$grantOut" | sed -n 's/^GRANT: //p' )"
+	case "$grantLine" in
+		'session '*|'task '*|'planned '*|'standing '*) return 0 ;;
+		'once '*) ( declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-permission-grant-consume --session-id "$3" --refusal-id "${grantLine#once }" ) > /dev/null 2>&1 || return 1 ; return 0 ;;
+	esac
+	return 1
+}

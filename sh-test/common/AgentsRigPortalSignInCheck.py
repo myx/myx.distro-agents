@@ -78,7 +78,7 @@ def signWithPasskey(challengeBytes, hostName="rig.example"):
 
 print("-- 1. the keys --")
 check("the contact is recorded", contacts("--collect-contact", "--id", "ada", "--name", 'Ada "Q"', "--email", "ada@example.org", "--tier", "tier-admin", "--reached-by", "keeper-x")[0], 0)
-adaPerson = {"account": "ada", "name": 'Ada "Q"', "email": "ada@example.org", "tier": "tier-admin", "keywords": [], "tiers": {}, "roles": {}}
+adaPerson = {"account": "ada", "name": 'Ada "Q"', "email": "ada@example.org", "tier": "tier-admin", "keywords": [], "tiers": {}, "roles": {}, "hidden": {}}
 passkeyBlob = packText("sk-ecdsa-sha2-nistp256@openssh.com", "nistp256", makeKey("passkey.pem", ["-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256"])[-65:], "rig.example")
 runWords(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", scratchPath("browser")])
 with open(scratchPath("browser.pub"), encoding="ascii") as publicStream:

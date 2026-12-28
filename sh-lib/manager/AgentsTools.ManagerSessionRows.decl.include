@@ -56,7 +56,6 @@ AgentsToolsManagerSessionRowsControls(){ ## session id (every session of the wor
 AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for the active sessions only (may be empty)
 	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh="" rowsKept rowsKeptAt rowsKeptNow rowsStamp rowsStampSaved rowsStampNow rowsRenderRc=0
 	local rowsDated=()
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	[ "$rowsOp" != --schedule-learning ] || rowsLearn=1
 	## Active means non-closed, not live, so it takes the full read; the all and waiting lists do too.
@@ -105,6 +104,7 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 	rowsPending="$MMDAPP/.local/agents/pending-replies.registry"
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto rowsSpawned "${MMDAPP:-}" || rowsSpawned=""
+	type AgentsToolsSessionStoreSessionRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRowsInto.decl.include"
 	AgentsToolsSessionStoreSessionRowsInto rowsDated "${MMDAPP:-}" || {
 		echo "⛔ ERROR: $MDSC_CMD $rowsOp: the session registries could not be rebuilt in ${rowsFile%/*} -- nothing is listed" >&2
 		return 1
@@ -129,9 +129,9 @@ AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry f
 	local renderRows="$1" renderPending="$2" renderActive="${3:-}" renderLearn="${4:-}" renderKept="${5:-}" renderControl="${6:-}"
 	local renderTab=$'\t' renderKeep
 	type AgentsToolsManagerRunActivity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	## The control column comes from the caller's blocks where given, so no session folder is probed for a row.
 	[ -n "$renderControl" ] || renderControl="$( AgentsToolsManagerSessionRowsControls )"
+	type AgentsToolsSessionStoreSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunFacts.decl.include"
 	printf '%s' "$renderRows" \
 		| MDAT_MANAGER_CONTROL="$renderControl" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
 			<( printf '%s\n' "$renderRows" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) "$renderPending" - \
@@ -285,7 +285,7 @@ AgentsToolsManagerSessionRowsScope(){ ## the operation as it was called, the id,
 	scopeMeasured="$measuredDated"
 	## Grouped and named by the list's own awk; its counters row counts one session and is dropped.
 	scopeControl="$( AgentsToolsManagerSessionRowsControls "$scopeSession" )"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStoreSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunFacts.decl.include"
 	scopeListed="$( printf '%s' "$scopeMeasured" \
 		| MDAT_MANAGER_CONTROL="$scopeControl" LC_ALL=C awk -v loadAverage="-" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
 			<( printf '%s\n' "$scopeMeasured" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) "$scopePending" - \
@@ -346,6 +346,8 @@ AgentsToolsManagerSessionRowsReadRows(){ ## the operation as it was called, the 
 	done <<< "$scopeMeasured"
 	[ "$scopeRun" != "-" ] || scopeRun=""
 	## The store's facts of every run and of the session, for the session's total; the record headers of the founder and of the run shown.
+	type AgentsToolsSessionStoreSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunFacts.decl.include"
+	type AgentsToolsSessionStoreSessionRunHeaderRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunHeaderRows.decl.include"
 	printf '%s\n' "$scopeListed" \
 		| MDAT_MANAGER_ROWS="$scopeMeasured" MDAT_MANAGER_STORES="$readStores" MDAT_MANAGER_RUN="$scopeRun" MDAT_MANAGER_CONTROL="$scopeControl" MDAT_MANAGER_DEATHS="$( AgentsToolsSessionStoreSessionDeathLines "$scopeSession" )" \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRead.awk" \

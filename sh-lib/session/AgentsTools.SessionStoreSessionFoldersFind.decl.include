@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionFoldersFind.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## every session folder, or those holding the leaf: the one walk for a part with no id to ask with
+AgentsToolsSessionStoreSessionFoldersFind(){ ## workspace, leaf name inside each folder (optional)
+	local findWs="${1%/}"
+	case "$findWs" in ''|/) return 0 ;; esac
+	[ -f "$findWs/.local/agents/spawned-sessions.registry" ] || return 0
+	AGENTS_SESSION_STORE_ROOT="$findWs/.local/agents/sessions" AGENTS_SESSION_STORE_LEAF="${2:-}" \
+		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionStoreFoldersFind.awk" "$findWs/.local/agents/spawned-sessions.registry"
+}

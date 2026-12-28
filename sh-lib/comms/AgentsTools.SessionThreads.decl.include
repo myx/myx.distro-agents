@@ -24,7 +24,7 @@ AgentsToolsSessionThreads(){
 	[ -z "${MDAT_SESSION_THREAD:-}" ] || { printf '%s\n' "$MDAT_SESSION_THREAD" ; return 0 ; }
 	local threadFile="" threadLine=""
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 1
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStoreSpawnPartInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnPartInto.decl.include"
 	AgentsToolsSessionStoreSpawnPartInto threadFile "${MMDAPP:-}" "$MDAT_SPAWN_SESSION_ID" session.thread || return 1
 	[ -f "$threadFile" ] && IFS= read -r threadLine < "$threadFile" || return 1
 	[ -n "$threadLine" ] || return 1
@@ -63,36 +63,6 @@ AgentsToolsSessionCurrentId(){
 	printf '%s' "${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 }
 
-## The thread of the session this run reports to (AgentsToolsRunRoute), from this run's own
-## spawn record, the one MDAT_SPAWN_SESSION_ID names: prints "<channel>:<ts> <session>" and
-## returns 0. Returns 1, nothing printed, when it reports to no session (a member, a person,
-## or no record), and 2, the session printed, when that session has no thread to find
-## (AgentsToolsReviewFlowToolsSpawnParentThread, which finds magic-coordinator's where the session has none).
-## The sandbox folder is named by tracking name or session id, so the store's own query finds the record.
-AgentsToolsSessionParentThreadFind(){
-	local parentRecord="" parentRoute parentSession parentThread=""
-	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	AgentsToolsSessionStoreSpawnRecordFindInto parentRecord "${MMDAPP:-}" "${MDAT_SPAWN_SESSION_ID:-}" || return 1
-	## A run that reports to a session names that session's thread whether or not the member it reports to still runs there:
-	## naming the thread is no routing, and only a handback's route skips a member that is gone (AgentsToolsRunRoute).
-	parentRoute="$( AgentsToolsFrontmatterKey "$parentRecord" "reports-to" )"
-	case "$parentRoute" in
-		*:*) AgentsToolsRunRouteValid "$parentRoute" || parentRoute="" ;;
-		*) parentRoute="" ;;
-	esac
-	[ -n "$parentRoute" ] || parentRoute="$( AgentsToolsRunRoute "$parentRecord" )"
-	[ "$( AgentsToolsRunRouteKind "$parentRoute" )" = session ] || return 1
-	parentSession="${parentRoute%%:*}"
-	type AgentsToolsReviewFlowToolsSpawnParentThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowToolsSpawnParentThread.decl.include"
-	parentThread="$( AgentsToolsReviewFlowToolsSpawnParentThread "$parentSession" "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || :
-	if [ -z "$parentThread" ] ; then
-		printf '%s\n' "$parentSession" ; return 2
-	fi
-	printf '%s %s\n' "$parentThread" "$parentSession"
-}
-
 ## The member this run reports to (AgentsToolsRunRoute, AgentsToolsRunRouteMember), from its own
 ## spawn record, the one MDAT_SPAWN_SESSION_ID names: who its handback and the notes of its end
 ## are addressed to. Prints the name and returns 0. Returns 1, nothing printed, where it reports
@@ -100,7 +70,7 @@ AgentsToolsSessionParentThreadFind(){
 AgentsToolsSessionParentMember(){
 	local memberRecord=""
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStoreSpawnRecordFindInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnRecordFindInto.decl.include"
 	AgentsToolsSessionStoreSpawnRecordFindInto memberRecord "${MMDAPP:-}" "${MDAT_SPAWN_SESSION_ID:-}" || return 1
 	AgentsToolsRunRouteMember "$( AgentsToolsRunRoute "$memberRecord" )"
 }
@@ -112,10 +82,10 @@ AgentsToolsConversationThreadsFind(){
 	local recordFile="" recordThreads=""
 	[ -z "${MDAT_CONVERSATION_THREADS:-}" ] || { printf '%s\n' "$MDAT_CONVERSATION_THREADS" ; return 0 ; }
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 1
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
 		recordFile="$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md"
 	else
+		type AgentsToolsSessionStoreSpawnRecordFindInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnRecordFindInto.decl.include"
 		AgentsToolsSessionStoreSpawnRecordFindInto recordFile "${MMDAPP:-}" "$MDAT_SPAWN_SESSION_ID" || return 1
 	fi
 	[ -f "$recordFile" ] || return 1
@@ -126,42 +96,3 @@ AgentsToolsConversationThreadsFind(){
 	return 0
 }
 
-## The request thread of this run, `<channel>:<ts>`, into the variable: the one word of its conversation threads that is also its session thread.
-## A thread joined from a brief is none. No fork, memoised per process. Returns 1 for none.
-AgentsToolsRequestThreadInto(){ ## out variable
-	local threadListText="${MDAT_CONVERSATION_THREADS:-}" threadOwnText="${MDAT_SESSION_THREAD:-}" threadRecordFile="" threadRecordLine threadFrontCount=0 threadWordChannel threadWordTs
-	if { [ -z "$threadListText" ] || [ -z "$threadOwnText" ] ; } && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
-		if [ "${agentsRequestThreadMemoKey:-}" != "$MDAT_SPAWN_SESSION_ID" ] ; then
-			agentsRequestThreadMemoList="" ; agentsRequestThreadMemoOwn=""
-			if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
-				threadRecordFile="$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md"
-			else
-				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || echo "⛔ ERROR: the session store could not be loaded, so the request thread of this run is not read" >&2
-				AgentsToolsSessionStoreSpawnRecordFindInto threadRecordFile "${MMDAPP:-}" "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || threadRecordFile=""
-			fi
-			if [ -n "$threadRecordFile" ] && [ -f "$threadRecordFile" ] ; then
-				while IFS= read -r threadRecordLine ; do
-					case "$threadRecordLine" in
-						---) threadFrontCount=$(( threadFrontCount + 1 )) ; [ "$threadFrontCount" -lt 2 ] || break ;;
-						'conversation-threads: '*) agentsRequestThreadMemoList="${threadRecordLine#conversation-threads: }" ;;
-						'session-thread: '*) agentsRequestThreadMemoOwn="${threadRecordLine#session-thread: }" ;;
-					esac
-				done < "$threadRecordFile"
-			fi
-			agentsRequestThreadMemoKey="$MDAT_SPAWN_SESSION_ID"
-		fi
-		[ -n "$threadListText" ] || threadListText="$agentsRequestThreadMemoList"
-		[ -n "$threadOwnText" ] || threadOwnText="$agentsRequestThreadMemoOwn"
-	fi
-	while [ "${threadListText% }" != "$threadListText" ] ; do threadListText="${threadListText% }" ; done
-	while [ "${threadListText# }" != "$threadListText" ] ; do threadListText="${threadListText# }" ; done
-	case "$threadListText" in ''|*[[:space:]]*) return 1 ;; esac
-	threadWordChannel="${threadListText%%:*}" ; threadWordTs="${threadListText#*:}"
-	case "$threadWordChannel:$threadWordTs" in
-		*[![:upper:][:digit:]:.]*|:*|*:|.*|*:.*|*.|*.*.*|*:*:*|*:*[[:upper:]]*) return 1 ;;
-		*.*) ;;
-		*) return 1 ;;
-	esac
-	[ "$threadListText" = "$threadOwnText" ] || return 1
-	printf -v "$1" '%s' "$threadListText"
-}

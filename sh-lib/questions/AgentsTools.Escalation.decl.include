@@ -75,7 +75,7 @@ AgentsToolsEscalationAsked(){ ## record file
 	case "$askedKind" in
 		permission)
 			type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			type AgentsToolsSessionStoreSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include"
 			AgentsToolsSessionStoreSessionRefusalHeadersInto "$askedSession" "$askedRefusal" askedTool=tool askedTarget=target || return 0
 			[ -n "$askedTool" ] || return 0
 			printf '%s\t%s\n' "$askedTool" "$( AgentsToolsPermissionRecordDecode "$askedTarget" )"
@@ -105,7 +105,6 @@ AgentsToolsEscalationFolder(){ ## record file, optional: project (default: folde
 	[ "${2:-folder}" != "project" ] || folderEntry=AgentsToolsPermissionProjectEntry
 	[ -n "$( AgentsToolsEscalationFolderOffered "$1" "${2:-folder}" )" ] || return 1
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	## The frontmatter is read once and both fields taken from it, never a re-read per field.
 	while IFS= read -r folderFieldLine ; do
 		case "$folderFieldLine" in
@@ -114,6 +113,7 @@ AgentsToolsEscalationFolder(){ ## record file, optional: project (default: folde
 			'refusal-id: '*) folderRefusal="${folderFieldLine#refusal-id: }" ;;
 		esac
 	done < "$1"
+	type AgentsToolsSessionStoreSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include"
 	AgentsToolsSessionStoreSessionRefusalHeadersInto "$folderSession" "$folderRefusal" folderTool=tool folderTarget=target || return 1
 	type "$folderEntry" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
 	"$folderEntry" "$folderTool" "$( AgentsToolsPermissionRecordDecode "$folderTarget" )" "$folderSession"
@@ -176,7 +176,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 			cfAsked="$( AgentsToolsEscalationAsked "$cfFile" )" ; cfAsked="${cfAsked%%$'\n'*}"
 			cfTool="${cfAsked%%$'\t'*}" ; cfTarget="${cfAsked#*$'\t'}"
 			## A call refused for a contact is granted to the contact, not to the member that asked.
-			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			type AgentsToolsSessionStoreSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include"
 			AgentsToolsSessionStoreSessionRefusalHeadersInto "$cfSession" "$cfRefusal" cfLine=owner || :
 			case "$cfLine" in contact:?*) cfWho="$cfLine" ;; esac
 			case "$cfVerdict" in
@@ -597,6 +597,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			AgentsToolsEscalationNoteFieldInto applyStamp "$applyNote" grant-stamp
 			applyGrants=""
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			type AgentsToolsSessionStoreSessionGrantLinesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionGrantLinesInto.decl.include"
 			[ -z "$applyStamp" ] || AgentsToolsSessionStoreSessionGrantLinesInto applyGrants "$applySession"
 			if [ -z "$applyStamp" ] || [[ "$applyGrants" != *":$applyStamp:$applyRefusal"* ]] ; then
 				applyStamp="$( date -u +%Y%m%dT%H%M%SZ )"
@@ -981,7 +982,7 @@ AgentsToolsEscalationSetEntry(){ ## session id, refusal id
 	local entryTool entryTarget
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStoreSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include"
 	AgentsToolsSessionStoreSessionRefusalHeadersInto "$1" "$2" entryTool=tool entryTarget=target || :
 	entryTarget="$( AgentsToolsPermissionRecordDecode "$entryTarget" )"
 	[ -n "$entryTool" ] && AgentsToolsBareName "$entryTool" "tool" escalation-permission-add 2> /dev/null || return 1

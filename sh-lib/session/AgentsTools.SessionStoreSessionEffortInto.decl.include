@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionEffortInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## the effort a run or session asks of its model; rc 1 none, no process
+AgentsToolsSessionStoreSessionEffortInto(){ ## variable, run or session id
+	local effortRead
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	printf -v effortRead '%s/%s/%s/effort' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$2"
+	[ -s "$effortRead" ] || return 1
+	{ IFS= read -r "$1" < "$effortRead" ; } 2> /dev/null || :
+	return 0
+}

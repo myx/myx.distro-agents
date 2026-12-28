@@ -62,7 +62,7 @@ rigGit clone -q "$rigTmp/remote.git" "$rigSrc" || exit 1
 printf 'two\n' >> "$rigTmp/seed/seed.txt"
 rigGit -C "$rigTmp/seed" commit -q -a -m two && rigGit -C "$rigTmp/seed" push -q origin HEAD || exit 1
 rigTip="$( rigGit -C "$rigTmp/seed" rev-parse HEAD )"
-( . "$rigGuard" && AgentsToolsGitGuardMake "$rigTmp/ws/.local/agents/guard-bin" ) || { echo "⛔ ERROR: the guard folder could not be made -- refusing to report a result" >&2 ; exit 1 ; }
+( . "${rigGuard%/*}/AgentsTools.GitGuardMake.decl.include" && AgentsToolsGitGuardMake "$rigTmp/ws/.local/agents/guard-bin" ) || { echo "⛔ ERROR: the guard folder could not be made -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "the rig: the source tree stands one commit behind its remote" "$( [ "$( rigGit -C "$rigSrc" rev-parse HEAD )" != "$rigTip" ] && echo behind )" "behind"
 
 echo "-- 5. a read through the guard runs --"
@@ -132,7 +132,7 @@ rigRun granted MDAT_SPAWN_AGENT=magic-developer MDAT_SPAWN_SESSION_ID=rig-git-gr
 rigAssert "a member holding Git over the tree: its git write runs" "$( grep -c 'over a source tree' "$rigTmp/granted.out" 2> /dev/null || : ):$( rigGit -C "$rigSrc" rev-parse --verify -q refs/heads/rig-granted > /dev/null && echo made )" "0:made"
 rigRun ungranted MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-git-grant bash "$rigServe" --intern-mcp-request "git -C '$rigSrc' checkout -q -b rig-ungranted ; :"
 rigAssert "a member without it: refused, the tree as it was" "$( grep -c 'over a source tree' "$rigTmp/ungranted.out" 2> /dev/null || : ):$( rigGit -C "$rigSrc" rev-parse --verify -q refs/heads/rig-ungranted > /dev/null || echo absent )" "1:absent"
-rigRun textlayer MDAT_SPAWN_AGENT=magic-developer MDAT_SPAWN_SESSION_ID=rig-git-grant bash -c '. "$0" && AgentsToolsGitWriteStop rig-git-grant magic-developer "git -C $1 checkout -b rig-text" "$1" ; echo "stop=$?"' "$rigGuard" "$rigSrc"
+rigRun textlayer MDAT_SPAWN_AGENT=magic-developer MDAT_SPAWN_SESSION_ID=rig-git-grant bash -c '. "$0" && AgentsToolsGitWriteStop rig-git-grant magic-developer "git -C $1 checkout -b rig-text" "$1" ; echo "stop=$?"' "${rigGuard%/*}/AgentsTools.GitWriteStop.decl.include" "$rigSrc"
 rigAssert "the served text layer lets the held write through" "$( grep -c 'stop=1' "$rigTmp/textlayer.out" 2> /dev/null || : )" "1"
 
 echo "-- 7. a raw git under the entry that serves a member --"

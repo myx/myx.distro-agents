@@ -52,6 +52,10 @@
 ##   AgentsToolsGitGuard <the arguments of git>           the guard `git` of a run's PATH: refuses, else runs the real git
 ##   AgentsToolsGitGuardMake <folder>                     writes that guard there, unless the same text is already there
 ##
+## Here: GitWrite, GitSourceRoots, GitTreeIsSource, GitArgs and GitGuard. The other parts are files beside this one, so
+## the guard parses them only where it needs them: GitCloneLands, GitPushLands, GitWriteStop (with GitWriteSeek),
+## GitWriteRefused (with its message and grant) and GitGuardMake (with the PATH and BASH_ENV makers).
+##
 ## Sourced, never run. Functions only. Every part fails open: a fault in this file refuses a write it cannot judge, and
 ## never lets one through, because an unjudged git command is exactly the case that cost a working day.
 ##
@@ -160,198 +164,6 @@ AgentsToolsGitArgs(){ ## the words after git, its own flags included
 	return 0
 }
 
-## Whether a clone's destination lies in a source tree, its real path then in agentsGitWriteTree. A clone reads its source and
-## writes only its destination: the second operand, else the source's own name in the folder the clone runs in.
-AgentsToolsGitCloneLands(){ ## the words after clone
-	local cloneSource="" cloneDest="" cloneAfter=""
-	while [ $# -gt 0 ] ; do
-		if [ -z "$cloneAfter" ] ; then
-			case "$1" in
-				--) cloneAfter=1 ; shift ; continue ;;
-				-b|--branch|-c|--config|-o|--origin|-j|--jobs|-u|--upload-pack|--depth|--filter|--template|--reference|--reference-if-able|--server-option|--shallow-since|--shallow-exclude|--bundle-uri|--ref-format|--separate-git-dir)
-					[ $# -lt 2 ] || shift ; shift ; continue ;;
-				-*) shift ; continue ;;
-			esac
-		fi
-		if [ -z "$cloneSource" ] ; then cloneSource="$1" ; else cloneDest="$1" ; break ; fi
-		shift
-	done
-	[ -n "$cloneSource" ] || return 1
-	if [ -z "$cloneDest" ] ; then
-		cloneDest="${cloneSource%/}" ; cloneDest="${cloneDest##*[/:]}" ; cloneDest="${cloneDest%.git}"
-	fi
-	case "$cloneDest" in /*) ;; *) cloneDest="${agentsGitWriteTree:-.}/$cloneDest" ;; esac
-	AgentsToolsGitTreeIsSource "$cloneDest"
-}
-
-## Whether a push lands in a source tree, and where: the destination is the repository operand, else the remote git pushes to.
-## `text` reads a call's words before they run: a remote name is left to the run (rc 2) and a path is judged. The guard gives
-## the path of the real git, and in the folder the push really runs in that git lists the push URLs of the remote, each judged as a tree,
-## and a name that does not resolve is rc 2, refused as a place nobody can judge. A relative path is taken from the folder the push runs in.
-AgentsToolsGitPushLands(){ ## text|the real git, then the words after push
-	local pushMode="$1" pushRun="${agentsGitWriteTree:-.}" pushName="" pushBranch="" pushKey="" pushUrls="" pushUrl="" pushGit
-	shift
-	while [ $# -gt 0 ] ; do
-		case "$1" in
-			--repo=*) pushName="${1#--repo=}" ; break ;;
-			--repo) pushName="${2:-}" ; break ;;
-			-o|--push-option|--receive-pack|--exec) [ $# -lt 2 ] || shift ;;
-			-*) ;;
-			*) pushName="$1" ; break ;;
-		esac
-		shift
-	done
-	case "$pushName" in
-		/*|.*|*:*) pushUrls="$pushName" ;;
-		*)
-			[ "$pushMode" != text ] || return 2
-			pushGit=( "$pushMode" -C "${agentsGitWriteBase:-$PWD}" -C "$pushRun" )
-			if [ -z "$pushName" ] ; then
-				pushBranch="$( "${pushGit[@]}" rev-parse --abbrev-ref HEAD 2> /dev/null )" || :
-				for pushKey in "branch.$pushBranch.pushRemote" remote.pushDefault "branch.$pushBranch.remote" ; do
-					pushName="$( "${pushGit[@]}" config --get "$pushKey" 2> /dev/null )" && break
-				done
-				[ -n "$pushName" ] || pushName=origin
-			fi
-			pushUrls="$( "${pushGit[@]}" remote get-url --push --all "$pushName" 2> /dev/null )" || pushUrls=""
-			[ -n "$pushUrls" ] || { agentsGitWriteTree="$pushName (the remote does not resolve)" ; return 2 ; }
-		;;
-	esac
-	while IFS= read -r pushUrl ; do
-		case "$pushUrl" in
-			file://*) pushUrl="${pushUrl#file://}" ;;
-			*://*|[!/.]*:*) continue ;;
-		esac
-		case "$pushUrl" in /*) ;; *) pushUrl="$pushRun/$pushUrl" ;; esac
-		AgentsToolsGitTreeIsSource "$pushUrl" && return 0
-	done <<< "$pushUrls"
-	return 1
-}
-
-## Whether a command text runs a refused write over a source tree. A comment and a quoted string are not read, since
-## the words there run nothing, unless a shell runs that string: the argument of `bash -c`, `sh -lc` or `eval` is the text
-## that shell runs, so it is read as the commands it holds. One command a line: the separators, a brace and a backtick become
-## line ends, so the body of a shell function is read as the commands it holds, and the wrapper words before a command are
-## skipped -- `sudo git`, `GIT_DIR=x git`, `env git` and `echo a | git` are each read as the git command they are.
-AgentsToolsGitWriteSeek(){ ## command text, cwd
-	local seekText seekLine seekTree seekWrapped seekPass seekFound seekLead seekInner
-	local seekShellSq seekShellDq seekEvalSq seekEvalDq
-	agentsGitWriteCommand="" ; agentsGitWriteTree="" ; agentsGitWriteOperand="" ; agentsGitWriteAfterArgs=()
-	case "$1" in *git*) ;; *) return 1 ;; esac
-	agentsGitWriteBase="${2:-$PWD}"
-	## A shell started from the text runs the words of its own `-c` argument, so those words are read in its place. The
-	## unwrapping is builtin tests alone, so a call starts no process of its own here; a nesting whose quotes alternate is
-	## unwrapped again, up to three levels. The quoted data is stripped after it, so a nesting is read to its bottom. A text
-	## that starts no shell pays the `case` and nothing more.
-	seekText="$1"
-	case "$seekText" in *sh\ -*c*|*eval[[:space:]]*)
-		seekShellSq="(^|[[:space:];&|(])(([^[:space:];&|(]*/)?(ba|da|k|z)?sh)([[:space:]]+-[^[:space:]]+)*[[:space:]]+-[[:alnum:]]*c[[:alnum:]]*[[:space:]]+'([^']*)'"
-		seekShellDq='(^|[[:space:];&|(])(([^[:space:];&|(]*/)?(ba|da|k|z)?sh)([[:space:]]+-[^[:space:]]+)*[[:space:]]+-[[:alnum:]]*c[[:alnum:]]*[[:space:]]+"([^"]*)"'
-		seekEvalSq="(^|[[:space:];&|(])eval[[:space:]]+'([^']*)'"
-		seekEvalDq='(^|[[:space:];&|(])eval[[:space:]]+"([^"]*)"'
-		seekPass=0
-		while [ "$seekPass" -lt 3 ] ; do
-			seekPass=$(( seekPass + 1 ))
-			seekWrapped="$seekText"
-			if [[ $seekText =~ $seekShellSq ]] || [[ $seekText =~ $seekShellDq ]] ; then
-				seekFound="${BASH_REMATCH[0]}" ; seekLead="${BASH_REMATCH[1]}" ; seekInner="${BASH_REMATCH[6]}"
-			elif [[ $seekText =~ $seekEvalSq ]] || [[ $seekText =~ $seekEvalDq ]] ; then
-				seekFound="${BASH_REMATCH[0]}" ; seekLead="${BASH_REMATCH[1]}" ; seekInner="${BASH_REMATCH[2]}"
-			else
-				break
-			fi
-			seekText="${seekText%%"$seekFound"*}$seekLead$seekInner ;${seekText#*"$seekFound"}"
-			[ "$seekText" = "$seekWrapped" ] && break
-		done
-	esac
-	seekText="$( printf '%s\n' "$seekText" | sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
-	seekText="${seekText//[;&|({]/$'\n'}" ; seekText="${seekText//\`/$'\n'}"
-	set -f
-	while IFS= read -r seekLine ; do
-		set -- $seekLine
-		while [ $# -gt 0 ] ; do
-			case "$1" in
-				then|do|else|elif|exec|sudo|xargs|nohup|command|builtin|time|env) shift ; continue ;;
-				[A-Za-z_]*=*) shift ; continue ;;
-				'{'|'}') shift ; continue ;;
-			esac
-			break
-		done
-		[ $# -gt 0 ] || continue
-		case "${1##*/}" in git) ;; *) continue ;; esac
-		shift
-		AgentsToolsGitArgs "$@"
-		[ -n "$agentsGitWriteCommand" ] || continue
-		case "$agentsGitWriteCommand" in
-			push) AgentsToolsGitPushLands text ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && { set +f ; return 0 ; } ;;
-			clone) AgentsToolsGitCloneLands ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && { set +f ; return 0 ; } ;;
-		esac
-		AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} || continue
-		seekTree="$agentsGitWriteTree"
-		[ -n "$seekTree" ] || seekTree="$agentsGitWriteBase"
-		if AgentsToolsGitTreeIsSource "$seekTree" ; then
-			set +f
-			return 0
-		fi
-	done <<< "$seekText"
-	set +f
-	agentsGitWriteCommand="" ; agentsGitWriteTree=""
-	return 1
-}
-
-AgentsToolsGitWriteMessage(){ ## tree, subcommand
-	printf 'ERROR: the command runs a git write (%s) over a source tree, so nothing was run.\n' "$2"
-	printf 'Tree: %s\n' "$1"
-	[ "$2" != push ] || printf 'A push is judged by where it lands: Tree is its destination, a repository inside a source tree or a remote that does not resolve.\n'
-	printf 'Rule: no run writes a source tree with git. A member never commits and never reverts, and recovery goes forward from the sources of what was lost.\n'
-	printf 'A read-only git runs: status, log, diff, show, rev-parse and ls-remote. A write outside a source tree runs as before.\n'
-	printf 'To bring a source tree up to date, run the Pull or Sync tooling of the workspace: the guard never judges the git that tooling runs.\n'
-	printf 'A git that writes runs in your own clone of this tree, made in the output folder of your session sandbox by DistroAgentsSession.fn.sh --session-git-clone <source-tree> [<clone-name>] (ThisSession operation session-git-clone), which prints its path.\n'
-}
-
-## The stop, in the two records of the run it happened in: its audit log, which is the session transcript, and its session
-## thread, which is the session chat file. Both are best effort, and neither one lifts the refusal.
-AgentsToolsGitWriteRefused(){ ## session, member, tree, subcommand, where
-	local refusedSession="$1" refusedMember="${2:-this run}" refusedTree="$3" refusedSub="$4" refusedWhere="${5:-an unnamed place}"
-	[ -n "$refusedSession" ] || return 0
-	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
-	AgentsToolsSessionTranscriptEvent "$refusedSession" NOTE "stopped a git $refusedSub over a source tree" 4096 \
-		tree "$refusedTree" by "$refusedMember" where "$refusedWhere" 2> /dev/null || :
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
-	printf 'STOPPED: a git %s over a source tree (%s), refused before the write landed. Nothing was run.\n' "$refusedSub" "$refusedTree" \
-		| AgentsToolsSessionChatAppend "$refusedSession" "$refusedMember" "$refusedMember" - "$refusedWhere" notice > /dev/null 2>&1 || :
-	return 0
-}
-
-## The one refusal a served call makes: rc 0 where the text is a refused write over a source tree, its message printed and the
-## stop recorded, rc 1 where it is not. The session and the member are the caller's own, so both records name the run.
-AgentsToolsGitWriteStop(){ ## session, member, command text, cwd
-	if ! AgentsToolsGitWriteSeek "${3:-}" "${4:-}" ; then return 1 ; fi
-	if AgentsToolsGitWriteGranted "$agentsGitWriteTree" "${2:-}" "${1:-}" ; then return 1 ; fi
-	AgentsToolsGitWriteMessage "$agentsGitWriteTree" "$agentsGitWriteCommand"
-	AgentsToolsGitWriteRefused "$1" "$2" "$agentsGitWriteTree" "$agentsGitWriteCommand" "${4:-an unnamed place}"
-	return 0
-}
-
-## Right before a rejection: a Git grant over the tree, read as the harness gate reads one (AgentsHarnessGranted), lets it run.
-AgentsToolsGitWriteGranted(){ ## tree, member (optional), session
-	local grantMember="${2:-}" grantOut grantLine
-	case "$grantMember" in 'this run') grantMember="" ;; esac
-	if [ -z "$grantMember" ] ; then
-		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
-		AgentsToolsActingMemberInto grantMember
-	fi
-	## The grant store is the workspace's: none, no grant. The tool script loads in the subshell alone, so its setup never reaches the guard.
-	[ -n "$1" ] && [ -n "$grantMember" ] && [ -n "${3:-}" ] && [ -n "${MMDAPP:-}" ] || return 1
-	grantOut="$( declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-permission-grant-read "$grantMember" --session-id "$3" --tool Git --target "$1" 2> /dev/null )" || return 1
-	grantLine="$( printf '%s\n' "$grantOut" | sed -n 's/^GRANT: //p' )"
-	case "$grantLine" in
-		'session '*|'task '*|'planned '*|'standing '*) return 0 ;;
-		'once '*) ( declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-permission-grant-consume --session-id "$3" --refusal-id "${grantLine#once }" ) > /dev/null 2>&1 || return 1 ; return 0 ;;
-	esac
-	return 1
-}
-
 ## The guard `git` a run's shell runs. A wrapper whose text hides the git word -- a shell function from another file, a
 ## script, an alias -- still runs this binary, so the write meets the guard before it lands. The real git is the first `git`
 ## on PATH outside the guard folder, and MDAT_GIT_GUARD_AFTER breaks the loop a second guard on PATH would make.
@@ -376,9 +188,12 @@ AgentsToolsGitGuard(){ ## the arguments of git
 	AgentsToolsGitArgs "$@"
 	guardTree="$agentsGitWriteTree"
 	[ -n "$guardTree" ] || guardTree="$PWD"
+	## A part that cannot load ends the guard here: nothing is run.
 	if [ "$agentsGitWriteCommand" = push ] ; then
+		type AgentsToolsGitPushLands > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitPushLands.decl.include" || return 1
 		AgentsToolsGitPushLands "$guardTarget" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && guardVerdict=0 || guardVerdict=$?
 	elif [ "$agentsGitWriteCommand" = clone ] ; then
+		type AgentsToolsGitCloneLands > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitCloneLands.decl.include" || return 1
 		AgentsToolsGitCloneLands ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && guardVerdict=0
 	elif [ -n "$agentsGitWriteCommand" ] && AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && AgentsToolsGitTreeIsSource "$guardTree" ; then
 		guardVerdict=0
@@ -428,97 +243,14 @@ AgentsToolsGitGuard(){ ## the arguments of git
 			fi
 		fi
 	fi
-	if [ "$guardVerdict" -ne 1 ] && ! AgentsToolsGitWriteGranted "$agentsGitWriteTree" "${MDAT_SPAWN_AGENT:-}" "$guardSession" ; then
-		AgentsToolsGitWriteMessage "$agentsGitWriteTree" "$agentsGitWriteCommand"
-		AgentsToolsGitWriteRefused "$guardSession" "$guardMember" "$agentsGitWriteTree" "$agentsGitWriteCommand" "$PWD"
-		return 1
+	if [ "$guardVerdict" -ne 1 ] ; then
+		type AgentsToolsGitWriteRefused > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWriteRefused.decl.include" || return 1
+		if ! AgentsToolsGitWriteGranted "$agentsGitWriteTree" "${MDAT_SPAWN_AGENT:-}" "$guardSession" ; then
+			AgentsToolsGitWriteMessage "$agentsGitWriteTree" "$agentsGitWriteCommand"
+			AgentsToolsGitWriteRefused "$guardSession" "$guardMember" "$agentsGitWriteTree" "$agentsGitWriteCommand" "$PWD"
+			return 1
+		fi
 	fi
 	[ -z "$guardDir" ] || MDAT_GIT_GUARD_AFTER="$guardDir" MDAT_GIT_GUARD_TARGET="$guardTarget" export MDAT_GIT_GUARD_AFTER MDAT_GIT_GUARD_TARGET
 	exec "$guardTarget" "$@"
-}
-
-AgentsToolsGitGuardMake(){ ## folder -- writes the guard `git` and its BASH_ENV file there; the same text is kept
-	local guardHere guardText guardTemp guardHad
-	guardHere="$( cd -P "${BASH_SOURCE[0]%/*}" 2> /dev/null && pwd -P )/${BASH_SOURCE[0]##*/}"
-	guardText='#!/usr/bin/env bash'$'\n'"[ -f \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include\" ] || MDLT_ORIGIN='${guardHere%/myx/myx.distro-agents/sh-lib/common/*}'"$'\n'". '$guardHere' || exit 1"$'\n''AgentsToolsGitGuard "$@"'
-	guardHad="" ; { IFS= read -r -d '' guardHad < "$1/git" ; } 2> /dev/null || :
-	if [ "$guardHad" != "$guardText"$'\n' ] || [ ! -x "$1/git" ] ; then
-		## The folder alone is made, never its parents: a guard folder stands only in a workspace's own existing .local/agents.
-		{ [ -d "$1" ] || mkdir "$1" ; } || return 1
-		guardTemp="$( mktemp "$1/git.XXXXXX" 2> /dev/null )" || return 1
-		printf '%s\n' "$guardText" > "$guardTemp" && chmod +x "$guardTemp" && mv -f "$guardTemp" "$1/git" || return 1
-	fi
-	## The folder is complete only with the file a non-interactive bash reads first, so a guard folder made here is one a
-	## server declaration can name whole: its `git`, and the BASH_ENV that puts the folder back on PATH in every child shell.
-	AgentsToolsGitGuardEnvFile "$1" || :
-	return 0
-}
-
-## The guard first on this process's PATH, exported once, so every child carries it too: a shell a run starts, the MCP
-## servers the harness launches for `execute` and for myx.common, and the shell each of those starts in turn. Called at a
-## run's start and before any command, so a channel this file never sees still meets the guard where it runs git.
-##
-## A PATH entry is one lookup order, and a shell that rebuilds PATH steps over it: through `bash -lc` the guard folder moved
-## from position 1 to 11 in a measurement on 2026-11-27, and `/usr/bin/git` answered. So the refusal is also sited where the
-## command runs: BASH_ENV names a file every non-interactive bash of that environment reads before its own first command,
-## and the file puts the guard folder back at the front of the PATH that shell then uses. Lookup order itself is left alone,
-## because a shell function named `git` would shadow the very guard the folder holds.
-AgentsToolsGitGuardPath(){ ## [<workspace>]
-	local pathWorkspace="${1:-${MMDAPP:-}}" pathFolder=""
-	## An absolute workspace only: a relative one would name a folder under wherever the process stands, a source tree included.
-	case "$pathWorkspace" in /?*) ;; *) return 0 ;; esac
-	pathFolder="${pathWorkspace%/}/.local/agents/guard-bin"
-	AgentsToolsGitGuardMake "$pathFolder" || return 0
-	case ":$PATH:" in *":$pathFolder:"*) ;; *) PATH="$pathFolder:$PATH" ; export PATH ;; esac
-	AgentsToolsGitGuardEnvFile "$pathFolder" || :
-	return 0
-}
-
-## The BASH_ENV file of the guard folder: a non-interactive bash reads it before its first command, and a login bash
-## reads it after /etc/profile has rebuilt PATH, whatever that shell does to PATH afterwards, so the git it runs is found
-## in the guard folder first. A BASH_ENV already set is chained, never replaced, since another tool may keep its own
-## startup there. Kept while its text is the same, written again where it differs, and named in the environment by every
-## process that calls this, a kept file or a new one.
-AgentsToolsGitGuardEnvFile(){ ## folder
-	local envFolder="$1" envTemp envText envHad="" envChain="${MDAT_GIT_GUARD_CHAIN:-}" envCall
-	envCall="$( cd -P "${BASH_SOURCE[0]%/*}" 2> /dev/null && pwd -P )/AgentsTools.ToolingCall.decl.include"
-	printf -v envText '%s' '## The git guard of a run (AgentsTools.GitWrite.decl.include, AgentsToolsGitGuardEnvFile). A non-interactive bash reads this
-## before its first command, and a login bash after /etc/profile has rebuilt PATH, so the git it runs is the guard’s
-## whatever that shell does to PATH afterwards.
-## The chain is loaded once a shell: a chain that names a guard file of its own would load this file again without end.
-if [ -z "${MDAT_GIT_GUARD_CHAINED:-}" ] && [ -n "${MDAT_GIT_GUARD_CHAIN:-}" ] && [ "$MDAT_GIT_GUARD_CHAIN" != "$BASH_ENV" ] && [ -f "$MDAT_GIT_GUARD_CHAIN" ] ; then
-	MDAT_GIT_GUARD_CHAINED=1
-	. "$MDAT_GIT_GUARD_CHAIN"
-	unset MDAT_GIT_GUARD_CHAINED
-fi
-## The folder goes to the FRONT unless it is already there, even where a parent left it further along: a login shell
-## rebuilds PATH through /etc/profile, which keeps a folder the parent added at whatever position it held, after the
-## real git. Builtins only, since this file runs in every child shell of the run.
-case "$PATH" in
-	"$MDAT_GIT_GUARD_FOLDER"|"$MDAT_GIT_GUARD_FOLDER":*) ;;
-	*) PATH="$MDAT_GIT_GUARD_FOLDER:$PATH" ; export PATH ;;
-esac
-## A tooling call -- a .fn.sh, or a shell text calling `Distro <Tool>` -- runs only where its MMDAPP is the selected workspace
-## (@TOOLING_CALL@). A pass kept above shortens the walk to the process that passed. This file runs before $0 names the
-## script, so the process reads its own command line once.
-agentsToolingLine="$( ps -o command= -p $$ 2> /dev/null )"
-case "$agentsToolingLine" in
-	*.fn.sh|*.fn.sh[[:space:]]*) agentsToolingLine="${agentsToolingLine%%.fn.sh*}" ; . "@TOOLING_CALL@" && AgentsToolsToolingCall "${agentsToolingLine##* }.fn.sh" || exit 1 ;;
-	*) [[ ! ${BASH_EXECUTION_STRING:-} =~ (^|[^A-Za-z0-9_])Distro[[:space:]] ]] || { . "@TOOLING_CALL@" && AgentsToolsToolingCall Distro ; } || exit 1 ;;
-esac
-unset agentsToolingLine
-'
-	envText="${envText//@TOOLING_CALL@/$envCall}"
-	{ IFS= read -r -d '' envHad < "$envFolder/bash-env.sh" ; } 2> /dev/null || :
-	if [ "$envHad" != "$envText" ] ; then
-		{ [ -d "$envFolder" ] || mkdir "$envFolder" ; } || return 1
-		envTemp="$( mktemp "$envFolder/bash-env.XXXXXX" 2> /dev/null )" || return 1
-		printf '%s' "$envText" > "$envTemp" && [ -s "$envTemp" ] && mv -f "$envTemp" "$envFolder/bash-env.sh" || { rm -f "$envTemp" ; return 1 ; }
-		: > "$envFolder/.gitwrite-env"
-	fi
-	## A BASH_ENV that is a guard's own file is never chained: that file would load this one's chain again.
-	case "${BASH_ENV:-}" in ''|"${MDAT_GIT_GUARD_FOLDER:-/nonexistent}/bash-env.sh"|"$envFolder/bash-env.sh") ;; *) [ -n "$envChain" ] || envChain="$BASH_ENV" ;; esac
-	MDAT_GIT_GUARD_FOLDER="$envFolder" MDAT_GIT_GUARD_CHAIN="$envChain" BASH_ENV="$envFolder/bash-env.sh"
-	export MDAT_GIT_GUARD_FOLDER MDAT_GIT_GUARD_CHAIN BASH_ENV
-	return 0
 }

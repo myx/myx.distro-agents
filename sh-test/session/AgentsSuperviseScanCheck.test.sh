@@ -117,6 +117,13 @@ rigOut="$( rigScan )"
 rigAssert "an empty rig reads one none line, and no run line beside it" "$( rigKind none ) $( rigKind run )" "1 0"
 rigAssert "and the none line names no workspace and no id, so it reads as the pass and not as a finding" "$( printf '%s\n' "$rigOut" | awk '$1 == "none" { print $2 "|" $3 ; }' )" '-|-'
 
+## A parked run alone, scanned before any live run: the scan itself loads all it reads a set-aside run by.
+rigRun rigpark magic-developer
+: > "$rigAgents/sessions/rigpark/parked"
+rigPast "$rigAgents/spawned/rigpark/rigpark.spawn.md"
+rigOut="$( rigScan )"
+rigAssert "a parked run with no other run reads neither a run line nor a dead line" "$( rigKind run ) $( rigKind dead )" "0 0"
+
 ## The paused run: a pause holds its work, and an old tool call is no verdict of stuck on it.
 rigRun rigpaus magic-developer
 : > "$rigAgents/sessions/rigpaus/paused"
@@ -169,9 +176,6 @@ rigLaunched rigclose "$( LC_ALL=C ps -A -ww -o pid=,args= | awk -v wantText="--s
 rigRun riggone magic-developer spawn-succeeded
 rigPast "$rigAgents/spawned/riggone/riggone.spawn.md"
 ## A parked run and a dismissed run: each handed back, no process, an old record.
-rigRun rigpark magic-developer
-: > "$rigAgents/sessions/rigpark/parked"
-rigPast "$rigAgents/spawned/rigpark/rigpark.spawn.md"
 rigRun rigdism magic-developer
 : > "$rigAgents/sessions/rigdism/dismissed"
 rigPast "$rigAgents/spawned/rigdism/rigdism.spawn.md"

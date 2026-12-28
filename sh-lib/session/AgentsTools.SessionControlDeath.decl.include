@@ -301,7 +301,7 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 	case "$workParent" in ''|none|*/*|.|..) workParent="" ;; esac
 	workThread=""
 	if [ "$( AgentsToolsRunRouteKind "$workRoute" )" = session ] ; then
-		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+		type AgentsToolsSessionParentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionParentThreadFind.decl.include"
 		workThread="$( MDAT_SPAWN_SESSION_ID="$workRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || :
 		workThread="${workThread%% *}"
 	fi
@@ -503,11 +503,12 @@ AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the
 	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
 	[ -z "$actThread" ] || ( AgentsToolsSpawnProxyNotices "$actThread" "$actMember" "$actBy" "$actSaid" "" "$actRun" by "$actBy" option "$actAnswer" reason "$actReason" item "$actShown" ) || :
 	## And in the thread of the session the run reports to (AgentsToolsRunRoute), to its member.
-	type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+	type AgentsToolsSessionParentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionParentThreadFind.decl.include"
 	actParent="$( MDAT_SPAWN_SESSION_ID="$actRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || :
 	actParent="${actParent%% *}"
 	AgentsToolsSpawnSandboxInputConversationThreadValid "$actParent" || actParent=""
 	if [ -n "$actParent" ] && [ "${actParent#*:}" != "${actThread#*:}" ] ; then
+		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
 		( AgentsToolsSpawnProxyNotices "$actParent" "$actMember" "$( MDAT_SPAWN_SESSION_ID="$actRun" ; AgentsToolsSessionParentMember 2> /dev/null )" "$actSaid" "" "$actRun" by "$actBy" option "$actAnswer" reason "$actReason" item "$actShown" ) || :
 	fi
 	if [ -n "$actWhy" ] ; then

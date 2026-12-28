@@ -75,7 +75,7 @@ rigFind(){ ## id
 		MMDAPP="$rigRunWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="$rigSession" \
 		MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
 		"$BASH" -c '. "$1" ; shift ; if AgentsToolsSessionStoreSessionRefusalHeadersInto "$1" "$2" ; then printf FOUND ; else printf NOT-FOUND ; fi' _ \
-		"$rigPkg/sh-lib/session/AgentsTools.SessionStore.decl.include" "$rigSession" "$1" ) 2>&1
+		"$rigPkg/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include" "$rigSession" "$1" ) 2>&1
 }
 ## One RequestPermission by refusal id, through the harness's served path.
 rigAsk(){ ## output file, refusal id, session

@@ -127,11 +127,13 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 				! AgentsToolsRegistryPendingReplies "$rowSession" || continue
 				## A death that the control thread of its session keeps and has not settled is that thread's while it lives, and this pass neither closes nor tells that run; with no thread alive the run is closed here.
 				! AgentsToolsSessionControlDeathHeld "$rowSession" "$rowSpawn" 2> /dev/null || continue
+				type AgentsToolsSessionStoreSessionStoreChangedWithin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionStoreChangedWithin.decl.include"
 				! AgentsToolsSessionStoreSessionStoreChangedWithin 15 files "$rowTracking" "$rowSpawn" "$rowSession" || continue
 				rowSide=local
 			;;
 			*)
 				if AgentsToolsRegistryPendingReplies "$rowSession" ; then continue ; fi
+				type AgentsToolsSessionStoreSessionStoreChangedWithin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionStoreChangedWithin.decl.include"
 				! AgentsToolsSessionStoreSessionStoreChangedWithin "$(( staleHours * 60 ))" files "$rowTracking" "$rowSpawn" "$rowSession" || continue
 				rowSide=foreign
 			;;
@@ -233,6 +235,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 		[ -d "$emptyDir" ] || continue
 		emptyName="${emptyDir%/}" ; emptyName="${emptyName##*/}"
 		compgen -G "${emptyDir}*.spawn.md" > /dev/null && continue
+		type AgentsToolsSessionStoreSessionStoreChangedWithin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionStoreChangedWithin.decl.include"
 		! AgentsToolsSessionStoreSessionStoreChangedWithin 60 entries "$emptyName" "$emptyName" || continue
 		printf -- '---\nsession-id: -\nspawn-id: -\ntracking-name: %s\nhost: %s\nstatus: spawn-failed\nexit-code: unknown\nstarted-at: %s\nsession-comment: launch never wrote its record\n---\n\nClosed by housekeeping: the launch made this sandbox and ended before writing its record.\n' \
 			"$emptyName" "$( hostname -s 2> /dev/null )" "$( date -r "$emptyDir" +"%Y-%m-%d %H:%M %z" 2> /dev/null )" 2> /dev/null | AgentsSpawnRecordWrite "$emptyName" \

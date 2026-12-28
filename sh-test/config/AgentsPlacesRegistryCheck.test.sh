@@ -151,7 +151,7 @@ rigAssert "every update registers the workspace: --make-workspace-integrations r
 	"$( printf '%s\n' "$rigWsArm" | awk '/--intern-directory-register / { registerAt = NR ; } /--install-workspace-integrations / && ! installAt { installAt = NR ; } /--intern-member-home-register / { homeAt = NR ; } END { print ( registerAt > 0 && registerAt < installAt && installAt < homeAt ) ? "ordered" : "not ordered" ; }' )" ordered
 ## The row counts the operations that register a workspace. The install reads the registry file to place a path in a rig (AgentsToolsInstallRigWorkspacePlace), and reading it registers nothing, so the file name is not what the row looks for.
 rigAssert "the member install registers no workspace" "$( grep -c -e '--owner-workspace-upsert' -e '--intern-directory-register' "$rigHere/config/AgentsTools.Install.decl.include" )" 0
-rigAssert "the * grant expansion walks the known workspace roots, this workspace first" "$( grep -c 'agentsGrantsRoots="$( LocalToolsPlacesWorkspaceRoots "$regWs" )"' "$rigHere/grants/AgentsTools.Grants.decl.include" )" 1
+rigAssert "the * grant expansion walks the known workspace roots, this workspace first" "$( grep -c 'agentsGrantsRoots="$( LocalToolsPlacesWorkspaceRoots "$regWs" with-rig )"' "$rigHere/grants/AgentsTools.Grants.decl.include" )" 1
 rigRoots(){ ## workspace name -- LocalToolsPlacesWorkspaceRoots from there under rigRunHome
 	env -i HOME="$rigRunHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1/LocalTools.Places.include" ; LocalToolsPlacesWorkspaceRoots "$MMDAPP" with-rig' rig "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places" | rigCut | LC_ALL=C tr '\n' ' '
 }

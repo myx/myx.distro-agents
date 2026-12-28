@@ -232,7 +232,9 @@
 			`<type>:<id> <title|meta|requires|provides|without> <text or keywords>`. A keyword names a holder in turn, to any
 			depth. `role:<id>` gives a role, and `feature:<id>`, `show:feature:<id>` and `hide:feature:<id>` open, show and
 			hide a feature, a `*` at the end naming all that begin so. What stands on the contact counts before its roles,
-			the most open role before the others, and the default of the project last. With `--role` only what that role
+			the most open role before the others, and the default of the project last. A default of `everyone` is open in each
+			role until a keyword hides it, and without `--role` a row `hides <-|product|role:<id>> <feature id>` names where it
+			is not open: in the whole rig, in the role of any product, or in that role. With `--role` only what that role
 			gives counts, beside what stands on the contact. As `product:<id>` no role counts, and a project without that
 			product is held at `-` with its features hidden. rc 1 for a `role:<id>` the contact does not hold. In place of the
 			contact, `role:<id>` is somebody at `tier-contact` who has that role alone, and

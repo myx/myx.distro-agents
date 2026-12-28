@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionWaitSourcesLineInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## The stored wait's sources line, into the named variable, nothing where the session has no stored wait.
+AgentsToolsSessionStoreSessionWaitSourcesLineInto(){ ## variable, session
+	local waitLine
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	{
+		while IFS= read -r waitLine || [ -n "$waitLine" ] ; do
+			case "$waitLine" in 'sources: '*) printf -v "$1" '%s' "${waitLine#sources: }" ; break ;; esac
+		done < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/wait/state"
+	} 2> /dev/null || :
+}

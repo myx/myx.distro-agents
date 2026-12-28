@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.GitCloneLands.decl.include -- where a clone lands, for the git write guard (AgentsTools.GitWrite.decl.include).
+## Sourced, never run. Functions only.
+##
+
+## Whether a clone's destination lies in a source tree, its real path then in agentsGitWriteTree. A clone reads its source and
+## writes only its destination: the second operand, else the source's own name in the folder the clone runs in.
+AgentsToolsGitCloneLands(){ ## the words after clone
+	local cloneSource="" cloneDest="" cloneAfter=""
+	while [ $# -gt 0 ] ; do
+		if [ -z "$cloneAfter" ] ; then
+			case "$1" in
+				--) cloneAfter=1 ; shift ; continue ;;
+				-b|--branch|-c|--config|-o|--origin|-j|--jobs|-u|--upload-pack|--depth|--filter|--template|--reference|--reference-if-able|--server-option|--shallow-since|--shallow-exclude|--bundle-uri|--ref-format|--separate-git-dir)
+					[ $# -lt 2 ] || shift ; shift ; continue ;;
+				-*) shift ; continue ;;
+			esac
+		fi
+		if [ -z "$cloneSource" ] ; then cloneSource="$1" ; else cloneDest="$1" ; break ; fi
+		shift
+	done
+	[ -n "$cloneSource" ] || return 1
+	if [ -z "$cloneDest" ] ; then
+		cloneDest="${cloneSource%/}" ; cloneDest="${cloneDest##*[/:]}" ; cloneDest="${cloneDest%.git}"
+	fi
+	case "$cloneDest" in /*) ;; *) cloneDest="${agentsGitWriteTree:-.}/$cloneDest" ;; esac
+	type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" || { agentsGitWriteTree="the guard could not load" ; return 0 ; }
+	AgentsToolsGitTreeIsSource "$cloneDest"
+}

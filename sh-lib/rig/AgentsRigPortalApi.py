@@ -5,7 +5,8 @@
 ## What a rig knows and does comes from programs, each run with bash and answering one JSON object on its standard output. Exit 1 is a refusal, its last error line the reason; any other failure is a fault:
 ##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": [], "notices": [], "addresses": []}. `addresses` has each address a contact holds, and goes to nobody
 ##   the tool program      `<program> <command>`, with {"person", "role", "keywordRole", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`. `role` is a group, `keywordRole` a role of `roles` below
-##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", "tiers": {<product>: <tier>}, "roles": {<role:id>: <title>}, ...}
+##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", "tiers": {<product>: <tier>}, "roles": {<role:id>: <title>}, "hidden": {<role>: [<feature>]}, ...}
+##                         `hidden` has the features of the Hub that are not there in a role: under an empty name for the whole rig, under `product` for the role of any product. A command of such a feature is not served in that role
 ## A peer that read the tasks (`tasks-read`) gets `notify-tasks` with the lines, the changed `tasks` and the `gone` ones. One that read an output (`task-output`) gets each next piece as `notify-task-text`, to its end.
 ## It follows one output, that of its last ask. After a new connection it asks from the `next` it had, and misses nothing.
 ## `setup-read` answers `setup-data` before any sign-in: the look of the Hub for everyone, out of `setup.json` in the state folder, and its `stamp`. Who names the stamp it has, or got that setup on this connection, gets the stamp alone.
@@ -122,10 +123,10 @@ class PortalApi:
         with open(listPath, encoding="utf-8") as listFile:
             for listLine in listFile:
                 if listLine.strip() and not listLine.startswith("#"):
-                    commandName, commandKind, minimumTier, concernWord, windowWord = listLine.rstrip("\n").split("\t")
-                    if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS or concernWord not in ("device", "group", "role", "rig") or windowWord not in ("look", "own"):
+                    commandName, commandKind, minimumTier, concernWord, windowWord, featureWord = listLine.rstrip("\n").split("\t")
+                    if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS or concernWord not in ("device", "group", "role", "rig") or windowWord not in ("look", "own") or not re.fullmatch(r"-|hub-[a-z0-9-]+", featureWord):
                         raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
-                    self.commandRows[commandName] = (commandKind, minimumTier, concernWord, windowWord)
+                    self.commandRows[commandName] = (commandKind, minimumTier, concernWord, windowWord, featureWord)
         self.sessionFile = os.path.join(stateRoot, "sessions.json")
         self.setupFile = os.path.join(stateRoot, "setup.json")
         self.modelProgram = modelProgram
@@ -264,7 +265,7 @@ class PortalApi:
                 apiPeer.sendFrame("notify-error", {"message": "model", "detail": self.modelFault})
 
     def userData(self, personData):
-        userAnswer = {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": personData["tier"], "roles": personData.get("roles", {})}
+        userAnswer = {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": personData["tier"], "roles": personData.get("roles", {}), "hidden": personData.get("hidden", {})}
         if "looker" in personData:
             userAnswer["looker"] = {"account": personData["looker"]["account"], "name": personData["looker"]["name"]}
         return userAnswer
@@ -439,7 +440,7 @@ class PortalApi:
             commandRow = self.commandRows.get("%s:%s" % (commandName, actionName) if isinstance(actionName, str) else commandName)
             if commandRow is None:
                 raise ApiRefusal("the command is not served")
-            commandKind, minimumTier, concernWord, windowWord = commandRow
+            commandKind, minimumTier, concernWord, windowWord, featureWord = commandRow
             with apiPeer.peerLock:
                 sessionHash, personData = apiPeer.sessionHash, apiPeer.personData
             if minimumTier != "-" and personData is not None:
@@ -484,6 +485,8 @@ class PortalApi:
                     roleName, keywordRole = "", roleName
                 if keywordRole and keywordRole not in personData.get("roles", {}) or roleName != "" and not any(memberData.get("group") == roleName and memberData.get("account") == personData["account"] for memberData in sentModel["members"]):
                     raise ApiRefusal("no such role")
+                if featureWord in personData.get("hidden", {}).get(keywordRole or ("product" if roleName else ""), []):
+                    raise ApiRefusal("the command is not served")
                 if commandName == "task-output":
                     with apiPeer.peerLock:
                         apiPeer.followedOutput, apiPeer.outputSequence = None, sequenceNumber

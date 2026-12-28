@@ -106,7 +106,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 	done
 	## The server's own shell (lib_execShStdin) inherits PATH, so the git guard folder goes first on it.
 	if [ -n "${MMDAPP:-}" ] ; then
-		type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include"
+		type AgentsToolsGitGuardMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitGuardMake.decl.include"
 		AgentsToolsGitGuardPath "$MMDAPP"
 		runEnv+=( "PATH=$PATH" )
 	fi

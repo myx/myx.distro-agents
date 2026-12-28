@@ -6,6 +6,7 @@ Declares: \
 	distro-image-sync:source-prepare-pull:repo:myx/myx.distro-agents:main:git@github.com:myx/myx.distro-agents.git \
 	\
 	magic-team:part:statistics:sh-lib/schedule/statistics-part \
+	magic-team:access:sh-lib/rig/rig-portal-features.list \
 	\
 	magic-team:permissions:workspace:*:allow-write:*:source/**/MAGIC.md \
 	magic-team:permissions:workspace:*:allow-write:*:.local/temp/** \

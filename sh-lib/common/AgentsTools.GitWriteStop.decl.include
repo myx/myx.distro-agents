@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.GitWriteStop.decl.include -- the text layer of the git write guard: a served command text is read before it runs.
+## Sourced, never run. Functions only.
+##
+
+## Whether a command text runs a refused write over a source tree. A comment and a quoted string are not read, since
+## the words there run nothing, unless a shell runs that string: the argument of `bash -c`, `sh -lc` or `eval` is the text
+## that shell runs, so it is read as the commands it holds. One command a line: the separators, a brace and a backtick become
+## line ends, so the body of a shell function is read as the commands it holds, and the wrapper words before a command are
+## skipped -- `sudo git`, `GIT_DIR=x git`, `env git` and `echo a | git` are each read as the git command they are.
+AgentsToolsGitWriteSeek(){ ## command text, cwd
+	local seekText seekLine seekTree seekWrapped seekPass seekFound seekLead seekInner
+	local seekShellSq seekShellDq seekEvalSq seekEvalDq
+	agentsGitWriteCommand="" ; agentsGitWriteTree="" ; agentsGitWriteOperand="" ; agentsGitWriteAfterArgs=()
+	case "$1" in *git*) ;; *) return 1 ;; esac
+	## A part that cannot load refuses the text: an unjudged git command is never let through.
+	type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" || { agentsGitWriteCommand=unjudged ; agentsGitWriteTree="the guard could not load" ; return 0 ; }
+	agentsGitWriteBase="${2:-$PWD}"
+	## A shell started from the text runs the words of its own `-c` argument, so those words are read in its place. The
+	## unwrapping is builtin tests alone, so a call starts no process of its own here; a nesting whose quotes alternate is
+	## unwrapped again, up to three levels. The quoted data is stripped after it, so a nesting is read to its bottom. A text
+	## that starts no shell pays the `case` and nothing more.
+	seekText="$1"
+	case "$seekText" in *sh\ -*c*|*eval[[:space:]]*)
+		seekShellSq="(^|[[:space:];&|(])(([^[:space:];&|(]*/)?(ba|da|k|z)?sh)([[:space:]]+-[^[:space:]]+)*[[:space:]]+-[[:alnum:]]*c[[:alnum:]]*[[:space:]]+'([^']*)'"
+		seekShellDq='(^|[[:space:];&|(])(([^[:space:];&|(]*/)?(ba|da|k|z)?sh)([[:space:]]+-[^[:space:]]+)*[[:space:]]+-[[:alnum:]]*c[[:alnum:]]*[[:space:]]+"([^"]*)"'
+		seekEvalSq="(^|[[:space:];&|(])eval[[:space:]]+'([^']*)'"
+		seekEvalDq='(^|[[:space:];&|(])eval[[:space:]]+"([^"]*)"'
+		seekPass=0
+		while [ "$seekPass" -lt 3 ] ; do
+			seekPass=$(( seekPass + 1 ))
+			seekWrapped="$seekText"
+			if [[ $seekText =~ $seekShellSq ]] || [[ $seekText =~ $seekShellDq ]] ; then
+				seekFound="${BASH_REMATCH[0]}" ; seekLead="${BASH_REMATCH[1]}" ; seekInner="${BASH_REMATCH[6]}"
+			elif [[ $seekText =~ $seekEvalSq ]] || [[ $seekText =~ $seekEvalDq ]] ; then
+				seekFound="${BASH_REMATCH[0]}" ; seekLead="${BASH_REMATCH[1]}" ; seekInner="${BASH_REMATCH[2]}"
+			else
+				break
+			fi
+			seekText="${seekText%%"$seekFound"*}$seekLead$seekInner ;${seekText#*"$seekFound"}"
+			[ "$seekText" = "$seekWrapped" ] && break
+		done
+	esac
+	seekText="$( printf '%s\n' "$seekText" | sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
+	seekText="${seekText//[;&|({]/$'\n'}" ; seekText="${seekText//\`/$'\n'}"
+	set -f
+	while IFS= read -r seekLine ; do
+		set -- $seekLine
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				then|do|else|elif|exec|sudo|xargs|nohup|command|builtin|time|env) shift ; continue ;;
+				[A-Za-z_]*=*) shift ; continue ;;
+				'{'|'}') shift ; continue ;;
+			esac
+			break
+		done
+		[ $# -gt 0 ] || continue
+		case "${1##*/}" in git) ;; *) continue ;; esac
+		shift
+		AgentsToolsGitArgs "$@"
+		[ -n "$agentsGitWriteCommand" ] || continue
+		case "$agentsGitWriteCommand" in
+			push)
+				type AgentsToolsGitPushLands > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitPushLands.decl.include" || { agentsGitWriteTree="the guard could not load" ; set +f ; return 0 ; }
+				AgentsToolsGitPushLands text ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && { set +f ; return 0 ; }
+			;;
+			clone)
+				type AgentsToolsGitCloneLands > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitCloneLands.decl.include" || { agentsGitWriteTree="the guard could not load" ; set +f ; return 0 ; }
+				AgentsToolsGitCloneLands ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && { set +f ; return 0 ; }
+			;;
+		esac
+		AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} || continue
+		seekTree="$agentsGitWriteTree"
+		[ -n "$seekTree" ] || seekTree="$agentsGitWriteBase"
+		if AgentsToolsGitTreeIsSource "$seekTree" ; then
+			set +f
+			return 0
+		fi
+	done <<< "$seekText"
+	set +f
+	agentsGitWriteCommand="" ; agentsGitWriteTree=""
+	return 1
+}
+
+## The one refusal a served call makes: rc 0 where the text is a refused write over a source tree, its message printed and the
+## stop recorded, rc 1 where it is not. The session and the member are the caller's own, so both records name the run.
+AgentsToolsGitWriteStop(){ ## session, member, command text, cwd
+	if ! AgentsToolsGitWriteSeek "${3:-}" "${4:-}" ; then return 1 ; fi
+	type AgentsToolsGitWriteRefused > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWriteRefused.decl.include" || { printf 'ERROR: the command runs a git write over a source tree, so nothing was run.\n' ; return 0 ; }
+	if AgentsToolsGitWriteGranted "$agentsGitWriteTree" "${2:-}" "${1:-}" ; then return 1 ; fi
+	AgentsToolsGitWriteMessage "$agentsGitWriteTree" "$agentsGitWriteCommand"
+	AgentsToolsGitWriteRefused "$1" "$2" "$agentsGitWriteTree" "$agentsGitWriteCommand" "${4:-an unnamed place}"
+	return 0
+}

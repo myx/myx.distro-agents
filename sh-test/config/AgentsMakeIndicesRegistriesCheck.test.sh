@@ -173,7 +173,7 @@ echo "-- 2. the earlier name is the same operation --"
 rigOneSaid="$( rigSaid | LC_ALL=C sed "s/^# DistroAgentsTools $rigOne: /# DistroAgentsTools <as called>: /" )" ; rigOneBytes="$( rigBytes )" ; rigBefore="$( rigPrints )"
 rigRun "$rigEarlier" ; rigRc=$?
 rigAssert "$rigEarlier, with no name, ends 0, nothing on stdout, no error and no warning" "$rigRc $( rigOutBytes ) $( rigTroubles )" "0 0 0"
-rigAssert "it builds every file the one operation builds: each is a new file" "$( rigChanged "$rigBefore" )" "$rigFiled"
+rigAssert "it builds every file the one operation builds but spawned-sessions: the unreadable stamp's equal old count already makes it current" "$( rigChanged "$rigBefore" )" "${rigFiled/spawned-sessions /}"
 rigAssert "of the same bytes" "$( rigBytes )" "$rigOneBytes"
 rigAssert "and says the same lines, but for the name it was called by" "$( rigSaid | LC_ALL=C sed "s/^# DistroAgentsTools $rigEarlier: /# DistroAgentsTools <as called>: /" )" "$rigOneSaid"
 rigAssert "control: its own lines do carry its own name" "$( rigErrN "# DistroAgentsTools $rigEarlier: " ) $( rigErrN "# DistroAgentsTools $rigOne: " )" "8 0"

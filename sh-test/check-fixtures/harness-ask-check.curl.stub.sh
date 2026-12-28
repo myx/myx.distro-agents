@@ -45,7 +45,11 @@ case "$rigMethod" in
 			"$rigPost" "$rigPost" "$rigUserField" "${rigThread:+,\"thread_ts\":\"$rigThread\"}"
 	;;
 	conversations.info)
-		printf '{"ok":true,"channel":{"id":"CRIG00001","is_im":false,"is_mpim":false}}\n'
+		if [ -f "$RIG_SCENARIO/channel.info" ] ; then
+			cat "$RIG_SCENARIO/channel.info"
+		else
+			printf '{"ok":true,"channel":{"id":"CRIG00001","is_im":false,"is_mpim":false}}\n'
+		fi
 	;;
 	conversations.replies)
 		## A thread of its own answers from replies.<ts>.json; every other thread shares replies.json.

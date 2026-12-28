@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionRunHeaderRows.decl.include -- one reader of the session store, parsed only where it is asked.
+
+AgentsToolsSessionStoreSessionRunHeaderRows(){ ## -- stdin: run ids
+	local headerRun headerRecord headerIds=" " headerFiles=()
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	while IFS= read -r headerRun ; do
+		AgentsToolsSessionStoreSessionRunRecordInto headerRecord "$headerRun" || continue
+		headerIds="$headerIds$headerRun " ; headerFiles+=( "$headerRecord" )
+	done <<< "$( awk '! idSeen[ $0 ]++' )"
+	[ "${#headerFiles[@]}" -gt 0 ] || return 0
+	MDAT_HEADER_RUNS="$headerIds" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionRunHeaders.awk" "${headerFiles[@]}"
+}

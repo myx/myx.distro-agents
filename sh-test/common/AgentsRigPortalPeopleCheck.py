@@ -286,5 +286,10 @@ check("and the answer of one does not count", stateOf(act("person-suspend", "ivy
 check("such an admin is let in by the admins together, or by an owner, with the tier of before", (stateOf(act("person-suspend", "ivy", id="una-new", act="admit")), act("person-suspend", "olga", id="una-new", act="admit"), fieldsOf("una-new", "is-suspended", "tier")), ("open", DONE, ["no", "tier-admin"]))
 check("a call from a shell suspends nobody, whatever variable it carries", (contacts("--collect-contact", "--id", "hal", "--suspended", "yes", "--reached-by", "keeper-x", callerWords={"contactsTiersGiver": "boss", "managerPortalAccount": "boss"}).returncode, fieldsOf("hal", "is-suspended")), (1, ["no"]))
 
+print("-- 13. a feature that everyone has, hidden by a role --")
+with open(os.path.join(os.environ["MMDAPP"], "source/farm/web-lamp/data/access.list"), "a", encoding="utf-8") as accessStream:
+    accessStream.write("feature\tshelf\teveryone\ttier-admin\tShelf\tThe shelf\nrole:night\ttitle\tNight\nrole:night\trequires\thide:feature:shelf\n")
+check("the person comes with what each role hides, and with nothing where none does", [lookedAt("olga", personId, "hidden") for personId in ("role:night", "hal")], [[{"": ["shelf"], "role:night": ["shelf"]}], [{}]])
+
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

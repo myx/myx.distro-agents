@@ -60,7 +60,7 @@ if [ -n "$revokeSession" ] ; then
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	revokeStores=$'\n'"$( AgentsToolsPermissionRelatedStores "$revokeSession" )"$'\n'
 fi
-type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+type AgentsToolsSessionStoreSessionFoldersFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionFoldersFind.decl.include"
 while IFS= read -r revokeOne ; do
 	[ -f "$revokeOne/$revokeRef.md" ] && [ -f "$revokeOne/grants" ] || continue
 	if [ -n "$revokeSession" ] ; then

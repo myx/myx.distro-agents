@@ -7,6 +7,8 @@ AgentsToolsSessionRoutineFileInto(){ ## variable name, session id
 	local fileRoutine fileDir
 	printf -v "$1" '%s' ""
 	type AgentsToolsPermissionSessionRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSessionRoutine.decl.include" || return 1
+	## The record is read in a subshell, here and by the Wait's later reads of this session: the store is loaded first, so it is parsed once a process.
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
 	fileRoutine="$( AgentsToolsPermissionSessionRoutine "$2" )"
 	[ -n "$fileRoutine" ] || return 1
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1

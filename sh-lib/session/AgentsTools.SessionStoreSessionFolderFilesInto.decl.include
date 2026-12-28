@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionFolderFilesInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## the files of a session's folder ending in the suffix, into the named array
+AgentsToolsSessionStoreSessionFolderFilesInto(){ ## array variable, workspace, session, name suffix
+	local folderFilesVar="$1" folderFilesHere folderFilesOne
+	case "$folderFilesVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	eval "$folderFilesVar=()"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionFolderInto folderFilesHere "${2:-}" "${3:-}" || return 0
+	case "${4:-}" in ''|*/*) return 0 ;; esac
+	for folderFilesOne in "$folderFilesHere"/*"$4" ; do
+		[ -f "$folderFilesOne" ] && eval "$folderFilesVar+=( \"\$folderFilesOne\" )"
+	done
+	return 0
+}

@@ -95,7 +95,7 @@ printf '%s\n' \
 		'sh-lib/run/AgentsTools.RunProcesses.decl.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
 		'sh-lib/run/AgentsTools.RunLeft.decl.include|3|$keepFile.$$.aside|the file of one run, named by its spawn id: a stop or a kill of one run is one call at a time' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|2|$addDir/tokens.$$|inside the store of one session id, added to by its one harness process, a round after another' \
-		'sh-lib/common/AgentsTools.GitWrite.decl.include|1|ps -o command= -p $$|no file name: the pid of this shell handed to ps, which reads its own command line' \
+		'sh-lib/common/AgentsTools.GitGuardMake.decl.include|1|ps -o command= -p $$|no file name: the pid of this shell handed to ps, which reads its own command line' \
 		'sh-lib/common/AgentsTools.ToolingCall.decl.include|1|$$" ; export MDAT_GIT_GUARD_TOOLING|no file name: the pid of this call in the tooling-workspace guard token' \
 		'sh-lib/rig/AgentsRigPortalDispatchAsk.exec.include|1|portal-$askAccount-$$.md|no file name: the pid separates a second ask of the same portal account' \
 		'sh-lib/wait/AgentsTools.MemberWait.decl.include|1|sweepSelf="$$"|no file name: the pid of the shell that sweeps the stale wait folders, read at the top of its process; a call in a subshell reads its child’s parent instead' > "$rigTmp/list"

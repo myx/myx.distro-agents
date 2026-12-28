@@ -47,7 +47,7 @@ AgentsHarnessSessionChildrenInto(){ ## read variable, write variable, session
 	while IFS= read -r kidsRecord ; do
 		[ -n "$kidsRecord" ] || continue
 		kidsRoot="${kidsRecord%/*}"
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		type AgentsToolsSessionStoreSpawnedFolderNameInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnedFolderNameInto.decl.include"
 		if AgentsToolsSessionStoreSpawnedFolderNameInto kidsName "$kidsRoot" \
 			&& [ ! -L "$kidsRoot" ] && [ -d "$kidsRoot/output" ] && [ ! -L "$kidsRoot/output" ] && [ -d "$kidsRoot/input" ] && [ ! -L "$kidsRoot/input" ] ; then
 			[ -n "$kidsReal" ] || AgentsHarnessResolveDir "$MMDAPP/.local/agents/spawned" kidsReal

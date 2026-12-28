@@ -108,10 +108,10 @@ AgentsToolsMemberWaitMentions(){
 	## A quiet round writes no file: the result and its newest are put only where their content changed (AgentsToolsMemberWaitCorePut).
 	AgentsToolsMemberWaitCoreEmpty "$probeOut" || return 2
 	[ ! -e "$probeOut.newest" ] || rm -f "$probeOut.newest"
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 2
 	probeKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionKnown "$probeKey" || probeKey=""
+	[ -z "$probeKey" ] || type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 2
 	probeNow="${agentsWaitRoundNow:-$( date +%s )}"
 	type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include"
 	AgentsToolsSourceTtl probeTtl "mentions:$probeMember"
@@ -305,7 +305,6 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 	[ "$probeTarget" = "$probeMember" ] || return 2
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 2
 	## The team channel: where another source of this wait shows it, only the tag is said here.
 	[ "$agentsWaitCovered" != "?" ] || { type AgentsToolsMemberWaitCoreCoveredSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreCoveredSet.decl.include" ; agentsWaitCovered="$( AgentsToolsMemberWaitCoreCoveredSet "$probeMember" $agentsWaitCoverSources )" ; }
 	## The team channel is resolved once per process and member.
@@ -328,6 +327,7 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 	## The session thread: where the member's instance is present its rows are FYI, never work.
 	probeSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	probeThread=""
+	[ -z "$probeSession" ] || type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 2
 	[ -z "$probeSession" ] || probeThread="$( AgentsToolsSessionChatThread "$probeSession" )" || :
 	if [ -n "$probeThread" ] ; then
 		probeParts=$(( probeParts + 1 ))

@@ -83,6 +83,7 @@ rigRemind(){ ## output name [TZ]
 	## The reminders are an in-context helper with no operation: run inside the tool's own set-up context.
 	printf '%s\n' '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PendingReplyCollect.decl.include' \
 		'. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PendingReplyRemind.decl.include' \
+		'. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PendingReplyRemindRun.decl.include' \
 		'AgentsToolsPendingReplyRemindRun || exit 1' \
 	| ( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u ANTHROPIC_API_KEY -u OPENAI_API_KEY \
 		TZ="${2:-$rigTz}" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \

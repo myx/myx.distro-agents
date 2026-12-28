@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSpawnedRunRefusedReason.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## Why a run ended refused: the first line of the marker kept beside its record in its spawn folder. rc 1 where none is kept.
+AgentsToolsSessionStoreSpawnedRunRefusedReason(){ ## spawn folder id, run
+	local refusedFile refusedLine=""
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	printf -v refusedFile '%s/%s/%s/%s.refused' "${MMDAPP:-/nonexistent}" ".local/agents/spawned" "$1" "$2"
+	[ -f "$refusedFile" ] || return 1
+	IFS= read -r refusedLine < "$refusedFile" || [ -n "$refusedLine" ] || return 1
+	printf '%s\n' "$refusedLine"
+}

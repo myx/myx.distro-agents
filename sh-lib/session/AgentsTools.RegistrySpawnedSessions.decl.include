@@ -122,19 +122,30 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 	case "$rebuildStamp:$rebuildNow" in *[!0-9:]*|:*|*:) rebuildStamp="" ;; esac
 	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 	AgentsToolsFileMtime rebuildOwn "$MMDAPP/.local/agents/spawned-sessions.registry" || rebuildOwn=""
-	## THE STORE'S COUNT AS WELL AS ITS STAMP: a record added with an older date than the registry (a restored store, or a rig
-	## modelling a run that failed an hour ago) moves no stamp, so the stamp alone served a registry without it.
-	## THE COUNT THE LAST REBUILD SAW, NOT THE REGISTRY'S ROWS: the rebuild leaves some records out of its rows (a record with no
-	## tracking name, for one), so comparing the store's count with the registry's rows rebuilt the whole registry on every call. The count is written beside the registry by the rebuild that saw it, so equal
-	## counts mean one registry for one store, and one added record means exactly one rebuild.
-	rebuildRecords="$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | awk 'END { print NR ; }' )"
-	rebuildRows="$( LC_ALL=C sed -n 1p "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null )" || :
-	if [ -n "$rebuildStamp" ] && [ "$rebuildOwn" = "$rebuildStamp" ] && [ -n "$rebuildRows" ] && [ "${rebuildRecords:-x}" = "$rebuildRows" ] ; then
-		AgentsToolsLocalLockGive "$rebuildLock"
-		return 0
+	## THE STORE'S STAMP DECIDES WHERE IT IS READABLE: the registry is dated with the stamp it was built against, so an equal date
+	## means current and no record walk runs. WHERE IT IS UNREADABLE, the record count is the fallback: the count the last rebuild
+	## saw is written beside the registry and compared with the store's count. That count is not the registry's rows: the rebuild
+	## leaves some records out of its rows (a record with no tracking name, for one).
+	if [ -n "$rebuildStamp" ] ; then
+		if [ "$rebuildOwn" = "$rebuildStamp" ] ; then
+			AgentsToolsLocalLockGive "$rebuildLock"
+			return 0
+		fi
+	else
+		rebuildRecords="$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | awk 'END { print NR ; }' )"
+		rebuildRows="$( LC_ALL=C sed -n 1p "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null )" || :
+		if [ -n "$rebuildRows" ] && [ "${rebuildRecords:-x}" = "$rebuildRows" ] ; then
+			AgentsToolsLocalLockGive "$rebuildLock"
+			return 0
+		fi
 	fi
 	if AgentsToolsRegistries spawned-sessions AgentsToolsRegistrySpawnedSessions ; then
-		[ -z "$rebuildRecords" ] || printf '%s\n' "$rebuildRecords" > "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null || :
+		## A STAMP-READABLE REBUILD COMPUTES NO COUNT, so the count an earlier fallback wrote no longer describes this registry: empty its file.
+		if [ -n "$rebuildRecords" ] ; then
+			printf '%s\n' "$rebuildRecords" > "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null || :
+		else
+			: > "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null || :
+		fi
 		if [ -n "$rebuildStamp" ] ; then
 			[ "$rebuildStamp" -lt "$rebuildNow" ] || rebuildStamp=$(( rebuildStamp - 1 ))
 			rebuildDate="$( TZ=UTC0 date -r "$rebuildStamp" '+%Y%m%d%H%M.%S' 2> /dev/null || TZ=UTC0 date -d "@$rebuildStamp" '+%Y%m%d%H%M.%S' 2> /dev/null )" || :

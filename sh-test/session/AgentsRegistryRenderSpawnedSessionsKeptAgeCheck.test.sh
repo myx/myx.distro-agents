@@ -6,7 +6,7 @@
 ##   1. a young current copy validates, returning its cached rows without a refresh
 ##   2. a changed registry makes a young copy take the rebuild path
 ##   3. a record newer than a young copy makes it take the rebuild path
-##   4. an expired copy returns its kept rows at once and rebuilds without the stamp's record-count walk
+##   4. an expired copy returns its kept rows at once and rebuilds without a record-listing find
 ## RED RECIPE: before the age gate, case 4 counts two record-listing finds: the stamp's walk and the rebuild's.
 ## Offline: the rig's own store, removed at its end; no store of this machine is read.
 set -u
@@ -142,7 +142,7 @@ rigNewerAfter="$( rigKept agents 600 )"
 rigAssert "a record newer than the young cache is read by the rebuild" "$( printf '%s\n' "$rigNewerAfter" | awk '$8 == "run-b" { print $6 ; }' )" spawn-failed
 rigSettle || rigRefuse "the kept copy never settled after the newer record's rebuild"
 
-echo "-- 4. an expired cache returns its kept rows and rebuilds without the stamp walk --"
+echo "-- 4. an expired cache returns its kept rows and rebuilds without a record-listing find --"
 rigCachedNow="$( cat "$rigKeep" )"
 touch -t "$( rigStamp "$(( $( date +%s ) - 700 ))" )" "$rigKeep" || rigRefuse "the kept copy could not be dated past its TTL"
 rigExpiredAt="$( rigMtime )"
@@ -152,7 +152,7 @@ rigAssert "an expired cache returns its kept rows" "$( [ "$rigExpired" = "$rigCa
 rigWaitRefresh || rigRefuse "the expired cache's refresh did not finish"
 rigStampWalks="$( LC_ALL=C grep -c -F -- '-name *.spawn.md -type f' "$rigTmp/find.calls" 2> /dev/null || : )"
 printf '  MEASURED  record-listing find calls: %s\n' "$rigStampWalks"
-rigAssert "an expired cache rebuilds with one record-listing find, no stamp walk" "$rigStampWalks" 1
+rigAssert "an expired cache rebuilds with no record-listing find" "$rigStampWalks" 0
 rigAssert "the expired copy is replaced by the rebuild" "$( [ "$( rigMtime )" -gt "$rigExpiredAt" ] && printf rebuilt || printf old )" rebuilt
 rigExpiredAfter="$( rigKept agents 600 )"
 rigAssert "the rebuilt expired copy serves the same rows" "$( [ "$rigExpiredAfter" = "$rigCachedNow" ] && printf same || printf differs )" same

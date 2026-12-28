@@ -148,7 +148,7 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 			}
 			askSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-${MDAT_SESSION_ID:-}}}}"
 			## The refused call is shown from the record, never from the asker's words.
-			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			type AgentsToolsSessionStoreSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRefusalHeadersInto.decl.include"
 			if ! { AgentsHarnessSpawn "$toolRefusalId" && [ -n "$askSession" ] \
 				&& AgentsToolsSessionStoreSessionRefusalHeadersInto "$askSession" "$toolRefusalId" askRefusedOwner=owner askRefusedTool=tool askRefusedTarget=target ; } ; then
 				printf 'ERROR: %s: no refusal %s is recorded for this session, so there is nothing to ask permission for. Nothing was sent.\n' "$harnessAskName" "$toolRefusalId" ; return 1

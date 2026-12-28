@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionParentThreadFind.decl.include -- one thread reader of a run, parsed only where it is asked.
+
+## The thread of the session this run reports to (AgentsToolsRunRoute), from this run's own
+## spawn record, the one MDAT_SPAWN_SESSION_ID names: prints "<channel>:<ts> <session>" and
+## returns 0. Returns 1, nothing printed, when it reports to no session (a member, a person,
+## or no record), and 2, the session printed, when that session has no thread to find
+## (AgentsToolsReviewFlowToolsSpawnParentThread, which finds magic-coordinator's where the session has none).
+## The sandbox folder is named by tracking name or session id, so the store's own query finds the record.
+AgentsToolsSessionParentThreadFind(){
+	local parentRecord="" parentRoute parentSession parentThread=""
+	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSessionStoreSpawnRecordFindInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnRecordFindInto.decl.include"
+	AgentsToolsSessionStoreSpawnRecordFindInto parentRecord "${MMDAPP:-}" "${MDAT_SPAWN_SESSION_ID:-}" || return 1
+	## A run that reports to a session names that session's thread whether or not the member it reports to still runs there:
+	## naming the thread is no routing, and only a handback's route skips a member that is gone (AgentsToolsRunRoute).
+	parentRoute="$( AgentsToolsFrontmatterKey "$parentRecord" "reports-to" )"
+	case "$parentRoute" in
+		*:*) AgentsToolsRunRouteValid "$parentRoute" || parentRoute="" ;;
+		*) parentRoute="" ;;
+	esac
+	[ -n "$parentRoute" ] || parentRoute="$( AgentsToolsRunRoute "$parentRecord" )"
+	[ "$( AgentsToolsRunRouteKind "$parentRoute" )" = session ] || return 1
+	parentSession="${parentRoute%%:*}"
+	type AgentsToolsReviewFlowToolsSpawnParentThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowToolsSpawnParentThread.decl.include"
+	parentThread="$( AgentsToolsReviewFlowToolsSpawnParentThread "$parentSession" "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || :
+	if [ -z "$parentThread" ] ; then
+		printf '%s\n' "$parentSession" ; return 2
+	fi
+	printf '%s %s\n' "$parentThread" "$parentSession"
+}

@@ -78,6 +78,22 @@ sleep 3
 rigAssert "the live run's record still says started"       "$( rigStatus "$rigSpawned/rig-live/rig-live-$$.spawn.md" )" "spawn-started"
 kill -KILL "$rigLivePid" 2> /dev/null || :
 
+echo "-- 3. a run of another host, whose files changed within the stale hours, keeps its record open --"
+## Its own workspace, so no run with no process stands beside it: the pass of another host's run loads all it calls.
+rigWs="$rigTmp/ws-far" rigSpawned="$rigTmp/ws-far/.local/agents/spawned" rigHost=rig-other-host
+mkdir -p "$rigWs/.local/.agents" "$rigSpawned/rig-fresh" "$rigSpawned/rig-stale" "$rigWs/.local/agents/sessions/rig-fresh"
+cp "$rigTmp/ws/.local/.agents/magic-team.agent.env" "$rigWs/.local/.agents/magic-team.agent.env"
+rigRecord rig-fresh "rig-fresh-$$" "2026-11-01 00:00 +0000"
+rigRecord rig-stale "rig-stale-$$" "2026-11-01 00:00 +0000"
+touch -t 202611010000 "$rigSpawned/rig-stale/rig-stale-$$.spawn.md" "$rigSpawned/rig-stale"
+env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
+	MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+	MDAT_SPAWN_AGENT=magic-coordinator \
+	bash -c '. "$1" ; AgentsToolsAdvanceSpawnHousekeeping 1 magic-coordinator no-threads' rig "$rigHouse" > "$rigTmp/far.out" 2>&1
+rigAssert "CONTROL: the pass reaches another host's run, and closes the one past the stale hours" \
+	"$( [ "$( rigStatus "$rigSpawned/rig-stale/rig-stale-$$.spawn.md" )" = spawn-started ] && echo open || echo closed )" closed
+rigAssert "and keeps open the one changed within them" "$( rigStatus "$rigSpawned/rig-fresh/rig-fresh-$$.spawn.md" )" spawn-started
+
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ REGISTRY TTL CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1
 fi

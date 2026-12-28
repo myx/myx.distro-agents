@@ -463,7 +463,8 @@ rigAssert "an allow-session whose answer names nobody grants nothing, says so, a
 
 echo "-- 16. the confirmation to the owner of a mapped console: the same way, by reply or by click --"
 rigMapOwnerTo "$rigAcct"
-rm -f "$rigTmp"/post.* "$rigTmp/posts" "$rigTmp/reactions"
+## The post counter restarts, so replies kept under its old numbers would answer a new request: clear them too.
+rm -f "$rigTmp"/post.* "$rigTmp/posts" "$rigTmp/reactions" "$rigTmp"/replies.*
 rigAsk rig-asks-n keeper-myx question --select yes-no
 rigConfirmPend="$rigPend"
 rigSeenMark
@@ -520,6 +521,8 @@ rigBgDone 40
 rigAssert "a deny reply ends the wait with 1, and the question is untouched" "$rigBgStatus:$( rigOf "$rigX3Req" verdict ):$( rigStatus "$rigX3Pend" )" "1:deny:reply-pending:"
 
 rigToldMark="$( cat "$rigTmp/posts" 2> /dev/null || echo 0 )"
+rigOwnerDm="DRIG00001"
+printf '{"ok":true,"channel":{"id":"%s","is_im":true,"is_mpim":false,"user":"URIGOWNER"}}\n' "$rigOwnerDm" > "$rigTmp/channel.info"
 rigToldCount(){ ## text -- how many posts made since this section began hold it
 	local toldNo toldCount=0 toldLast
 	toldLast="$( cat "$rigTmp/posts" 2> /dev/null || echo 0 )"
@@ -539,17 +542,20 @@ rigThreadOpen(){ ## request id -- its thread read, with nobody having answered y
 }
 rigWaitAsk "$rigTmp/x4" rig-asks-p keeper-myx
 rigX4Pend="$rigPend" ; rigX4Req="$rigWReq" ; rigX4Pid="$rigBgPid"
+rigEdited="$( rigRecordOf "$rigX4Req" )" && ( . "$rigHere"/*/AgentsTools.Authority.decl.include && AgentsToolsAuthorityFieldSet "$rigEdited" channel "$rigOwnerDm" ) || rigRefuse "the channel of the request was not set"
 rigThreadReply "$rigX4Req" "sure, go ahead and do it"
 rigWaitFor 40 rigToldOnce 'names none of the answers'
 rigAssert "a free-text reply names no answer: the wait goes on, the request stays open, and the person is told once in the thread what to reply" "$( rigAlive "$rigX4Pid" ):$( rigOf "$rigX4Req" status ):$( rigToldCount 'names none of the answers' )" "alive:reply-pending:1"
 rigThreadReply "$rigX4Req" allow-once
 rigBgDone 40
 rigAssert "and a reply that names one ends it as ever" "$rigBgStatus:$( rigOf "$rigX4Req" verdict ):$( rigOf "$rigX4Pend" status )" "0:allow-once:reply-received"
-## The ask was made in the owner's direct conversation, where a message typed there (not as a reply in the thread) is read by no one.
+## The ask is a reply in a thread of the owner's direct conversation, so a message outside that thread is not an answer.
 rigWaitAsk "$rigTmp/x5" rig-asks-p keeper-myx
 rigX5Pend="$rigPend" ; rigX5Req="$rigWReq" ; rigX5Pid="$rigBgPid"
-rigThreadOpen "$rigX5Req"
-rigEdited="$( rigRecordOf "$rigX5Req" )" && ( . "$rigHere"/*/AgentsTools.Authority.decl.include && AgentsToolsAuthorityFieldSet "$rigEdited" channel DRIG00001 ) || rigRefuse "the channel of the request was not set"
+rigX5Root="1700000000.000090"
+rigEdited="$( rigRecordOf "$rigX5Req" )" && ( . "$rigHere"/*/AgentsTools.Authority.decl.include && AgentsToolsAuthorityFieldSet "$rigEdited" channel "$rigOwnerDm" thread-ts "$rigX5Root" ) || rigRefuse "the channel and thread of the request were not set"
+printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"thread root"},{"ts":"%s","user":"URIGSELF1","text":"the ask","thread_ts":"%s"}],"has_more":false}\n' \
+	"$rigX5Root" "$( rigOf "$rigX5Req" question-ts )" "$rigX5Root" > "$rigTmp/replies.$rigX5Root.json"
 printf '{"ok":true,"messages":[{"ts":"1700000700.000200","user":"URIGOWNER","text":"allow-once"},{"ts":"%s","user":"URIGSELF1","text":"the ask"}],"has_more":false}\n' "$( rigOf "$rigX5Req" question-ts )" > "$rigTmp/history.json"
 rigWaitFor 40 rigToldOnce 'outside this thread'
 rigAssert "a message the owner wrote in the direct conversation outside the thread is not an answer: the wait goes on and the person is told once to reply in the thread" "$( rigAlive "$rigX5Pid" ):$( rigOf "$rigX5Req" status ):$( rigToldCount 'outside this thread' )" "alive:reply-pending:1"
@@ -557,15 +563,16 @@ rm -f "$rigTmp/history.json"
 rigThreadReply "$rigX5Req" allow-once
 rigBgDone 40
 rigAssert "and the reply in the thread ends it" "$rigBgStatus:$( rigOf "$rigX5Req" verdict ):$( rigOf "$rigX5Pend" status )" "0:allow-once:reply-received"
+rm -f "$rigTmp/channel.info"
 
 echo "-- 17b. the waiter says it is alive; the second and third request post at once; a repeat joins the request already made --"
 rigWaitAsk "$rigTmp/y1" rig-asks-p keeper-myx
 rigY1Pend="$rigPend" ; rigY1Req="$rigWReq" ; rigY1Pid="$rigBgPid"
 rigThreadOpen "$rigY1Req"
-## Two progress lines are waited for, not a fixed time: on a loaded host the looks between them take longer.
-rigProgressTwice(){ [ "$( LC_ALL=C grep -c -E "^waiting [0-9]+s, [0-9]+ checks, 0 errors \(request $rigY1Req\)" "$rigTmp/y1.err" 2> /dev/null )" -ge 2 ] ; }
+## Two progress lines are waited for, not a fixed time: on a loaded host the looks between them take longer. The first look can come before the reply file exists, so its errors count need not be zero.
+rigProgressTwice(){ [ "$( LC_ALL=C grep -c -E "^waiting [0-9]+s, [0-9]+ checks, [0-9]+ errors \(request $rigY1Req\)" "$rigTmp/y1.err" 2> /dev/null )" -ge 2 ] ; }
 rigWaitFor 60 rigProgressTwice
-rigAssert "it prints a progress line now and then: how long it has waited, how many looks it made, how many failed" "$( LC_ALL=C grep -c -E "^waiting [0-9]+s, [0-9]+ checks, 0 errors \(request $rigY1Req\)" "$rigTmp/y1.err" | awk '{ print ( $1 >= 2 ) ? "repeated" : "only " $1 ; }' )" "repeated"
+rigAssert "it prints a progress line now and then: how long it has waited, how many looks it made, how many failed" "$( LC_ALL=C grep -c -E "^waiting [0-9]+s, [0-9]+ checks, [0-9]+ errors \(request $rigY1Req\)" "$rigTmp/y1.err" | awk '{ print ( $1 >= 2 ) ? "repeated" : "only " $1 ; }' )" "repeated"
 ## the first wait is pending; a second request for another session, and a third, are posted at once: nothing is held across a wait
 rigPosts1="$( cat "$rigTmp/posts" 2> /dev/null || echo 0 )"
 rigWaitAsk "$rigTmp/y2" rig-asks-u keeper-myx

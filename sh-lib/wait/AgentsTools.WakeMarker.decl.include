@@ -64,7 +64,6 @@ AgentsToolsWakeMarkerSession(){ ## team member
 	case "$wakeOf" in ''|*/*|*[[:space:]]*) return 1 ;; esac
 	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	while IFS= read -r wakeRecord ; do
 		[ -n "$wakeRecord" ] && [ -f "$wakeRecord" ] || continue
 		## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
@@ -81,6 +80,7 @@ AgentsToolsWakeMarkerSession(){ ## team member
 		case "$wakeSession" in ''|-|.|..|*/*|*[[:space:]]*) continue ;; esac
 		## A wait that stands names the session its member's messages enter; among several, the one that began first.
 		wakeSources=""
+		type AgentsToolsSessionStoreSessionWaitSourcesLineInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionWaitSourcesLineInto.decl.include"
 		AgentsToolsSessionStoreSessionWaitSourcesLineInto wakeSources "$wakeSession"
 		case " $wakeSources " in
 			*" wake:$wakeOf "*)

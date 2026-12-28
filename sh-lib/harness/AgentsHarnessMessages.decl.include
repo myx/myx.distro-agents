@@ -96,7 +96,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		answerWhere="" ; answerAge="${MDAT_OWED_REPLY_SECONDS:-1800}"
 		case "$answerAge" in ''|*[!0-9]*|0) answerAge=1800 ;; esac
 		type AgentsToolsOwedReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.decl.include" || echo "⛔ ERROR: AgentsTools.OwedReplies.decl.include did not load, so the newest message you were asked in is not looked up" >&2
-		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include" || echo "⛔ ERROR: AgentsTools.SessionThreads.decl.include did not load, so the thread this session was started for is not looked up" >&2
+		type AgentsToolsRequestThreadInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.RequestThreadInto.decl.include" || echo "⛔ ERROR: AgentsTools.RequestThreadInto.decl.include did not load, so the thread this session was started for is not looked up" >&2
 		if AgentsToolsOwedRepliesNewest answerWhere "$harnessAgent" "" "" "$(( 10#$answerAge * 3 ))" ; then
 			toolTarget="$answerWhere"
 			toolShown="$answerWhere (the thread of the newest message you were asked in)"
@@ -303,15 +303,16 @@ AgentsHarnessToolListAgents(){
 	esac
 	## under a failed row its reason: the death found, else the first line of the run's refusal marker
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	( . "$listRegistries" ; AgentsToolsRegistryRenderSpawnedSessionsKept "$toolView" 60 "$toolSessionId" "$toolState" ) 2>&1 \
 		| while IFS= read -r listRow || [ -n "$listRow" ] ; do
 			printf '%s\n' "$listRow"
 			read -r -a listWords <<< "$listRow"
 			[ "${#listWords[@]}" = 13 ] && [ "${listWords[12]}" = failed ] && [ "${listWords[7]}" != - ] || continue
 			if [ "${listWords[5]}" = spawn-ended-without-close ] ; then
+				type AgentsToolsSessionStoreSessionRunDeathFound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunDeathFound.decl.include"
 				listReason="$( AgentsToolsSessionStoreSessionRunDeathFound "${listWords[1]}" "${listWords[7]}" )" && printf 'reason: the process died, found %s\n' "$listReason"
 			else
+				type AgentsToolsSessionStoreSpawnedRunRefusedReason > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnedRunRefusedReason.decl.include"
 				listReason="$( AgentsToolsSessionStoreSpawnedRunRefusedReason "${listWords[0]}" "${listWords[7]}" )" && printf 'reason: %s\n' "$listReason"
 			fi
 		done

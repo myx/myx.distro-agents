@@ -7,7 +7,7 @@ AgentsToolsMemberWaitActivityIdle(){ ## the sources of the wait, as they stand a
 	local idleRound="" idleEpoch="" idleWord="" idleDefaults idleOne idleBusy
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 0
 	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStoreSessionActivityInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionActivityInto.decl.include"
 	AgentsToolsSessionStoreSessionActivityInto idleEpoch idleWord "$MDAT_SPAWN_SESSION_ID" "" idleRound || return 0
 	[ "$idleWord" = "tool Wait" ] || return 0
 	type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"

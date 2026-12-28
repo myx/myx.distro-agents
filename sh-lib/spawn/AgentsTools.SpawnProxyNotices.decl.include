@@ -128,6 +128,7 @@ AgentsToolsSpawnProxyNoticesEndNotice(){ ## the run's record, what its closer sa
 		## A run that reports to no one is told to no one: its report, if any, said what it did.
 		none) return 0 ;;
 		session)
+			type AgentsToolsSessionParentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionParentThreadFind.decl.include"
 			endRouted="$( MDAT_SPAWN_SESSION_ID="$endRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || :
 			endRouted="${endRouted%% *}"
 			AgentsToolsSpawnSandboxInputConversationThreadValid "$endRouted" || endRouted=""

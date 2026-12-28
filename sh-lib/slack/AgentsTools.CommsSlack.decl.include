@@ -287,7 +287,7 @@ AgentsToolsResolveSlackWorkspaceDomain(){
 AgentsToolsCommsSlackWhere(){ ## acting member
 	local whereDomain="" whereOwn=""
 	## The invited member's own settings are read below; the include that answers where they are is taken here, not hoped for.
-	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+	type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 	whereDomain="$( AgentsToolsResolveSlackWorkspaceDomain "${1:-}" 2> /dev/null )" || :
 	## An invited member's own Slack settings, where this workspace holds none for it, are those of the workspace it is set up in (AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere): said where the call reads its own at all.
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"

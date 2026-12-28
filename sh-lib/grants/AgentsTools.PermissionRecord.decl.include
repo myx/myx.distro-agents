@@ -83,6 +83,7 @@ AgentsToolsPermissionRefusalRecordInto(){ ## variable, refusal id, session id (m
 		;;
 	esac
 	## The store of this workspace alone: a refusal another workspace keeps is not this one's to read.
+	type AgentsToolsSessionStoreSessionFoldersFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionFoldersFind.decl.include"
 	while IFS= read -r recordFolder ; do
 		[ -f "$recordFolder/${2}.md" ] || continue
 		printf -v "$1" '%s' "$recordFolder/${2}.md"

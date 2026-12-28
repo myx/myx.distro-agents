@@ -803,9 +803,9 @@ AgentsToolsDispatcherScheduleDismiss(){ ## spawn record, why (a clause of the li
 		printf 'work-duty: %s of %s did not take its dismissal, so it was ended the hard way\n' "$dismissSpawn" "$dismissMember"
 		return 0
 	fi
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	## `now` also tells a working run, which reads it at its next Wait, after the item in hand.
 	if [ "${3:-}" != now ] ; then
+		type AgentsToolsSessionStoreSessionActivityInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionActivityInto.decl.include"
 		AgentsToolsSessionStoreSessionActivityInto dismissActivityAt dismissActivityWord "$dismissSpawn" "" || return 0
 		case "$dismissActivityWord" in
 			'tool Wait'|'tool AskQuestion'|'tool AskUserQuestion'|'tool ConfirmReadback'|'tool EscalateDecision'|'tool RequestPermission'|'tool ProposeApprove'|idle) ;;

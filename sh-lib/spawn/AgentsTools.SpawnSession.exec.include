@@ -305,8 +305,8 @@ case "$1" in
 				set +e ; return 1
 			fi
 			AgentsToolsTeamRegistryStartCheck "$spawnCheckMember" "$spawnCheckFolder" "--spawn-session" || { set +e ; return 1 ; }
-			type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include" || { set +e ; return 1 ; }
-			AgentsToolsMemberWorkspaceResolve "$spawnCheckMember" "--spawn-session" > /dev/null || { set +e ; return 1 ; }
+			type AgentsToolsMemberWorkspaceSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include" || { set +e ; return 1 ; }
+			AgentsToolsMemberWorkspaceSkillsetBring "$spawnCheckMember" "--spawn-session" > /dev/null || { set +e ; return 1 ; }
 		done
 
 		## the participants given, by the invitees roster
@@ -461,6 +461,7 @@ case "$1" in
 			local partitionArgsFile="" partitionTaskFile="" partitionIdentifyFile="" partitionNotesFile="" partitionScopesFile=""
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 			AgentsToolsSessionStoreSpawnRecordInto partitionRecord "$MMDAPP" "$partitionParentId" "$partitionParentId" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: could not name the record of the agent-less parent $partitionParentId -- nothing was started" >&2 ; set +e ; return 1 ; }
+			type AgentsToolsSessionStoreSpawnPartitionFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnPartitionFileInto.decl.include"
 			AgentsToolsSessionStoreSpawnPartitionFileInto partitionArgsFile "$MMDAPP" "$partitionParentId" args || return 1
 			AgentsToolsSessionStoreSpawnPartitionFileInto partitionTaskFile "$MMDAPP" "$partitionParentId" task || return 1
 			AgentsToolsSessionStoreSpawnPartitionFileInto partitionIdentifyFile "$MMDAPP" "$partitionParentId" identify || return 1

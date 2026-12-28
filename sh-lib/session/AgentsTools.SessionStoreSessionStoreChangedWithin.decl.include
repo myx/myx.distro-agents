@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionStoreChangedWithin.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## rc 0 something changed within the minutes; `files` counts files only, `entries` folders too
+AgentsToolsSessionStoreSessionStoreChangedWithin(){ ## minutes, files|entries, spawned folder, session or run id...
+	local changedMinutes="$1" changedType="$2" changedPath changedPaths=() changedFound=""
+	case "${3:-}" in ''|-|.|..|*/*) ;; *) changedPaths+=( "${MMDAPP:-/nonexistent}/.local/agents/spawned/$3" ) ;; esac
+	shift 3
+	for changedPath in "$@" ; do
+		case "$changedPath" in ''|-|.|..|*/*) ;; *) changedPaths+=( "${MMDAPP:-/nonexistent}/.local/agents/sessions/$changedPath" ) ;; esac
+	done
+	[ "${#changedPaths[@]}" -gt 0 ] || return 1
+	case "$changedType" in
+		files) changedFound="$( find "${changedPaths[@]}" -type f -mmin "-$changedMinutes" -print -quit 2> /dev/null )" ;;
+		*) changedFound="$( find "${changedPaths[@]}" -mmin "-$changedMinutes" -print -quit 2> /dev/null )" ;;
+	esac
+	[ -n "$changedFound" ]
+}

@@ -96,7 +96,7 @@ DistroAgentsContacts(){
 	case "${agentsCommonFronted:-}:$1: ${*:3} " in
 		:--client-operation-run:*) ;;
 		:*:*" --team-member "*)
-			hoistOperation="$1"
+			hoistOperation="$1" hoistPairs=() hoistRest=()
 			shift
 			while [ $# -gt 0 ] ; do
 				case "$1" in

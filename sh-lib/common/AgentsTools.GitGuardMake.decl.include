@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.GitGuardMake.decl.include -- writes the guard `git` and its BASH_ENV file, and puts them first on PATH.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsGitGuardMake(){ ## folder -- writes the guard `git` and its BASH_ENV file there; the same text is kept
+	local guardHere guardText guardTemp guardHad
+	guardHere="$( cd -P "${BASH_SOURCE[0]%/*}" 2> /dev/null && pwd -P )/AgentsTools.GitWrite.decl.include"
+	guardText='#!/usr/bin/env bash'$'\n'"[ -f \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include\" ] || MDLT_ORIGIN='${guardHere%/myx/myx.distro-agents/sh-lib/common/*}'"$'\n'". '$guardHere' || exit 1"$'\n''AgentsToolsGitGuard "$@"'
+	guardHad="" ; { IFS= read -r -d '' guardHad < "$1/git" ; } 2> /dev/null || :
+	if [ "$guardHad" != "$guardText"$'\n' ] || [ ! -x "$1/git" ] ; then
+		## The folder alone is made, never its parents: a guard folder stands only in a workspace's own existing .local/agents.
+		{ [ -d "$1" ] || mkdir "$1" ; } || return 1
+		guardTemp="$( mktemp "$1/git.XXXXXX" 2> /dev/null )" || return 1
+		printf '%s\n' "$guardText" > "$guardTemp" && chmod +x "$guardTemp" && mv -f "$guardTemp" "$1/git" || return 1
+	fi
+	## The folder is complete only with the file a non-interactive bash reads first, so a guard folder made here is one a
+	## server declaration can name whole: its `git`, and the BASH_ENV that puts the folder back on PATH in every child shell.
+	AgentsToolsGitGuardEnvFile "$1" || :
+	return 0
+}
+
+## The guard first on this process's PATH, exported once, so every child carries it too: a shell a run starts, the MCP
+## servers the harness launches for `execute` and for myx.common, and the shell each of those starts in turn. Called at a
+## run's start and before any command, so a channel this file never sees still meets the guard where it runs git.
+##
+## A PATH entry is one lookup order, and a shell that rebuilds PATH steps over it: through `bash -lc` the guard folder moved
+## from position 1 to 11 in a measurement on 2026-11-27, and `/usr/bin/git` answered. So the refusal is also sited where the
+## command runs: BASH_ENV names a file every non-interactive bash of that environment reads before its own first command,
+## and the file puts the guard folder back at the front of the PATH that shell then uses. Lookup order itself is left alone,
+## because a shell function named `git` would shadow the very guard the folder holds.
+AgentsToolsGitGuardPath(){ ## [<workspace>]
+	local pathWorkspace="${1:-${MMDAPP:-}}" pathFolder=""
+	## An absolute workspace only: a relative one would name a folder under wherever the process stands, a source tree included.
+	case "$pathWorkspace" in /?*) ;; *) return 0 ;; esac
+	pathFolder="${pathWorkspace%/}/.local/agents/guard-bin"
+	AgentsToolsGitGuardMake "$pathFolder" || return 0
+	case ":$PATH:" in *":$pathFolder:"*) ;; *) PATH="$pathFolder:$PATH" ; export PATH ;; esac
+	AgentsToolsGitGuardEnvFile "$pathFolder" || :
+	return 0
+}
+
+## The BASH_ENV file of the guard folder: a non-interactive bash reads it before its first command, and a login bash
+## reads it after /etc/profile has rebuilt PATH, whatever that shell does to PATH afterwards, so the git it runs is found
+## in the guard folder first. A BASH_ENV already set is chained, never replaced, since another tool may keep its own
+## startup there. Kept while its text is the same, written again where it differs, and named in the environment by every
+## process that calls this, a kept file or a new one.
+AgentsToolsGitGuardEnvFile(){ ## folder
+	local envFolder="$1" envTemp envText envHad="" envChain="${MDAT_GIT_GUARD_CHAIN:-}" envCall
+	envCall="$( cd -P "${BASH_SOURCE[0]%/*}" 2> /dev/null && pwd -P )/AgentsTools.ToolingCall.decl.include"
+	printf -v envText '%s' '## The git guard of a run (AgentsTools.GitGuardMake.decl.include, AgentsToolsGitGuardEnvFile). A non-interactive bash reads this
+## before its first command, and a login bash after /etc/profile has rebuilt PATH, so the git it runs is the guard’s
+## whatever that shell does to PATH afterwards.
+## The chain is loaded once a shell: a chain that names a guard file of its own would load this file again without end.
+if [ -z "${MDAT_GIT_GUARD_CHAINED:-}" ] && [ -n "${MDAT_GIT_GUARD_CHAIN:-}" ] && [ "$MDAT_GIT_GUARD_CHAIN" != "$BASH_ENV" ] && [ -f "$MDAT_GIT_GUARD_CHAIN" ] ; then
+	MDAT_GIT_GUARD_CHAINED=1
+	. "$MDAT_GIT_GUARD_CHAIN"
+	unset MDAT_GIT_GUARD_CHAINED
+fi
+## The folder goes to the FRONT unless it is already there, even where a parent left it further along: a login shell
+## rebuilds PATH through /etc/profile, which keeps a folder the parent added at whatever position it held, after the
+## real git. Builtins only, since this file runs in every child shell of the run.
+case "$PATH" in
+	"$MDAT_GIT_GUARD_FOLDER"|"$MDAT_GIT_GUARD_FOLDER":*) ;;
+	*) PATH="$MDAT_GIT_GUARD_FOLDER:$PATH" ; export PATH ;;
+esac
+## A tooling call -- a .fn.sh, or a shell text calling `Distro <Tool>` -- runs only where its MMDAPP is the selected workspace
+## (@TOOLING_CALL@). A pass kept above shortens the walk to the process that passed. This file runs before $0 names the
+## script, so the process reads its own command line once.
+agentsToolingLine="$( ps -o command= -p $$ 2> /dev/null )"
+case "$agentsToolingLine" in
+	*.fn.sh|*.fn.sh[[:space:]]*) agentsToolingLine="${agentsToolingLine%%.fn.sh*}" ; . "@TOOLING_CALL@" && AgentsToolsToolingCall "${agentsToolingLine##* }.fn.sh" || exit 1 ;;
+	*) [[ ! ${BASH_EXECUTION_STRING:-} =~ (^|[^A-Za-z0-9_])Distro[[:space:]] ]] || { . "@TOOLING_CALL@" && AgentsToolsToolingCall Distro ; } || exit 1 ;;
+esac
+unset agentsToolingLine
+'
+	envText="${envText//@TOOLING_CALL@/$envCall}"
+	{ IFS= read -r -d '' envHad < "$envFolder/bash-env.sh" ; } 2> /dev/null || :
+	if [ "$envHad" != "$envText" ] ; then
+		{ [ -d "$envFolder" ] || mkdir "$envFolder" ; } || return 1
+		envTemp="$( mktemp "$envFolder/bash-env.XXXXXX" 2> /dev/null )" || return 1
+		printf '%s' "$envText" > "$envTemp" && [ -s "$envTemp" ] && mv -f "$envTemp" "$envFolder/bash-env.sh" || { rm -f "$envTemp" ; return 1 ; }
+		: > "$envFolder/.gitwrite-env"
+	fi
+	## A BASH_ENV that is a guard's own file is never chained: that file would load this one's chain again.
+	case "${BASH_ENV:-}" in ''|"${MDAT_GIT_GUARD_FOLDER:-/nonexistent}/bash-env.sh"|"$envFolder/bash-env.sh") ;; *) [ -n "$envChain" ] || envChain="$BASH_ENV" ;; esac
+	MDAT_GIT_GUARD_FOLDER="$envFolder" MDAT_GIT_GUARD_CHAIN="$envChain" BASH_ENV="$envFolder/bash-env.sh"
+	export MDAT_GIT_GUARD_FOLDER MDAT_GIT_GUARD_CHAIN BASH_ENV
+	return 0
+}

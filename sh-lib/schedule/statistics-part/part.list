@@ -1,9 +1,10 @@
 ## The statistics of the runs as a part of the rig portal. The fields of a call come from its syntax line in the help.
 part	Statistics	line	tier-owner
-call	home	read	tier-owner
-call	tokens	read	tier-owner
+feature	hub-statistics	tier-owner	tier-owner	Statistics	The tokens of the runs, and how the routines ran
+call	home	read	hub-statistics
+call	tokens	read	hub-statistics
 about	tokens	Tokens of the runs
 syntax	tokens	sh-lib/help/Help.DistroAgentsTools.exec.include	DistroAgentsDispatcher.fn.sh	--token-stats
-call	routines	read	tier-owner
+call	routines	read	hub-statistics
 about	routines	Runs of the routines
 syntax	routines	sh-lib/help/Help.DistroAgentsTools.exec.include	DistroAgentsDispatcher.fn.sh	--routine-stats

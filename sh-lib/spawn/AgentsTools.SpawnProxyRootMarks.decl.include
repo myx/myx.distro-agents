@@ -134,7 +134,7 @@ AgentsToolsSpawnProxyRootMarksPauseMarks(){ ## session id
 ## records. Nothing where no session holds one. Never fails its caller.
 AgentsToolsSpawnProxyRootMarksMarkRetry(){
 	local retrySession
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
+	type AgentsToolsSessionStoreSessionsMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionsMarked.decl.include" || return 1
 	for retrySession in $( AgentsToolsSessionStoreSessionsMarked root.want ) ; do
 		AgentsToolsSpawnProxyRootMarksMarkPlace "$retrySession"
 	done

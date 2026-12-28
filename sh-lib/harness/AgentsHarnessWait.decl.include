@@ -420,7 +420,9 @@ AgentsHarnessToolWait(){
 		## A held dismissal, given once it may be: kept as this run's and printed as the Wait result.
 		local giveBy="" giveHandback=""
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		type AgentsToolsSessionStoreSessionDismissHeldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionDismissHeldInto.decl.include"
 		if AgentsToolsSessionStoreSessionDismissHeldInto giveBy giveHandback "$MDAT_SPAWN_SESSION_ID" && ! AgentsHarnessDismissWaits > /dev/null ; then
+			type AgentsToolsSessionStoreSessionDismissHeldDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionDismissHeldDrop.decl.include"
 			AgentsToolsSessionStoreSessionDismissHeldDrop "$MDAT_SPAWN_SESSION_ID"
 			AgentsHarnessDismissedKeep "${giveBy:-unknown}"
 			[ "$giveHandback" != "handback-given" ] || : > "$( AgentsHarnessWait ).handback" 2> /dev/null || :

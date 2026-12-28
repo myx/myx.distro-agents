@@ -134,7 +134,7 @@ printf 'rig-control rig-control - host plain-agent spawn-succeeded 0 rig-control
 : > "$rigTmp/control.log"
 env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigTmp/home" MMDAPP="$rigTmp/control-ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	BASH_ENV="$rigTmp/trace.sh" DBGLOG="$rigTmp/control.log" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionFoldersFind.decl.include" || exit 1
 		AgentsToolsSessionStoreSessionFoldersFind "$MMDAPP" grants > /dev/null
 		LC_ALL=C awk "END { print NR + 0 }" "$MMDAPP/.local/agents/spawned-sessions.registry" > /dev/null
 	' || rigRefuse "the control call for the trace instrument failed"

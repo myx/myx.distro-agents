@@ -417,7 +417,8 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		printf 'ERROR: the command scans a whole tree (%s), which costs every other call on this machine its pace for minutes. Name the one folder the task needs (a project folder, one session or store entry), read the registries the tooling keeps (--spawns, --tasks, the member index), or ask the owner of that store for a read operation. Nothing was started.\n' "$toolGuardFound"
 		return 0
 	fi
-	type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include"
+	type AgentsToolsGitWriteStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWriteStop.decl.include" \
+		|| { printf 'ERROR: the git write guard could not load, and no command runs without it. Nothing was run.\n' ; return 0 ; }
 	if AgentsToolsGitWriteStop "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "${harnessAgent:-this run}" "$toolCommand" "$toolCwd" ; then
 		return 0
 	fi
@@ -470,7 +471,8 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 	if [ -z "${harnessGuardsMade:-}" ] ; then
 		type AgentsToolsSandboxLinks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include"
 		[ -d "$MMDAPP/.local/agents" ] || mkdir -p "$MMDAPP/.local/agents" 2> /dev/null || :
-		AgentsToolsLnGuardMake "$MMDAPP/.local/agents/guard-bin" && AgentsToolsGrepGuardMake "$MMDAPP/.local/agents/guard-bin" && AgentsToolsGitGuardMake "$MMDAPP/.local/agents/guard-bin" || {
+		AgentsToolsLnGuardMake "$MMDAPP/.local/agents/guard-bin" && AgentsToolsGrepGuardMake "$MMDAPP/.local/agents/guard-bin" \
+			&& { type AgentsToolsGitGuardMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitGuardMake.decl.include" ; } && AgentsToolsGitGuardMake "$MMDAPP/.local/agents/guard-bin" || {
 			printf 'ERROR: the guards against a link into source and a git write over it could not be made in %s, and no command runs without them. Nothing was run.\n' "$MMDAPP/.local/agents/guard-bin" ; return 0
 		}
 		harnessGuardsMade=1

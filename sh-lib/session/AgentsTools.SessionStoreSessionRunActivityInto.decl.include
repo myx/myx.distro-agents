@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionRunActivityInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+AgentsToolsSessionStoreSessionRunActivityInto(){ ## word variable, run (may be empty)
+	local activityVar="$1" activityDir="" activityLine activityLast="" activityEnded="" activityYear activityMonth activityStamp
+	case "$activityVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	printf -v "$activityVar" '%s' "working"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionFolderInto activityDir "${MMDAPP:-}" "${2:-}" || return 0
+	[ -f "$activityDir/milestones" ] || return 0
+	while IFS= read -r activityLine || [ -n "$activityLine" ] ; do
+		[ -z "$activityLine" ] || activityLast="$activityLine"
+	done < "$activityDir/milestones"
+	case "$activityLast" in
+		[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z' wait going idle') ;;
+		[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z' ask going idle') printf -v "$activityVar" '%s' "waiting" ; return 0 ;;
+		*) return 0 ;;
+	esac
+	[ -f "$activityDir/wait/state" ] || { printf -v "$activityVar" '%s' "waiting" ; return 0 ; }
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	AgentsToolsFileMtime activityEnded "$activityDir/wait/state" || activityEnded=""
+	## A wait/state that cannot be dated says nothing of a wait: working, as any run not known to wait.
+	case "$activityEnded" in ''|*[!0-9]*) return 0 ;; esac
+	## the line's ISO time as epoch seconds, by the calendar alone
+	activityYear=$(( 10#${activityLast:0:4} )) ; activityMonth=$(( 10#${activityLast:5:2} ))
+	[ "$activityMonth" -gt 2 ] || { activityYear=$(( activityYear - 1 )) ; activityMonth=$(( activityMonth + 12 )) ; }
+	activityStamp=$(( ( 365 * activityYear + activityYear / 4 - activityYear / 100 + activityYear / 400 + ( 153 * ( activityMonth - 3 ) + 2 ) / 5 + 10#${activityLast:8:2} - 719469 ) * 86400 + 10#${activityLast:11:2} * 3600 + 10#${activityLast:14:2} * 60 + 10#${activityLast:17:2} ))
+	[ "$activityEnded" -lt "$activityStamp" ] || return 0
+	printf -v "$activityVar" '%s' "waiting"
+	return 0
+}

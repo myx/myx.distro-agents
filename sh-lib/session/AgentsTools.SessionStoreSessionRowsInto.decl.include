@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionRowsInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+AgentsToolsSessionStoreSessionRowsInto(){ ## array variable, workspace (default MMDAPP)
+	local rowsVar="$1" rowsWs="${2:-${MMDAPP:-}}" rowsFile rowsLine measuredRows="" measuredDated="" measuredAny="false"
+	case "$rowsVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	case "${rowsWs%/}" in ''|/) return 1 ;; esac
+	eval "$rowsVar=()"
+	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
+	rowsFile="${rowsWs%/}/.local/agents/spawned-sessions.registry"
+	if [ "${rowsWs%/}" = "${MMDAPP%/}" ] ; then
+		AgentsToolsRegistrySpawnedSessionsRebuild || return 1
+		## The state of a session is derived from the asks still open, so their registry is brought current here too.
+		type AgentsToolsRegistryPendingRepliesRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.decl.include"
+		AgentsToolsRegistryPendingRepliesCurrent || return 1
+	fi
+	[ -f "$rowsFile" ] || return 0
+	AgentsToolsRegistryMeasureRows "$rowsFile" "" "" 17 || return 1
+	while IFS= read -r rowsLine ; do
+		[ -n "$rowsLine" ] || continue
+		eval "$rowsVar+=( \"\$rowsLine\" )"
+	done <<< "$measuredDated"
+	return 0
+}

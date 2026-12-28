@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionRunFacts.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## `<id> TAB <fact> TAB <value>` rows for the facts named, in a fixed few processes for any number of ids
+AgentsToolsSessionStoreSessionRunFacts(){ ## fact... -- stdin: run or session ids
+	local factsWanted="$*" factsIds="" factsId factsDir factsStamp
+	local factsStampKeys=() factsStampFiles=() factsFeedIds=() factsFeedFiles=() factsStampText factsFeedText factsFeedFilesText
+	while IFS= read -r factsId ; do
+		case "$factsId" in ''|-|.|..|*/*|*[[:space:]]*) continue ;; esac
+		factsIds="$factsIds$factsId"$'\n'
+		factsDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$factsId"
+		[ -d "$factsDir" ] || continue
+		## Each fact of a named file, from one table: the fact the caller asked for, and the leaf its file sits at.
+		for factsStamp in wait-state-at:wait/state usage-limit-at:usage-limit ; do
+			case " $factsWanted " in *" ${factsStamp%%:*} "*) ;; *) continue ;; esac
+			[ ! -f "$factsDir/${factsStamp#*:}" ] || { factsStampKeys+=( "$factsId"$'\t'"${factsStamp%%:*}" ) ; factsStampFiles+=( "$factsDir/${factsStamp#*:}" ) ; }
+		done
+		case " $factsWanted " in
+			*" event "*|*" tool "*)
+				if [ -s "$factsDir/feed" ] ; then factsFeedIds+=( "$factsId" ) ; factsFeedFiles+=( "$factsDir/feed" )
+				elif [ -s "$factsDir/feed.posting" ] ; then factsFeedIds+=( "$factsId" ) ; factsFeedFiles+=( "$factsDir/feed.posting" ) ; fi
+			;;
+		esac
+	done <<< "$( awk '! idSeen[ $0 ]++' )"
+	## one stat for all; a file gone since the test shortens the answer, and then no second is printed at all
+	if [ "${#factsStampFiles[@]}" -gt 0 ] ; then
+		printf -v factsStampText '%s\n' "${factsStampKeys[@]}"
+		case "$OSTYPE" in
+			linux*) LC_ALL=C stat -c '%Y' "${factsStampFiles[@]}" 2> /dev/null ;;
+			*) LC_ALL=C stat -f '%m' "${factsStampFiles[@]}" 2> /dev/null ;;
+		esac | MDAT_STAMP_KEYS="${factsStampText%$'\n'}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionStampRows.awk"
+	fi
+	## the end of a feed (or feed.posting, held by a poster) gives the last events and the last tool call
+	if [ "${#factsFeedFiles[@]}" -gt 0 ] ; then
+		printf -v factsFeedText '%s\n' "${factsFeedIds[@]}"
+		printf -v factsFeedFilesText '%s\n' "${factsFeedFiles[@]}"
+		MDAT_FEED_IDS="${factsFeedText%$'\n'}" MDAT_FEED_FILES="${factsFeedFilesText%$'\n'}" \
+			MDAT_FEED_WANT="$factsWanted" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionFactsFeed.awk"
+	fi
+	printf '%s' "$factsIds" | MDAT_SESSION_FACTS_STORE="${MMDAPP:-/nonexistent}/.local/agents/sessions" LC_ALL=C awk -v factsWanted="$factsWanted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionFactsFiles.awk"
+}

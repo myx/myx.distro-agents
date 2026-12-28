@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionRunDeathFound.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## the last found= word of the run's first line in the death record; rc 1 where it names none
+AgentsToolsSessionStoreSessionRunDeathFound(){ ## session, run
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	[ -n "${2:-}" ] && AgentsToolsSessionStoreSessionHasDeathRecord "${1:-}" || return 1
+	local foundLine foundAt=""
+	while IFS= read -r foundLine || [ -n "$foundLine" ] ; do
+		case "$foundLine" in "$2 "*) ;; *) continue ;; esac
+		case "$foundLine" in *" found="*) foundAt="${foundLine##* found=}" ; foundAt="${foundAt%% *}" ;; esac
+		break
+	done < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead"
+	[ -n "$foundAt" ] || return 1
+	printf '%s\n' "$foundAt"
+}

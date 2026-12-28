@@ -59,6 +59,7 @@ rigCloseOnce(){ ## run id, exit code, reason (may be empty), extra frontmatter l
 		printf -- '---\n\nrig run %s\n' "$rigOne"
 	} | rigOwnerSpawnPut "$rigOne" || rigRefuse "the record of $rigOne could not be written"
 	rigFile=""
+	type AgentsToolsSessionStoreSpawnRecordFindInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnRecordFindInto.decl.include" || exit 1
 	rigOwnerStore AgentsToolsSessionStoreSpawnRecordFindInto rigFile "$rigWs" "$rigOne" || rigRefuse "the record of $rigOne was not written where the store keeps it"
 	[ -f "$rigFile" ] || rigRefuse "the store names no record for $rigOne"
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \

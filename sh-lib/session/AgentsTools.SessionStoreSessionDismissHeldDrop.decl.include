@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionDismissHeldDrop.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## Drops the held dismissal of a session, once it is given.
+AgentsToolsSessionStoreSessionDismissHeldDrop(){ ## session
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	rm -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/dismiss-held" 2> /dev/null || :
+}

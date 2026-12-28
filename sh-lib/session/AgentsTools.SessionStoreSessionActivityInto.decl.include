@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionActivityInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## The id whose session folder keeps a run's own store, into the named variable: the run's where that folder stands, else the session's.
+AgentsToolsSessionStoreSessionRunStoreIdInto(){ ## variable, run, session (may be empty)
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	if [ -d "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2" ] ; then printf -v "$1" '%s' "$2" ; else printf -v "$1" '%s' "${3:-$2}" ; fi
+}
+
+## a run's `<round> <epoch> <word>` mark, its own store's else its session's; rc 1 none
+AgentsToolsSessionStoreSessionActivityInto(){ ## epoch variable, word variable, run, session (may be empty), round variable (optional)
+	local activityId activityRound
+	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
+	AgentsToolsSessionStoreSessionRunStoreIdInto activityId "${3:-}" "${4:-}" || return 1
+	for activityId in "$activityId" "${4:-$3}" ; do
+		[ -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$activityId/activity" ] || continue
+		read -r activityRound "$1" "$2" < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$activityId/activity" || :
+		[ -z "${5:-}" ] || printf -v "$5" '%s' "$activityRound"
+		return 0
+	done
+	return 1
+}

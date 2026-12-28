@@ -216,6 +216,7 @@ rigReadLine(){ ## prefix -- the first line of the read with it
 rigRemind(){ ## output name
 	printf '%s\n' '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"' \
 		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include"' \
+		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemindRun.decl.include"' \
 		'AgentsToolsPendingReplyRemindRun || exit 1' | rigRun "$rigDir/$1" bash "$rigFn" --intern-mcp-execute
 }
 rigRemindLine(){ LC_ALL=C grep -m1 '^REMIND: ' "$rigDir/$1" 2> /dev/null || printf 'no-such-line' ; }

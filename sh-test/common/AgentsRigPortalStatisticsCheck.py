@@ -69,6 +69,10 @@ check("a value of two lines, and one that would be read as an option, are refuse
 check("a value the call does not have is not passed on", callStatistics("tokens", {"by": "member", "team-member": "magic-tester", "rebuild": True}), callStatistics("tokens", {"by": "member"}))
 check("a value is data and never a command", callStatistics("tokens", {"by": "member", "member": "$( touch x ) ' \" \\"}), callStatistics("tokens", {"by": "member", "member": "nobody"}))
 check("and nothing was made of it", os.path.exists("x"), False)
+with open(os.path.join(os.environ["MMDAPP"], "source/farm/web-syntax/portal/access.list"), "a", encoding="utf-8") as accessStream:
+    accessStream.write("user:the-owner\trequires\trole:plain\n")
+check("a role that hides it hides it from the owner too, and no other part", [partData["id"] for partData in askTool("parts-read", {})[0]["parts"]], ["lines"])
+check("and its calls are none", callStatistics("routines")[0], 1)
 
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

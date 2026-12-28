@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.GitPushLands.decl.include -- where a push lands, for the git write guard (AgentsTools.GitWrite.decl.include).
+## Sourced, never run. Functions only.
+##
+
+## Whether a push lands in a source tree, and where: the destination is the repository operand, else the remote git pushes to.
+## `text` reads a call's words before they run: a remote name is left to the run (rc 2) and a path is judged. The guard gives
+## the path of the real git, and in the folder the push really runs in that git lists the push URLs of the remote, each judged as a tree,
+## and a name that does not resolve is rc 2, refused as a place nobody can judge. A relative path is taken from the folder the push runs in.
+AgentsToolsGitPushLands(){ ## text|the real git, then the words after push
+	local pushMode="$1" pushRun="${agentsGitWriteTree:-.}" pushName="" pushBranch="" pushKey="" pushUrls="" pushUrl="" pushGit
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--repo=*) pushName="${1#--repo=}" ; break ;;
+			--repo) pushName="${2:-}" ; break ;;
+			-o|--push-option|--receive-pack|--exec) [ $# -lt 2 ] || shift ;;
+			-*) ;;
+			*) pushName="$1" ; break ;;
+		esac
+		shift
+	done
+	case "$pushName" in
+		/*|.*|*:*) pushUrls="$pushName" ;;
+		*)
+			[ "$pushMode" != text ] || return 2
+			pushGit=( "$pushMode" -C "${agentsGitWriteBase:-$PWD}" -C "$pushRun" )
+			if [ -z "$pushName" ] ; then
+				pushBranch="$( "${pushGit[@]}" rev-parse --abbrev-ref HEAD 2> /dev/null )" || :
+				for pushKey in "branch.$pushBranch.pushRemote" remote.pushDefault "branch.$pushBranch.remote" ; do
+					pushName="$( "${pushGit[@]}" config --get "$pushKey" 2> /dev/null )" && break
+				done
+				[ -n "$pushName" ] || pushName=origin
+			fi
+			pushUrls="$( "${pushGit[@]}" remote get-url --push --all "$pushName" 2> /dev/null )" || pushUrls=""
+			[ -n "$pushUrls" ] || { agentsGitWriteTree="$pushName (the remote does not resolve)" ; return 2 ; }
+		;;
+	esac
+	type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" || { agentsGitWriteTree="the guard could not load" ; return 2 ; }
+	while IFS= read -r pushUrl ; do
+		case "$pushUrl" in
+			file://*) pushUrl="${pushUrl#file://}" ;;
+			*://*|[!/.]*:*) continue ;;
+		esac
+		case "$pushUrl" in /*) ;; *) pushUrl="$pushRun/$pushUrl" ;; esac
+		AgentsToolsGitTreeIsSource "$pushUrl" && return 0
+	done <<< "$pushUrls"
+	return 1
+}

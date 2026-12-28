@@ -1,0 +1,17 @@
+## The features of the Hub itself, in the form of AgentsContactsKeywordAccess.awk: `feature <id> <default> <giver> <title> <purpose>`, a TAB between them. Declared in project.inf as `magic-team:access:`.
+## `everyone` has each of them, so a keyword can only hide one, for a person or for a role. The tier of a command still decides who may call it. The commands of a feature name it in rig-portal-commands.list, and the page leaves out its lists and entries.
+## The own account, the own inbox and the people for whoever manages them are no features: no row hides them. What a project brings has the features of its own part.
+feature	hub-sessions	everyone	tier-admin	Sessions	The sessions of the rig: the list, what is said in one, and what is asked of it
+feature	hub-groups	everyone	tier-admin	Workspaces	The workspaces, with who and what belongs to each
+feature	hub-people	everyone	tier-admin	People	The people one shares a workspace with. Who manages the people always has the list
+feature	hub-dispatch	everyone	tier-admin	Dispatch	The planned work of the team, by its state
+feature	hub-tasks	everyone	tier-admin	Tasks and lines	What runs and what waits in line, with its output
+feature	hub-actions	everyone	tier-admin	Actions	The lists of all operations that may be run
+feature	hub-knowledge	everyone	tier-admin	Knowledge	What a search finds in the documents of the team
+feature	hub-talk	everyone	tier-admin	Conversations	What a search finds in what was said
+feature	hub-outside	everyone	tier-admin	Jira and Confluence	What a search finds in Jira and Confluence
+feature	hub-data	everyone	tier-admin	Team data	The list of the team data
+feature	hub-places	everyone	tier-admin	Places	The list of the places
+feature	hub-consoles	everyone	tier-admin	Consoles	The list of the consoles
+feature	hub-config	everyone	tier-admin	Configuration	The list of the configuration
+feature	hub-manuals	everyone	tier-admin	Manuals	The list of the manuals

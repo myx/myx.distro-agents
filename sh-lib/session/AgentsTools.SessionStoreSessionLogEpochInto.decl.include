@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStoreSessionLogEpochInto.decl.include -- one reader of the session store, parsed only where it is asked.
+
+## The epoch of the last write of a run's session log, into the named variable: the run's own log, else its session's. rc 1 where it has none.
+AgentsToolsSessionStoreSessionLogEpochInto(){ ## variable, run, session (may be empty)
+	local epochLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${2:-}/session.log" epochValue=""
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -f "$epochLog" ] || epochLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${3:-}/session.log"
+	[ -f "$epochLog" ] || return 1
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	AgentsToolsFileMtime epochValue "$epochLog" || epochValue=""
+	case "$epochValue" in ''|*[!0-9]*) return 1 ;; esac
+	printf -v "$1" '%s' "$epochValue"
+}

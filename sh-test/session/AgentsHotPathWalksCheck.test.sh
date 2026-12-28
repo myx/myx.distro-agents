@@ -52,7 +52,7 @@ rigList(){
 		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|AgentsToolsManagerSessionKill|1|@one-off' \
 		'sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include|AgentsToolsManagerSessionRowsScope|3|@one-off' \
 		'sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include|AgentsToolsManagerSessionRows|2|@kept' \
-		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionRowsInto|1|@rebuild' \
+		'sh-lib/session/AgentsTools.SessionStoreSessionRowsInto.decl.include|AgentsToolsSessionStoreSessionRowsInto|1|@rebuild' \
 		'sh-lib/manager/AgentsTools.OpManagerSessionControlStart.exec.include||1|@rebuild' \
 		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include||1|@call-path' \
 		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartCheckWorkspace|1|@rebuild' \
@@ -64,17 +64,17 @@ rigList(){
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedChildRecordsInto|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedRegistryFileInto|1|@kept' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|AgentsToolsSessionTokens|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionTokens.decl.include|AgentsToolsSessionTokensSessionTokensRollupRows|1|@kept' \
+		'sh-lib/session/AgentsTools.SessionTokens.decl.include|AgentsToolsSessionTokensSessionTokensRollupRows|0|@kept' \
 		'sh-lib/spawn/AgentsTools.CleanupSweep.decl.include|AgentsToolsCleanupSweep|1|@housekeeping' \
 		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSpawnedRecords|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionDeathSessions|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionFeedLinesSince|1|@one-off' \
+		'sh-lib/session/AgentsTools.SessionStoreSessionFeedLinesSince.decl.include|AgentsToolsSessionStoreSessionFeedLinesSince|1|@one-off' \
 		'sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include|AgentsToolsSpawnSandboxSessionRigControlRows|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardDependencies.decl.include|AgentsToolsBoardDependencies|1|@housekeeping' \
 		'sh-lib/session/AgentsTools.SessionChat.decl.include|AgentsToolsSessionChatMessagesToSince|1|@one-off' \
 		'sh-lib/inbox/AgentsTools.ReflectionSweepCutoff.decl.include||1|@one-off' \
 		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistryRenderSpawnedSessions|1|@rebuild' \
-		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistryRenderSpawnedSessionsKept|5|@rebuild' \
+		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistryRenderSpawnedSessionsKept|3|@rebuild' \
 		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistrySpawnedSessionsRebuild|2|@rebuild' \
 		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistrySpawnedSessions|2|@rebuild' \
 		'sh-lib/team-data/AgentsTools.StrayStore.decl.include|AgentsToolsStrayStoreList|1|@one-off' \
@@ -82,7 +82,7 @@ rigList(){
 		'sh-lib/questions/AgentsTools.PendingPaths.decl.include|AgentsToolsPendingPathsKeys|1|@kept' \
 		'sh-lib/questions/AgentsTools.PendingPaths.decl.include|AgentsToolsPendingPathsStoreKeyFiles|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsPendingAskHousekeeping|2|@housekeeping' \
-		'sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include|AgentsToolsPendingReplyRemindRun|1|@housekeeping' \
+		'sh-lib/questions/AgentsTools.PendingReplyRemindRun.decl.include|AgentsToolsPendingReplyRemindRun|1|@housekeeping' \
 		'sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include||1|@one-off' \
 		'sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include|AgentsToolsPendingReplyRecordsAnswersSeed|1|@one-off' \
 		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.decl.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \

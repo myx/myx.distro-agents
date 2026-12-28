@@ -13,7 +13,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTmp="$( rigTempDir AgentsHandbackBothNamesCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 . "$rigHere/spawn/AgentsTools.SpawnProxyNotices.decl.include" || exit 1
-. "$rigHere/session/AgentsTools.SessionStore.decl.include" || exit 1
+. "$rigHere/session/AgentsTools.SessionStoreSessionLogHandbackIdle.decl.include" || exit 1
 
 rigFailCount=0 rigPassCount=0
 rigAssert(){ ## what is asserted, got, want

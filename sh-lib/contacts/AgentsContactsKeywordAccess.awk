@@ -1,6 +1,7 @@
 ## AgentsContactsKeywordAccess.awk -- what one person has, and the way it came. Takes on stdin the row `person <id> <tier> <scope tiers> <keywords> <name>`, rows `projprod <project> <product>` and a row `layer <projects|directory|rig> <source> <file>` for each file that is an argument after it. A TAB between fields, a comma in lists.
-## A file holds rows `<type>:<id> <title|meta|requires|provides|without> <text or keywords>`. One of a project may hold `feature <id> <tier or nobody> <giver> <title> <purpose>`, `keyword <keyword, or its start with a colon at the end> <kind> <one or many> <giver> <title>` and `former <feature id> <old id>` too.
+## A file holds rows `<type>:<id> <title|meta|requires|provides|without> <text or keywords>`. One of a project may hold `feature <id> <tier, everyone or nobody> <giver> <title> <purpose>`, `keyword <keyword, or its start with a colon at the end> <kind> <one or many> <giver> <title>` and `former <feature id> <old id>` too.
 ## Gives `tier <team or scope> <tier>`, `held <project> <tier>`, `meta <text>`, `role <id> <title>`, `keyword <keyword>` and `feature <id> <open|shown|hidden> <project> <title> <purpose>`. `held` is `-` for a project outside the role.
+## A feature of `everyone` is open in each role until a keyword hides it. Without ACCESS_ROLE a row `hides <-, product or role:<id>> <feature id>` names each such feature that is not open in the whole rig, in the role of any product, or in that role.
 ## ACCESS_ROLE, a role keyword, leaves out what only other roles give, and ends with 1 where the person does not hold it. As `product:<id>` it leaves out what any role gives, and every project that has not this product.
 ## With ACCESS_WHY, a keyword, it gives `way <keyword> <layer> <source> <holders>` for each way the keyword comes, `taken <keyword> <layer> <source> <holders>` for each way that is cut, by the last holder, and `state <id> <state> <word or default> <holders or tier>` for a feature.
 ## With ACCESS_GIVER, a keyword, and no person it gives `giver <keyword> <tier>` alone: the lowest tier that may give it, over all it brings.
@@ -42,7 +43,7 @@ function heldAt( heldProject,   isConcerned, productCount, productList, productA
 }
 ## `<state number> TAB <word or default> TAB <holders or tier>`. The person decides before the roles, and the most open role before the others. Within one: fewer steps, the later layer, the whole word before a star, then hide, show, open.
 function stateOf( featureId,   idCount, idList, idAt, wayAt, wordState, wordFit, wordPattern, wordScore, groupName, groupScores, groupStates, groupWays, topGroup, topState, heldTier ) {
-	if ( groupWanted != "" && heldAt( featureProjects[featureId] ) == "-" ) { return "1\tdefault:" featureDefaults[featureId] "\t-" ; }
+	if ( groupWanted != "" && featureDefaults[featureId] != "everyone" && heldAt( featureProjects[featureId] ) == "-" ) { return "1\tdefault:" featureDefaults[featureId] "\t-" ; }
 	idCount = split( featureId featureFormers[featureId], idList, " " )
 	for ( wayAt = 1 ; wayAt <= wayCount ; wayAt++ ) {
 		wordState = ( wayWords[wayAt] ~ /^feature:/ ? 3 : wayWords[wayAt] ~ /^show:feature:/ ? 2 : wayWords[wayAt] ~ /^hide:feature:/ ? 1 : 0 )
@@ -59,7 +60,7 @@ function stateOf( featureId,   idCount, idList, idAt, wayAt, wordState, wordFit,
 	if ( topState == 3 && seenRank > 0 && featureGivers[featureId] > seenRank ) { topState = 2 ; }
 	if ( topState > 0 ) { return topState "\t" wayWords[groupWays[topGroup]] "\t" wayChains[groupWays[topGroup]] ; }
 	heldTier = heldAt( featureProjects[featureId] )
-	return ( featureDefaults[featureId] != "nobody" && tierRank[heldTier] >= tierRank[featureDefaults[featureId]] ? 3 : 1 ) "\tdefault:" featureDefaults[featureId] "\t" heldTier ;
+	return ( featureDefaults[featureId] == "everyone" || ( featureDefaults[featureId] != "nobody" && tierRank[heldTier] >= tierRank[featureDefaults[featureId]] ) ? 3 : 1 ) "\tdefault:" featureDefaults[featureId] "\t" heldTier ;
 }
 NR == FNR && $1 == "person" {
 	personHolder = "user:" $2 ; teamTier = $3 ; highestRank = tierRank[teamTier] + 0
@@ -83,10 +84,11 @@ $1 ~ /^[a-z][a-z0-9-]*:/ {
 	addRow( $1, fileLayer, $2, $3, fileSource )
 }
 $1 == "feature" && fileLayer == 1 {
-	if ( $2 !~ /^[a-z0-9][a-z0-9-]*$/ || $3 !~ /^(nobody|tier-(moot|contact|client|admin|owner))$/ || $5 == "" ) { print "access: " fileSource ": the feature " $2 " is not declared right: passed over" > "/dev/stderr" ; next ; }
+	if ( $2 !~ /^[a-z0-9][a-z0-9-]*$/ || $3 !~ /^(nobody|everyone|tier-(moot|contact|client|admin|owner))$/ || $5 == "" ) { print "access: " fileSource ": the feature " $2 " is not declared right: passed over" > "/dev/stderr" ; next ; }
 	rowGiver = ( $4 in tierRank ? tierRank[$4] : tierRank["tier-owner"] ) ; if ( rowGiver > featureGivers[$2] ) { featureGivers[$2] = rowGiver ; }
 	if ( $2 in featureProjects ) { print "access: " fileSource ": the feature " $2 " is declared by " featureProjects[$2] " already: passed over" > "/dev/stderr" ; next ; }
 	featureOrder[++featureCount] = $2 ; featureProjects[$2] = fileSource ; featureDefaults[$2] = $3 ; featureTitles[$2] = $5 ; featurePurposes[$2] = $6
+	if ( $3 == "everyone" ) { everyoneList[++everyoneCount] = $2 ; }
 }
 $1 == "former" && featureProjects[$2] == fileSource { featureFormers[$2] = featureFormers[$2] " " $3 ; }
 $1 == "keyword" && fileLayer == 1 {
@@ -200,6 +202,12 @@ END {
 	for ( featureAt = 1 ; featureAt <= featureCount ; featureAt++ ) {
 		stateText = stateOf( featureOrder[featureAt] )
 		print "feature\t" featureOrder[featureAt] "\t" stateWords[substr( stateText, 1, 1 )] "\t" featureProjects[featureOrder[featureAt]] "\t" featureTitles[featureOrder[featureAt]] "\t" featurePurposes[featureOrder[featureAt]] ( cardWanted ? substr( stateText, 2 ) : "" )
+	}
+	## it walks anew for each role, so nothing below reads the ways
+	for ( roleAt = 0 ; everyoneCount > 0 && ENVIRON["ACCESS_ROLE"] == "" && roleAt <= roleCount + 1 ; roleAt++ ) {
+		roleWanted = ( roleAt == 0 ? "" : roleAt > roleCount ? "product" : roleOrder[roleAt] )
+		walkWays( peopleList[1] )
+		for ( featureAt = 1 ; featureAt <= everyoneCount ; featureAt++ ) { if ( stateOf( everyoneList[featureAt] ) !~ /^3/ ) { print "hides\t" ( roleAt == 0 ? "-" : roleWanted ) "\t" everyoneList[featureAt] ; } }
 	}
 	if ( ! cardWanted ) { exit 0 ; }
 	for ( featureAt = 1 ; featureAt <= featureCount ; featureAt++ ) { print "offer\tfeature:" featureOrder[featureAt] "\tfeature\tone\t" featureTitles[featureOrder[featureAt]] ; }
