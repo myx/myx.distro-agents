@@ -49,12 +49,17 @@ AgentsToolsToolTask(){ ## seconds, pid served
 ## Run from a trap of AgentsToolsToolTaskCall while it waits, and reads that call's own variables: the shell is being ended from outside,
 ## so the call ends with it, its helpers too, and its folder goes. Exits with the status the signal gives.
 AgentsToolsToolTaskAbandon(){ ## exit status
-	trap - TERM INT HUP USR1
+	local abandonTurns=0
+	## Ignored, not reset: a second signal must not cut the hard end short.
+	trap '' TERM INT HUP USR1
 	## The body's whole tree goes first: a command in it may stand in a process group of its own, as a `timeout` makes one.
 	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
-	AgentsHarnessEndTree "$callPid"
+	AgentsHarnessTreeTerm callTree "$callPid"
 	kill -TERM -- "-$callPid" 2> /dev/null || :
 	kill -TERM "$callTimer" ${callMessenger:+"$callMessenger"} ${callGrace:+"$callGrace"} 2> /dev/null || :
+	while [ "$abandonTurns" -lt 20 ] && kill -0 -- "-$callPid" 2> /dev/null ; do sleep 0.1 ; abandonTurns=$(( abandonTurns + 1 )) ; done
+	kill -0 -- "-$callPid" 2> /dev/null && kill -KILL -- "-$callPid" 2> /dev/null || :
+	AgentsHarnessTreeKill "$callTree"
 	rm -rf "$callRun"
 	exit "$1"
 }

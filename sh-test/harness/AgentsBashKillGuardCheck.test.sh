@@ -56,10 +56,10 @@ rigTry(){ ## call name, command text (JSON-escaped already), detached (true|fals
 	rigCall "{\"command\":\"$2 ; touch $rigTmp/inside/mark.$1\",\"cwd\":\"$rigTmp/inside\",\"background\":$3}" "$1"
 	local triedSaid triedWaited=0 triedTasks="$rigTmp/ws/.local/agents/sessions/rig-session/processes"
 	triedSaid="$( grep -c 'kills by pattern' "$rigTmp/$1.out" )"
-	## The detached shape answers as a task: its refusal lands in the task's own output file a moment after the call returned.
+	## A detached refusal can come back directly or in its task's output file a moment after the call returned.
 	if [ "$3" = true ] ; then
-		while [ "$triedWaited" -lt 20 ] && [ "$( cat "$triedTasks"/process-*.out 2> /dev/null | grep -c 'kills by pattern' )" = 0 ] ; do sleep 0.25 ; triedWaited=$(( triedWaited + 1 )) ; done
-		triedSaid="$( cat "$triedTasks"/process-*.out 2> /dev/null | grep -c 'kills by pattern' )"
+		while [ "$triedWaited" -lt 20 ] && [ "$( cat "$rigTmp/$1.out" "$triedTasks"/process-*.out 2> /dev/null | grep -c 'kills by pattern' )" = 0 ] ; do sleep 0.25 ; triedWaited=$(( triedWaited + 1 )) ; done
+		triedSaid="$( cat "$rigTmp/$1.out" "$triedTasks"/process-*.out 2> /dev/null | grep -c 'kills by pattern' )"
 	fi
 	printf '%s:%s' "$triedSaid" "$( [ -f "$rigTmp/inside/mark.$1" ] && printf ran || printf none )"
 }
@@ -69,11 +69,10 @@ rigTryOwn(){ ## call name, command text (JSON-escaped already), detached (true|f
 	rigCall "{\"command\":\"$2 ; touch $rigTmp/inside/mark.$1\",\"cwd\":\"$rigTmp/inside\",\"background\":$3}" "$1"
 	local ownSaid ownWaited=0 ownTasks="$rigTmp/ws/.local/agents/sessions/rig-session/processes"
 	ownSaid="$( grep -c 'no process of this run' "$rigTmp/$1.out" )"
-	## The detached shape answers as a task: the own set is read at the call, so its refusal lands in the task's own output
-	## file a moment after the call returned. Read there, five seconds at most.
+	## A detached refusal can come back directly or in its task's output file a moment after the call returned.
 	if [ "$3" = true ] ; then
-		while [ "$ownWaited" -lt 20 ] && [ "$( cat "$ownTasks"/process-*.out 2> /dev/null | grep -c 'no process of this run' )" = 0 ] ; do sleep 0.25 ; ownWaited=$(( ownWaited + 1 )) ; done
-		ownSaid="$( cat "$ownTasks"/process-*.out 2> /dev/null | grep -c 'no process of this run' )"
+		while [ "$ownWaited" -lt 20 ] && [ "$( cat "$rigTmp/$1.out" "$ownTasks"/process-*.out 2> /dev/null | grep -c 'no process of this run' )" = 0 ] ; do sleep 0.25 ; ownWaited=$(( ownWaited + 1 )) ; done
+		ownSaid="$( cat "$rigTmp/$1.out" "$ownTasks"/process-*.out 2> /dev/null | grep -c 'no process of this run' )"
 	fi
 	printf '%s:%s' "$ownSaid" "$( [ -f "$rigTmp/inside/mark.$1" ] && printf ran || printf none )"
 }

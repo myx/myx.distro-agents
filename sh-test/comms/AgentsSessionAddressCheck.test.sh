@@ -194,6 +194,43 @@ rigAssert "reports-to a member: no session to name" "$( rigResolve "$rigCurrent"
 rigChild none spawned "" user-rig
 rigAssert "reports-to a person: no session to name" "$( rigResolve "$rigCurrent" session-parent )" "rc=3 $rigNoParent"
 
+echo "-- the resolver: the recorded parent session is named whether or not a member runs there --"
+rigOwnRecord(){ ## session id, further header lines -- the founding record of a session nobody runs
+	printf -- '---\nsession-id: %s\nspawn-id: %s\n%s---\n' "$1" "$1" "$2" | ( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerStore AgentsSpawnRecordWrite "$1" "$1-folder" ) || rigRefuse "the record of session $1 was not written"
+}
+rigGoneScene(){ ## scenario directory name -- beside the usual records, a session with a thread and no member running
+	rigScene "$1"
+	rigOwnRecord rig-gone-id $'owner: magic-coordinator\nstatus: spawn-started\nsession-thread: CGONE001:1700000006.000606\n'
+}
+rigDuty(){ ## the coordinator's duty session is the live one
+	mkdir -p "$rigScenarioDir/ws/.local/agents/schedule/duty-session"
+	printf '%s\n' rig-parent-id > "$rigScenarioDir/ws/.local/agents/schedule/duty-session/magic-coordinator"
+}
+rigGoneLine="rc=0 CHANNEL=CGONE001|THREAD_TS=1700000006.000606|PARENT_SESSION_ID=rig-gone-id"
+rigGoneScene resolveGone
+rigChild none joined rig-gone-id "" magic-tester
+rigAssert "a member gone, no reports-to: the parent session is still named" "$( rigResolve "$rigCurrent" session-parent )" "$rigGoneLine"
+rigGoneScene resolveGoneDuty
+rigDuty
+rigChild none joined rig-gone-id "" magic-tester
+rigAssert "the same with a coordinator on duty elsewhere: never that session" "$( rigResolve "$rigCurrent" session-parent )" "$rigGoneLine"
+rigScene resolveNoParentDuty
+rigDuty
+rigChild none spawned ""
+rigAssert "no parent session, a coordinator on duty: refused, as with none" "$( rigResolve "$rigCurrent" session-parent )" "rc=3 $rigNoParent"
+rigGoneScene resolveHop
+rigOwnRecord rig-box-id $'agent-less: true\nparent-session-id: rig-gone-id\n'
+rigChild none spawned rig-box-id
+rigAssert "a parent with no agent is hopped: the session that started it, its member gone" "$( rigResolve "$rigCurrent" session-parent )" "$rigGoneLine"
+rigGoneScene resolveHopReports
+rigOwnRecord rig-box-id "agent-less: true"$'\n'"$rigReportsTo: rig-gone-id:magic-tester"$'\n'"parent-session-id: rig-parent-id"$'\n'
+rigChild none spawned rig-box-id
+rigAssert "a parent with no agent is hopped: the session it reports to first" "$( rigResolve "$rigCurrent" session-parent )" "$rigGoneLine"
+rigGoneScene resolveHopNone
+rigOwnRecord rig-box-id $'agent-less: true\nsession-thread: CGONE001:1700000006.000606\n'
+rigChild none spawned rig-box-id
+rigAssert "a parent with no agent that records no parent of its own: that session" "$( rigResolve "$rigCurrent" session-parent )" "rc=0 CHANNEL=CGONE001|THREAD_TS=1700000006.000606|PARENT_SESSION_ID=rig-box-id"
+
 echo "-- the resolver: the other targets are as they were --"
 rigScene resolveOther
 rigAssert "control: a thread by its own id"                       "$( rigResolve "$rigCurrent" CEXPL0001:1700000009.000009 )" "rc=0 CHANNEL=CEXPL0001|THREAD_TS=1700000009.000009"

@@ -11,6 +11,7 @@
 ##   7. NEITHER THE ENDER NOR A STOP LEAVES A CHILD THAT IGNORES TERM in a group of its own.
 ##   8. NOR DOES A TOOL TASK (sh-lib/session/AgentsTools.ToolTask.decl.include): ended at the ceiling, ended for want of a handle, or
 ##      ended at the caller's timeout, its child in a group of its own goes, whether it takes TERM or ignores it.
+##   9. NOR DOES A TASK SHELL THAT IS ENDED, THE BASH TOOL'S WATCHDOG, OR THE WorkspaceContextExecute WATCHDOG.
 ## The suite's own leftover store was 2,308 records re-read at every schedule pass (76 s of it) before this mark.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -180,6 +181,87 @@ echo "-- 9. a tool task ended at the caller's timeout --"
 rigTask timeout-deaf deaf "" 2 kill ""
 rigAssert "the call is said to be ended at the timeout" "$( rigSays 'was ended at your timeout' "$( < "$rigTmp/timeout-deaf.said" )" )" 1
 rigAssert "and leaves no child" "$( rigLives "$rigKid" )" gone
+
+## A body whose child stays in the task's own group and loses its parent: no walk of the tree finds it.
+rigOrphanScript="$rigTmp/orphan.sh"
+printf '%s\n' '( bash "$1" "$2" "$3" & )' 'sleep 300' > "$rigOrphanScript" || exit 1
+rigKidNoted(){ ## name -- sets rigKid from the file the child of that name wrote, and notes it
+	local notedTurns=0
+	while [ ! -s "$rigTmp/$1.kid" ] && [ "$notedTurns" -lt 100 ] ; do sleep 0.1 ; notedTurns=$(( notedTurns + 1 )) ; done
+	IFS= read -r rigKid < "$rigTmp/$1.kid" || { echo "⛔ ERROR: the run of $1 never started its child -- refusing to report a result" >&2 ; exit 1 ; }
+	rigProcNote "$rigKid"
+	rigStarted="$rigStarted $rigKid"
+}
+
+rigAbandon(){ ## name, body script -- a tool task in a shell of its own, ended by TERM while it waits; sets rigKid, rigShellRc
+	local abandonShell
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" harnessSessionId="rig-task-$1" MDAT_TOOL_TASK_OFF=no MDAT_TOOL_TASK_NO_MESSAGE=yes \
+	MDAT_TOOL_TASK_SECONDS=60 bash -c '
+		. "$1/sh-lib/harness/AgentsHarnessToolsBash.decl.include" || exit 1
+		. "$1/sh-lib/session/AgentsTools.ToolTask.decl.include" || exit 1
+		rigBody(){ bash "$@" ; }
+		AgentsToolsToolTaskCall rig-call "" "" "" rigBody "$2" "$3" "$4" deaf
+	' rig-abandon "$rigPackage" "$2" "$rigKidScript" "$rigTmp/$1.kid" > "$rigTmp/$1.said" 2>&1 &
+	abandonShell=$!
+	rigProcNote "$abandonShell"
+	rigStarted="$rigStarted $abandonShell"
+	rigKidNoted "$1"
+	sleep 0.3
+	rigShellRc=0
+	rigProcSignal TERM "$abandonShell" || :
+	wait "$abandonShell" 2> /dev/null || rigShellRc=$?
+}
+echo "-- 10. a tool task whose own shell is ended --"
+rigAbandon abandon-group "$rigWrapScript"
+rigAssert "a child that ignores TERM in a group of its own: the shell ends by the signal, and leaves no child" "$rigShellRc $( rigLives "$rigKid" )" "143 gone"
+rigAbandon abandon-orphan "$rigOrphanScript"
+rigAssert "one that lost its parent in the task's group: none left either" "$rigShellRc $( rigLives "$rigKid" )" "143 gone"
+
+rigBashWatch(){ ## name -- one Bash call of 2 seconds on a host with no `timeout` command; sets rigKid
+	mkdir -p "$rigTmp/$1.scratch" || exit 1
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
+		. "$1" || exit 1
+		harnessScratch="$2" harnessRunTimeout=0 harnessTimeoutCmd=""
+		AgentsHarnessAccess(){ : ; }
+		AgentsHarnessCwdAllowed(){ harnessResolvedPath="$1" ; }
+		AgentsHarnessPathAllowed(){ harnessResolvedPath="$1" ; }
+		AgentsHarnessContext(){ : ; }
+		AgentsHarnessContextToolRunMsKeep(){ : ; }
+		AgentsHarnessBashKillByPattern(){ return 1 ; }
+		AgentsHarnessBashKillForeign(){ return 1 ; }
+		AgentsHarnessToolBashRun "$3" "$4" 2 "" "" "" "" "" "" ""
+	' rig-watch "$rigInclude" "$rigTmp/$1.scratch" "$rigTmp" "$( printf 'bash %q %q %q deaf' "$rigWrapScript" "$rigKidScript" "$rigTmp/$1.kid" )" > "$rigTmp/$1.said" 2>&1
+	rigKidNoted "$1"
+}
+echo "-- 11. the Bash tool's watchdog, where the host has no timeout command --"
+rigBashWatch watch-deaf
+rigAssert "the call is said to have timed out" "$( rigSays 'TIMED OUT after 2 seconds' "$( < "$rigTmp/watch-deaf.said" )" )" 1
+rigAssert "and leaves no child that ignores TERM" "$( rigLives "$rigKid" )" gone
+
+## A stand-in for the tooling entry point, which runs the script it is given.
+rigExecOrigin="$rigTmp/origin"
+mkdir -p "$rigExecOrigin/myx/myx.distro-agents/sh-scripts" || exit 1
+printf '%s\n' '#!/usr/bin/env bash' 'eval "$( cat )"' > "$rigExecOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" || exit 1
+chmod +x "$rigExecOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" || exit 1
+rigExecWatch(){ ## name, body script, deaf word -- one WorkspaceContextExecute call of 2 seconds; sets rigKid
+	mkdir -p "$rigTmp/$1.scratch" || exit 1
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
+		. "$1/sh-lib/harness/AgentsHarnessToolsBash.decl.include" || exit 1
+		. "$1/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || exit 1
+		MDLT_ORIGIN="$2" harnessScratch="$3" harnessRunTimeout=0
+		AgentsHarnessContext(){ : ; }
+		AgentsHarnessContextToolRunMsKeep(){ : ; }
+		AgentsHarnessToolWorkspaceContextExecuteRun "$4" "" 2
+	' rig-exec "$rigPackage" "$rigExecOrigin" "$rigTmp/$1.scratch" "$( printf 'bash %q %q %q %q' "$2" "$rigKidScript" "$rigTmp/$1.kid" "$3" )" > "$rigTmp/$1.said" 2>&1
+	rigKidNoted "$1"
+}
+echo "-- 12. the WorkspaceContextExecute watchdog --"
+for rigCase in "exec-taking $rigWrapScript" "exec-deaf $rigWrapScript deaf" "exec-orphan $rigOrphanScript deaf" ; do
+	read -r rigName rigBodyScript rigDeaf <<< "$rigCase"
+	rigExecWatch "$rigName" "$rigBodyScript" "$rigDeaf"
+	rigAssert "$rigName: the call is said to have timed out" "$( rigSays 'TIMED OUT after 2 seconds' "$( < "$rigTmp/$rigName.said" )" )" 1
+	rigAssert "$rigName: and leaves no child" "$( rigLives "$rigKid" )" gone
+done
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS PROCESS LEFTOVER MARK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

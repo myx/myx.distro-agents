@@ -57,7 +57,9 @@ sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM ${treeList//,/ }
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -KILL "${treeLine%% *}" 2> /dev/null|the hard end of that tree, two seconds on, only to those that are still the processes they were when read before the polite one (AgentsToolsRunProcessesBegan)
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -TERM -- -"$repSendPid"|@probed
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|2|kill -TERM "$harnessWatchPid"|@own-watch
-sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|= "$harnessRunBegan" ] && kill -TERM -- "-$harnessRunPid"|@still-itself
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|= "$harnessRunBegan" ] && trap '' TERM && AgentsHarnessTreeTerm watchTree "$harnessRunPid" && : > "$harnessScratch/run.timedout" && { kill -TERM -- "-$harnessRunPid"|@still-itself
+sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|kill -0 -- "-$harnessRunPid" 2> /dev/null && kill -KILL -- "-$harnessRunPid"|the hard end of the same group, two seconds on, only where it still has a member (probed in the same statement), which keeps its number from being given again
+sh-lib/session/AgentsTools.ToolTask.decl.include|1|kill -0 -- "-$callPid" 2> /dev/null && kill -KILL -- "-$callPid"|the hard end of an abandoned call, only where its group still has a member (probed in the same statement), which keeps its number from being given again
 sh-lib/harness/AgentsHarnessWait.decl.include|1|kill -TERM "$afterPid"|after a wait, to the processes read at that moment by the one rule a run is recognised by: no pid is kept across the wait
 sh-lib/harness/AgentsHarnessSpawn.decl.include|1|kill -TERM "$stopPid"|@walk-now
 sh-lib/harness/AgentsHarnessSpawn.decl.include|1|kill -KILL "$stopPid"|@walk-now

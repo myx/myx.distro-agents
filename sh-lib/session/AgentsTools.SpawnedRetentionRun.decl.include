@@ -31,6 +31,8 @@ AgentsToolsSessionStorePrune(){ ## days, at most -- days: handed by the caller; 
 		rm -rf -- "$storePath" 2> /dev/null || continue
 		[ ! -e "$storePath" ] || continue
 		storeGone=$(( storeGone + 1 ))
+		type AgentsToolsSessionStateIndexEntryPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStateIndex.decl.include"
+		AgentsToolsSessionStateIndexEntryPut "$storeId" "" "" || AgentsToolsSessionStateIndexInvalidate
 	done
 	[ "$storeGone" -eq 0 ] || printf '%s\n' "$storeGone"
 	return 0

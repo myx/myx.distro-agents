@@ -12,6 +12,9 @@
 ##   7. a one-time backfill creates a missing index, and its marker prevents another build
 ##   8. a state write updates its index entry without opening another session's state file
 ##   9. a state write leaves a missing index absent, and the manager keeps its per-file fallback
+##  10. the registry rebuild reads states from the index instead of opening control/state files
+##  11. a failed index update clears the index and its backfill marker so housekeeping can rebuild
+##  12. session retention removes the pruned session's state-index entry
 ## RED RECIPE: before the rendered rows read the session's control/state, rows 2 fail: the stored
 ## state and its date stay those of the registry's last rebuild.
 ## The read census checks its own sensor: a read of one state file moves its access time.
@@ -126,6 +129,13 @@ rigStateIndexBuild(){ ## build the kept index through the state-index owner
 		bash -c '. "$1" ; AgentsToolsSessionStateIndex' rig \
 			"$rigPackage/sh-lib/session/AgentsTools.SessionStateIndex.decl.include" ) 2>&1
 }
+rigStatePrune(){ ## prune old session folders through their owner
+	( cd "$rigWs" && env -i "MDAT_WORKSPACE_MODE=team-rig" "HOME=$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		"MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigData" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
+		"MDAT_SPAWN_AGENT=magic-coordinator" "MDSC_CMD=DistroAgentsTools" \
+		bash -c '. "$1" ; AgentsToolsSessionStorePrune 1 20' rig \
+			"$rigPackage/sh-lib/session/AgentsTools.SpawnedRetentionRun.decl.include" ) 2>&1
+}
 rigPendingAsk(){ ## session id -- a new pending record through the pending-reply writer
 	( cd "$rigWs" && printf 'Rig question?\n' | env -i "MDAT_WORKSPACE_MODE=team-rig" "HOME=$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigData" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
@@ -145,9 +155,14 @@ rigDateSet '2026-11-06 10:00 +0000'
 rigStateWrite rig-a running > /dev/null
 rigStateWrite rig-b running > /dev/null
 rigStateIndexBuild > /dev/null || rigRefuse "the state index could not be built for the fixture"
+rigStateMark
+rigIndexRebuildMark="$( rigAtime "$rigStores/rig-a/control/state" )"
 rigPendingAsk rig-a > /dev/null
 sleep 1
 rigBase="$( rigRows rebuild )"
+rigAssert "the registry rebuild reads the kept state index and opens no control/state" \
+	"$( rigAtime "$rigStores/rig-a/control/state" ) $( rigAtime "$rigStores/rig-b/control/state" )" \
+	"$rigIndexRebuildMark $rigIndexRebuildMark"
 rigBaseB="$( rigRow "$rigBase" rig-b )"
 rigBaseRegistry="$( LC_ALL=C cksum < "$rigRegistry" )"
 rigAssert "the fixture's forced rebuild lists its two sessions" \
@@ -259,6 +274,48 @@ rigAfterMissing="$( rigRows rebuild )"
 rigAssert "with the index absent the row shows the newly written state" \
 	"$( rigRowField "$rigAfterMissing" rig-b 9 ) $( rigRowField "$rigAfterMissing" rig-b 10 )" \
 	"running 2026-11-06_12:00_+0000"
+
+echo "-- 6. a failed index update clears the index and its backfill marker --"
+rm -f -- "$rigBackfillMarker" || rigRefuse "the backfill marker could not be removed for the failure scene"
+rigBackfill "$rigTmp/backfill-three"
+rigAssert "the backfill rebuilds the index before the failure scene" \
+	"$rigBackfillRc:$( [ -f "$rigStateIndex" ] && printf present || printf absent )" "0:present"
+rigRealAwk="$( command -v awk 2> /dev/null )" || rigRefuse "no awk on PATH to hand the other calls to"
+cat > "$rigTmp/bin/awk" <<RIGAWK
+#!/bin/sh
+for rigArg in "\$@" ; do
+	case "\$rigArg" in *AgentsSessionStateIndexEntry.awk) exit 1 ;; esac
+done
+exec "$rigRealAwk" "\$@"
+RIGAWK
+chmod +x "$rigTmp/bin/awk" || rigRefuse "the failing awk stand-in could not be made executable"
+rigDateSet '2026-11-06 12:30 +0000'
+rigStateWrite rig-b finished > /dev/null
+rm -f "$rigTmp/bin/awk" || rigRefuse "the failing awk stand-in could not be removed"
+rigAssert "a failed index update leaves no state index" \
+	"$( [ -e "$rigStateIndex" ] && printf present || printf absent )" absent
+rigAssert "a failed index update clears the backfill marker" \
+	"$( [ -e "$rigBackfillMarker" ] && printf present || printf absent )" absent
+rigBackfill "$rigTmp/backfill-four"
+rigAssert "the next backfill rebuilds the index after a failed update" \
+	"$rigBackfillRc:$( LC_ALL=C awk -F'\t' -v wantId='rig-b' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex" 2> /dev/null )" \
+	"0:finished 2026-11-06_12:30_+0000"
+
+echo "-- 7. session retention removes the pruned session from the state index --"
+touch -t 200001010000 "$rigStores/rig-a" || rigRefuse "the pruned session's folder could not be back-dated"
+rigPruned="$( rigStatePrune )"
+rigAssert "the session prune removed the old session folder" \
+	"$rigPruned:$( [ -e "$rigStores/rig-a" ] && printf present || printf absent )" "1:absent"
+rigAssert "the pruned session has no state-index row" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { count++ ; } END { print count + 0 ; }' "$rigStateIndex" 2> /dev/null )" 0
+rigAfterPrune="$( rigRows rebuild )"
+rigAssert "the pruned session is still listed by its retained registry record" \
+	"$( rigRowField "$rigAfterPrune" rig-a 2 )" rig-a
+rigAssert "the pruned session shows no stale stored state" \
+	"$( rigRowField "$rigAfterPrune" rig-a 9 ) $( rigRowField "$rigAfterPrune" rig-a 10 )" "- -"
+rigAssert "another session keeps its indexed state after the prune" \
+	"$( rigRowField "$rigAfterPrune" rig-b 9 ) $( rigRowField "$rigAfterPrune" rig-b 10 )" \
+	"finished 2026-11-06_12:30_+0000"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION STATE ONLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

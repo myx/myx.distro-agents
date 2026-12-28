@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalClosed.exec.include -- the command `closed-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `closed-sessions`, 40 lines of the closed index a page, newest first (AgentsRigPortalClosedFrame.awk).
+## tier-owner and tier-admin of the team see all. Anyone else, and either of them in the role of one product, sees the sessions with a product held, so a page may hold fewer.
+local closedPage closedRole closedAll="" closedHeld="" closedAccount closedRows=""
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+closedPage="$( AgentsToolsRigPortalField arguments.page )"
+case "$closedPage" in *[!0-9]*) echo "no such page" >&2 ; return 1 ;; esac
+## a longer number is past any index, and would not count
+[ "${#closedPage}" -le 9 ] || closedPage=999999999
+closedPage=$(( 10#${closedPage:-0} ))
+closedRole="$( AgentsToolsRigPortalField role )"
+## the source tooling reads names that may be unset, and the product map would lose its projects without a word
+set +u
+case "$( AgentsToolsRigPortalField person.tier ):$closedRole" in
+	tier-owner:|tier-admin:) closedAll=yes ;;
+	*)
+		closedAccount="$( AgentsToolsRigPortalField person.account )"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
+		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
+		closedHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
+		closedHeld+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		closedHeld="$( LC_ALL=C awk -v contactId="$closedAccount" -v roleGroup="$closedRole" -v listKind=products -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$closedHeld" )" || return 2
+		closedRows="$( AgentsToolsContactsProductSessions --product-sessions )" || return 2
+	;;
+esac
+type AgentsToolsSessionClosedAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionClosedAppend.decl.include" || return 2
+## the newer pages come with the asked one, for a session closed again, and one page past it, for `more`
+closedRows+=$'\nclosed\n'"$( AgentsToolsSessionClosedWindow 0 $(( 40 * ( closedPage + 2 ) )) )" || return 2
+CLOSED_HELD="$closedHeld" LC_ALL=C awk -v seesAll="$closedAll" -v pageNumber="$closedPage" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalClosedFrame.awk" <<< "$closedRows" || return 2

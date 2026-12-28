@@ -16,6 +16,7 @@
 ##   D<tracking-name>  spawned: a sandbox root starts; its name is the tracking name
 ##   S<record path>    spawned: one record in the current sandbox
 ##   T<state path>     spawned: the state file of one session, before every D and S
+## With stateIndexFile in ENVIRON, that kept index replaces the T entries.
 ##   E                 spawned: the current sandbox held no record
 ##   A<record path>    pending: one ask record
 ##   B<board path>     pending: one board item, a row only while it carries blocked-on
@@ -87,6 +88,20 @@ function registryBaseName(pathText,    baseText) {
 	baseText = pathText ;
 	sub(/.*\//, "", baseText) ;
 	return baseText ;
+}
+
+BEGIN {
+	stateIndexPath = ENVIRON["stateIndexFile"] ;
+	if (stateIndexPath != "") {
+		while ((getline stateIndexLine < stateIndexPath) > 0) {
+			stateIndexFields = split(stateIndexLine, stateIndexField, "\t") ;
+			if (stateIndexFields >= 2 && stateIndexField[1] != "" && stateIndexField[2] ~ /^[a-z][a-z0-9-]*$/) {
+				stateWordOf[stateIndexField[1]] = stateIndexField[2] ;
+				stateDateOf[stateIndexField[1]] = (stateIndexField[3] == "" ? "-" : stateIndexField[3]) ;
+			}
+		}
+		close(stateIndexPath) ;
+	}
 }
 
 {

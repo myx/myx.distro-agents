@@ -7,12 +7,17 @@
 
 AgentsToolsRegistrySpawnedSessions(){
 	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
-	local sandboxDir sessionFile sawRecord rowTracking
+	local sandboxDir sessionFile sawRecord rowTracking stateIndexFile=""
+	if [ -f "$MMDAPP/.local/agents/sessions-state.index" ] ; then
+		stateIndexFile="$MMDAPP/.local/agents/sessions-state.index"
+	fi
 	{
-		for sessionFile in "$MMDAPP/.local/agents/sessions"/*/control/state ; do
-			[ -f "$sessionFile" ] || continue
-			AgentsToolsRegistriesRowsEntry T "$sessionFile"
-		done
+		if [ -z "$stateIndexFile" ] ; then
+			for sessionFile in "$MMDAPP/.local/agents/sessions"/*/control/state ; do
+				[ -f "$sessionFile" ] || continue
+				AgentsToolsRegistriesRowsEntry T "$sessionFile"
+			done
+		fi
 		## THE RECORDS FROM THE STORE'S OWN LIST when it keeps one: a rebuild reads one file, not a directory of every run.
 		for sandboxDir in "$MMDAPP/.local/agents/spawned"/*/ ; do
 			[ -d "$sandboxDir" ] || continue
@@ -31,7 +36,7 @@ AgentsToolsRegistrySpawnedSessions(){
 			## An empty sandbox is a listed session, not a missing one. It has no session id to be reached by, and saying so is the point.
 			[ "$sawRecord" = "true" ] || printf 'E\n'
 		done
-	} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=18 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk"
+	} | LC_ALL=C stateIndexFile="$stateIndexFile" awk -v registryRows=spawned -v registryColumns=18 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk"
 	return 0
 }
 

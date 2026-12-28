@@ -54,10 +54,10 @@ $1 == "field" && ( ( partId, $2 ) in aboutCalls ) {
 ## a field has its options in the cell of its row or in rows of their own, never both
 $1 == "option" && ( ( partId, $2 ) in aboutCalls ) {
 	fieldKey = partId SUBSEP $2 SUBSEP $3
-	if ( ! ( fieldKey in fieldNames ) || fieldNames[fieldKey] !~ /^(choice|several)$/ || optionCells[fieldKey] != "" || $4 !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/ || $5 == "" || index( "," optionIds[fieldKey] ",", "," $4 "," ) ) {
+	if ( ! ( fieldKey in fieldNames ) || fieldNames[fieldKey] !~ /^(choice|several)$/ || optionCells[fieldKey] != "" || $4 !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/ || $5 == "" || ( ( fieldKey, $4 ) in optionsSeen ) ) {
 		print "portal parts: " partProjects[partId] ": " partId ": the option " $4 " of " $3 " of " $2 " is not declared right: passed over" > "/dev/stderr" ; next
 	}
-	optionIds[fieldKey] = optionIds[fieldKey] ( optionIds[fieldKey] == "" ? "" : "," ) $4
+	optionsSeen[fieldKey, $4] ; optionIds[fieldKey] = optionIds[fieldKey] ( optionIds[fieldKey] == "" ? "" : "," ) $4
 	fieldExtras[fieldKey] = fieldExtras[fieldKey] sprintf( "option\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", partId, $2, $3, $4, $5, $6, $7, $8 )
 }
 ## the form says how the value goes into the frame: as a text, or as it stands where it is a number or a boolean in JSON

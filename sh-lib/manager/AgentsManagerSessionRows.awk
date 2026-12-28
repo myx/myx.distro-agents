@@ -237,6 +237,7 @@ END {
 		## or from its own file when the index is not given.
 		if ( sessionsDir != "" && ( sessionKey in sessionById ) && sessionKey !~ /[\/[:space:]]/ ) {
 			if ( stateIndexFile != "" ) {
+				sessionStored[sessionKey] = "-" ; sessionStoredAt[sessionKey] = "-" ;
 				if ( sessionKey in stateIndexWord ) { sessionStored[sessionKey] = stateIndexWord[sessionKey] ; sessionStoredAt[sessionKey] = stateIndexDate[sessionKey] ; }
 			} else {
 				freshStatePath = sessionsDir "/" sessionKey "/control/state" ;

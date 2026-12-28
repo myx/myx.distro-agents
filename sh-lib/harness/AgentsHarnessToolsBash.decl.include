@@ -707,7 +707,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 				## The trap ends children by the job list: a TERM between a fork and a pid assignment would leave a sleep behind.
 				trap 'kill $( jobs -p ) 2> /dev/null ; exit 0' TERM
 				sleep "$toolTimeout" & wait "$!" || exit 0
-				[ -n "$harnessRunBegan" ] && [ "$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$harnessRunBegan" ] && AgentsHarnessEndTree "$harnessRunPid" && : > "$harnessScratch/run.timedout"
+				[ -n "$harnessRunBegan" ] && [ "$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$harnessRunBegan" ] && trap '' TERM && AgentsHarnessTreeTerm watchTree "$harnessRunPid" && : > "$harnessScratch/run.timedout" && AgentsHarnessTreeKill "$watchTree"
 			) > /dev/null &
 			harnessWatchPid=$!
 			printf '%s\n' "$harnessWatchPid" > "$harnessScratch/watch.pid"
@@ -787,13 +787,20 @@ AgentsHarnessToolWorkspaceContextExecuteRun(){ ## command, workspace, timeout
 			( printf '%s' "$toolCommand" | env ${toolEnv[@]+"${toolEnv[@]}"} ${toolArgs[@]+"${toolArgs[@]}"} ) > "$harnessScratch/run.out" 2>&1 &
 			harnessRunPid=$!
 			printf '%s\n' "$harnessRunPid" > "$harnessScratch/run.pid"
-			## The group is ended: the script runs in a subshell of the tooling process.
+			## The tree and the group are ended: the script runs in a subshell of the tooling process, and what it starts may lead a group of its own.
+			## Once it has fired, the watchdog ignores the TERM its caller sends it, so the hard end still comes.
 			(
 				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 				harnessRunBegan="$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 				trap 'kill $( jobs -p ) 2> /dev/null ; exit 0' TERM
 				sleep "$toolTimeout" & wait "$!" || exit 0
-				[ -n "$harnessRunBegan" ] && [ "$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$harnessRunBegan" ] && kill -TERM -- "-$harnessRunPid" 2> /dev/null && : > "$harnessScratch/run.timedout"
+				[ -n "$harnessRunBegan" ] && [ "$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$harnessRunBegan" ] && trap '' TERM && AgentsHarnessTreeTerm watchTree "$harnessRunPid" && : > "$harnessScratch/run.timedout" && { kill -TERM -- "-$harnessRunPid" 2> /dev/null || : ; }
+				[ ! -f "$harnessScratch/run.timedout" ] || {
+					watchTurns=0
+					while [ "$watchTurns" -lt 20 ] && kill -0 -- "-$harnessRunPid" 2> /dev/null ; do sleep 0.1 ; watchTurns=$(( watchTurns + 1 )) ; done
+					kill -0 -- "-$harnessRunPid" 2> /dev/null && kill -KILL -- "-$harnessRunPid" 2> /dev/null || :
+					AgentsHarnessTreeKill "$watchTree"
+				}
 			) > /dev/null &
 			harnessWatchPid=$!
 			printf '%s\n' "$harnessWatchPid" > "$harnessScratch/watch.pid"

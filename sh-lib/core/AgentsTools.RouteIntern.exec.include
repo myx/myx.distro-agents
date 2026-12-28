@@ -36,7 +36,8 @@
 	routeStatus=$?
 
 	## the two rows whose file defines a function and runs nothing
-	case "$1" in
+	## the sourced file may have shifted every word away
+	case "${1:-}" in
 		--intern-session-chat-writer)
 			shift
 			AgentsToolsSessionChatWriter "$@"

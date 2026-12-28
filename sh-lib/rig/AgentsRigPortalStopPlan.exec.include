@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalStopPlan.exec.include -- the command `stop-plan` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `stop-plan`, the runs a stop of one session would reach (AgentsRigPortalStopPlanFrame.awk).
+## A run that waits ends at once, one that works at its next wait. It writes, marks and signals nothing.
+local planDevice planRecords planRun planWord planRuns="" planNames=""
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+planDevice="$( AgentsToolsRigPortalField arguments.device )"
+case "$planDevice" in ''|[-.]*|*[!A-Za-z0-9._-]*) echo "no such session" >&2 ; return 1 ;; esac
+## the source tooling reads names that may be unset
+set +u
+type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" || return 2
+planRecords="$( AgentsToolsSpawnedSessionRecords "$planDevice" own unkept )" || return 2
+if [ -z "$planRecords" ] ; then
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 2
+	AgentsToolsSessionStoreSessionKnown "$planDevice" || { echo "no such session" >&2 ; return 1 ; }
+fi
+type AgentsToolsManagerSessionStopRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionStopRuns.decl.include" || return 2
+while IFS=$'\t' read -r planRun _ ; do
+	[ -n "$planRun" ] || continue
+	type AgentsToolsSessionStoreSessionRunActivityInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunActivityInto.decl.include" || return 2
+	AgentsToolsSessionStoreSessionRunActivityInto planWord "$planRun"
+	planRuns+="$planRun"$'\t'"$planWord"$'\n'
+	planNames+="$planRun"$'\n'
+done <<< "$( AgentsToolsManagerSessionStopRuns <<< "$planRecords" )"
+if [ -n "$planRuns" ] ; then
+	type AgentsToolsSessionStoreSessionRunHeaderRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunHeaderRows.decl.include" || return 2
+	planRuns+="$( AgentsToolsSessionStoreSessionRunHeaderRows <<< "${planNames%$'\n'}" )" || return 2
+fi
+LC_ALL=C awk -v sessionId="$planDevice" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalStopPlanFrame.awk" <<< "$planRuns" || return 2

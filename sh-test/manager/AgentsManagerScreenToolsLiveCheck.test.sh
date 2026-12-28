@@ -3,6 +3,7 @@
 ## Held: Tools stands after Products; with no part it says so in one sentence; a part has a row by its id, and the left window draws the answer of its first call; inside it stands a row for each described call, a read with nothing to fill in showing its answer and any other what it asks for;
 ## each kind of block is drawn, what is hidden stays out, and a block or an answer written wrong says so while the screen goes on; the screen names no part. Each read is the real `--part-list` and `--part-call` of the real dispatcher.
 ## Enter on a call that writes or takes values opens a dialog of its fields, and what the answer shown offers opens from a list; a value written wrong stays in the dialog, a plan is read and shown before its call can run, a word has to be typed, and the reason of a refusal is shown.
+## Held too: options as records, the kinds day, clock, mail, phone and map, a field with a condition, the fields an option brings, and each refusal at the press of the button.
 ## Offline: a rig workspace and team-data store of this check’s own, the real dispatcher, and no session of this machine.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -56,6 +57,15 @@ rigHold "with no part it says so, in one sentence" none "No project of this work
 echo "-- 2. a part, its first answer and its calls --"
 printf 'Name: myx/web-gauge\nDeclares: magic-team:part:gauge:data/portal\n' > "$rigWs/source/myx/web-gauge/project.inf"
 printf 'part\tHall gauges\tline\ttier-client\ncall\thome\tread\ttier-client\ncall\tfacts\tread\ttier-client\ncall\tviews\tread\ttier-client\ncall\tlate\tread\ttier-client\ncall\todd\tread\ttier-client\ncall\tset\twrite\ttier-client\nabout\tfacts\tFacts of a gauge\nabout\tviews\tReads as a chart\nabout\tlate\tLate reads\nfield\tlate\tsince\ttext\trequired\t\tSince when\nabout\todd\tAn odd answer\nabout\tset\tSets a gauge\nfield\tset\tlevel\tchoice\trequired\tlow,high\tNew level\nfield\tset\tnote\ttext\toptional\t\tA note\ncall\tfill\twrite\ttier-client\nabout\tfill\tFills a gauge\nfield\tfill\tcount\tnumber\trequired\t\tHow many\nfield\tfill\twhen\tmoment\toptional\t\tFrom when\nfield\tfill\tdays\tseveral\toptional\tmon,tue\tOn days\nfield\tfill\tloud\tflag\toptional\t\tWith a bell\n' > "$rigWs/source/myx/web-gauge/data/portal/part.list"
+## the calls with the newer kinds, options as records and conditions, after the others
+{
+	printf 'call\tbook\twrite\ttier-client\nabout\tbook\tBooks a hall\ncall\tmore\tread\ttier-client\nabout\tmore\tMore of a hall\n'
+	printf 'field\tbook\troom\tchoice\trequired\t\tRoom\n'
+	printf 'option\tbook\troom\t%s\t%s\t%s\t\t%s\n' hall 'Great hall' 'seats forty' '' yard Yard '' '' shed Shed '' 'it is shut' tent Tent '' ''
+	printf 'field\tbook\t%s\t%s\t%s\t\t%s\n' cover flag optional 'Under cover' cook text required Cook rain text optional Rain cups number optional Cups weight number optional Weight date day optional 'On day' at clock optional At post mail optional 'Mail to' tel phone optional Phone marks map optional Marks note text optional Note
+	printf 'when\tbook\t%s\t%s\t%s\n' cover room hall,yard cook cover true rain cover false
+	printf 'trait\tbook\t%s\t%s\t%s\n' cups unit pots cups min 2 cups max 40 cups step 5 weight digits 1 date value 2026-12-31 date hint 'any week' note max 5 note hint 'the words that the keeper of the hall reads out before the doors open to the guests'
+} >> "$rigWs/source/myx/web-gauge/data/portal/part.list"
 cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools-part.sh" "$rigWs/source/myx/web-gauge/data/portal/part.sh"
 rigDrive rows 'rowids IDS\nshow LEVEL\nkeys DOWN\nturn\nwait view 20\nturn\nshow PAGE\nkeys ENTER\nturn\nrowids CALLS\n'
 rigAssert "a row a part, by its id, after the way up" "$( rigIds rows IDS )" ".. gauge"
@@ -63,7 +73,7 @@ rigHold "the row and the table name the part as its project does" rows "Hall gau
 rigHold "the answer of the first call is drawn: its title, the names of its columns, its cells" rows "Gauges of the hall" "Read at" "Size" "north" "south" "2.0K" "512B"
 rigHold "a moment is written in the time of the machine" rows "$( env -u TZ "$rigPython" -c 'import time ; print(time.strftime("%Y-%m-%d %H:%M", time.localtime(1790000000)))' )"
 rigAssert "a hidden column stays out" "$( rigLiveHolds rows 'unseen-cell' )" "no"
-rigAssert "inside the part a row for each described call, in the order of its list" "$( rigIds rows CALLS )" ".. facts views late odd set fill"
+rigAssert "inside the part a row for each described call, in the order of its list" "$( rigIds rows CALLS )" ".. facts views late odd set fill book more"
 rigAssert "the parts and the first answer were each asked once" "$( rigLiveCalls '^--part-list$' rows ) $( rigLiveCalls '^--part-call gauge home$' rows )" "1 1"
 
 echo "-- 3. the calls inside a part --"
@@ -129,7 +139,55 @@ rigHold "the call gets the colour and the number" paint "set {shade:#12ab34,size
 rigAsk nothing 1 'get PAGE\nkeys o\nget OFFER\n'
 rigAssert "an answer that offers nothing opens no list" "$( rigLiveVal OFFER dialog nothing )" ""
 
-echo "-- 7. the screen names no part --"
+echo "-- 7. options as records, the newer kinds, and conditions --"
+rigBig(){ ## tag, how many rows down the call stands, the rest of the script -- on a screen wide and high enough for the long dialogs
+	rigAsk "$1" "$2" "size 220 70\nturn\n$3"
+}
+rigBig bookfocus 7 'show PAGE\n'
+rigHold "the window of a call with record options is drawn: their names, a refused one with its reason" bookfocus "Books a hall" "choice, required, Great hall, Yard, Shed (it is shut), Tent"
+rigHold "a field with a condition says it, by the label of the other field and the names of its values" bookfocus "when Room is Great hall or Yard" "when Under cover is set" "when Under cover is not set"
+rigHold "a number shows its unit and its bounds" bookfocus "number, in pots, min 2, max 40"
+rigBig booklook 7 'keys ENTER\nget FORM\nbox FORM\n'
+rigHold "an option shows its hint, or its reason, after its name" booklook "Great hall -- seats forty" "Shed (it is shut)"
+rigHold "the hints of the kinds, the unit and the words of a condition stand in the labels" booklook "On day, as 2026-12-31 -- any week" "At, as 18:00" "Marks, one name=value a line" "Cups (pots)" "Under cover -- when Room is Great hall or Yard"
+rigHold "a note too long for a label stands above its control" booklook "the words that the keeper of the hall reads out"
+## room, cover, cook, rain, cups, weight, date, at, post, tel, marks, note
+rigBig booksend 7 'keys ENTER\nkeys DOWN TAB SPACE TAB a n n TAB w TAB 7 TAB 1 . 5 TAB TAB 1 8 : 0 0 TAB a @ b TAB + 1 SPACE 2 3 4 TAB a = 1 ENTER b = x TAB h i ENTER\nwait action 30\nturn\nshow PAGE\n'
+rigHold "each newer kind goes as its JSON, a map by name, and a field hidden by its condition is not sent though filled" booksend "book {room:hall,cover:true,cook:ann,cups:7,weight:1.5,date:2026-12-31,at:18:00,post:a@b,tel:+1234,marks:{a:1,b:x},note:hi}"
+rigBig bookbare 7 'keys ENTER\nkeys DOWN DOWN TAB TAB TAB TAB TAB TAB BACKSPACE BACKSPACE BACKSPACE BACKSPACE BACKSPACE BACKSPACE BACKSPACE BACKSPACE BACKSPACE BACKSPACE ENTER\nwait action 30\nturn\nshow PAGE\n'
+rigHold "a required field that is hidden is not asked for, an empty field of a kind is null and an empty map has no name" bookbare "book {room:yard,cover:false,rain:,cups:null,weight:null,date:null,at:null,post:null,tel:null,marks:{},note:}"
+## the flag stays ticked and the cook typed, but the room hides the flag, and so the cook after it
+rigBig bookchain 7 'keys ENTER\nkeys DOWN DOWN DOWN DOWN TAB SPACE TAB a n n ENTER\nwait action 30\nturn\nshow PAGE\n'
+rigHold "a chain of two conditions is followed" bookchain "book {room:tent,cups:null,weight:null,date:2026-12-31,at:null,post:null,tel:null,marks:{},note:}"
+rigBig bookneed 7 'keys ENTER\nkeys DOWN TAB SPACE ENTER\nget NEED\n'
+rigAssert "a required field that is shown is asked for" "$( rigLiveVal NEED dialogSays bookneed ) $( rigLiveCalls '^--part-call gauge book' bookneed )" "nothing is done: Cook is empty 0"
+rigBig bookwrong 7 'keys ENTER\nkeys DOWN DOWN DOWN ENTER\nget SHUT\nkeys UP UP TAB TAB TAB TAB 8 ENTER\nget STEP\nkeys BACKSPACE 7 TAB 1 . 2 5 ENTER\nget DIGITS\nkeys BACKSPACE TAB BACKSPACE BACKSPACE BACKSPACE BACKSPACE BACKSPACE 0 2 - 3 0 ENTER\nget DAY\nkeys BACKSPACE BACKSPACE 2 8 TAB 2 4 : 0 0 ENTER\nget CLOCK\nkeys BACKSPACE BACKSPACE BACKSPACE BACKSPACE BACKSPACE TAB a b ENTER\nget MAIL\nkeys BACKSPACE BACKSPACE TAB 1 2 ENTER\nget PHONE\nkeys BACKSPACE BACKSPACE TAB a TAB ENTER\nget SIGN\nkeys BACKTAB BACKSPACE a = 1 ENTER a = 2 TAB ENTER\nget TWICE\nkeys BACKTAB BACKSPACE BACKSPACE BACKSPACE BACKSPACE TAB h e l l o o ENTER\nget LONG\nkeys BACKSPACE ENTER\nwait action 30\nturn\nshow PAGE\n'
+rigWrong(){ ## what is asserted, tag, the sentence
+	rigAssert "$1" "$( rigLiveVal "$2" dialog bookwrong | cut -d: -f1 ) $( rigLiveVal "$2" dialogSays bookwrong )" "tool-form $3"
+}
+rigWrong "a refused option keeps the dialog, with its reason" SHUT "Room: Shed cannot be chosen: it is shut"
+rigWrong "a number off its step keeps the dialog" STEP "Cups: 8 is not in steps of 5"
+rigWrong "a number with too many digits keeps the dialog" DIGITS "Weight: 1.25 has more digits after the point than 1"
+rigWrong "a day that does not exist keeps the dialog" DAY "On day: 2026-02-30 is no day, as 2026-12-31"
+rigWrong "a clock time written wrong keeps the dialog" CLOCK "At: 24:00 is no time of day, as 18:00"
+rigWrong "a mail written wrong keeps the dialog" MAIL "Mail to: ab is no mail address"
+rigWrong "a phone written wrong keeps the dialog" PHONE "Phone: 12 is no phone number"
+rigWrong "a map line without = keeps the dialog" SIGN "Marks: a is no name=value"
+rigWrong "a name given twice keeps the dialog" TWICE "Marks: a is given twice"
+rigWrong "a text longer than its max keeps the dialog" LONG "Note: the text is longer than 5"
+rigAssert "nothing was made before each was put right" "$( rigLiveCalls '^--part-call gauge book' bookwrong )" "1"
+rigBig morelook 8 'show PAGE\nkeys o\nkeys ENTER\nget FORM\nbox FORM\n'
+rigHold "a map reads as its names with their values" morelook "a: 1, b: two"
+rigAssert "the fields that options bring stand right after their field, at any depth" "$( rigLiveVal FORM dialogControls morelook )" "field size,field wheels,field brake,field extras,field watts,field marks"
+rigHold "each says the option it belongs to" morelook "Wheels -- when Size is Big" "Brake -- when Wheels is Four" "Watts -- when Extras is Lamp"
+## size, wheels, brake, extras, watts, marks: the fields of an option not chosen are filled and left
+rigBig moresmall 8 'keys o\nkeys ENTER\nkeys DOWN TAB DOWN DOWN TAB x TAB TAB 9 ENTER\nwait action 30\nturn\nshow PAGE\n'
+rigHold "the fields of an option not chosen are not sent, not even the value its entry brings, and a map starts as lines" moresmall "set {size:s,extras:[],marks:{a:1,b:two}}"
+rigBig morebig 8 'keys o\nkeys ENTER\nkeys DOWN DOWN TAB DOWN DOWN TAB TAB SPACE TAB 9 BACKSPACE BACKSPACE 9 ENTER\nget NEED\nkeys BACKTAB BACKTAB x ENTER\nwait action 30\nturn\nshow PAGE\n'
+rigAssert "a required field of a chosen option is asked for" "$( rigLiveVal NEED dialogSays morebig )" "nothing is done: Brake is empty"
+rigHold "the fields of the chosen options are sent" morebig "set {size:b,wheels:four,brake:x,extras:[lamp],watts:9,marks:{a:1,b:two}}"
+
+echo "-- 8. the screen names no part --"
 rigNamed=""
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerScreen.Tools.py" ] || rigRefuse "the part of the screen that draws Tools is not at the origin"
 for rigPart in $( LC_ALL=C sed -n 's/.*magic-team:part:\([a-z0-9-]*\):.*/\1/p' "$MDLT_ORIGIN"/myx/*/project.inf "$MDLT_ORIGIN"/myx/*/*/project.inf ) gauge ; do

@@ -49,6 +49,13 @@ AgentsToolsSessionStateIndexEntryPut(){ ## session id, state word, state-at
 	return "$putRc"
 }
 
+## Drop the index and its backfill marker after a failed update.
+AgentsToolsSessionStateIndexInvalidate(){
+	[ -n "${MMDAPP:-}" ] || return 0
+	rm -f -- "${MMDAPP%/}/.local/agents/sessions-state.index" "${MMDAPP%/}/.local/agents/sessions-state.index.backfilled" 2> /dev/null || :
+	return 0
+}
+
 ## Pre-warm an absent index once; the marker keeps the pass one-time.
 AgentsToolsSessionStateIndexBackfillOnce(){
 	local backfillMarker

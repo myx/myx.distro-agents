@@ -4,6 +4,7 @@
 ## order of its PARTS, and it is never run by itself.
 ##
 
+import fractions
 import json
 
 ## ---- the parts, and the calls of each ----
@@ -90,6 +91,9 @@ VIEW_FORMS["tool-answer"] = {"parse": parseToolAnswer, "applies": "always", "fil
 def toolValueText(state, valueGiven, valueField):
     if valueGiven is None:
         return ""
+    ## before the blocks: a map may hold a name `kind` or `time`
+    if valueField.get("kind") == "map" and isinstance(valueGiven, dict):
+        return ", ".join("%s: %s" % (mapName, toolValueText(state, mapText, {})) for mapName, mapText in valueGiven.items())
     if isinstance(valueGiven, dict) and valueGiven.get("kind"):
         return " ".join(" ".join(toolBlockLines(state, valueGiven)).split())
     if isinstance(valueGiven, list):
@@ -178,6 +182,15 @@ def toolAnswerLines(state, answerBlocks, dialogWidth=0):
     return answerLines
 
 
+## The words of the condition of a field, by the label of the other field and the names of its values.
+def toolWhenWords(whenFields, whenField):
+    whenRule = whenField["when"]
+    whenOther = next((oneField for oneField in whenFields if oneField["name"] == whenRule["field"]), {})
+    whenNames = {str(oneOption["id"]): oneOption.get("name", oneOption["id"]) for oneOption in whenOther.get("options") or () if isinstance(oneOption, dict)}
+    return "when %s is %s" % (whenOther.get("label") or whenRule["field"],
+                             " or ".join(("set" if ruleValue else "not set") if isinstance(ruleValue, bool) else str(whenNames.get(str(ruleValue), ruleValue)) for ruleValue in whenRule["is"]))
+
+
 ## What the left window shows of a part and of a call of one: the answer of what it asks, else why none came, else what the call is for and what it takes.
 def toolFocus(state, row):
     if row["kind"] == "up":
@@ -189,16 +202,30 @@ def toolFocus(state, row):
         return ["%s could not be read: %s" % (row["label"], focusFailed)] if focusFailed else None
     if row["kind"] == "tool":
         return [looked(row["label"], BOLD), ""] + factLines([(toolFeature["title"], ("" if toolFeature["state"] == "open" else "not given: ") + toolFeature["purpose"]) for toolFeature in row["tool"].get("features", ())], state.viewWidth)
-    return [looked(row["label"], BOLD), ""] + factLines([(callField["label"], ", ".join([callField["kind"]] + (["required"] if callField["required"] else []) + callField.get("options", []))) for callField in row["toolCall"]["fields"]], state.viewWidth)
+    focusFields, focusFacts = row["toolCall"]["fields"], []
+    for focusField in focusFields:
+        focusWords = [focusField["kind"]] + (["required"] if focusField["required"] else []) + (["in %s" % focusField["unit"]] if focusField.get("unit") else [])
+        focusWords += ["%s %s" % (boundName, focusField[boundName]) for boundName in ("min", "max") if focusField.get(boundName) is not None]
+        for focusOption in focusField.get("options") or ():
+            if isinstance(focusOption, dict):
+                focusWords.append(str(focusOption.get("name", focusOption["id"])) + (" (%s)" % focusOption["refusal"] if focusOption.get("refusal") else ""))
+            else:
+                focusWords.append(str(focusOption))
+        focusFacts.append((focusField["label"], ", ".join(focusWords + ([toolWhenWords(focusFields, focusField)] if focusField.get("when") else []))))
+    return [looked(row["label"], BOLD), ""] + factLines(focusFacts, state.viewWidth)
 
 
 ## ---- a call with its values: a form, a word to type, a plan, and what an answer offers ----
 
 ## The control of a dialog for each kind of field: a text where the field is only shown. A kind that is not here is filled in at the Hub.
 TOOL_CONTROLS = {"text": "input", "password": "input", "number": "input", "moment": "input", "colour": "input", "long": "area", "choice": "list", "several": "checks", "flag": "checks",
-                 "link": "text", "code": "text", "bytes": "text", "period": "text", "list": "text"}
+                 "day": "input", "clock": "input", "mail": "input", "phone": "input", "map": "area", "link": "text", "code": "text", "bytes": "text", "period": "text", "list": "text"}
 ## How a value of a kind is written, after its label.
-TOOL_HINTS = {"moment": ", as 2026-12-31 18:00", "colour": ", as #336699"}
+TOOL_HINTS = {"moment": ", as 2026-12-31 18:00", "colour": ", as #336699", "day": ", as 2026-12-31", "clock": ", as 18:00", "map": ", one name=value a line"}
+## The kinds typed on one line: the pattern of what is taken, and what a refused text is said not to be. The patterns are those of the Hub.
+TOOL_SHAPES = {"number": (r"-?[0-9]+(\.[0-9]+)?", "number"), "moment": (r"[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}\s+[0-9]{1,2}:[0-9]{1,2}", "date and time"), "colour": ("#[0-9A-Fa-f]{6}", "colour"),
+               "day": ("[0-9]{4}-[0-9]{2}-[0-9]{2}", "day"), "clock": ("([01][0-9]|2[0-3]):[0-5][0-9]", "time of day"), "mail": (r"[^\s@]+@[^\s@]+", "mail address"),
+               "phone": ("(?=(?:[^0-9]*[0-9]){3})[0-9 +().-]+", "phone number")}
 
 
 ## A call is asked of its tool, once, its values on the standard input. The answer takes the place of what the left window shows of the row the call was asked on.
@@ -223,26 +250,44 @@ ACTION_ANSWERS["tool-call"] = toolCallAnswer
 def openToolForm(state, formEntry):
     formLines = str(formEntry["text"]).split("\n") if formEntry.get("text") else []
     formControls, formFill = [], {}
-    for formField in formEntry["fields"]:
+    ## the fields an option brings stand right after their field, shown while that option is chosen; the list grows under the walk, so any depth is taken
+    formFields = list(formEntry["fields"])
+    for formNumber, formField in enumerate(formFields):
+        formFields[formNumber + 1:formNumber + 1] = [dict({"when": {"field": formField["name"], "is": [formOption["id"]]}}, **formBrought)
+                                                    for formOption in formField.get("options") or () if isinstance(formOption, dict) for formBrought in formOption.get("fields") or ()]
+    formEntry = dict(formEntry, fields=formFields)
+    for formField in formFields:
         fieldKind, fieldName, fieldLabel = formField.get("kind", "text"), "field " + formField["name"], str(formField.get("label") or formField["name"])
         fieldValue, controlKind = formEntry["values"].get(formField["name"], formField.get("value")), TOOL_CONTROLS.get(fieldKind)
+        fieldNote = "; ".join(str(notePart) for notePart in (formField.get("hint"), toolWhenWords(formFields, formField) if formField.get("when") else None) if notePart)
         if controlKind in (None, "text"):
             formLines.append((fieldLabel, toolValueText(state, fieldValue, formField) if controlKind else "filled in at the Hub"))
+            if fieldNote:
+                formLines.append(fieldNote)
             continue
-        formControls.append({"name": fieldName, "kind": controlKind, "label": fieldLabel + TOOL_HINTS.get(fieldKind, "")})
-        if formField.get("required") and fieldKind != "flag":
+        controlLabel = fieldLabel + (" (%s)" % formField["unit"] if formField.get("unit") else "") + TOOL_HINTS.get(fieldKind, "")
+        ## a label is one line, cut where the dialog ends: a longer note is a text of its own above, which wraps
+        if fieldNote and textWidth(controlLabel + " -- " + fieldNote) > DIALOG_COLUMNS - 2 * DIALOG_SIDE:
+            formControls.append({"name": "note " + formField["name"], "kind": "text"})
+            formFill["note " + formField["name"]] = {"lines": [fieldNote]}
+        elif fieldNote:
+            controlLabel += " -- " + fieldNote
+        formControls.append({"name": fieldName, "kind": controlKind, "label": controlLabel})
+        ## a field with a condition may not be shown: the press of the button asks for it
+        if formField.get("required") and fieldKind != "flag" and not formField.get("when"):
             formControls[-1]["required"] = "nothing is done: %s is empty" % fieldLabel
         if fieldKind == "flag":
             formFill[fieldName] = {"options": [("yes", "yes")], "value": ["yes"] if fieldValue is True else []}
         elif controlKind in ("list", "checks"):
-            fieldOptions = [(str(fieldOption["id"]), str(fieldOption.get("name", fieldOption["id"]))) if isinstance(fieldOption, dict) else (str(fieldOption), str(fieldOption)) for fieldOption in formField.get("options") or ()]
+            fieldOptions = [(str(fieldOption["id"]), str(fieldOption.get("name", fieldOption["id"])) + (" (%s)" % fieldOption["refusal"] if fieldOption.get("refusal") else " -- %s" % fieldOption["hint"] if fieldOption.get("hint") else "")) if isinstance(fieldOption, dict) else (str(fieldOption), str(fieldOption)) for fieldOption in formField.get("options") or ()]
             formFill[fieldName] = {"options": fieldOptions, "value": [str(fieldChosen) for fieldChosen in fieldValue or ()]} if controlKind == "checks" else {
                 "options": [SLOT_CHOOSE_FIRST] + fieldOptions, "value": "" if fieldValue is None else str(fieldValue)}
         elif fieldValue is not None:
-            formFill[fieldName] = {"value": toolValueText(state, fieldValue, formField) if fieldKind == "moment" else str(fieldValue)}
+            formFill[fieldName] = {"value": "\n".join("%s=%s" % mapPair for mapPair in fieldValue.items()) if fieldKind == "map" and isinstance(fieldValue, dict) else
+                                            toolValueText(state, fieldValue, formField) if fieldKind == "moment" else str(fieldValue)}
     if formEntry.get("word") and not formEntry.get("plan"):
         formControls.append({"name": "word", "kind": "input", "label": "Type %s" % formEntry["word"], "exactly": formEntry["word"], "required": "nothing is done: the word typed is not %s" % formEntry["word"]})
-    formFirst = formControls[0]["name"] if formControls else ""
+    formFirst = next((formControl["name"] for formControl in formControls if formControl["kind"] != "text"), "")
     if formLines or not formControls:
         formControls.insert(0, {"name": "about", "kind": "text"})
         formFill["about"] = {"lines": formLines or ["There is nothing to fill in."]}
@@ -255,36 +300,74 @@ def openToolForm(state, formEntry):
 def submitToolForm(state, dialog, button):
     formEntry = dialog["about"]["toolEntry"]
     formValues = dict(formEntry["values"])
+    ## the value of each field that is shown, by its name, for the conditions of those after it
+    formShown = {}
     for formField in formEntry["fields"]:
         fieldKind, fieldLabel, fieldValue = formField.get("kind", "text"), formField.get("label") or formField["name"], dialogValue(dialog, "field " + formField["name"])
+        fieldRule = formField.get("when")
+        if fieldRule:
+            heldValue = formShown.get(fieldRule["field"])
+            if not {str(oneHeld) for oneHeld in (heldValue if isinstance(heldValue, list) else [heldValue]) if oneHeld is not None} & {str(ruleValue) for ruleValue in fieldRule["is"]}:
+                formValues.pop(formField["name"], None)
+                continue
         if fieldValue is None:
+            formShown[formField["name"]] = formValues.get(formField["name"], formField.get("value"))
             continue
+        if fieldRule and formField.get("required") and fieldKind != "flag" and not (fieldValue.strip() if isinstance(fieldValue, str) else fieldValue):
+            return "nothing is done: %s is empty" % fieldLabel
         if fieldKind == "flag":
             fieldValue = bool(fieldValue)
         elif fieldKind in ("choice", "several"):
-            fieldChosen = [optionId for optionId in (fieldOption["id"] if isinstance(fieldOption, dict) else fieldOption for fieldOption in formField.get("options") or ())
-                           if (str(optionId) in fieldValue if fieldKind == "several" else str(optionId) == fieldValue)]
+            fieldChosen = [fieldOption for fieldOption in formField.get("options") or ()
+                           if str(fieldOption["id"] if isinstance(fieldOption, dict) else fieldOption) in (fieldValue if fieldKind == "several" else [fieldValue])]
+            for fieldOption in fieldChosen:
+                if isinstance(fieldOption, dict) and fieldOption.get("refusal"):
+                    return "%s: %s cannot be chosen: %s" % (fieldLabel, fieldOption.get("name", fieldOption["id"]), fieldOption["refusal"])
+            fieldChosen = [fieldOption["id"] if isinstance(fieldOption, dict) else fieldOption for fieldOption in fieldChosen]
             fieldValue = fieldChosen if fieldKind == "several" else fieldChosen[0] if fieldChosen else None
-        elif fieldKind in ("number", "moment", "colour"):
+        elif fieldKind == "map":
+            mapFound = {}
+            for mapLine in fieldValue.split("\n"):
+                if not mapLine.strip():
+                    continue
+                mapName, mapSign, mapText = mapLine.partition("=")
+                if not mapName or not mapSign:
+                    return "%s: %s is no name=value" % (fieldLabel, mapLine)
+                if mapName in mapFound:
+                    return "%s: %s is given twice" % (fieldLabel, mapName)
+                mapFound[mapName] = mapText
+            fieldValue = mapFound
+        elif fieldKind in TOOL_SHAPES:
             fieldTyped = fieldValue.strip()
             fieldValue = None
-            if fieldTyped and fieldKind == "number":
-                if not re.fullmatch(r"-?[0-9]+(\.[0-9]+)?", fieldTyped):
-                    return "%s: %s is no number" % (fieldLabel, fieldTyped)
-                fieldValue = float(fieldTyped) if "." in fieldTyped else int(fieldTyped)
-                for boundName, boundSign in (("min", -1), ("max", 1)):
-                    if isinstance(formField.get(boundName), (int, float)) and (fieldValue - formField[boundName]) * boundSign > 0:
-                        return "%s: %s is %s %s" % (fieldLabel, fieldTyped, "above" if boundSign > 0 else "below", formField[boundName])
-            elif fieldTyped and fieldKind == "moment":
+            if fieldTyped:
+                shapePattern, shapeNoun = TOOL_SHAPES[fieldKind]
                 try:
-                    fieldValue = datetime.datetime.strptime(fieldTyped, "%Y-%m-%d %H:%M").astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:00.000Z")
+                    if not re.fullmatch(shapePattern, fieldTyped):
+                        raise ValueError
+                    if fieldKind == "number":
+                        fieldValue = float(fieldTyped) if "." in fieldTyped else int(fieldTyped)
+                        for boundName, boundSign in (("min", -1), ("max", 1)):
+                            if isinstance(formField.get(boundName), (int, float)) and (fieldValue - formField[boundName]) * boundSign > 0:
+                                return "%s: %s is %s %s" % (fieldLabel, fieldTyped, "above" if boundSign > 0 else "below", formField[boundName])
+                        ## in fractions, so a step such as 0.1 is exact; counted from the min, or from 0
+                        if formField.get("step") and (fractions.Fraction(fieldTyped) - fractions.Fraction(str(formField.get("min", 0)))) % fractions.Fraction(str(formField["step"])):
+                            return "%s: %s is not in steps of %s" % (fieldLabel, fieldTyped, formField["step"])
+                        if "digits" in formField and len(fieldTyped.partition(".")[2].rstrip("0")) > int(formField["digits"]):
+                            return "%s: %s has more digits after the point than %s" % (fieldLabel, fieldTyped, formField["digits"])
+                    elif fieldKind == "moment":
+                        fieldValue = datetime.datetime.strptime(fieldTyped, "%Y-%m-%d %H:%M").astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:00.000Z")
+                    else:
+                        if fieldKind == "day":
+                            ## refuses a day its month does not have
+                            datetime.date.fromisoformat(fieldTyped)
+                        fieldValue = fieldTyped.lower() if fieldKind == "colour" else fieldTyped
                 except ValueError:
-                    return "%s: %s is no date and time%s" % (fieldLabel, fieldTyped, TOOL_HINTS["moment"])
-            elif fieldTyped:
-                if not re.fullmatch("#[0-9A-Fa-f]{6}", fieldTyped):
-                    return "%s: %s is no colour%s" % (fieldLabel, fieldTyped, TOOL_HINTS["colour"])
-                fieldValue = fieldTyped.lower()
-        formValues[formField["name"]] = fieldValue
+                    return "%s: %s is no %s%s" % (fieldLabel, fieldTyped, shapeNoun, TOOL_HINTS.get(fieldKind, ""))
+        ## the max of a text is its length; that of a number is a bound, checked above
+        if isinstance(fieldValue, str) and isinstance(formField.get("max"), int) and len(fieldValue) > formField["max"]:
+            return "%s: the text is longer than %s" % (fieldLabel, formField["max"])
+        formValues[formField["name"]] = formShown[formField["name"]] = fieldValue
     if not formEntry.get("plan"):
         askToolCall(state, formEntry, formValues)
         return None
