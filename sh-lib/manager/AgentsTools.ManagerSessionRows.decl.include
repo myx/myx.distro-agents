@@ -174,7 +174,7 @@ AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry f
 	[ -n "$renderControl" ] || renderControl="$( AgentsToolsManagerSessionRowsControls )"
 	type AgentsToolsSessionStoreSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunFacts.decl.include"
 	printf '%s' "$renderRows" \
-		| MDAT_MANAGER_CONTROL="$renderControl" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
+		| MDAT_MANAGER_CONTROL="$renderControl" MDAT_MANAGER_SESSIONS="${MMDAPP:+$MMDAPP/.local/agents/sessions}" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
 			<( printf '%s\n' "$renderRows" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) "$renderPending" - \
 		| LC_ALL=C sort -t "$renderTab" -k1,1nr -k2,2n -k3,3n -k4,4n -k5,5n \
 		| LC_ALL=C cut -f6- \

@@ -27,7 +27,8 @@
 ## read and is left out; one of sixteen is a row of a caller that counts no state of a
 ## session, and reads `-` there; one of nineteen carries the refused count too.
 ## The state its control thread stored for a session stands at the end of its row beside the
-## state derived here, each as it is: where the two differ, neither is changed.
+## state derived here, each as it is: where the two differ, neither is changed. With MDAT_MANAGER_SESSIONS
+## naming the sessions root, a rendered session's stored state and date are read from its control/state.
 ## THE TOKENS OF A SESSION are the last field but one of its row, one number: the four figures,
 ## in, cache read, cache write and out, of the session's own id and of each of its runs' ids, each id once, all added. A run whose figures
 ## are not known is left out, and the number then ends with `+`: it is not the whole. `-` where
@@ -94,6 +95,7 @@ function chapterOfSession(sessionId,    chapterText) {
 
 BEGIN {
 	OFS = "\t" ;
+	sessionsDir = ENVIRON["MDAT_MANAGER_SESSIONS"] ;
 	## The states a run is in, as the registry derives them, in the order a tally names them: those of a live run first.
 	## `paused` sits among the live ones: a run a pause holds is alive and held, never busy and never ended.
 	stateTotal = split("thinking tool idling busy starting waiting ready paused parked unclosed failed finished", stateOrder, " ") ;
@@ -219,6 +221,28 @@ END {
 		sessionPhase[sessionKey] = ( activeState(sessionState[sessionKey]) ? "active" : ( recentlyEnded(sessionKey) ? "ended" : "closed" ) ) ;
 		if (activeOnly && sessionPhase[sessionKey] == "closed") continue ;
 		if (learnOnly && sessionState[sessionKey] != "finished") continue ;
+		## A STATE WRITE MOVES NO RECORD: the stored state of a rendered session is read from its own file.
+		if ( sessionsDir != "" && ( sessionKey in sessionById ) && sessionKey !~ /[\/[:space:]]/ ) {
+			freshStatePath = sessionsDir "/" sessionKey "/control/state" ;
+			freshStateWord = "" ; freshStateDate = "" ;
+			while ( ( getline freshStateLine < freshStatePath ) > 0 ) {
+				if ( freshStateLine ~ /^state:/ ) {
+					freshStateValue = freshStateLine ;
+					sub( /^state:[ \t]*/, "", freshStateValue ) ;
+					gsub( /[ \t]+$/, "", freshStateValue ) ;
+					gsub( /[ \t]+/, "_", freshStateValue ) ;
+					if ( freshStateWord == "" && freshStateValue ~ /^[a-z][a-z0-9-]*$/ ) freshStateWord = freshStateValue ;
+				} else if ( freshStateLine ~ /^state-at:/ ) {
+					freshStateValue = freshStateLine ;
+					sub( /^state-at:[ \t]*/, "", freshStateValue ) ;
+					gsub( /[ \t]+$/, "", freshStateValue ) ;
+					gsub( /[ \t]+/, "_", freshStateValue ) ;
+					if ( freshStateDate == "" && freshStateValue != "" ) freshStateDate = freshStateValue ;
+				}
+			}
+			close( freshStatePath ) ;
+			if ( freshStateWord != "" ) { sessionStored[sessionKey] = freshStateWord ; sessionStoredAt[sessionKey] = ( freshStateDate == "" ? "-" : freshStateDate ) ; }
+		}
 		stateTally = "" ;
 		for (stateAt = 1 ; stateAt <= stateTotal ; stateAt++) {
 			if ((sessionKey, stateOrder[stateAt]) in sessionStates) stateTally = stateTally ( stateTally == "" ? "" : "," ) stateOrder[stateAt] "=" sessionStates[sessionKey, stateOrder[stateAt]] ;
