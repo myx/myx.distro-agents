@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## AgentsContactsProjectApprovalCheck -- a limited project, its access rows and its parts, counts only while the owner of the rig has approved its files as they are. Run on a scratch workspace with a limited project and a trusted one. Held:
 ##   1. one that waits gives no row and no part, and its call is answered as for a part that does not exist
-##   2. who approves and drops, and what an approval refuses
+##   2. who approves and drops, what an approval refuses, and who writes which projects are trusted
 ##   3. approved, both count; a file changed, added, renamed or removed closes it again, and so does another declaration of the same files; a new time alone does not
 ##   4. the drop, a link, a declared file that is gone
 ##   5. one process makes the digests of one operation, and none starts with no limited project
@@ -122,7 +122,18 @@ rigAssert "so is a project nobody has" "$( rigRefused --access-project-approve f
 rigAssert "so is a drop where there is no approval" "$( rigRefused --access-project-drop farm/web-lim )" "1 1 nothing"
 rigAs=( MDAT_SPAWN_AGENT=keeper-x )
 rigAssert "a member of the team approves nothing" "$( rigRefused --access-project-approve farm/web-lim "$rigDigest" )" "1 1 nothing"
+rigTrust(){ ## the operation of the settings, its words...: the status, the lines of the refusal, and the trusted projects after it
+	local trustStatus=0
+	"${rigEnv[@]}" ${rigAs[@]+"${rigAs[@]}"} bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team "$@" > /dev/null 2> "$rigTmp/err" <<< farm/web-lim || trustStatus=$?
+	printf '%s %s %s' "$trustStatus" "$( grep -c 'ERROR' "$rigTmp/err" )" "$( "${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select MDAT_ACCESS_PROJECTS 2>&1 < /dev/null )"
+}
+for rigWrite in "--upsert MDAT_ACCESS_PROJECTS farm/web-lim" "--upsert-if MDAT_ACCESS_PROJECTS farm/web-lim farm/web-trust" "--upsert-from-stdin MDAT_ACCESS_PROJECTS" "--delete MDAT_ACCESS_PROJECTS" "--delete-if MDAT_ACCESS_PROJECTS farm/web-trust" ; do
+	rigAssert "nor does it change which projects are trusted: ${rigWrite%% *}" "$( rigTrust $rigWrite )" "1 1 farm/web-trust"
+	rigSettings "$( id -un )" farm/web-trust
+done
 rigAs=()
+rigAssert "the console of the human-owner does" "$( rigTrust --upsert MDAT_ACCESS_PROJECTS farm/web-trust,farm/web-more )" "0 0 farm/web-trust,farm/web-more"
+rigSettings "$( id -un )" farm/web-trust
 ssh-keygen -q -t ed25519 -N '' -C rig-client -f "$rigTmp/key-boss" < /dev/null > /dev/null 2>&1 && ssh-keygen -q -t ed25519 -N '' -C rig-client -f "$rigTmp/key-amy" < /dev/null > /dev/null 2>&1 || rigRefuse "a key could not be made"
 "${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --collect-rig-client --contact boss --workspace Laptop < "$rigTmp/key-boss.pub" > "$rigTmp/contacts.out" 2>&1 || rigRefuse "the client of boss: $( < "$rigTmp/contacts.out" )"
 "${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --collect-rig-client --contact amy --workspace Laptop < "$rigTmp/key-amy.pub" > "$rigTmp/contacts.out" 2>&1 || rigRefuse "the client of amy: $( < "$rigTmp/contacts.out" )"

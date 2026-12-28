@@ -26,11 +26,12 @@ def sayErrors():
 
 
 def endPart(faultText):
-    ## a group where only the ended program itself is left refuses the signal
-    try:
-        os.killpg(partRun.pid, signal.SIGKILL)
-    except OSError:
-        pass
+    ## once the program was waited for, its number may be that of another one. A group where only the ended program itself is left refuses the signal
+    if partRun.returncode is None:
+        try:
+            os.killpg(partRun.pid, signal.SIGKILL)
+        except OSError:
+            pass
     sayErrors()
     sys.stderr.write("\n%s\n" % faultText)
     sys.exit(2)

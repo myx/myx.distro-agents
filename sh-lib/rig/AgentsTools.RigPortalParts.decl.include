@@ -15,7 +15,7 @@
 ##                      `directory <id>` names the one that answers {"nodes": [{id, name, note, text, call, values, edges}]}. An edge is {name, and one of person, group, session or node with its id}. An edge to what the person cannot see is not shown
 ##                      `form <id> <html file in the project>` lays out the form of a call: `<form-field name="...">` for each field, headings, paragraphs, lists and `<section class="columns">` around them. The Hub takes nothing else from it. A field it does not name follows after it
 ##                      a call that asks for a word to type or shows a plan first is not described: the description runs it at once
-##   part.sh            run with bash as `part.sh <call> <tier held>`, for 20 s at most, with the few settings and the limit of the answer that AgentsRigPortalPartCall.exec.include names
+##   part.sh            run with bash as `part.sh <call> <tier held>`, for 20 s at most, with the few settings and the limits of the answer and of the error text that AgentsRigPortalPartRun.py names
 ##                      Where it refuses, it may write {"refusal": text, "fields": {name: reason}} on stdout, to say for each field why
 
 ## The rows of AgentsRigPortalParts.awk, of every part or of the one named. rc 1 where the declarations or the contact cannot be read.

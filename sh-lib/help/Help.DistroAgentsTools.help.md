@@ -509,6 +509,8 @@
 			so a credential is never visible in the process table; trailing
 			newlines are stripped, and empty or multi-line input is an
 			error. Use it for every secret.
+			A session of a team member does not write MDAT_ACCESS_PROJECTS
+			of the `magic-team` scope: a project it names needs no approval.
 			A read of one key (--select <key>, --select-default) answers
 			from this workspace's own scope, with two exceptions. A spawn
 			setting of the `magic-team` scope (SPAWN_CLI_SERVICE, which is the
@@ -557,7 +559,8 @@
 			started it -- and, where a session's external side is
 			the root-native printback channel, that channel,
 			printback:<session>, which has no thread and takes no
-			:<ts>. Every operation and
+			:<ts>. Where the session records its event-track thread
+			as that side, the address names that thread. Every operation and
 			tool that takes an address resolves them in the same one
 			place. A name that names nowhere -- no session thread,
 			no recorded parent, and no printback channel -- is
@@ -1681,7 +1684,7 @@
 			own, strictly, with no fallback.
 
 			**Appends** text to the end of the document. Append-only --
-			there is no operation to replace the whole body.
+			replacing the whole body is `--google-doc-replace`.
 
 			Exactly one content source: trailing text, `--from-stdin`, or
 			`--from-file`. Giving more than one is an error, and giving none

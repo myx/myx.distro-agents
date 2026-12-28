@@ -32,6 +32,13 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 								return $?
 							fi
 						;;
+						## a trusted project needs no approval of the human-owner, so no session of the team writes which ones are
+						magic-team:MDAT_ACCESS_PROJECTS)
+							local trustActing=""
+							type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+							AgentsToolsActingMemberInto trustActing
+							[ -z "$trustActing" ] || { echo "$MDSC_CMD: ⛔ ERROR: --agents-config-option: this session acts as $trustActing, and MDAT_ACCESS_PROJECTS is the human-owner’s to set -- nothing was written" >&2 ; set +e ; return 1 ; }
+						;;
 					esac
 				;;
 			esac
