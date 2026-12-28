@@ -273,7 +273,13 @@ try:
     check("in the role of a product the tool gets its tier and which it is", (toolInput()["person"]["tier"], toolInput()["role"], toolInput()["keywordRole"]), ("tier-admin", "product:p1", ""))
     miaDay.ask("dispatch-read")
     check("in a role by keyword that of the team", (toolInput()["person"]["tier"], toolInput()["role"], toolInput()["keywordRole"]), ("tier-client", "", "role:day"))
+    check("a question the role shows is read there", calWindow.ask("question-read", {"question": "q3"})["command"], "management-start")
+    writeJson("nodes.json", {"command": "part-result", "arguments": {"nodes": [{"id": "hall", "edges": [{"name": "Kept by", "person": "kay"}, {"name": "Kept by", "person": "dan"}, {"name": "Mended in", "session": "s8"}, {"name": "Mended in", "session": "s9"},
+                                                                                                        {"name": "Of", "group": "product:p1"}, {"name": "Of", "group": "product:p2"}, {"name": "Fed by", "node": "mains"}]}, {"id": "mains"}]}})
+    check("an edge of a part leads to what the role shows, and no other is sent", [[list(edgeData.values())[1] for edgeData in nodeData.get("edges", [])] for nodeData in calWindow.ask("part-call", {"part": "lamps", "call": "known"})["arguments"]["nodes"]],
+          [["kay", "s8", "product:p1", "mains"], []])
     callCount = len(toolCalls())
+    check("a question of another product is no question there", [errorOf(calWindow.ask(commandName, {"question": "q4"}))[2] for commandName in ("question-read", "question-answer")], ["no such question"] * 2)
     check("a session of another product is no session there", errorOf(calWindow.ask("execute-action", {"action": "pause", "device": "s9"}))[2], "no such device")
     check("in the role for the whole rig a higher tier of a product counts for nothing", errorOf(nedWindow.ask("execute-action", {"action": "pause", "device": "s8"}))[2], "this needs tier-admin")
     leaClient = signIn(portNumber, "lea")[0]
@@ -691,7 +697,7 @@ try:
         miaData = json.load(miaStream)
     writeJson("person-mia.json", dict(miaData, hidden={"role:day": ["hub-groups"]}))
     miaClient.readNotices(1)
-    check("a setting of a role is told at once to who has the role", (ivyClient.ask("person-keyword", {"id": "role:day", "keyword": "hide:feature:hub-groups", "act": "give"})["command"], [noticeData["arguments"].get("groups", "groups" in noticeData["arguments"].get("user", {}).get("lists", [])) for noticeData in miaClient.readNotices(8)]), ("command-done", [[], False]))
+    check("a setting of a role is told at once to who has the role", (ivyClient.ask("person-keyword", {"id": "role:day", "keyword": "hide:feature:hub-groups", "act": "give"})["command"], [noticeData["arguments"].get("groups", "groups" in noticeData["arguments"].get("user", {}).get("lists", [])) for noticeData in miaClient.readNotices(8) if noticeData["command"] in ("notify-groups", "notify-user")]), ("command-done", [[], False]))
     writeJson("person-mia.json", miaData)
     writeParts(dim="shown", oil="shown")
     gusClient.ask("feature-request", {"feature": "oil"})
@@ -725,9 +731,9 @@ try:
     check("the changed lists stand before the person is named", lookNotices[-1]["command"], "notify-user")
     check("the other window of the same person stays as it is", shownBy(otherWindow.readNotices(1)), [])
     with open(os.path.join(codeFolder, "rig-portal-commands.list"), encoding="utf-8") as listStream:
-        ownCommands = [listLine.split("\t")[0] for listLine in listStream if listLine.rstrip("\n").split("\t")[4:5] == ["own"]]
+        ownCommands = [listLine.split("\t")[0] for listLine in listStream if listLine.rstrip("\n").split("\t")[4:5] == ["own"] and listLine.split("\t")[1] != "later"]
     callCount = len(toolCalls())
-    refusedWords = {errorOf(ivyClient.ask(commandWord.partition(":")[0], {"action": commandWord.partition(":")[2]} if ":" in commandWord else {}))[2] for commandWord in ownCommands}
+    refusedWords = {errorOf(ivyClient.ask(commandWord.partition(":")[0], {"action" if commandWord.startswith("execute-action:") else "tier": commandWord.partition(":")[2]} if ":" in commandWord else {}))[2] for commandWord in ownCommands}
     check("whatever writes is refused before the rig hears of it", (refusedWords, {"person-keyword", "question-answer", "execute-action:message", "look-at"} <= set(ownCommands), [toolCall.split(" ", 1)[0] for toolCall in toolCalls()[callCount:] if not toolCall.startswith("look-check ")]), ({"you only look here"}, True, []))
     check("and it is not offered there", [set(noticeData["arguments"]["user"]["offers"]) & set(ownCommands) for noticeData in lookNotices if noticeData["command"] == "notify-user"], [set()])
     ivyClient.ask("parts-read")

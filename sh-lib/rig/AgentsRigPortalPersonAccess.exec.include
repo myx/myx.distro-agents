@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalPersonAccess.exec.include -- the command `person-access` {id} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: what a contact has, and the way each came. Without an id it is the own, and with `role:<id>` it is what the role brings.
-## AgentsRigPortalPersonAccess.awk says the frame. That of another is for tier-admin of the team and above. Anyone else reads the own, without what is hidden, what was taken away and what may be given.
+## AgentsRigPortalPersonAccess.awk says the frame. That of another is for tier-admin of the team and above, outside the role of a product. Anyone else reads the own, without what is hidden, what was taken away and what may be given.
 local accessId accessRows accessStatus=0 accessAll=false accessMay=false accessAsks=false
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 accessId="$( AgentsToolsRigPortalField arguments.id )"
@@ -14,20 +14,23 @@ contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
 type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 AgentsToolsContactsRecord "$1" || return 2
 AgentsToolsContactsRecordSlug "$contactsTiersGiver" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$contactsTiersGiver.md" || { echo "no such person" >&2 ; return 1 ; }
-## the tier on record counts, and not the one in the frame
-case "$( AgentsToolsContactsTiersTierFor "" )" in tier-admin|tier-owner) accessAll=true ;; esac
+## the tier on record counts, and not the one in the frame. The role of a product shows nobody else
+[ -n "$( AgentsToolsRigPortalField role )" ] || case "$( AgentsToolsContactsTiersTierFor "" )" in tier-admin|tier-owner) accessAll=true ;; esac
 case "${accessId:=$contactsTiersGiver}" in
 	"$contactsTiersGiver") ;;
 	role:*) [ "$accessAll" = true ] && [[ "$accessId" =~ ^role:[A-Za-z0-9._@/-]+$ ]] || { echo "no such role" >&2 ; return 1 ; } ;;
 	*) [ "$accessAll" = true ] && AgentsToolsContactsRecordSlug "$accessId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$accessId.md" || { echo "no such person" >&2 ; return 1 ; } ;;
 esac
-type AgentsToolsContactsKeywordMay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordMay.decl.include"
-AgentsToolsContactsKeywordMay "$accessId" || accessStatus=$?
-case "$accessStatus" in
-	0) accessMay=true ;;
-	1) contactsTiersQuorum="$accessId" ; ! AgentsToolsContactsTiersGiverMay "$accessId" || { accessMay=true ; accessAsks=true ; } ;;
-	2) return 2 ;;
-esac
+## nothing is changed in a look
+if [ "$accessAll" = true ] && [ -z "$( AgentsToolsRigPortalField person.looker.tier )" ] ; then
+	type AgentsToolsContactsKeywordMay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordMay.decl.include"
+	AgentsToolsContactsKeywordMay "$accessId" || accessStatus=$?
+	case "$accessStatus" in
+		0) accessMay=true ;;
+		1) contactsTiersQuorum="$accessId" ; ! AgentsToolsContactsTiersGiverMay "$accessId" || { accessMay=true ; accessAsks=true ; } ;;
+		2) return 2 ;;
+	esac
+fi
 type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
 accessRows="$( AgentsToolsContactsKeywordAccess --access-card "$accessId" )" || return 2
 if [[ "$accessId" = role:* ]] ; then

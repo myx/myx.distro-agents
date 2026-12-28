@@ -4,7 +4,7 @@
 ## AgentsRigPortalDispatch.exec.include -- the command `dispatch-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"state", "after"} answers the frame `dispatch-items` (AgentsRigPortalDispatchFrame.awk), the newest items first.
 ## An empty state is every open one. `after` is the last item of the page before, empty for the first page. tier-owner and tier-admin of the team see the whole board. Anyone else, and either of them in the role of one product, sees the items of the products held.
 ## It is asked when the screen opens, never polled: it reads the whole board.
-local dispatchState dispatchTier dispatchRole dispatchAll="" dispatchOpen="" dispatchHeld="" dispatchRows dispatchKind dispatchStamp dispatchItemState dispatchName dispatchRest dispatchPath dispatchPaths=() dispatchLimit=50
+local dispatchState dispatchTier dispatchRole dispatchAll="" dispatchHeld="" dispatchRows dispatchKind dispatchStamp dispatchItemState dispatchName dispatchRest dispatchPath dispatchPaths=() dispatchLimit=50
 ## the source tooling reads names that may be unset, and the product map would lose its projects without a word
 set +u
 type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
@@ -20,7 +20,6 @@ case "$dispatchTier:$dispatchRole" in
 		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
 		dispatchHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
 		dispatchHeld+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 2
-		dispatchOpen="$( LC_ALL=C awk -v contactId="$( AgentsToolsRigPortalField person.account )" -v roleGroup="$dispatchRole" -v listKind=products -v leastTier=tier-admin -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$dispatchHeld" )" || return 2
 		dispatchHeld="$( LC_ALL=C awk -v contactId="$( AgentsToolsRigPortalField person.account )" -v roleGroup="$dispatchRole" -v listKind=products -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$dispatchHeld" )" || return 2
 	;;
 esac
@@ -33,5 +32,5 @@ while IFS=$'\t' read -r dispatchKind dispatchStamp dispatchName dispatchItemStat
 	AgentsToolsBoardStatesStatePathInto dispatchPath "$dispatchItemState" "$dispatchName.md" && [ -f "$dispatchPath" ] && dispatchPaths+=( "$dispatchPath" )
 done <<< "$dispatchRows"
 [ "${#dispatchPaths[@]}" -eq 0 ] || dispatchRows+=$'\n'"$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemCards.awk" "${dispatchPaths[@]}" )" || return 2
-DISPATCH_OPEN="$dispatchOpen" LC_ALL=C awk -v wantState="$dispatchState" -v seesAll="$dispatchAll" -v shownLimit="$dispatchLimit" \
+LC_ALL=C awk -v wantState="$dispatchState" -v seesAll="$dispatchAll" -v shownLimit="$dispatchLimit" \
 	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDispatchFrame.awk" <<< "$dispatchRows"

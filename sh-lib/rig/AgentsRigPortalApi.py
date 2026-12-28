@@ -539,8 +539,8 @@ class PortalApi:
                 if commandWord not in shownUser["offers"]:
                     raise ApiRefusal("the command is not served")
             if commandKind == "tool":
-                ## a group or a device the person cannot see is answered as one that does not exist
-                for argumentName, listName, keyName in (("group", "groups", "id"), ("device", "links", "device")):
+                ## a group, a device or a question the role does not show is answered as one that does not exist
+                for argumentName, listName, keyName in (("group", "groups", "id"), ("device", "links", "device"), ("question", "inbox", "id")):
                     argumentValue = argumentData.get(argumentName)
                     if argumentValue is not None and not any(rowData.get(keyName) == argumentValue for rowData in sentModel[listName]):
                         raise ApiRefusal("no such %s" % argumentName)
@@ -790,6 +790,12 @@ class PortalApi:
             with apiPeer.peerLock:
                 if askedAs is not None and (apiPeer.sentUser is None or askedAs != (apiPeer.sentUser["account"], apiPeer.sentUser["role"])):
                     raise ApiRefusal("the role was changed")
+                if commandName == "part-call" and isinstance(answerData["arguments"].get("nodes"), list):
+                    ## a part does not know what the role shows, so an edge that leads to anything else goes here
+                    shownEnds = {endKind: {rowData.get(keyName) for rowData in apiPeer.sentModel[listName]} for endKind, listName, keyName in (("person", "members", "account"), ("group", "groups", "id"), ("session", "links", "device"))}
+                    for nodeData in answerData["arguments"]["nodes"]:
+                        if isinstance(nodeData, dict) and isinstance(nodeData.get("edges"), list):
+                            nodeData["edges"] = [edgeData for edgeData in nodeData["edges"] if isinstance(edgeData, dict) and all(endKind not in edgeData or str(edgeData[endKind]) in shownIds for endKind, shownIds in shownEnds.items())]
                 apiPeer.sendFrame(answerData["command"], answerData["arguments"], sequenceNumber)
                 if commandName == "tasks-read" and not inputData["arguments"].get("before"):
                     apiPeer.sentTasks = answerData["arguments"]

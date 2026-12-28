@@ -89,8 +89,8 @@ check("the owner and an admin of the team open the text of an item, with no head
 check("nobody else opens it, nor an admin in the role of another product", [openItem(accountName, tierName, FLEET, roleName) for accountName, tierName, roleName in (("hal", "tier-client", ""), ("ada", "tier-contact", ""), ("ivy", "tier-admin", "product:zeta"))],
       [(1, "the text of an item is open to the team alone")] * 3)
 check("an admin of one product opens the items of that product, in any role that shows them", [isinstance(openItem("kim", "tier-contact", itemName, roleName), dict) for itemName, roleName in ((FLEET, ""), (BOTH, ""), (FLEET, "product:rmm2"), (ZETA, ""), (INNER, ""), (BOTH, "product:zeta"))], [True, True, True, False, False, False])
-check("each item says whether the person may open it", [[(itemData["id"], itemData.get("canOpen")) for itemData in readBoard(accountName, tierName)["items"]] for accountName, tierName in (("boss", "tier-owner"), ("hal", "tier-client"), ("kim", "tier-contact"))],
-      [[(BOTH, True), (INNER, True), (ZETA, True), (FLEET, True)], [(BOTH, False), (ZETA, False), (FLEET, False)], [(BOTH, True), (ZETA, False), (FLEET, True)]])
+check("an item repeats nothing that the offers of the role say", [sorted(readBoard(accountName, tierName)["items"][0]) for accountName, tierName in (("boss", "tier-owner"), ("kim", "tier-contact"))],
+      [["blockedBy", "date", "id", "owner", "products", "reviewBy", "state", "title", "type", "waits"]] * 2)
 check("who may not open an item is not told whether it is there", openItem("kim", "tier-contact", "task-none"), (1, "the text of an item is open to the team alone"))
 check("an item that is not there, and a path, are refused", [openItem("boss", "tier-owner", itemName) for itemName in ("task-none", "../running/" + FLEET, "")], [(1, "no such item")] * 3)
 longText = "---\ntype: task\n---\n\n" + "a" * 9 + "\n---\n" + "b" * 9 + "\nc\n"
