@@ -7,7 +7,9 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
+import types
 
 rigFolder = os.path.join(sys.argv[1], "sh-lib/rig")
 sourceFolder = os.path.join(os.environ["MMDAPP"], "source/farm")
@@ -139,11 +141,74 @@ check("and nothing that writes, with the reason, and nothing of it is logged", [
     (1, "no contact, or more than one, is named for the account guest: the keyword login:guest names it"), (1, "no contact, or more than one, is named for the account shared-mac: the keyword login:shared-mac names it"), (1, "a member of the team only reads the parts of projects"), loggedBefore])
 check("the one contact whose keyword names the account gets the parts they may open", askConsole("pat-mac", ["--part-list"]), askTool("parts-read", "pat", "tier-client", {}))
 check("and writes under their name, with the values as data", askConsole("pat-mac", GAUGE_SET, '{"level": "low",\n"note": "$( touch x ) \\""}'), {"blocks": [{"kind": "text", "text": "set tier-client"}], "log": "gauge\tset", "given": {"person": {"account": "pat", "name": 'Pat "Console"', "tier": "tier-client", "keywords": ["role:lighting", "login:pat-mac", "feature:lamp-dim", "x:lamp:7"], "meta": [], "features": {}}, "role": "", "arguments": {"part": "gauge", "call": "set", "values": {"level": "low", "note": '$( touch x ) "'}}}})
-check("which the log says", logRows()[len(loggedBefore):], [["asked", "pat", "-", "gauge", "set", "-", "-"], ["done", "pat", "-", "gauge", "set", "-", "gauge set"]])
+check("which the log says, with the value of the subject", logRows()[len(loggedBefore):], [["asked", "pat", "-", "gauge", "set", "low", "-"], ["done", "pat", "-", "gauge", "set", "low", "gauge set"]])
 check("an account whose contact is suspended has none, so nothing is written under that name", askConsole("sue-mac", GAUGE_SET, "{}"), (1, "no contact, or more than one, is named for the account sue-mac: the keyword login:sue-mac names it"))
 check("a call that a rig client makes on the rig is that of its contact, whatever member it acts as, and is none before the proof", [askConsole("boss", ["--part-list"], MDAT_SESSION_ID=os.environ["RIG_LIVE_SESSION"], MDAT_RIG_ACTS_AS="keeper-x"), askConsole("boss", ["--part-list"], MDAT_SESSION_ID=os.environ["RIG_OPEN_SESSION"], MDAT_RIG_ACTS_AS="keeper-x")], [askTool("parts-read", "hal", "tier-client", {}), (1, "DistroAgentsTools --part-list: this connection of a rig client is not signed in")])
 check("a workspace that keeps no contacts reads as an owner does, and writes nothing", [askConsole("pat-mac", ["--part-list"], MDAT_WORKSPACE_MODE="just-agents"), askConsole("pat-mac", GAUGE_SET, "{}", MDAT_WORKSPACE_MODE="just-agents")], [ownerFrame, (1, "this workspace keeps no contacts, so the parts of projects only read here")])
 check("values that are no one JSON object are refused, and so is a name that holds more than a name", [askConsole("pat-mac", GAUGE_SET, valuesText) for valuesText in ('{}},"actor":{"account":"boss"},"x":{"y":{}', "[]", "")] + [askConsole("pat-mac", ["--part-call", 'gauge","call":"set', "home"])[0], askConsole("pat-mac", ["--part-call", "gauge"])[0], askConsole("pat-mac", ["--part-list", "gauge"])[0]], [(1, "DistroAgentsTools --part-call: the values are one JSON object")] * 3 + [1] * 3)
+
+def refusedRun(toolWords, inputText, **toolSettings):
+    ## the exit status, what stands on stdout, as data where it is JSON, and the last line of the reason
+    runResult = subprocess.run(["bash", *toolWords], input=inputText, env={**os.environ, **toolSettings}, capture_output=True, text=True)
+    try:
+        outputData = json.loads(runResult.stdout)
+    except ValueError:
+        outputData = runResult.stdout
+    return runResult.returncode, outputData, (runResult.stderr.strip().splitlines() or [""])[-1]
+
+
+def partInput(accountName, partName, callName, partValues):
+    return {"person": {"account": accountName, "name": accountName.title(), "tier": "tier-client"}, "role": "", "keywordRole": "", "arguments": {"part": partName, "call": callName, "values": partValues}}
+
+
+def refusedPart(partName, callName, partValues):
+    return refusedRun([os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "part-call"], json.dumps(partInput("hal", partName, callName, partValues)))
+
+
+def sayValues(saidData):
+    return {"line": "please-say", "say": saidData}
+
+
+LEVEL_REFUSAL = {"refusal": "not\nso", "fields": {"level": "too\n  high", "note": "", "code": 5}}
+check("a refusal with fields gives both, one line each, without an empty reason or one that is no text", refusedPart("gauge", "home", sayValues(LEVEL_REFUSAL)), (1, {"refusal": "not so", "fields": {"level": "too high"}}, "level: too high; not so"))
+check("fields alone are refused in general words, and named in their order", refusedPart("gauge", "home", sayValues({"fields": {"note": "too long", "level": "too high"}})), (1, {"refusal": "the values were not accepted", "fields": {"note": "too long", "level": "too high"}}, "note: too long; level: too high; the values were not accepted"))
+check("a refusal alone is its own line", refusedPart("gauge", "home", sayValues({"refusal": "no sale"})), (1, {"refusal": "no sale", "fields": {}}, "no sale"))
+check("a field the person may not see is in neither the object nor the line", refusedPart("lamp", "home", sayValues({"refusal": "no sale", "fields": {"price": "over 5", "Unit price": "under 5", "lamp": "unknown"}})), (1, {"refusal": "no sale", "fields": {"lamp": "unknown"}}, "lamp: unknown; no sale"))
+check("where nothing is left the plain line stays", refusedPart("lamp", "home", sayValues({"fields": {"price": "over 5"}})), (1, "", "the plain reason"))
+check("a refusal by a plain line, by broken JSON, by a list and by another object stays as it was", [refusedPart("gauge", "home", partValues) for partValues in ({"line": "please-refuse"}, {"line": "please-garble"}, sayValues(["level"]), sayValues({"level": "high"}))],
+      [(1, "", 'the gauge is "sealed"'), (1, "", "the gauge is broken")] + [(1, "", "the plain reason")] * 2)
+
+
+class ServicePeer:
+    ## the peer of the service, with the frames it was sent
+    def __init__(self):
+        self.peerLock, self.sentUser, self.frameList = threading.Lock(), None, []
+
+    def sendFrame(self, commandName, commandArguments, sequenceNumber=0):
+        self.frameList.append((commandName, commandArguments, sequenceNumber))
+
+
+def servedPart(callName, partValues):
+    servicePeer = ServicePeer()
+    serviceApi = types.SimpleNamespace(toolProgram=os.path.join(rigFolder, "AgentsRigPortalTool.sh"), wakeEvent=threading.Event(), followEvent=threading.Event())
+    portalApi.PortalApi.runTool(serviceApi, servicePeer, 7, "part-call", partInput("hal", "gauge", callName, partValues), None)
+    return servicePeer.frameList
+
+
+check("the service sends the fields of a refusal beside its detail", servedPart("home", sayValues(LEVEL_REFUSAL)), [("notify-error", {"message": "part-call", "detail": "not so", "fields": {"level": "too high"}}, 7)])
+check("and no fields where none is named, or the refusal is a plain line", [servedPart("home", partValues) for partValues in (sayValues({"refusal": "no sale"}), {"line": "please-refuse"})], [[("notify-error", {"message": "part-call", "detail": detailText}, 7)] for detailText in ("no sale", 'the gauge is "sealed"')])
+check("the log line and the subject of an answer do not leave the rig", servedPart("set", {"line": "please-name"}), [("part-result", {"blocks": []}, 7)])
+
+loggedBefore = logRows()
+check("the console prints nothing for a refused call, and names each field in its error line", refusedRun([os.path.join(sys.argv[1], "sh-scripts/DistroAgentsTools.fn.sh"), *GAUGE_SET], json.dumps(sayValues({"refusal": "not so", "fields": {"level": "too high", "note": "too long"}})), SUDO_USER="pat-mac"),
+      (1, "", "level: too high; note: too long; not so"))
+callPart("hal", "tier-client", "gauge", "set", {"level": "high", "line": "please-refuse"})
+callPart("hal", "tier-client", "gauge", "set", {"level": "low", "line": "please-name"})
+check("the log has the value of the subject when asked and refused, and the one the answer names when done", [rowData for rowData in logRows()[len(loggedBefore):] if rowData[1] == "hal"],
+      [["asked", "hal", "-", "gauge", "set", "high", "-"], ["refused", "hal", "-", "gauge", "set", "high", "-"], ["asked", "hal", "-", "gauge", "set", "low", "-"], ["done", "hal", "-", "gauge", "set", "the gauge 7", "named"]])
+subjectRun = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "parts-read"], input=json.dumps({"person": {"account": "boss", "tier": "tier-owner"}, "role": "", "arguments": {}}), capture_output=True, text=True)
+check("a subject row with a wrong name or of a call that reads is passed over and named, and no frame shows one", ([logLine.split(": gauge: ")[1] for logLine in subjectRun.stderr.splitlines() if ": gauge: " in logLine and "subject" in logLine], "subject" in subjectRun.stdout),
+      (["the subject of set names no field: passed over", "the call home reads, so it logs no subject: passed over"], False))
 
 declareFile = os.path.join(sourceFolder, "web-two/project.inf")
 with open(declareFile, encoding="utf-8") as declareStream:

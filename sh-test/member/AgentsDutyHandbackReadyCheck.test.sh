@@ -35,7 +35,7 @@ case "$rigTmp/" in
 esac
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
-cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$rigTest/check-fixtures/work-duty.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 export PATH
@@ -54,6 +54,8 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned" "$rigWs/.local/a
 rigCopyTree "${rigHere%/myx/myx.distro-agents/sh-lib}" "$rigWs/source" || rigRefuse "the rig's source copy could not be made"
 printf '# magic-coordinator\n' > "$rigWs/.local/agents/members/magic-coordinator/SKILL.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SLACK_USER_TOKEN=rig-user-token-COORD\n' > "$rigWs/.local/.agents/magic-coordinator.agent.env"
+printf '{"ok":true,"messages":{"total":0,"paging":{"count":100,"total":0,"page":1,"pages":1},"matches":[]}}\n' > "$rigTmp/search.rig-user-token-COORD.json"
 rigReview(){ ## item stem, review-by -- a handback in review
 	printf -- '---\ntype: dispatch\nowner: keeper-rig\nstatus: dispatch-review\nreview-by: %s\nreview-since-epoch: %s\n---\n\n# Rig handback\n' "$2" "$( date +%s )" | rigOwnerBoardPut review "$1.md"
 }

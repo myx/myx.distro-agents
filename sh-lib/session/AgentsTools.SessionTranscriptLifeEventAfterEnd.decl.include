@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionTranscriptLifeEventAfterEnd.decl.include -- a session transcript event after the session ended.
+## Sourced, never run. Functions only.
+##
+
+## One event written into a run's transcript AFTER that run ended -- its verdict, its return, its dismissal -- so no milestone of
+## that run will ever come to commit the line. The block is committed here instead, through the one team-data thread as every other
+## write is (AgentsToolsTeamDataCommitPaths). Only such a writer uses this one: a live run's lines are carried by its next milestone,
+## and committing each of those here would put a commit on the path every tool call takes.
+AgentsToolsSessionTranscriptLifeEventAfterEnd(){ ## session id, kind, body cap, then key value pairs
+	local afterSession="$1" afterKind="$2" afterCap="$3" afterPart afterDir afterRoot=""
+	shift 3
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	AgentsToolsSessionTranscriptPathInto afterPart "$afterSession" || return 0
+	AgentsToolsSessionTranscriptEvent "$afterSession" "$afterKind" "" "$afterCap" "$@"
+	AgentsToolsSessionTranscriptSessionDirInto afterDir "$afterSession" || return 0
+	[ ! -s "$afterDir/data-root" ] || IFS= read -r afterRoot < "$afterDir/data-root" || :
+	[ -n "$afterRoot" ] || afterRoot="${MDAT_DATA_ROOT:-}"
+	[ -n "$afterRoot" ] || return 0
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	MDAT_DATA_ROOT="$afterRoot" AgentsToolsTeamDataCommitPaths "transcript ${afterSession:0:8} after its end: $afterKind" "$afterPart" 2> /dev/null || :
+	return 0
+}

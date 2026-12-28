@@ -16,7 +16,9 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigSession="$rigPkg/sh-lib/session"
-rigParts='Life:AgentsToolsSessionTranscriptLife AgentsToolsSessionTranscriptLifeStart AgentsToolsSessionTranscriptLifeSetItem AgentsToolsSessionTranscriptLifeNote AgentsToolsSessionTranscriptLifeSpawnEnd AgentsToolsSessionTranscriptLifeEventAfterEnd
+rigParts='LifeNote:AgentsToolsSessionTranscriptLifeNote
+LifeEventAfterEnd:AgentsToolsSessionTranscriptLifeEventAfterEnd
+Life:AgentsToolsSessionTranscriptLife AgentsToolsSessionTranscriptLifeStart AgentsToolsSessionTranscriptLifeSetItem AgentsToolsSessionTranscriptLifeSpawnEnd
 Loop:AgentsToolsSessionTranscriptLoop AgentsToolsSessionTranscriptLoopHarnessRound AgentsToolsSessionTranscriptLoopHarnessRestart AgentsToolsSessionTranscriptLoopHarnessRewind AgentsToolsSessionTranscriptLoopHarnessFinal
 Read:AgentsToolsSessionTranscriptRead AgentsToolsSessionTranscriptReadRunTail
 ToolDone:AgentsToolsSessionTranscriptToolStart AgentsToolsSessionTranscriptToolDone AgentsToolsSessionTranscriptMcpCallDone

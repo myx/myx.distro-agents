@@ -49,8 +49,12 @@ case "$rigMethod" in
 		case "$rigUser" in
 			UCOUNTERPARTY1) printf '{"ok":true,"user":{"id":"UCOUNTERPARTY1","name":"alice"}}\n' ;;
 			UCOUNTERPARTY2) printf '{"ok":true,"user":{"id":"UCOUNTERPARTY2","name":"bob"}}\n' ;;
+			UWRITER1) printf '{"ok":true,"user":{"id":"UWRITER1","name":"carol"}}\n' ;;
 			*) printf '{"ok":false,"error":"user_not_found"}\n' ;;
 		esac
+	;;
+	conversations.history)
+		printf '{"ok":true,"messages":[{"ts":"1.000001","user":"UWRITER1","text":"hi"}]}\n'
 	;;
 	users.list)
 		printf '{"ok":true,"members":[]}\n'
@@ -89,6 +93,11 @@ rigAssert "exactly one users.info call per distinct counterparty" "$( grep -c '^
 rigAssert "the first counterparty is named" "$( printf '%s' "$rigOut" | grep -c 'counterparty=UCOUNTERPARTY1|handle=alice' )" 1
 rigAssert "the second counterparty is named" "$( printf '%s' "$rigOut" | grep -c 'counterparty=UCOUNTERPARTY2|handle=bob' )" 1
 rigAssert "the roster is reported complete" "$( printf '%s' "$rigOut" | grep -c '^ROSTER_STATUS=complete$' )" 1
+rigAssert "a list of conversations records no contact" "$( grep -rl 'UCOUNTERPARTY' "$rigWs" 2>/dev/null | wc -l | tr -d ' ' )" 0
+
+rigOut="$( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	bash "$rigTool" --intern-op-slack-call magic-team --identity bot --api conversations.history --form channel=D1 2>&1 )" || :
+rigAssert "a message from an unknown person still gets its user_record" "$( printf '%s' "$rigOut" | grep -c 'user_record' )" 1
 
 printf '\n%d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

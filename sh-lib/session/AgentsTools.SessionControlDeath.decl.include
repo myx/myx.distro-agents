@@ -173,6 +173,7 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	askSent="$MMDAPP/.local/agents/sessions/$askSession/control/post.$askRun.sent"
 	## The question of this death is recorded already: nothing is posted, its emoji are placed again.
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	type AgentsToolsPendingPathsStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include"
 	askFound="$( AgentsToolsPendingPathsStoreKeyFiles "question-key: $askKey" )" || :
 	askFound="${askFound%%$'\n'*}"
 	if [ -n "$askFound" ] ; then

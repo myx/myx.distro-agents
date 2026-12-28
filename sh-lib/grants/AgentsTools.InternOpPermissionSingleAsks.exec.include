@@ -41,6 +41,7 @@ singleItem="$( AgentsToolsItemDecisionsItemFromRef "$singleTaskRef" "$singleSess
 singleWords="$( AgentsToolsItemDecisionsNorm "$singleTaskRef" )"
 type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
 type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+type AgentsToolsPendingPathsStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include"
 while IFS= read -r singleFile ; do
 	[ -n "$singleFile" ] && [ -f "$singleFile" ] || continue
 	[ "$( AgentsToolsPermissionField "$singleFile" owner )" = "$singleMember" ] && [ "$( AgentsToolsPermissionField "$singleFile" status )" = "reply-received" ] || continue

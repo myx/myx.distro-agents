@@ -36,6 +36,7 @@ AgentsToolsExecutorResume(){ ## the operation's arguments
 	fi
 	## A RUN THAT LIVES NEEDS NO RESUMING: the executor's own run in the session, by the session's own presence rule.
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	type AgentsToolsSessionMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionMemberPresent.decl.include"
 	if AgentsToolsSessionMemberPresent "$executorSeatSession" "$executorSeatMember" ; then
 		echo "$MDSC_CMD: ⛔ ERROR: --executor-resume: the run of $executorSeatMember in session $executorSeatSession is live, so nothing needs resuming. Nothing was started." >&2
 		return 1

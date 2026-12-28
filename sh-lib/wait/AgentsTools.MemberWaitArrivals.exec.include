@@ -230,6 +230,7 @@
 					for waitHit in $waitHits ; do
 						waitHitIndex="${waitHit%%=*}"
 						case "${waitHit#*=}" in slack:*|tagged:*|dms:*) ;; *) continue ;; esac
+						[ ! -e "$waitDir/now.$waitHitIndex.partial" ] || continue
 						waitLastTs="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitNewestTs.awk" "$waitDir/now.$waitHitIndex" )"
 						type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 						[ -z "$waitLastTs" ] || AgentsToolsSessionChatPointerSet "$collectKey" "collect:$memberName:${waitHit#*=}" "$waitLastTs"

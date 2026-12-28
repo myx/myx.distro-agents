@@ -165,29 +165,3 @@ AgentsToolsRunProcessArgs(){
 	{ argsTmp="$( mktemp "$argsFile.XXXXXX" )" && printf '%s\n%s\n' "$argsNow" "$agentsProcessArgs" > "$argsTmp" && mv -f "$argsTmp" "$argsFile" ; } 2> /dev/null || rm -f "$argsTmp" 2> /dev/null
 	return 0
 }
-
-## The members of a process group a kept leader leads, each with its start; nothing, rc 1, where that pid is no longer the leader kept.
-AgentsToolsRunGroupBegan(){ ## the leader as it was kept, `<pid> <start>`
-	local groupLeader="${1:-}" groupPid groupStart groupMembers
-	groupPid="${groupLeader%% *}" ; groupStart="${groupLeader#* }"
-	case "$groupPid" in ''|*[!0-9]*) return 1 ;; esac
-	case "$groupStart" in ''|"$groupLeader"|*' '*) return 1 ;; esac
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
-	groupMembers="$( ps -A -o pid= -o pgid= 2> /dev/null | awk -v groupId="$groupPid" '$2 == groupId { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :
-	case $'\n'"$groupMembers"$'\n' in
-		*$'\n'"$groupLeader"$'\n'*) printf '%s\n' "$groupMembers" ; return 0 ;;
-	esac
-	return 1
-}
-
-## What is left of such a group once its leader ended, named one process at a time and never by the group number.
-AgentsToolsRunGroupLeft(){ ## the group id, the members kept as `<pid> <start>` lines
-	local leftStill
-	[ -n "${1:-}" ] && [ -n "${2:-}" ] || return 0
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
-	leftStill="$( { printf '%s\n' "$2" | AgentsToolsRunProcessesBegan ; printf '=\n%s\n' "$2" ; } \
-		| awk '$0 == "=" { leftKept = 1 ; next ; } ! leftKept { leftNow[$0] = 1 ; next ; } ( $0 in leftNow ) && ! leftSaid[$0]++ { print $1 ; }' )" || leftStill=""
-	[ -n "$leftStill" ] || return 0
-	ps -A -o pid= -o ppid= -o pgid= 2> /dev/null | MDAT_REGISTRY_GROUP_STILL="$leftStill" awk -v groupId="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsRunGroupLeft.awk" || :
-	return 0
-}

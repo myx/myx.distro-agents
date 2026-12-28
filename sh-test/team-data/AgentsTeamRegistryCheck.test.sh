@@ -126,7 +126,7 @@ ln -s "$rigTmp/copy/magic-coordinator" "$rigWs/.local/agents/members/magic-coord
 printf 'keeper-rig\t%s\t%s\tsource-symlink\n' "$rigOther/source/ns/skillset/keeper-rig" "$rigOther" >> "$rigIndex"
 rigAssert "control: the planted foreign link and row are there before the rewrite" \
 	"$( readlink "$rigWs/.local/agents/members/keeper-rig" ) $( grep -c '^keeper-rig' "$rigIndex" )" "$rigOther/source/ns/skillset/keeper-rig 1"
-( . "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" ; HOME="$rigHome" AgentsToolsTeamRegistryIndexWrite "$rigWs" )
+( . "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" ; . "$rigHere/team-data/AgentsTools.TeamRegistryIndexWrite.decl.include" ; HOME="$rigHome" AgentsToolsTeamRegistryIndexWrite "$rigWs" )
 rigAssert "the rewrite removed the foreign link and the foreign row" \
 	"$( [ -L "$rigWs/.local/agents/members/keeper-rig" ] && printf link || printf none ) $( grep -c '^keeper-rig' "$rigIndex" )" "none 0"
 rigAssert "and replaced an own member's link to another workspace's copy with its own" \
@@ -149,12 +149,12 @@ rigOwnReadable="$rigBundle/magic-coordinator"
 [ -L "$rigWs/.local/agents/members/magic-coordinator" ] || rigOwnReadable="$rigWs/.local/agents/members/magic-coordinator"
 rigAssert "control: readable members hold this workspace's own" \
 	"$( rigMembers readable | LC_ALL=C grep -c -x -e "$rigOwnReadable" )" 1
-( . "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" ; HOME="$rigHome" AgentsToolsTeamRegistryIndexWrite "$rigWs" )
+( . "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" ; . "$rigHere/team-data/AgentsTools.TeamRegistryIndexWrite.decl.include" ; HOME="$rigHome" AgentsToolsTeamRegistryIndexWrite "$rigWs" )
 rigAssert "a rebuilt index still ignores the vendor folders" \
 	"$( awk -F'\t' '$1 == "magic-coordinator" { print $2 ; }' "$rigIndex" )" "$rigBundle/magic-coordinator"
 ## A copy drifts here; a link is never written through, since its far end is the member's own source.
 [ -L "$rigWs/.local/agents/members/magic-coordinator" ] || printf 'rig drift\n' >> "$rigWs/.local/agents/members/magic-coordinator/SKILL.md"
-rigRewriteRc=0 ; ( . "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" ; HOME="$rigHome" AgentsToolsTeamRegistryIndexWrite "$rigWs" ) 2> "$rigTmp/rewrite.err" || rigRewriteRc=$?
+rigRewriteRc=0 ; ( . "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" ; . "$rigHere/team-data/AgentsTools.TeamRegistryIndexWrite.decl.include" ; HOME="$rigHome" AgentsToolsTeamRegistryIndexWrite "$rigWs" ) 2> "$rigTmp/rewrite.err" || rigRewriteRc=$?
 rigAssert "a rewrite keeps each own slot reaching its member, a drifted copy refreshed, and succeeds" \
 	"$rigRewriteRc $( rigSlotReaches "$rigWs/.local/agents/members/magic-coordinator" "$rigBundle/magic-coordinator" ) $( grep -c 'real content' "$rigTmp/rewrite.err" )" "0 reaches 0"
 
@@ -178,7 +178,7 @@ rigGrants(){
 	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessGrantRoots | tr "\n" " " ; AgentsToolsClientAccessRootTag "'"$rigTmp"'/g2"'
 }
 rigAssert "grants without a pointer: this workspace's own only" "$( rigGrants )" "$rigTmp/g1/deep "
-( . "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" ; HOME="$rigHome" AgentsToolsTeamGrantPointerUpsert "$rigOther" ; HOME="$rigHome" AgentsToolsTeamGrantPointerUpsert "$rigOther" )
+( . "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" ; . "$rigHere/team-data/AgentsTools.TeamRegistryIndexWrite.decl.include" ; HOME="$rigHome" AgentsToolsTeamGrantPointerUpsert "$rigOther" ; HOME="$rigHome" AgentsToolsTeamGrantPointerUpsert "$rigOther" )
 rigAssert "the pointer is recorded once, and holds only the root" "$( cat "$rigHome/.agents/magic-team/permissions.registry" )" "$rigOther"
 rigAssert "with it, the union of both workspaces' own grants, and the other's tag" "$( rigGrants )" "$rigTmp/g1/deep $rigTmp/g2 wildcard"
 

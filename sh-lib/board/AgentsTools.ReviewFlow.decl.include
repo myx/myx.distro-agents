@@ -58,6 +58,7 @@ AgentsToolsReviewFlowReviewRecord(){ ## who, item name, decisions kind, text, tr
 		''|-) ;;
 		*)
 			type AgentsToolsSessionTranscriptLife > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.decl.include"
+			type AgentsToolsSessionTranscriptLifeEventAfterEnd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLifeEventAfterEnd.decl.include"
 			AgentsToolsSessionTranscriptLifeEventAfterEnd "$recSpawn" "$recEvent" 0 item "$recItem" kind "$recKind" by "$recWho" text "$recText" 2> /dev/null || :
 		;;
 	esac

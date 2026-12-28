@@ -1056,6 +1056,7 @@ if [ "$sessionId" != "$sessionOwnId" ] && [ -n "$spawnDescriptionKept$sessionCom
 			|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the chapter of $sessionId could not be written" >&2
 	fi
 fi
+type AgentsToolsSessionMemberHasRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionMemberHasRecord.decl.include"
 if [ "$sessionId" != "$sessionOwnId" ] && [ -z "$sessionTrack" ] && [ -z "$workDutyDispatchFile" ] && ! { type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include" ; AgentsToolsDutyRoutine "$routineFilePath" && AgentsToolsSessionMemberHasRecord "$sessionId" "$callerName" ; } ; then
 	## Said to the member making this call where it can be addressed, never to the one that joined.
 	joinedArgs=( "$callerName" "$sessionThread" --identity-bot ) ; joinedTo="" ; joinedLine=""

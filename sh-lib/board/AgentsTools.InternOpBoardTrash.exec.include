@@ -270,6 +270,7 @@ case "$1" in
 			endOut="${endOut#ACCEPT-DISMISS: }"
 			echo "END-DISMISS (trashed): $endOut" >&2
 			endSpawn="$( AgentsToolsItemDecisionsField "$sourcePath" spawn-id )" || :
+			type AgentsToolsSessionTranscriptLifeEventAfterEnd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLifeEventAfterEnd.decl.include"
 			case "$endSpawn" in
 				''|-) ;;
 				*) AgentsToolsSessionTranscriptLifeEventAfterEnd "$endSpawn" ENDING 0 item "${itemName%.md}" kind dismissed by "$callingMember" text "trashed: $endOut" 2> /dev/null || : ;;

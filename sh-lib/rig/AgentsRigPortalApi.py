@@ -790,6 +790,10 @@ class PortalApi:
             with apiPeer.peerLock:
                 if askedAs is not None and (apiPeer.sentUser is None or askedAs != (apiPeer.sentUser["account"], apiPeer.sentUser["role"])):
                     raise ApiRefusal("the role was changed")
+                if commandName == "part-call":
+                    ## these are for the log of the rig alone
+                    for logKey in ("log", "subject"):
+                        answerData["arguments"].pop(logKey, None)
                 if commandName == "part-call" and isinstance(answerData["arguments"].get("nodes"), list):
                     ## a part does not know what the role shows, so an edge that leads to anything else goes here
                     shownEnds = {endKind: {rowData.get(keyName) for rowData in apiPeer.sentModel[listName]} for endKind, listName, keyName in (("person", "members", "account"), ("group", "groups", "id"), ("session", "links", "device"))}
@@ -802,7 +806,17 @@ class PortalApi:
                 elif commandName == "task-output" and answerData["arguments"]["isMore"] and apiPeer.outputSequence == sequenceNumber:
                     apiPeer.followedOutput = (answerData["arguments"]["task"], answerData["arguments"]["next"])
         except ApiRefusal as refusalError:
-            apiPeer.sendFrame("notify-error", {"message": commandName, "detail": str(refusalError)}, sequenceNumber)
+            errorData = {"message": commandName, "detail": str(refusalError)}
+            ## a part that refuses may say why for each field: AgentsRigPortalPartRefusal.py wrote that object, its reason apart from them
+            try:
+                refusalData = json.loads(refusalError.answerText) if commandName == "part-call" else None
+            except ValueError:
+                refusalData = None
+            if isinstance(refusalData, dict) and isinstance(refusalData.get("refusal"), str) and isinstance(refusalData.get("fields"), dict):
+                errorData["detail"] = refusalData["refusal"]
+                if refusalData["fields"]:
+                    errorData["fields"] = refusalData["fields"]
+            apiPeer.sendFrame("notify-error", errorData, sequenceNumber)
         self.wakeEvent.set()
         self.followEvent.set()
 

@@ -448,7 +448,7 @@ rigAssert "the registries are one list, a name a line, in the order they are bui
 	"$( rigWriterBody AgentsTools.Registries.decl.include AgentsToolsRegistriesList | LC_ALL=C grep -E -- '^([[:space:]]*printf .* ")?[a-z-]+"?$' | sed -e 's/^.* "//' -e 's/"$//' | LC_ALL=C tr '\n' ' ' )" \
 	"team-members team-members-names spawned-sessions pending-replies "
 rigAssert "each is rebuilt by its owner's hook, declared in the package's hook registry with the rebuild function of its name" \
-	"$( awk '$1 ~ /^registry-/ { sub( /^registry-/, "", $1 ) ; printf "%s %s ", $1, $2 ; }' "$rigHere"/*/hooks.registry )" \
+	"$( awk '$1 ~ /^mdat-registry-/ { sub( /^mdat-registry-/, "", $1 ) ; printf "%s %s ", $1, $2 ; }' "$rigHere"/*/hooks.registry )" \
 	"team-members AgentsToolsRegistryTeamMembersRebuild team-members-names AgentsToolsRegistryTeamMembersNamesRebuild spawned-sessions AgentsToolsRegistrySpawnedSessionsRebuild pending-replies AgentsToolsRegistryPendingRepliesRebuild "
 rigAssert "the include has one writer call a registry, four in all, each from the rebuild function of that registry" \
 	"$( grep -h -E -- '^[[:space:]]+(if )?AgentsToolsRegistries [a-z-]+ AgentsToolsRegistry[A-Za-z]+( ; then)?$' "$rigHere"/*/*.include | grep -c . || : ) $( grep -h -v '^[[:space:]]*#' "$rigHere"/*/*.include | grep -c -E -- '(^|[[:space:]])AgentsToolsRegistries [a-z]' || : ) $( grep -h -E -- '^AgentsToolsRegistry(TeamMembers|TeamMembersNames|SpawnedSessions|PendingReplies)Rebuild\(\)\{$' "$rigHere"/*/*.include | grep -c . || : )" "4 4 4"

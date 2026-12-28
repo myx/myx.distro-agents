@@ -34,6 +34,8 @@ outside-search	tool	tier-admin	rig	look	hub-outside
 dispatch-read	tool	tier-contact	role	look	hub-dispatch
 dispatch-open	tool	tier-admin	role	look	hub-dispatch
 dispatch-ask	tool	tier-admin	role	own	hub-dispatch
+stuck-read	tool	tier-contact	role	look	hub-stuck
+runs-read	tool	tier-contact	role	look	hub-runs
 parts-read	tool	tier-moot	rig	look	-
 part-call	tool	tier-moot	rig	look	-
 tasks-read	tool	tier-admin	rig	look	hub-tasks
@@ -44,6 +46,7 @@ execute-action:pause	tool	tier-admin	device	own	hub-sessions
 execute-action:resume	tool	tier-admin	device	own	hub-sessions
 execute-action:launch	tool	tier-admin	rig	own	hub-sessions
 execute-action:stop	tool	tier-admin	device	own	hub-sessions
+execute-action:restart	tool	tier-admin	device	own	hub-sessions
 api-tokens	later	tier-contact	rig	own	-
 api-token-add	later	tier-contact	rig	own	-
 api-token-drop	later	tier-contact	rig	own	-

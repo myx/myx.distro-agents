@@ -179,6 +179,7 @@
 		## with no walk of the store. A failed rebuild leaves the ask asked; the next open, close or session read rebuilds it.
 		if [ "$pendingRoot" = "$MMDAPP/.local/agents/pending" ] ; then
 			type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
+			type AgentsToolsRegistriesRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesRebuild.decl.include"
 			AgentsToolsRegistriesRebuild pending-replies > /dev/null 2>&1 || :
 		fi
 		## The question joins its session's stored wait now, so an answer is collected even when the asking call is cut off.

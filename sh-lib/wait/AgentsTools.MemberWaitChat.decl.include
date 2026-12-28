@@ -164,7 +164,8 @@ AgentsToolsMemberWaitChatProbeScan(){
 	esac
 	if [ "$probeScanRc" -ne 0 ] ; then
 		[ ! -s "$probeOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$probeOut.err" >&2
-		return 2
+		## work-duty rc 3: the report is whole but for Slack, which it says itself, so it is delivered.
+		[ "$probeScan:$probeScanRc" = work-duty:3 ] || return 2
 	fi
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCoreOwnFile "$probeOut.reply" || return 2

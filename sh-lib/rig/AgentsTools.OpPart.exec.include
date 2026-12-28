@@ -3,8 +3,9 @@
 
 ## AgentsTools.OpPart.exec.include -- the operations `--part-list` and `--part-call <part> <call> [--from-stdin]`: the parts of projects for who is at this console, as the frames the Hub gets. `--from-stdin` takes the values, one JSON object.
 ## Who that is: the contact of the rig client, where a rig client makes the call on the rig, else the one contact with the keyword `login:<login account>`. A write goes under that name.
+## A refused call prints nothing on stdout, and its error line names each field that was refused.
 ## For anyone else, a member of the team included, a part reads as for an owner and writes nothing. Sourced from an arm of DistroAgentsTools.fn.sh.
-local consoleContact="" consoleName="" consoleTier=tier-owner consoleWhy="" consoleValues="{}" consoleRc=0 toolInput
+local consoleContact="" consoleName="" consoleTier=tier-owner consoleWhy="" consoleValues="{}" consoleAnswer consoleRc=0 toolInput
 case "$1:$#:${4:-}" in
 	--part-list:1:|--part-call:3:) ;;
 	--part-call:4:--from-stdin)
@@ -57,7 +58,11 @@ fi
 printf -v toolInput '{"person":{"account":"%s","name":"%s","tier":"%s"%s},"role":"","keywordRole":"","arguments":{"part":"%s","call":"%s","values":%s}}' "${consoleContact:-tier:tier-owner}" "$consoleName" "${consoleTier:-tier-moot}" "$consoleWhy" "${2:-}" "${3:-}" "$consoleValues"
 case "$1" in
 	--part-list) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.exec.include" || consoleRc=$? ;;
-	*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartCall.exec.include" || consoleRc=$? ;;
+	*)
+		## a refused call has the object of its reasons on stdout, which is for the service alone
+		consoleAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartCall.exec.include" )" || consoleRc=$?
+		[ "$consoleRc" != 0 ] || printf '%s\n' "$consoleAnswer"
+	;;
 esac
 set +e
 return "$consoleRc"

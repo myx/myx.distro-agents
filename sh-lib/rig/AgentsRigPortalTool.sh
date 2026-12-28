@@ -7,6 +7,8 @@
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
 ##   dispatch-open      the text of one board item, from tier-admin of the team or of its product (AgentsRigPortalDispatchOpen.exec.include)
 ##   dispatch-ask       planned work asked for, its order or its end, left with the coordinator (AgentsRigPortalDispatchAsk.exec.include)
+##   stuck-read         what stands still that the person may see, a row for each cause, and what waits for it (AgentsRigPortalStuck.exec.include)
+##   runs-read          the last runs the person may see, by how they ended, first the ones that failed lately (AgentsRigPortalRuns.exec.include)
 ##   parts-read         the parts that projects offer to the portal, those the person may open (AgentsRigPortalParts.exec.include)
 ##   part-call          one call of one part (AgentsRigPortalPartCall.exec.include)
 ##   tasks-read, task-output, task-stop   the tasks of the rig, the output of one, and its end under the name of the person (AgentsRigPortalTasks.exec.include)
@@ -21,7 +23,7 @@
 ##   question-read, question-answer   the answers a question takes, and one answer under the name of the person it was put to (AgentsRigPortalQuestionAnswer.exec.include)
 ##   question-words     words to search by for a question, of the local model (AgentsRigPortalQuestionWords.exec.include)
 ##   outside-search     what Jira or Confluence holds on some words (AgentsRigPortalOutside.exec.include)
-##   execute-action     a session started, spoken to, paused, resumed or stopped under the name of the person (AgentsRigPortalSessionAct.exec.include)
+##   execute-action     a session started, spoken to, paused, resumed, stopped or started again under the name of the person (AgentsRigPortalSessionAct.exec.include)
 ##   access-request-drop, feature-request, feature-request-drop, person-request-drop   done by the API, which tells it here for the log
 ## A command that writes takes its author from `person`, which the API fills from the signed-in session, never from the arguments.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
@@ -82,13 +84,15 @@ case "${1:-}" in
 	dispatch-read) ToolInclude --dispatch-read AgentsRigPortalDispatch.exec.include ;;
 	dispatch-open) ToolInclude --dispatch-open AgentsRigPortalDispatchOpen.exec.include ;;
 	dispatch-ask) ToolWrite AgentsRigPortalDispatchAsk.exec.include "$1" item ask ;;
+	stuck-read) ToolInclude --stuck-read AgentsRigPortalStuck.exec.include ;;
+	runs-read) ToolInclude --runs-read AgentsRigPortalRuns.exec.include ;;
 	parts-read) ToolInclude --parts-read AgentsRigPortalParts.exec.include ;;
 	part-call) ToolInclude --part-call AgentsRigPortalPartCall.exec.include ;;
 	tasks-read|task-output) ToolInclude "--$1" AgentsRigPortalTasks.exec.include ;;
 	task-stop) ToolWrite AgentsRigPortalTasks.exec.include "$1" task ;;
 	question-read) ToolInclude --question-read AgentsRigPortalQuestionAnswer.exec.include ;;
 	question-answer) ToolWrite AgentsRigPortalQuestionAnswer.exec.include "$1" question ;;
-	execute-action) ToolWrite AgentsRigPortalSessionAct.exec.include "$1" device action member ;;
+	execute-action) ToolWrite AgentsRigPortalSessionAct.exec.include "$1" device action member run ;;
 	account-keys) ToolInclude --account-keys AgentsRigPortalKeys.exec.include ;;
 	account-save) ToolWrite AgentsRigPortalAccountSave.exec.include "$1" ;;
 	account-key-add) ToolWrite AgentsRigPortalAccountKey.exec.include "$1" - name ;;

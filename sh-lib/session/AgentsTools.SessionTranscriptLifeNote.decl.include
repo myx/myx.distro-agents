@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionTranscriptLifeNote.decl.include -- a note line of a session transcript.
+## Sourced, never run. Functions only.
+##
+
+## One NOTE line in the current session's transcript (--append-transcript with
+## no --transcript-name); rc 1 and an ERROR line when no session or no transcript resolves.
+## Prints where it went. The optional time the speaker gave goes on the line as at=.
+AgentsToolsSessionTranscriptLifeNote(){ ## session id, author, text, time given (optional)
+	local noteSession="$1" noteAuthor="$2" noteText="$3" noteAt="${4:-}" notePath
+	if [ -z "$noteSession" ] ; then
+		printf 'ERROR: no session resolves for this call (no session id in this process), so there is no transcript to note in. Nothing was written.\n'
+		return 1
+	fi
+	if [ -z "$noteText" ] ; then
+		printf 'ERROR: the note is empty. Nothing was written.\n'
+		return 1
+	fi
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	AgentsToolsSessionTranscriptPathInto notePath "$noteSession" || {
+		printf 'ERROR: session %s has no transcript (only a spawned session has one), so there is nowhere to note. Nothing was written.\n' "$noteSession"
+		return 1
+	}
+	AgentsToolsSessionTranscriptEvent "$noteSession" NOTE "$noteText" 4096 by "$noteAuthor" at "$noteAt"
+	printf 'OK: appended to %s\n' "${notePath##*/}"
+	return 0
+}

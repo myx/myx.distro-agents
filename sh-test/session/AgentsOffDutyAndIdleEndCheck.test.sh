@@ -118,6 +118,7 @@ rigHeld(){ ## spawn record, [hold function] -- that function's rc, then the work
 		RIG_SAID="$rigTmp/said" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig MDSC_CMD=check bash -c '
 			set +e
 			. "$1" > /dev/null 2>&1
+			. "${1%SessionSeats.decl.include}SessionDismissHeld.decl.include" > /dev/null 2>&1
 			"$3" "$2" > "$RIG_SAID" 2> /dev/null
 			printf "%s\n" "$?"
 			cat "$RIG_SAID" 2> /dev/null

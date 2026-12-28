@@ -106,7 +106,7 @@ AgentsToolsMemberWaitDms(){
 					probeQuickKey="$probeQuickKey/$probeConv=${probeQuickOut//[[:space:]]/_}"
 				done < <( printf '%s\n' "$probeRoster" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitRosterRows.awk" )
 				type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
-				[ -z "$probeQuickKey" ] || case " ${agentsWaitConvSeen:-} " in *" $probeQuickKey "*) AgentsToolsMemberWaitCorePut "$probeOut" "$probeText" || return 2 ; return 0 ;; esac
+				[ -z "$probeQuickKey" ] || case " ${agentsWaitConvSeen:-} " in *" $probeQuickKey "*) AgentsToolsMemberWaitCorePut "$probeOut" "$probeText" || return 2 ; [ ! -e "$probeOut.partial" ] || rm -f "$probeOut.partial" ; return 0 ;; esac
 			fi
 			probeText=""
 			rm -f "$probeOut.newest"
@@ -162,6 +162,8 @@ AgentsToolsMemberWaitDms(){
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCorePut "$probeOut" "$probeText" || return 2
 	AgentsToolsMemberWaitCoreOwnFile "$probeOut" || return 2
+	## A conversation that was not read leaves a marker: the source is named as not read and no pointer of it moves.
+	if [ "$probeFailed" != 0 ] ; then : > "$probeOut.partial" ; elif [ -e "$probeOut.partial" ] ; then rm -f "$probeOut.partial" ; fi
 	[ "$probeParts" -eq 0 ] || [ "$probeFailed" -lt "$probeParts" ] || return 2
 	## The newest head line's ts, read from what was just written, by the shell: no process a round.
 	probeNewestText=""
@@ -172,6 +174,8 @@ AgentsToolsMemberWaitDms(){
 			*.*) ! AgentsToolsMemberWaitCoreTsNewer "$probeHeadTs" "${probeNewestText:-0}" || probeNewestText="$probeHeadTs" ;;
 		esac
 	done <<< "$probeText"
+	## A partial read commits no pointer and is read in full again.
+	[ "$probeFailed" = 0 ] || probeNewestText="" probeQuickKey=""
 	## Written only where it differs (AgentsToolsMemberWaitCorePut): a quiet tick writes no file.
 	AgentsToolsMemberWaitCorePut "$probeOut.newest" "${probeNewestText:+$probeNewestText$'\n'}" || :
 	[ -z "${probeQuickKey:-}" ] || agentsWaitConvSeen="${agentsWaitConvSeen:-} $probeQuickKey"

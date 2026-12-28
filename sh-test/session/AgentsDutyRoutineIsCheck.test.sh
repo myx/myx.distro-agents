@@ -72,10 +72,10 @@ rigAssert "CONTROL: another routine's record line"           "$( rigMatches 'rou
 rigAssert "CONTROL: the same name not as a record line"      "$( rigMatches 'prefix-routine: magic-coordinator.off-duty.routine.md' )" "no"
 
 echo "-- 4. every site asks it, and no site tests one suffix alone --"
-rigSites="sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include sh-lib/harness/AgentsHarnessSpawn.decl.include sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include sh-lib/spawn/AgentsTools.SpawnSession.exec.include sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include sh-lib/spawn/AgentsTools.SpawnProxyRoutineBrief.exec.include sh-lib/supervise/AgentsTools.SuperviseResume.decl.include sh-lib/supervise/AgentsTools.SuperviseBoard.decl.include"
+rigSites="sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include sh-lib/harness/AgentsHarnessSpawn.decl.include sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy*.exec.include sh-lib/spawn/AgentsTools.SpawnSession.exec.include sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include sh-lib/spawn/AgentsTools.SpawnProxyRoutineBrief.exec.include sh-lib/supervise/AgentsTools.SuperviseResume.decl.include sh-lib/supervise/AgentsTools.SuperviseBoard.decl.include"
 rigSilent=""
 for rigOne in $rigSites ; do
-	[ "$( grep -c -F 'AgentsToolsDutyRoutine ' "$rigPackage/$rigOne" )" -gt 0 ] || rigSilent="$rigSilent $rigOne"
+	[ "$( cat "$rigPackage/"$rigOne | grep -c -F 'AgentsToolsDutyRoutine ' )" -gt 0 ] || rigSilent="$rigSilent $rigOne"
 done
 rigAssert "every file of the named sites asks the predicate"  "$( [ -z "$rigSilent" ] && printf yes || printf 'no:%s' "$rigSilent" )" "yes"
 rigAssert "the two duty-record lists ask the pattern, a line each" "$( grep -c -F 'AgentsToolsDutyRoutineRecordPattern' "$rigPackage/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include" ):$( grep -c -F 'AgentsToolsDutyRoutineRecordPattern' "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" )" "1:1"

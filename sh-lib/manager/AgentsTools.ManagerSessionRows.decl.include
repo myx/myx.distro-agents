@@ -169,13 +169,17 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 ## The one render of every session list: facts, open asks, grouping, order, counts and the kept copy.
 AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry file, "active" or empty, 1 for learning or empty, kept copy or empty, control text or empty, sessions root or empty
 	local renderRows="$1" renderPending="$2" renderActive="${3:-}" renderLearn="${4:-}" renderKept="${5:-}" renderControl="${6:-}" renderStates="${7:-}"
-	local renderTab=$'\t' renderKeep
+	local renderTab=$'\t' renderKeep renderStateIndex=""
 	type AgentsToolsManagerRunActivity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include"
 	## The control column comes from the caller's blocks where given, so no session folder is probed for a row.
 	[ -n "$renderControl" ] || renderControl="$( AgentsToolsManagerSessionRowsControls )"
+	## The kept state index answers every rendered row in one pass; a missing one falls back to each control/state file.
+	if [ -n "$renderStates" ] && [ -r "${renderStates%/}/../sessions-state.index" ] ; then
+		renderStateIndex="${renderStates%/}/../sessions-state.index"
+	fi
 	type AgentsToolsSessionStoreSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunFacts.decl.include"
 	printf '%s' "$renderRows" \
-		| MDAT_MANAGER_CONTROL="$renderControl" MDAT_MANAGER_SESSIONS="$renderStates" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
+		| MDAT_MANAGER_CONTROL="$renderControl" MDAT_MANAGER_SESSIONS="$renderStates" MDAT_MANAGER_STATE_INDEX="$renderStateIndex" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
 			<( printf '%s\n' "$renderRows" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) "$renderPending" - \
 		| LC_ALL=C sort -t "$renderTab" -k1,1nr -k2,2n -k3,3n -k4,4n -k5,5n \
 		| LC_ALL=C cut -f6- \
@@ -189,6 +193,7 @@ AgentsToolsManagerSessionRowsStoreRows(){ ## stored rows text, the operation as 
 	## The pending-replies registry is read as it lies, and built here only where it never was.
 	if [ ! -f "$storePending" ] ; then
 		type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
+		type AgentsToolsRegistriesRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesRebuild.decl.include"
 		AgentsToolsRegistriesRebuild pending-replies > /dev/null 2>&1 || :
 	fi
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
@@ -299,6 +304,7 @@ AgentsToolsManagerSessionRowsScope(){ ## the operation as it was called, the id,
 		if [ ! -f "$scopePending" ] || [ "$( printf '%s\n' "$MMDAPP/.local/agents/pending"/*.md \
 				| MDAT_MANAGER_IDS="$scopeIds" MDAT_MANAGER_STORE="$MMDAPP/.local/agents/pending/" awk -v scopeMode=asks \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" -f "$scopeLib/manager/AgentsManagerSessionScope.awk" "$scopePending" - 2> /dev/null )" != "fresh" ] ; then
+			type AgentsToolsRegistriesRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesRebuild.decl.include"
 			AgentsToolsRegistriesRebuild pending-replies || scopeFresh="failed"
 		fi
 	fi

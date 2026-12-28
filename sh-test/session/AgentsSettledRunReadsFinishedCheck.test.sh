@@ -16,7 +16,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 rigRegistries="$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
-rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyNoticesEndNotice.decl.include"
 rigControl="$rigPkg/sh-lib/session/AgentsTools.InternSessionControl.decl.include"
 rigHousekeeping="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 rigRowsAwk="$rigPkg/sh-lib/manager/AgentsManagerSessionRows.awk"

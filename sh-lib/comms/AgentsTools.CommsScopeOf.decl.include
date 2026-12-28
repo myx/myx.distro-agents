@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CommsScopeOf.decl.include -- the scope a comms call acts in.
+## Sourced, never run. Functions only.
+##
+
+## THE ORDER ONE SET IS READ IN: the environment, then the acting member's own scope
+## in the workspace the call runs from, then that workspace's magic-team scope, then -- where
+## neither holds a key of the set -- the workspace the member is set up in, which the settings read
+## already borrows from. Each rung is taken WHOLE, so a credential is never put together from two
+## places, and a member's rung that lacks a key is not completed from the team's. A borrowed key
+## therefore never outranks a team key: a member invited from another workspace acts under this
+## rig's identity, never its home one. A client-side call takes no team rung at all, the team
+## holding nothing of the other organisation's.
+AgentsToolsCommsScopeOf(){ ## acting member, the key prefix of the set -- the scope its settings are read from
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	if [ "$1" != magic-team ] && ! AgentsToolsCommsClientSide "$1" ; then
+		if ! AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" "$1" "$2" && AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" magic-team "$2" ; then
+			printf 'magic-team\n' ; return 0
+		fi
+	fi
+	printf '%s\n' "$1"
+}

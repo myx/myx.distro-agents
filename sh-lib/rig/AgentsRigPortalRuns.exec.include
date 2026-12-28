@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalRuns.exec.include -- the command `runs-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `runs`, the last runs by how they ended (AgentsRigPortalRunsRows.awk, AgentsRigPortalRunsFrame.awk).
+## tier-owner and tier-admin of the team see all. Anyone else, and either of them in the role of one product, sees the runs of sessions with a product held.
+local runsRole runsAll="" runsHeld="" runsState runsAccount runsRows runsPart runsStatus=0
+## the source tooling reads names that may be unset, and the product map would lose its projects without a word
+set +u
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+runsState="$( AgentsToolsRigPortalField arguments.state )"
+case "$runsState" in
+	''|failed|starting|going|done|open) ;;
+	*) echo "no such state of a run" >&2 ; return 1 ;;
+esac
+runsRole="$( AgentsToolsRigPortalField role )"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include" || return 2
+runsRows="$( AgentsToolsManagerSessionRows --manager-session-list )" || return 2
+case "$( AgentsToolsRigPortalField person.tier ):$runsRole" in
+	tier-owner:|tier-admin:) runsAll=yes ;;
+	*)
+		runsAccount="$( AgentsToolsRigPortalField person.account )"
+		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
+		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
+		runsHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
+		runsHeld+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+		runsHeld="$( LC_ALL=C awk -v contactId="$runsAccount" -v roleGroup="$runsRole" -v listKind=products -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$runsHeld" )" || return 2
+		runsPart="$( AgentsToolsContactsProductSessions --product-sessions )" || return 2
+		runsRows+=$'\n'"$runsPart"
+	;;
+esac
+type AgentsToolsDispatcherStats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherStats.decl.include" || return 2
+runsPart="$( AgentsToolsDispatcherStatsHistory --run-history )" || return 2
+## the runs of the history read like those of the sessions, so a line parts them, and they stand last
+runsRows+=$'\nhistory\n'"$runsPart"
+runsRows="$( RUNS_HELD="$runsHeld" LC_ALL=C awk -v seesAll="$runsAll" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalRunsRows.awk" <<< "$runsRows" )" || return 2
+RUNS_AFTER="$( AgentsToolsRigPortalField arguments.after )" LC_ALL=C awk -v seesAll="$runsAll" -v stateWanted="$runsState" -v nowText="$( date +%Y-%m-%d_%H:%M_%z )" \
+	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalRunsFrame.awk" <<< "$runsRows" || runsStatus=$?
+case "$runsStatus" in
+	0) ;;
+	3) echo "no such run" >&2 ; return 1 ;;
+	*) return 2 ;;
+esac

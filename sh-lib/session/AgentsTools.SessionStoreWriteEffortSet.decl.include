@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionStoreWriteEffortSet.decl.include -- the reasoning effort of a session, set.
+## Sourced, never run. Functions only.
+##
+
+## Saves the effort asked of a run or session; rc 1 no store, rc 2 write failed.
+AgentsToolsSessionStoreWriteEffortSet(){ ## run or session id, effort word
+	local effortFile effortAside
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionKnown "${1:-}" || return 1
+	printf -v effortFile '%s/%s/%s/effort' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$1"
+	effortAside="$( mktemp "$effortFile.XXXXXX" 2> /dev/null )" || return 2
+	type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
+	AgentsToolsTempFiles "$effortAside"
+	{ printf '%s\n' "$2" > "$effortAside" && mv -f "$effortAside" "$effortFile" ; } 2> /dev/null || { rm -f "$effortAside" 2> /dev/null ; return 2 ; }
+	printf '%s\n' "$effortFile"
+}

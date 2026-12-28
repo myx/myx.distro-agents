@@ -136,7 +136,7 @@ rigTold2="$( env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP=
 		printf "SAID1=%s " "$agentsSpawnProxyEndNoticeSaid"
 		AgentsToolsSpawnProxyNoticesEndNotice "$3" missing > /dev/null
 		printf "SAID2=%s\n" "$agentsSpawnProxyEndNoticeSaid"
-	' rig "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include" "$rigOnce" 2> /dev/null )"
+	' rig "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyNoticesEndNotice.decl.include" "$rigOnce" 2> /dev/null )"
 rigAssert "the end notice is posted once, and the second call tells nothing" \
 	"$rigTold2 $( grep -c -x POSTED "$rigTmp/said" 2> /dev/null || : )" "SAID1=posted SAID2=none 1"
 rigAssert "and the record keeps the end-told mark" \

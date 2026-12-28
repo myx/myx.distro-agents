@@ -83,7 +83,8 @@ rigPace(){ ## [limit ms] -- the pace line
 	if [ -n "${1:-}" ] ; then MDAT_TOOL_PACE_MS="$1" AgentsToolsScheduleFlagsPaceText ; else unset MDAT_TOOL_PACE_MS ; AgentsToolsScheduleFlagsPaceText ; fi
 }
 
-## The measure is kept for MDAT_TOOL_PACE_CACHE_SECONDS in the product, and these rows read it fresh each time; the cache has its own rows below.
+## The measure is kept for MDAT_TOOL_PACE_CACHE_SECONDS in the product, and these rows read it fresh each time; the cache has its own rows below,
+## and they take the measure as the schedule pass does, with agentsSchedulePassNow set.
 export MDAT_TOOL_PACE_CACHE_SECONDS=0
 ## A rate floor of 0 keeps the light-load verdict out of these rows: a few calls in the window are never a light load here, and that verdict has its own check (AgentsSchedulePaceVerdictCheck).
 export MDAT_TOOL_PACE_RATE_PER_MINUTE=0
@@ -109,15 +110,18 @@ rigAssert "AgentsToolsScheduleFlagsPaceAllows is true under the limit and false 
 echo "-- the measure is kept, not walked for on every call --"
 rm -rf "$rigWs/.local/agents/spawned/r1" "$rigWs/.local/agents/spawned/r2" "$rigWs/.local/agents/schedule/pace.measure"
 rigCalls r1 1000 2000 3000 8000 9000
-rigKeptTaken="$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText )"
+rigKeptTaken="$( agentsSchedulePassNow="$( date +%s )" MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText )"
 rigCalls r1 9000 9000 9000 9000 9000 9000 9000 9000
-rigKeptAgain="$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText )"
+rigKeptAgain="$( agentsSchedulePassNow="$( date +%s )" MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText )"
 rigAssert "the first call takes the measure: five calls, a median of 3 s" "$rigKeptTaken" "pace: 3.0s machinery a call, 5 calls in 5 minutes -- under 4s, a duty start is allowed"
 rigAssert "a call within the TTL reads the kept measure and not the new calls" "$rigKeptAgain" "$rigKeptTaken"
 rigAssert "the kept measure is a file of one line, the epoch, the window, the median and the count" "$( awk 'END { print NR ":" NF ; }' "$rigWs/.local/agents/schedule/pace.measure" )" "1:4"
 rigAssert "a TTL of 0 takes the measure again and sees the new calls" "$( MDAT_TOOL_PACE_CACHE_SECONDS=0 AgentsToolsScheduleFlagsPaceText | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "8"
 rm -f "$rigWs/.local/agents/schedule/pace.measure"
-rigAssert "with the kept file gone, the next call takes the measure at once" "$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "8"
+rigAssert "with the kept file gone, the next pass call takes the measure at once" "$( agentsSchedulePassNow="$( date +%s )" MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "8"
+rm -f "$rigWs/.local/agents/schedule/pace.measure"
+rigOutside="$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText )"
+rigAssert "a call outside the pass measures nothing: it reads no pace and keeps no file" "$rigOutside:$( [ -e "$rigWs/.local/agents/schedule/pace.measure" ] && echo kept || echo none )" "pace: not read -- a duty start is allowed:none"
 rm -rf "$rigWs/.local/agents/spawned/r1" "$rigWs/.local/agents/schedule/pace.measure"
 
 echo "-- who holds a duty --"

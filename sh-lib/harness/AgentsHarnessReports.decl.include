@@ -352,6 +352,7 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 		## One that runs still need ends once they have ended: kept until then.
 		if AgentsHarnessDismissWaits > /dev/null ; then
 			type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+			type AgentsToolsSessionDismissHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHold.decl.include"
 			AgentsToolsSessionDismissHold "$MDAT_SPAWN_SESSION_ID" "tooling (this run reports to no one, and its report is given)" handback-given
 			rm -f "$harnessScratch/send.delivered"
 			AgentsHarnessHandbackNext "$toolOutcome"

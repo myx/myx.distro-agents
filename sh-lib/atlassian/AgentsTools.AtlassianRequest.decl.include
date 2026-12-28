@@ -85,6 +85,7 @@ AgentsToolsAtlassianRequest() {
 	## member's own in this workspace, else this rig's magic-team scope, and the whole set from
 	## that one place. A call the environment answers whole asks no scope at all.
 	if [ -z "$siteHost" ] || [ -z "$userEmail" ] || [ -z "$apiToken" ] ; then
+		type AgentsToolsCommsScopeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsScopeOf.decl.include"
 		credentialScope="$( AgentsToolsCommsScopeOf "$actingMember" "${keyPrefix}_" )"
 	fi
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"

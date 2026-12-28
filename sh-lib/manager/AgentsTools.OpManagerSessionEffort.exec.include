@@ -21,6 +21,7 @@
 		esac
 		effortFile="" ; effortRc=0
 		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+		type AgentsToolsSessionStoreWriteEffortSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreWriteEffortSet.decl.include"
 		effortFile="$( AgentsToolsSessionStoreWriteEffortSet "$effortId" "$effortValue" )" || effortRc=$?
 		case "$effortRc" in
 			0) ;;

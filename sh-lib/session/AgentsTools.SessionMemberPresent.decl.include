@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionMemberPresent.decl.include -- whether a member is present in a session.
+## Sourced, never run. Functions only.
+##
+
+## Whether a member's instance is present in a session: a spawn record of that session is the member's and still says
+## `spawn-started`, which is the one rule the tooling tells a run that is over by -- a closed record no longer says it. The
+## process is not asked for: a start's record is written and its seat taken before the run's own process exists, so a scan that
+## start runs would otherwise not see the instance it is starting. A record of a run that ended is no presence, and a message of
+## that session's thread is work again. One grep over the records, then the owners of the few the session has. rc 0 it is present;
+## rc 1 it is not, and nothing is printed.
+AgentsToolsSessionMemberPresent(){ ## session, member
+	local presentRecord presentRecords
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	presentRecords="$( AgentsToolsSpawnedSessionRecords "$1" own )"
+	[ -n "$presentRecords" ] || return 1
+	while IFS= read -r presentRecord ; do
+		[ -n "$presentRecord" ] && [ -f "$presentRecord" ] || continue
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+		[ "$( AgentsToolsFrontmatterKey "$presentRecord" owner )" = "$2" ] || continue
+		[ "$( AgentsToolsFrontmatterKey "$presentRecord" status )" = spawn-started ] || continue
+		return 0
+	done <<< "$presentRecords"
+	return 1
+}

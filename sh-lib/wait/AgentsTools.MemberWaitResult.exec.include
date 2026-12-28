@@ -43,6 +43,17 @@
 			[ -n "${waitReadAt[$waitOneIndex]:-}" ] || waitNeverRead="$waitNeverRead[$waitOneSource] "
 		done
 
+		## A collect keeps the start floor of a Slack source it did not read and holds no pointer for, so the next collect reads from there.
+		if [ -n "$waitCollect" ] && [ -n "$collectKey" ] && [ -n "$waitProbeFailures$waitNeverRead" ] ; then
+			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+			for owedSource in $waitSources ; do
+				case "$owedSource" in slack:*|tagged:*|dms:*) ;; *) continue ;; esac
+				case "$waitProbeFailures$waitNeverRead" in *"[$owedSource]"*) ;; *) continue ;; esac
+				AgentsToolsSessionChatPointerInto collectStored "$collectKey" "collect:$memberName:$owedSource" 2> /dev/null \
+					|| AgentsToolsSessionChatPointerSet "$collectKey" "collect:$memberName:$owedSource" "$waitStart.000000" || :
+			done
+		fi
+
 		## Committed before it is said: floors are stored before the first result line. A failed seen reaction never stops the wait.
 		if [ "$waitOutcome" = "RECEIVED" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCommit.exec.include" || return $?

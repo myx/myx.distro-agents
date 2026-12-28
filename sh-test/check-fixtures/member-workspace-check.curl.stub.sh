@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## The fake `curl` for AgentsMemberWorkspaceCheck. It opens no socket, and being first on PATH is that check's whole
+## The fake `curl` for the member workspace checks. It opens no socket, and being first on PATH is that check's whole
 ## offline guarantee. Every call appends one line to $RIG_SCENARIO/calls: for Slack `<method> <token>`, for any other
 ## host `http <host> <user>` (the user half of a Basic credential, never the secret half), and one line to
 ## $RIG_SCENARIO/envs with what the call's own environment held: MMDAPP, MDLT_ORIGIN, a stale distro index variable

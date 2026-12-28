@@ -14,7 +14,7 @@ set -u
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 rigCloser="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
-rigNotices="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+rigNotices="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyNoticesEndNotice.decl.include"
 rigFixture="$rigPkg/sh-test/check-fixtures/harness-ask-check.curl.stub.sh"
 
 rigRefuse(){

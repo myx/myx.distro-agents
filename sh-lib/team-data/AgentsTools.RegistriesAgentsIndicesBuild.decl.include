@@ -23,6 +23,7 @@ AgentsToolsRegistriesAgentsIndicesBuild(){ ## the operation as it was called, re
 	if [ -n "$indicesTemp" ] ; then
 		while read -r indicesName ; do
 			[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac
+			type AgentsToolsRegistriesRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesRebuild.decl.include"
 			( if AgentsToolsRegistriesRebuild "$indicesName" ; then printf 'ok\n' ; else printf 'bad\n' ; fi ) > "$indicesTemp/$indicesName.rc" &
 		done <<< "$( AgentsToolsRegistriesList )"
 		wait || :
@@ -43,6 +44,7 @@ AgentsToolsRegistriesAgentsIndicesBuild(){ ## the operation as it was called, re
 		while read -r indicesName ; do
 			[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac
 			indicesFile="$MMDAPP/.local/agents/$indicesName.registry"
+			type AgentsToolsRegistriesRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesRebuild.decl.include"
 			if AgentsToolsRegistriesRebuild "$indicesName" ; then
 				indicesRows="$( awk 'END { print NR + 0 ; }' "$indicesFile" )"
 				echo "# $MDSC_CMD $registryBuildOp: wrote $indicesFile ($indicesRows rows)" >&2

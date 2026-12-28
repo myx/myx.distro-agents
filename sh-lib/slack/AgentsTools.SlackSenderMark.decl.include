@@ -5,7 +5,7 @@
 ## Applied by the one Slack call every read goes through (AgentsTools.CommsSlack.decl.include, --intern-op-slack-call), and kept for a
 ## line-format input (`<ts> | <user> | ...`, the [sender: ...] mark of AgentsWaitSenderMark.awk).
 
-## Every message a person wrote carries who that person is, from the contact store, in every Slack response as in the Wait
+## Every message a person wrote carries who that person is, from the contact store, in every Slack answer carrying messages as in the Wait
 ## (AgentsWaitSenderMark.awk, AgentsTools.MemberWaitResult.exec.include). Without it a read hands over bare account ids, and a run names the author by
 ## a guess. Each account the read shows is asked of the store once: a raw JSON read gains "user_record" beside each "user", a line read
 ## the `[sender: ...]` mark. An account the store does not hold is recorded on contact from its Slack profile, and its label says so and
@@ -185,6 +185,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 		case "$sigTier" in tier-client|tier-admin|tier-owner|human-owner) sigCounts=yes ;; esac
 		[ "$sigMember" != "magic-coordinator" ] || sigCounts=yes
 		type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+		type AgentsToolsSessionMemberHasRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionMemberHasRecord.decl.include"
 		if [ -n "$sigMember" ] && AgentsToolsSessionMemberHasRecord "$sigSession" "$sigMember" ; then sigCounts=yes ; fi
 		case " $sigTo " in *" $sigUser "*) sigCounts=yes ;; esac
 		[ -n "$sigCounts" ] || continue

@@ -43,6 +43,7 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 	type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHeld.decl.include"
 	if childOthers="$( AgentsToolsSessionDismissHeld "$recordPath" )" ; then
+		type AgentsToolsSessionDismissHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHold.decl.include"
 		AgentsToolsSessionDismissHold "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})"
 		printf 'ACCEPT-DISMISS: held: work that needs spawn %s remains (%s): its DISMISSED is given at its first Wait once that work is done\n' \
 			"$itemSpawn" "${childOthers//$'\n'/ }"

@@ -99,7 +99,7 @@ rigLive(){ ## spawn-id -- a stand-in process, in the rig's process list under it
 	bash -c 'sleep 300 ; :' "$1" > /dev/null 2>&1 < /dev/null &
 	## The run is ended by pid alone, which leaves its sleep behind: the sleep is noted too, so the trap reaches it.
 	for rigStandTry in 1 2 3 4 5 6 7 8 9 10 ; do
-		rigStandKid="$( PATH="$rigProcPath" ps -A -o pid=,ppid= | PATH="$rigProcPath" awk -v standPid="$!" '$2 == standPid { print $1 ; }' )"
+		rigStandKid="$( PATH="$rigProcPath" ps -A -o pid=,ppid=,comm= | PATH="$rigProcPath" awk -v standPid="$!" '$2 == standPid && $3 ~ /sleep$/ { print $1 ; }' )"
 		[ -z "$rigStandKid" ] || break
 		sleep 0.1
 	done
@@ -620,7 +620,7 @@ rigRecord rig-live-sd2-$$ spawn-started CSDB00001:1700000000.001000 ""
 rigRecord rig-held-sd3-$$ spawn-started CSDC00001:1700000000.001100 ""
 bash -c 'sleep 300 ; :' rig-other > /dev/null 2>&1 < /dev/null &
 for rigStandTry in 1 2 3 4 5 6 7 8 9 10 ; do
-	rigStandKid="$( PATH="$rigProcPath" ps -A -o pid=,ppid= | PATH="$rigProcPath" awk -v standPid="$!" '$2 == standPid { print $1 ; }' )"
+	rigStandKid="$( PATH="$rigProcPath" ps -A -o pid=,ppid=,comm= | PATH="$rigProcPath" awk -v standPid="$!" '$2 == standPid && $3 ~ /sleep$/ { print $1 ; }' )"
 	[ -z "$rigStandKid" ] || break
 	sleep 0.1
 done
@@ -708,7 +708,7 @@ rigStandInWord(){ ## variable to fill with the pid, command line text -- a stand
 	bash -c 'sleep 300 ; :' rig-word > /dev/null 2>&1 < /dev/null &
 	printf -v "$1" '%s' "$!"
 	for rigStandTry in 1 2 3 4 5 6 7 8 9 10 ; do
-		rigStandKid="$( PATH="$rigProcPath" ps -A -o pid=,ppid= | PATH="$rigProcPath" awk -v standPid="$!" '$2 == standPid { print $1 ; }' )"
+		rigStandKid="$( PATH="$rigProcPath" ps -A -o pid=,ppid=,comm= | PATH="$rigProcPath" awk -v standPid="$!" '$2 == standPid && $3 ~ /sleep$/ { print $1 ; }' )"
 		[ -z "$rigStandKid" ] || break
 		sleep 0.1
 	done

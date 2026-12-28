@@ -7,8 +7,11 @@
 ##   2. a state-only write makes the next young-cache list row carry the new state and its date
 ##   3. the state-only read runs no find over the spawned record tree and changes no registry byte
 ##   4. without another state write the next list read leaves the row as it is
+##   5. the state writer keeps the state index, and a full-list render reads no rendered control/state
+##   6. a missing state index falls back to reading the rendered control/state files
 ## RED RECIPE: before the rendered rows read the session's control/state, rows 2 fail: the stored
 ## state and its date stay those of the registry's last rebuild.
+## The read census checks its own sensor: a read of one state file moves its access time.
 ## Offline: a rig workspace of spawn records; find is a logging stand-in on PATH.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -29,6 +32,7 @@ rigSpawned="$rigWs/.local/agents/spawned"
 rigStores="$rigWs/.local/agents/sessions"
 rigCache="$rigWs/.local/agents/manager-sessions.ready.manager-session-list"
 rigRegistry="$rigWs/.local/agents/spawned-sessions.registry"
+rigStateIndex="$rigWs/.local/agents/sessions-state.index"
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigWs/.local/.agents" "$rigSpawned" "$rigStores" \
 	"$rigWs/.local/agents/pending" "$rigWs/.local/temp" || exit 1
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
@@ -50,6 +54,11 @@ rigSame(){ ## one text, another text -- same or differs
 rigStamp(){ ## epoch -- a touch -t stamp of it, BSD or GNU date
 	date -r "$1" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$1" +%Y%m%d%H%M.%S
 }
+rigAtime(){ ## file -- its access time in epoch seconds, BSD or GNU stat
+	stat -f '%a' "$1" 2> /dev/null || stat -c '%X' "$1"
+}
+## The read census: a reader moves an access time off the mark; both rendered state files are set to it again.
+rigStateMark(){ touch -a -t "200001010000" "$rigStores/rig-a/control/state" "$rigStores/rig-b/control/state" || rigRefuse "the rendered control/state files could not be marked" ; }
 case "$rigPackage" in
 	*/myx/myx.distro-agents) rigOrigin="${rigPackage%/myx/myx.distro-agents}" ;;
 	*) rigRefuse "the package under test is not at <origin>/myx/myx.distro-agents: $rigPackage" ;;
@@ -141,13 +150,24 @@ rigAssert "the row before the write carries the state and state-at the state wri
 echo "-- 1. a state-only write reaches the rendered session-state and its date --"
 rigDateSet '2026-11-06 11:30 +0000'
 rigStateWrite rig-a waiting > /dev/null
+rigAssert "the state writer keeps the state index entry for the session" \
+	"$( LC_ALL=C awk -F'\t' -v wantId='rig-a' '$1 == wantId { print $2 " " $3 ; exit ; }' "$rigStateIndex" 2> /dev/null )" \
+	"waiting 2026-11-06_11:30_+0000"
 sleep 1
 touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigCache" || rigRefuse "the kept copy could not be dated young"
 : > "$rigTmp/find.calls"
+rigStateMark
+rigStateMarkAt="$( rigAtime "$rigStores/rig-a/control/state" )"
+rigAssert "the read census sees an opened state file: its access time moves after a read" \
+	"$( cat "$rigStores/rig-a/control/state" > /dev/null ; rigSame "$( rigAtime "$rigStores/rig-a/control/state" )" "$rigStateMarkAt" )" differs
+rigStateMark
 rigAfter="$( rigRows )"
 rigAfterB="$( rigRow "$rigAfter" rig-b )"
 rigAfterState="$( rigRowField "$rigAfter" rig-a 9 )"
 rigAfterStateAt="$( rigRowField "$rigAfter" rig-a 10 )"
+rigAssert "the full-list render opens no rendered control/state: their access times stand at the mark" \
+	"$( rigAtime "$rigStores/rig-a/control/state" ) $( rigAtime "$rigStores/rig-b/control/state" )" \
+	"$rigStateMarkAt $rigStateMarkAt"
 rigAssert "the state-only write is shown as the row's session-state" "$rigAfterState" waiting
 rigAssert "and as its session-state-at, as the state writer wrote it" "$rigAfterStateAt" "2026-11-06_11:30_+0000"
 rigAssert "the state-at is the new one, not the one the registry carries" "$( rigSame "$rigAfterStateAt" "$( rigRowField "$rigBase" rig-a 10 )" )" differs
@@ -169,6 +189,15 @@ rigAgain="$( rigRows )"
 rigAssert "a second list read returns the same rows and the same written state" \
 	"$( rigSame "$rigAgain" "$rigAfter" )" same
 rigAssert "and it makes no freshness find either" "$( rigFinds )" 0
+
+echo "-- 3. a missing state index falls back to the per-session control/state read --"
+rm -f "$rigStateIndex" || rigRefuse "the state index could not be removed"
+rigStateMark
+rigFallback="$( rigRows rebuild )"
+rigAssert "a missing state index falls back: the row still carries the state the session wrote" \
+	"$( rigRowField "$rigFallback" rig-a 9 ) $( rigRowField "$rigFallback" rig-a 10 )" "waiting 2026-11-06_11:30_+0000"
+rigAssert "the fallback reads the rendered control/state: its access time moves" \
+	"$( rigSame "$( rigAtime "$rigStores/rig-a/control/state" )" "$rigStateMarkAt" )" differs
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION STATE ONLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

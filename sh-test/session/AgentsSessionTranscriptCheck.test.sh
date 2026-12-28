@@ -66,6 +66,8 @@ rigCommits(){ git -C "$rigStore" rev-list --count HEAD ; }
 . "$rigHere/session/AgentsTools.SessionTranscriptToolDone.decl.include"
 . "$rigHere/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 . "$rigHere/session/AgentsTools.SessionTranscriptLife.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptLifeNote.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptLifeEventAfterEnd.decl.include"
 
 echo "-- the one formatter --"
 rigLine="$( printf '%s' '{"file_path":"/a/b c.txt","offset":10,"limit":5,"content":"SECRET-BODY"}' \

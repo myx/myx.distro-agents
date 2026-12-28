@@ -102,7 +102,7 @@ rigInRig(){ ## function, arguments...
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" SLACK_BOT_TOKEN=rig-bot-token-TEAM RIG_SCENARIO="$rigSlack" \
-		bash -c '. "$1" ; shift ; "$@"' rig "$rigMarksInclude" "$rigFn" "$@" 2>&1
+		bash -c 'for rigPart in "${1%.decl.include}"*.decl.include "${1%/*}/AgentsTools.SpawnProxyClose.decl.include" ; do . "$rigPart" ; done ; shift ; "$@"' rig "$rigMarksInclude" "$rigFn" "$@" 2>&1
 }
 ## A session of this rig's own: its store, its root message, and one run of it that is still open.
 rigSession(){ ## session id, its root message (may be empty: no thread)
@@ -226,7 +226,7 @@ rigPauseThread=$!
 rigProcNote "$rigPauseThread" ; rigStarted="$rigStarted $rigPauseThread"
 disown "$rigPauseThread" 2> /dev/null || :
 rigLeft=$(( 40 * 5 ))
-while [ "$rigLeft" -gt 0 ] && [ ! -s "$rigSlack/react" ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
+while [ "$rigLeft" -gt 0 ] && [ ! -s "$rigStores/$rigSess/root.pause" ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "a thread of the control places the pause on the root message" "$( rigReacted )" "reactions.add CHAIR008:1700000000.000800 double_vertical_bar "
 rigAssert "and the mark is kept as the message's"                     "$( LC_ALL=C tr '\n' ' ' < "$rigStores/$rigSess/root.pause" 2> /dev/null || : )" "double_vertical_bar "
 rigSection
@@ -237,7 +237,7 @@ rm -f "$rigStores/$rigSess/paused"
 rigLeft=$(( 40 * 5 ))
 while [ "$rigLeft" -gt 0 ] && [ ! -s "$rigSlack/react" ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "a resumed session takes the pause off, by its own thread"  "$( rigReacted )" "reactions.remove CHAIR008:1700000000.000800 double_vertical_bar "
-rigProcSignal TERM "$rigPauseThread" 2> /dev/null || :
+rigProcSignalWithChildren TERM "$rigPauseThread" 2> /dev/null || :
 
 echo "-- 9. the marks are the magic-team account's, never a member's --"
 ## Who reacts: the team account, under the bot identity. Every reaction this file makes is counted against that, so a call

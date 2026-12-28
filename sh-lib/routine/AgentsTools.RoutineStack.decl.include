@@ -194,6 +194,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	## A replace rewrites the list by its marks: the replaced routine's `step` items go, the new routine's steps are added before everything kept, and every other item keeps its source.
 	if [ "$moveVerb" = "replace" ] ; then
 		type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
+		type AgentsToolsCheckListReplace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListReplace.decl.include"
 		moveDropped="$( AgentsToolsCheckListReplace "$moveListFile" "$moveStepList" 2> /dev/null )" || :
 	fi
 	## The steps of the frame as its run reads them, and the step a moved run starts at: a rewind starts at the first step, any other move at the first step its own list has not closed with `- [x]`. It is read before the list effects below, since a push writes a new list.

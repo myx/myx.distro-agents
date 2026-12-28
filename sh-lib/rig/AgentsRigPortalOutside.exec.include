@@ -29,6 +29,7 @@ case "$( AgentsToolsRigPortalField role )" in
 		if [ "$outsideRc" = 0 ] && [ -z "$outsideSite" ] ; then
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+			type AgentsToolsCommsScopeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsScopeOf.decl.include"
 			outsideSite="$( AgentsToolsConfigOption "$( AgentsToolsCommsScopeOf magic-coordinator "${outsideKey%SITE}" )" --select "$outsideKey" )" || return 2
 		fi
 	;;

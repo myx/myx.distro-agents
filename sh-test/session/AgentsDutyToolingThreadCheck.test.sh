@@ -61,7 +61,7 @@ while grep -l -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned"/*/*.s
 rigRecord="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | head -1 )"
 rigAssert "its record names both its tooling thread and its session thread" "$( grep -c '^agent-log-thread: ' "$rigRecord" || : ):$( grep -c '^session-thread: ' "$rigRecord" || : )" "1:1"
 
-echo "-- 2. a duty with no session thread is told to go in its tooling thread --"
+echo "-- 2. a duty with a tooling thread is dismissed in its own session, and nothing is posted there --"
 rigDutyRecord(){ ## spawn id, extra header line -- a duty's record, and the sandbox it sits in
 	mkdir -p "$rigWs/.local/agents/spawned/$1"
 	printf -- '---\nowner: keeper-myx\nstatus: spawn-started\n%s\n---\n' "$2" > "$rigWs/.local/agents/spawned/$1/$1.spawn.md"
@@ -69,34 +69,43 @@ rigDutyRecord(){ ## spawn id, extra header line -- a duty's record, and the sand
 rigDismiss(){ ## spawn id -- one call of the dismissal, its run idle (the activity and the hold probes are the rig's)
 	rigEnv bash -c '
 		cd "$MMDAPP" && . "$RIG_FN" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" || exit 98
-		AgentsToolsManagerRunActivity(){ printf waiting ; }
+		AgentsToolsSessionStoreSessionActivityInto(){ printf -v "$1" '%s' 1 ; printf -v "$2" '%s' idle ; }
 		AgentsToolsSessionDismissHeld(){ return 1 ; }
 		AgentsToolsDispatcherScheduleDismiss "$MMDAPP/.local/agents/spawned/$1/$1.spawn.md" "rig is done"
 	' rig-dismiss "$1" 2>&1 < /dev/null
 }
-: > "$rigTmp/bodies"
-rigDutyRecord rig-duty-tooling 'agent-log-thread: CRIG00002:1760000000.000100'
+rigDismissedState(){ ## spawn id, session id -> who the mark names/whether the chat block tells the member/the thread of each block
+	local stateMark stateTold stateWhere
+	stateMark="$( cat "$rigWs/.local/agents/sessions/$1/dismissed" 2> /dev/null )"
+	stateTold="$( rigEnv bash -c 'cd "$MMDAPP" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" && AgentsToolsSessionChatDismissedAtInto toldAt "$1" keeper-myx && printf %s "${toldAt:+told}"' rig-told "$2" 2>&1 < /dev/null )"
+	stateWhere="$( cut -f3 "$rigWs/.local/agents/sessions/$2/session.chat.index" 2> /dev/null )"
+	printf '%s/%s/%s' "${stateMark:-none}" "${stateTold:-untold}" "${stateWhere:-none}"
+}
+## The fake curl records every post, shown by the start above, so an unchanged count below means nothing was posted.
+[ -s "$rigTmp/bodies" ] || rigRefuse "the fake curl recorded no post of the start, so a post could not be seen"
+rigDutyRecord rig-duty-tooling $'agent-log-thread: CRIG00002:1760000000.000100\nsession-id: rig-session-tooling'
+rigBodiesBefore="$( grep -c '' "$rigTmp/bodies" || : )"
 rigToldOut="$( rigDismiss rig-duty-tooling )"
 rigAssert "it is told to go" "$( printf '%s' "$rigToldOut" | grep -c -F 'rig-duty-tooling of keeper-myx is told to go' )" "1"
-rigAssert "the post is DISMISSED, in its tooling thread, addressed to it" "$( grep -c -F '"text":"DISMISSED' "$rigTmp/bodies" || : ):$( grep -c -F '"channel":"CRIG00002"' "$rigTmp/bodies" || : ):$( grep -c -F '"thread_ts":"1760000000.000100"' "$rigTmp/bodies" || : )" "1:1:1"
+rigAssert "its mark and a DISMISSED block addressed to it are recorded" "$( rigDismissedState rig-duty-tooling rig-session-tooling )" "magic-coordinator/told/local"
+rigAssert "and nothing is posted" "$( grep -c '' "$rigTmp/bodies" || : )" "$rigBodiesBefore"
 
-echo "-- 3. a record with neither thread is not told to go --"
-rigDutyRecord rig-duty-none ''
+echo "-- 3. a record with no session id is not told to go, a tooling thread or not --"
+rigDutyRecord rig-duty-none 'agent-log-thread: CRIG00002:1760000000.000300'
 rigBodiesBefore="$( grep -c '' "$rigTmp/bodies" || : )"
 rigNoneOut="$( rigDismiss rig-duty-none )"
-rigAssert "it says it has neither thread, and posts nothing" "$( printf '%s' "$rigNoneOut" | grep -c -F 'neither a session thread nor a tooling thread' ):$( grep -c '' "$rigTmp/bodies" || : )" "1:$rigBodiesBefore"
+rigAssert "it says it has no session, and posts nothing" "$( printf '%s' "$rigNoneOut" | grep -c -F 'rig-duty-none of keeper-myx is not told to go: it has no session to dismiss' ):$( grep -c '' "$rigTmp/bodies" || : )" "1:$rigBodiesBefore"
+rigAssert "and nothing is recorded for it" "$( [ -e "$rigWs/.local/agents/sessions/rig-duty-none/dismissed" ] && echo marked || echo unmarked ):$( [ -e "$rigWs/.local/agents/schedule/dismissed/rig-duty-none" ] && echo kept || echo none )" "unmarked:none"
 
-echo "-- 4. a record with no thread of its own is told in the thread its session folder names --"
+echo "-- 4. a record with no thread of its own has its block recorded under the thread its session folder names --"
 rigDutyRecord rig-duty-session 'session-id: rig-session-threaded'
 mkdir -p "$rigWs/.local/agents/sessions/rig-session-threaded"
-printf '%s\n' 'CRIG00002:1760000000.000200' > "$rigWs/.local/agents/sessions/rig-session-threaded/event-track.thread"
+printf '%s\n' 'CRIG00002:1760000000.000200' > "$rigWs/.local/agents/sessions/rig-session-threaded/session.thread"
 rigBodiesBefore="$( grep -c '' "$rigTmp/bodies" || : )"
 rigSessionOut="$( rigDismiss rig-duty-session )"
 rigAssert "it is told to go" "$( printf '%s' "$rigSessionOut" | grep -c -F 'rig-duty-session of keeper-myx is told to go' )" "1"
-rigAssert "one post lands" "$( grep -c '' "$rigTmp/bodies" || : )" "$(( rigBodiesBefore + 1 ))"
-rigSessionPost="$( tail -n 1 "$rigTmp/bodies" )"
-rigAssert "the post is DISMISSED, in the thread its session folder names, addressed to it" \
-	"$( printf '%s' "$rigSessionPost" | grep -c -F '"text":"DISMISSED' ):$( printf '%s' "$rigSessionPost" | grep -c -F '"channel":"CRIG00002"' ):$( printf '%s' "$rigSessionPost" | grep -c -F '"thread_ts":"1760000000.000200"' )" "1:1:1"
+rigAssert "its mark and a DISMISSED block in that thread are recorded" "$( rigDismissedState rig-duty-session rig-session-threaded )" "magic-coordinator/told/CRIG00002:1760000000.000200"
+rigAssert "and nothing is posted" "$( grep -c '' "$rigTmp/bodies" || : )" "$rigBodiesBefore"
 
 echo "-- 5. a record with no thread anywhere, and a session, is dismissed in its own session --"
 rigDutyRecord rig-duty-local 'session-id: rig-session-local'
@@ -104,7 +113,7 @@ mkdir -p "$rigWs/.local/agents/sessions/rig-session-local"
 rigBodiesBefore="$( grep -c '' "$rigTmp/bodies" || : )"
 rigLocalOut="$( rigDismiss rig-duty-local )"
 rigAssert "it is told to go" "$( printf '%s' "$rigLocalOut" | grep -c -F 'rig-duty-local of keeper-myx is told to go' )" "1"
-rigAssert "its run carries the dismissal mark its next idle-wait reads" "$( [ -f "$rigWs/.local/agents/sessions/rig-duty-local/dismissed" ] && echo marked || echo none )" "marked"
+rigAssert "its mark, which its next idle-wait reads, and a DISMISSED block are recorded" "$( rigDismissedState rig-duty-local rig-session-local )" "magic-coordinator/told/local"
 rigAssert "and nothing is posted" "$( grep -c '' "$rigTmp/bodies" || : )" "$rigBodiesBefore"
 
 if [ "$rigFails" -ne 0 ] ; then

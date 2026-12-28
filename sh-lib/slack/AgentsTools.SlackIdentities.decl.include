@@ -17,7 +17,6 @@
 ## AgentsToolsSlackIdentitiesSlackIdentityOwn <id>                  rc 0 where the id is one of the team's own accounts: a member's, or a token's own
 ## AgentsToolsSlackIdentitiesSlackIdentityPairs                     `id=member` a line, for each member with an id
 ## AgentsToolsSlackIdentitiesSlackIdentityRows                      the rows, the generation line left out, for a bulk reader
-## AgentsToolsSlackIdentitiesCommsSlackMentionUserId <member>  the user id, resolved through Slack and cached once a lock cycle
 ## AgentsToolsSlackIdentitiesCommsSlackMentionFindByName <text>  `<member> TAB <id>` for each member whose handle, real name or display name is the text, any case
 agentsSlackIdentitiesFormer=".local/.agents/slack-mention-ids.cache"
 agentsSlackIdentitiesPlace=".local/agents/cache/slack-identities.cache"

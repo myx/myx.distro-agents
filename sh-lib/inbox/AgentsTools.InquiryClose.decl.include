@@ -38,23 +38,26 @@ AgentsToolsInquiryCloseRefsWith(){ ## inquiry file, answer name without .md
 
 ## The one writer of an answer: it files the answer into the asker's inbox under the name AgentsToolsInquiryClose gives.
 ## The answer is an inquiry from the answering member, headed `# Answer: <title>`, holding the text, and citing the inquiry in `references`.
+## An answer to a person of the Hub (`user-portal-*`) is filed in the answering member's own inbox, already processed.
 ## It marks nothing. Nothing is printed where it is written. The writer's own lines are printed where it is not, and rc 1 is returned.
 AgentsToolsInquiryCloseAnswerWrite(){ ## answering member, inquiry item name, asker, title, text
-	local writeName="" writeFile="" writeOut="" writeRc=0
+	local writeName="" writeFile="" writeOut="" writeRc=0 writeInbox="$3" writeStamp=""
 	writeName="$( AgentsToolsInquiryClose "$2" )"
+	## A person of the Hub has no inbox: the answer stands, processed, beside the ask.
+	case "$3" in user-portal-*) writeInbox="$1" ; writeStamp="processed-at: $( date '+%Y-%m-%d %H:%M %z' )"$'\n' ;; esac
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
 	writeFile="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-answer.XXXXXX" 2> /dev/null )" || :
 	if [ -z "$writeFile" ] ; then
 		echo "⛔ ERROR: the answer is composed before it is written, and a temp file for it could not be made" >&2
 		return 1
 	fi
-	printf -- '---\ntype: inquiry\nfrom: %s\ndate: %s\nowner: %s\ndocument-contract: inbox-item.inquiry\nreferences: %s\n---\n# Answer: %s\n\n%s\n' \
-		"$1" "$( date '+%Y-%m-%d %H:%M %z' )" "$3" "${2%.md}" "$4" "$5" > "$writeFile" || {
+	printf -- '---\ntype: inquiry\nfrom: %s\ndate: %s\nowner: %s\ndocument-contract: inbox-item.inquiry\nreferences: %s\n%s---\n# Answer: %s\n\n%s\n' \
+		"$1" "$( date '+%Y-%m-%d %H:%M %z' )" "$3" "${2%.md}" "$writeStamp" "$4" "$5" > "$writeFile" || {
 		rm -f "$writeFile"
 		echo "⛔ ERROR: the answer could not be composed" >&2
 		return 1
 	}
-	writeOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$3" "$writeName" --from-file "$writeFile" --context --answer-inbox-inquiry 2>&1 )" || writeRc=$?
+	writeOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$writeInbox" "$writeName" --from-file "$writeFile" ${writeStamp:+--include-processed} --context --answer-inbox-inquiry 2>&1 )" || writeRc=$?
 	rm -f "$writeFile"
 	if [ "$writeRc" != 0 ] ; then
 		printf '%s\n' "$writeOut" >&2
@@ -146,17 +149,17 @@ AgentsToolsInquiryCloseNotifyClose(){ ## board item name, with or without .md
 			case ",${closeRefs//[[:space:]]/}," in *",$closeStem,"*) continue ;; esac
 			if ! closeOut="$( AgentsToolsInquiryCloseAnswerWrite "$closeInbox" "$closeName.md" "$closeAsker" "$( AgentsToolsInquiryCloseTitle "$closeFile" "$closeName.md" )" "$closeText" 2>&1 )" ; then
 				printf '%s\n' "$closeOut" >&2
-				echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the answer to $closeName.md could not be written into $closeAsker's inbox, so its asker is not told of the close of $closeItem -- the close goes on" >&2
+				echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the answer to $closeName.md could not be written for $closeAsker, so its asker is not told of the close of $closeItem -- the close goes on" >&2
 				continue
 			fi
 			closeRc=0
 			closeOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpInboxToProcessed.exec.include" --intern-op-inbox-to-processed "$closeInbox" "$closeName.md" --include-processed --context --answer-inbox-inquiry "--header:upsert:references:$( AgentsToolsInquiryCloseRefsWith "$closeFile" "$closeStem" )" --no-reply-note 2>&1 )" || closeRc=$?
 			if [ "$closeRc" != 0 ] ; then
 				printf '%s\n' "$closeOut" >&2
-				echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the answer $closeAnswer is written into $closeAsker's inbox, but $closeName.md could not record it -- the close goes on" >&2
+				echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the answer $closeAnswer is written for $closeAsker, but $closeName.md could not record it -- the close goes on" >&2
 				continue
 			fi
-			echo "# ${MDSC_CMD:-DistroAgentsTools}: inquiry-close: $closeItem ended in $closeState, so $closeAnswer answers $closeName.md into $closeAsker's inbox" >&2
+			echo "# ${MDSC_CMD:-DistroAgentsTools}: inquiry-close: $closeItem ended in $closeState, so $closeAnswer answers $closeName.md for $closeAsker" >&2
 		done
 	done <<< "$closeNames"
 	return 0

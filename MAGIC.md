@@ -598,6 +598,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 18. Slack
 
+
 - `slack-library-include`: Non-member Slack code is in `sh-lib/slack/AgentsTools.CommsSlack.decl.include`, a library run through `AgentsToolsCommsSlackRun`. `--intern-op-slack-call` installs and clears its own `EXIT` trap, so its callers install none.
 - `slack-event-track-member-send`: A member's send into the event-track channel drains the channel's queue and waits out the 7 s window first; `AgentsEventTrackMemberSendCheck` guards it.
 - `slack-target-resolver`: `AgentsToolsCommsResolveTargetAddress` is the one resolver of target grammar. A bare conversation id (9 or more uppercase letters and digits, first a letter) posts at top level and is never repaired. Any other unknown word fails the send.
@@ -676,7 +677,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `slack-delete-limits`: `--slack-delete-message` deletes at most five targets a call; more needs `--bulk-confirmed`. It refuses the question of an open ask and any message with replies, because Slack cannot restore a deletion. Stdout is `DELETE_TARGET`, `DELETE_STATE`, then the raw response.
 - `slack-file-fetch-cache`: `--slack-file-fetch` with `--channel` and the message ts goes through the comms cache (`AgentsToolsCommsCacheSlackFile`); a miss falls to the direct fetch. The partial download lives in one subshell so its trap cannot replace the caller's.
 - `slack-identities-store`: `AgentsTools.SlackIdentities.decl.include` and `AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include` alone own `<workspace>/.local/agents/cache/slack-identities.cache`: a generation line, then rows `member=user id=handle=real name=display name=workspace domain`, `-` for a missing value. A mention renders only for a `U` or `W` account id, re-resolved once per lock cycle.
-- `slack-sender-mark`: `--intern-op-slack-call` marks each person in a response from the contact store: `user_record` in raw JSON, `[sender: ...]` in line form. An unknown account is recorded on contact from its profile; team accounts are never marked.
+- `slack-sender-mark`: `--intern-op-slack-call` marks each person in a response that carries messages, from the contact store: `user_record` in raw JSON, `[sender: ...]` in line form. An unknown account is recorded on contact from its profile; team accounts are never marked. A `conversations.list` answer is left unmarked: it holds no message.
 - `slack-reaction-signals`: A reaction on a team post by a person of sufficient tier marks the posting session for the retro (`AgentsSessionLearnAdd`), and a negative, accepted or unclassed one is told to the posting run at once. A reaction on an open ask's question is its answer, and a number emoji names the option.
 - `slack-scan-floors`: `--intern-op-session-context-scan` keeps no position; each source reads from the caller's floor, else the pass cut-off. It pages with `--page-until`, not `--oldest`, so thread parents older than the cut-off are seen. `ENV_MAGIC_SWEEP_<LEG>_LEG_SECONDS` bounds each leg's launch.
 - `slack-source-spec`: A source spec is `identity|target|label|source-key`. A `client-*` member reads under its own user token only. A roster rc 3 is partial, and any other non-zero is unknown, never empty.

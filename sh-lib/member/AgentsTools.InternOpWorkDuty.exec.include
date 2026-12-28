@@ -8,7 +8,7 @@ case "$1" in
 
 	--intern-op-work-duty-input-scan)
 		shift
-		local workMember="${1:-}" workSession="${MDAT_SESSION_ID:-}" workFloor=work-duty workWindow workWork workInboxRc=0 workBoardRc=0 workReadRc=0 workCollectRc=0 workState workSeed workReady workAsks workAskRows workPass workAskKey workAskOwner workAskSession workAskItem workAskQuestion workSlackLean workTraceAt workReflections workBoardOwn workLean=() workSince="" workInqFolder="" workInqFile workInqCount=0 workPointer
+		local workMember="${1:-}" workSession="${MDAT_SESSION_ID:-}" workFloor=work-duty workWindow workWork workInboxRc=0 workBoardRc=0 workReadRc=0 workSlackRc=0 workCollectRc=0 workState workSeed workReady workAsks workAskRows workPass workAskKey workAskOwner workAskSession workAskItem workAskQuestion workSlackLean workTraceAt workReflections workBoardOwn workLean=() workSince="" workInqFolder="" workInqFile workInqCount=0 workPointer
 		if [ -z "$workMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-work-duty-input-scan: syntax is <team-member> [--session-id <id>] [--floor work-duty|off-duty]" >&2
 			set +e ; return 1
@@ -236,11 +236,11 @@ case "$1" in
 			elif [ "$workCollectRc" = 0 ] && ! grep -q '^# probes that could not run ' "$workWork/collect.out" ; then
 				printf 'Nothing new in Slack.\n'
 			fi
-			## A source that was not read is a failed scan, beside whatever the other sources returned.
+			## A Slack source that was not read is rc 3, a whole report but for Slack, which a Wait delivers.
 			if [ "$workCollectRc" != 0 ] || grep -q '^# probes that could not run ' "$workWork/collect.out" ; then
 				printf 'Slack could not be read (collect exit %s).\n' "$workCollectRc"
 				LC_ALL=C grep -m 1 '^# probes that could not run ' "$workWork/collect.out" || :
-				workReadRc=1
+				workSlackRc=3
 			fi
 			LC_ALL=C grep -m 1 '^# returned: ' "$workWork/collect.out" || printf '# returned: window\n'
 		} > "$workWork/slack.sec"
@@ -267,7 +267,8 @@ case "$1" in
 			cat "$workWork/inbox.board" "$workWork/inbox.notes" "$workWork/inbox.reflections" "$workWork/inbox.other" "$workWork/epic.sec" 2> /dev/null || :
 		fi
 		rm -rf "$workWork"
-		return $(( workBoardRc | workReadRc ))
+		[ $(( workBoardRc | workReadRc )) = 0 ] || return 1
+		return "$workSlackRc"
 	;;
 
 	*)

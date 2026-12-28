@@ -4,9 +4,10 @@
 ## AgentsRigPortalSessionAct.exec.include -- the command `execute-action` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: an act on one session, by the operation the console has for it.
 ##   {action: message, device, text}   the words are left for everyone in the session
 ##   {action: pause|resume|stop, device}
+##   {action: restart, device, run}    that run of the session, or with no `run` the one it began with
 ##   {action: launch, member, goal}    a new session of that member, whose id is answered as `device`
 ## Nothing is printed for another act that is done. The operations take the person from `managerPortalAccount` (AgentsToolsManagerConsoleIdentityMember).
-local actName actDevice actMember actText actRows managerPortalAccount
+local actName actDevice actMember actText actRun="" actRows managerPortalAccount
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 actName="$( AgentsToolsRigPortalField arguments.action )"
 case "$actName" in
@@ -16,12 +17,15 @@ case "$actName" in
 		actText="$( AgentsToolsRigPortalField arguments.goal )"
 		case "$actText" in *[![:space:]]*) ;; *) echo "the goal is empty" >&2 ; return 1 ;; esac
 	;;
-	message|pause|resume|stop)
+	message|pause|resume|stop|restart)
 		actDevice="$( AgentsToolsRigPortalField arguments.device )"
 		case "$actDevice" in ''|[-.]*|*[!A-Za-z0-9._-]*) echo "no such session" >&2 ; return 1 ;; esac
 		if [ "$actName" = message ] ; then
 			actText="$( AgentsToolsRigPortalField arguments.text )"
 			case "$actText" in *[![:space:]]*) ;; *) echo "the message is empty" >&2 ; return 1 ;; esac
+		elif [ "$actName" = restart ] ; then
+			actRun="$( AgentsToolsRigPortalField arguments.run )"
+			case "$actRun" in [-.]*|*[!A-Za-z0-9._-]*) echo "no such run in this session" >&2 ; return 1 ;; esac
 		fi
 	;;
 	*) echo "this rig does not take that action yet" >&2 ; return 1 ;;
@@ -41,13 +45,25 @@ if [ "$actName" = launch ] ; then
 	return 0
 fi
 set -- "--manager-session-$actName" --session-id "$actDevice"
+if [ -n "$actRun" ] ; then
+	## the person was let through for this session, so a run of another one is not started by way of it
+	type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	actRows="$( AgentsToolsRunRecords "$actRun" < /dev/null )"
+	[ -n "$actRows" ] && [ "$( AgentsToolsFrontmatterKey "$actRows" session-id )" = "$actDevice" ] || { echo "no such run in this session" >&2 ; return 1 ; }
+	set -- --manager-session-restart --session-id "$actRun" --run
+fi
 if [ "$actName" = message ] ; then
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionTalk.exec.include" > /dev/null <<< "$actText" || { echo "the message could not be left in this session" >&2 ; return 1 ; }
 	return 0
 fi
 actRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSession.exec.include" )" || return 2
-case "$actRows" in
-	none$'\t'*) echo "nothing goes on in this session" >&2 ; return 1 ;;
-	stop$'\t'*$'\tfailed'*) printf '%s\n' "$actRows" >&2 ; return 2 ;;
+case "$actName:$actRows" in
+	restart:none$'\t'*) echo "no such session" >&2 ; return 1 ;;
+	restart:*$'\tlive\t'*) echo "the session still runs: stop it first" >&2 ; return 1 ;;
+	restart:*$'\tno-item\t'*) echo "no work item names this run, so it cannot be started again" >&2 ; return 1 ;;
+	restart:*$'\tfailed'*) printf '%s\n' "$actRows" >&2 ; return 2 ;;
+	*:none$'\t'*) echo "nothing goes on in this session" >&2 ; return 1 ;;
+	stop:stop$'\t'*$'\tfailed'*) printf '%s\n' "$actRows" >&2 ; return 2 ;;
 esac
 return 0

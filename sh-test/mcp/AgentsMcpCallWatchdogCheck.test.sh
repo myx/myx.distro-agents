@@ -147,7 +147,7 @@ rigGroupNow="$( "$rigRealPs" -A -o pid=,pgid= | awk -v wantGroup="$rigLead" '$2 
 rigProcNote $rigGroupNow ; rigStandIns="$rigStandIns $rigGroupNow"
 [ "$( printf '%s\n' "$rigGroupNow" | wc -l | LC_ALL=C tr -d ' ' )" = 3 ] || rigRefuse "the stand-in group did not come up with its three processes, so nothing below would be measured"
 rigGroup(){ ## the tooling's function, then its arguments -- in a shell of its own, as the helper reads a start
-	( set +u ; . "$rigRegistries" > /dev/null 2>&1 ; "$@" )
+	( set +u ; . "$rigRegistries" > /dev/null 2>&1 ; . "${rigRegistries%/*}/AgentsTools.RunGroupLeft.decl.include" > /dev/null 2>&1 ; "$@" )
 }
 rigLeadKept="$( rigProcBegan "$rigLead" )"
 rigMembers="$( rigGroup AgentsToolsRunGroupBegan "$rigLeadKept" )" ; rigRc=$?

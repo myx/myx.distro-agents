@@ -259,6 +259,7 @@ AgentsToolsInternMcpRequestCallWatch(){ ## seconds, pid of the call (the leader 
 	sleep "$1" & watchSleep=$!
 	wait "$watchSleep" || exit 0
 	watchSleep=""
+	type AgentsToolsRunGroupLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunGroupLeft.decl.include"
 	watchMembers="$( AgentsToolsRunGroupBegan "$watchBegan" 2> /dev/null )" && { : > "$3" ; kill -TERM -- "-$2" 2> /dev/null ; } || return 0
 	sleep 5 & watchSleep=$!
 	wait "$watchSleep" || exit 0

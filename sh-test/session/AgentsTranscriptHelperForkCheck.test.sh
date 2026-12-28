@@ -31,6 +31,7 @@ rigShell(){ ## script: run with the include loaded, as the rig session, its trac
 		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
 		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include" || exit 1
 		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptOutcomeOf.decl.include" || exit 1
 		'"$1"
 }
 

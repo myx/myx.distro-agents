@@ -52,7 +52,7 @@ rigScan(){ ## label, the scan's own options... -- rc in <label>.rc, report in <l
 	shift
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" MDAT_DATA_ROOT="$rigData" \
-		MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_WAIT_REMIND=off MDAT_WAIT_POLL_SECONDS=1 \
+		MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_SCENARIO="$rigTmp" MDAT_WAIT_REMIND=off MDAT_WAIT_POLL_SECONDS=1 \
 		python3 -I -B "$rigTest/check-fixtures/rig-exec.py" --alarm 300 -- bash "$rigTool" --intern-op-work-duty-input-scan magic-coordinator --session-id rig-session "$@" ) \
 		> "$rigTmp/$scanName.out" 2> "$rigTmp/$scanName.err" < /dev/null || scanRc=$?
 	printf '%s' "$scanRc" > "$rigTmp/$scanName.rc"

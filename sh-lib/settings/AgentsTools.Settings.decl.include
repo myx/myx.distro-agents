@@ -15,8 +15,6 @@
 ## AgentsToolsSettingsKeyNames <workspace> <scope> [<prefix>]           the keys the scope holds, those starting with <prefix>, one a line, each once
 ## AgentsToolsSettingsHoldsKeys <workspace> <scope> <prefix>            rc 0 where the scope holds a key starting with <prefix>
 ## AgentsToolsSettingsKeyNamesJoined <workspace> <scope> <prefix> [<key to leave out>]  those keys joined by ", ": names only, never a value
-## AgentsToolsSettingsScopeValues <workspace> <scope> <prefix>  the `KEY=value` lines whose key carries <prefix>, in the store's own order
-## AgentsToolsSettingsScopeCreate <workspace> <scope>, AgentsToolsSettingsScopeRename <workspace> <old> <new>
 AgentsToolsSettingsStoreDir(){ ## workspace
 	printf '%s/.local/.agents\n' "${1%/}"
 }

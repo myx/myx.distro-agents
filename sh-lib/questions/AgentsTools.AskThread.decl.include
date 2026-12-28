@@ -20,6 +20,7 @@ AgentsToolsAskThread(){ ## channel, question ts
 	local standFile standLine standTag="" standThread="" standFileChannel standFileThread standFileTag standTotal=0
 	[ -n "$standChannel" ] && [ -n "$standTs" ] && [ -d "$standStore" ] || { printf '\t0\n' ; return 0 ; }
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	type AgentsToolsPendingPathsStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include"
 	while IFS= read -r standFile ; do
 		[ -f "$standFile" ] || continue
 		standFileChannel="" standFileThread="" standFileTag=""
@@ -37,6 +38,7 @@ AgentsToolsAskThread(){ ## channel, question ts
 	## By its first post, or by its live version once it was asked again, changed (`revision-ts`).
 	done <<< "$( AgentsToolsPendingPathsStoreKeyFiles "question-ts: $standTs" "revision-ts: $standTs" )"
 	[ -n "$standThread" ] || { printf '%s\t0\n' "$standTag" ; return 0 ; }
+	type AgentsToolsPendingPathsStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include"
 	while IFS= read -r standFile ; do
 		[ -f "$standFile" ] || continue
 		grep -q -x -F "channel: $standChannel" "$standFile" && standTotal=$(( standTotal + 1 ))
@@ -74,6 +76,7 @@ AgentsToolsAskThreadOthers(){ ## channel, question ts
 	local othFile othLine othThread="" othFileChannel othFileThread othFileTs othFileStatus othFileEpoch othFileAnswer othFileSelf othList=""
 	[ -n "$othChannel" ] && [ -n "$othTs" ] && [ -d "$othStore" ] || return 0
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	type AgentsToolsPendingPathsStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include"
 	while IFS= read -r othFile ; do
 		[ -f "$othFile" ] || continue
 		othFileChannel="" othFileThread=""
@@ -89,6 +92,7 @@ AgentsToolsAskThreadOthers(){ ## channel, question ts
 		fi
 	done <<< "$( AgentsToolsPendingPathsStoreKeyFiles "question-ts: $othTs" "revision-ts: $othTs" )"
 	[ -n "$othThread" ] || return 0
+	type AgentsToolsPendingPathsStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include"
 	while IFS= read -r othFile ; do
 		[ -f "$othFile" ] || continue
 		othFileChannel="" othFileTs="" othFileStatus="" othFileEpoch="" othFileAnswer="" othFileSelf=""
@@ -128,6 +132,7 @@ AgentsToolsAskThreadNextTag(){ ## addressee
 	if [ -z "$tagLast" ] ; then
 		## The records to that addressee, open and closed, from the kept keys of the store, and their highest tag in one pass.
 		type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+		type AgentsToolsPendingPathsStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include"
 		while IFS= read -r tagRecord ; do
 			tagFiles+=( "$tagRecord" )
 		done < <( AgentsToolsPendingPathsStoreKeyFiles "address-to: $1" )
@@ -161,6 +166,7 @@ AgentsToolsAskThreadFind(){ ## to, address_to, question key, asking member, item
 	local fileStatus fileAddress fileKey fileOwner fileSession fileChannel fileThread fileTag fileTs fileIdentity
 	## Only a record that can match is read: one of the same key, open or closed, from the store keys, and an open one about the same item.
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	type AgentsToolsPendingPathsStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include"
 	while IFS= read -r findFile ; do
 		[ -f "$findFile" ] || continue
 		fileStatus="" fileAddress="" fileKey="" fileOwner="" fileSession="" fileChannel="" fileThread="" fileTag="" fileTs="" fileIdentity="" fileItem="" fileKind=""
@@ -229,6 +235,7 @@ AgentsToolsAskThreadRootTag(){ ## channel or to, thread ts
 	local rootWhere="$1" rootTs="$2" rootFile rootLine rootChannel rootTo rootTag
 	[ -n "$rootWhere" ] && [ -n "$rootTs" ] && [ -d "$MMDAPP/.local/agents/pending" ] || return 1
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	type AgentsToolsPendingPathsStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include"
 	while IFS= read -r rootFile ; do
 		[ -f "$rootFile" ] || continue
 		rootChannel="" rootTo="" rootTag=""

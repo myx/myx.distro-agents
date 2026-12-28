@@ -87,6 +87,7 @@ AgentsToolsExecutorAppend(){ ## the operation's arguments
 	printf 'OK: %s item(s) added, as pending, to the queue of %s in session %s.\n' "$appendCount" "$appendNamed" "$executorSeatSession"
 	## A QUEUE THAT GREW IN A STOPPED SESSION RESUMES ITS EXECUTOR: no run of the member is there, and the work just added waits for one.
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	type AgentsToolsSessionMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionMemberPresent.decl.include"
 	if ! AgentsToolsSessionMemberPresent "$executorSeatSession" "$appendNamed" ; then
 		type AgentsToolsExecutorResume > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorResume.decl.include"
 		AgentsToolsExecutorResume --session-id "$executorSeatSession" --reason "the queue of $appendNamed grew" || :

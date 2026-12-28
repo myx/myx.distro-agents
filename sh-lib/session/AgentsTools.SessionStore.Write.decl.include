@@ -8,16 +8,6 @@ AgentsToolsSessionStoreWrite(){ ## session, channel:ts
 	mkdir -p "$setHere" && printf '%s\n' "$2" > "$setHere/session.thread"
 }
 
-AgentsToolsSessionStoreWriteCloseRun(){ ## session, run (`-`: the session itself), who, when
-	local closeFile closeRun="${2:-}"
-	case "$closeRun" in ''|-) closeRun="$1" ;; esac
-	type AgentsToolsSessionStoreSessionRunClosed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunClosed.decl.include"
-	AgentsToolsSessionStoreSessionRunClosed "$1" "$closeRun" && return 0
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
-	AgentsToolsSessionStorePaths closeFile "$1" control/closed || return 1
-	{ mkdir -p "${closeFile%/*}" && printf '%s %s %s\n' "$closeRun" "$3" "$4" >> "$closeFile" ; } 2> /dev/null
-}
-
 ## Appends one line to a session's log. Nothing where the session is no bare name.
 AgentsToolsSessionStoreWriteLogAppend(){ ## session, line
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
@@ -127,17 +117,4 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 	fi
 	rm -f "$writeTemp" 2> /dev/null
 	return 1
-}
-
-## Saves the effort asked of a run or session; rc 1 no store, rc 2 write failed.
-AgentsToolsSessionStoreWriteEffortSet(){ ## run or session id, effort word
-	local effortFile effortAside
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	AgentsToolsSessionStoreSessionKnown "${1:-}" || return 1
-	printf -v effortFile '%s/%s/%s/effort' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$1"
-	effortAside="$( mktemp "$effortFile.XXXXXX" 2> /dev/null )" || return 2
-	type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
-	AgentsToolsTempFiles "$effortAside"
-	{ printf '%s\n' "$2" > "$effortAside" && mv -f "$effortAside" "$effortFile" ; } 2> /dev/null || { rm -f "$effortAside" 2> /dev/null ; return 2 ; }
-	printf '%s\n' "$effortFile"
 }

@@ -322,6 +322,7 @@ fi
 case "$pendingFile" in
 	"$MMDAPP/.local/agents/pending/"*)
 		type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
+		type AgentsToolsRegistriesRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesRebuild.decl.include"
 		AgentsToolsRegistriesRebuild pending-replies > /dev/null 2>&1 || :
 	;;
 esac

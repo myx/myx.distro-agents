@@ -8,6 +8,8 @@ groups	tier-contact	role	hub-groups
 sessions	tier-contact	role	hub-sessions
 people	tier-contact	role	hub-people
 questions	tier-contact	role	-
+stuck	tier-contact	role	hub-stuck
+runs	tier-contact	role	hub-runs
 dispatch	tier-contact	role	hub-dispatch
 actions	tier-contact	role	hub-actions
 tasks	tier-admin	rig	hub-tasks

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.RegistriesRebuild.decl.include -- rewrite one registry from its store
+## Sourced, never run. Functions only.
+##
+
+## Rebuilds one registry by its owner: fires the `mdat-registry-<name>` hook, whose handler the owner declares in
+## sh-lib/common/hooks.registry. A name no owner declares fails loudly, since an empty fire would leave a stale file.
+AgentsToolsRegistriesRebuild(){ ## registry name
+	local rebuildLine rebuildDeclared=""
+	while IFS= read -r rebuildLine ; do
+		case "$rebuildLine" in "mdat-registry-$1 "*) rebuildDeclared="true" ; break ;; esac
+	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/hooks.registry"
+	if [ -z "$rebuildDeclared" ] ; then
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} registry $1: no owner declares the mdat-registry-$1 hook in sh-lib/common/hooks.registry" >&2
+		return 1
+	fi
+	type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
+	AgentsHookFire "mdat-registry-$1"
+}

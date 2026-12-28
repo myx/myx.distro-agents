@@ -13,6 +13,7 @@ AgentsToolsRegistriesRenderPlain(){ ## heading, registry name, columns, rows to 
 	registryFile="$MMDAPP/.local/agents/$2.registry"
 	printf '%s\n\n' "## $1"
 	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
+	type AgentsToolsRegistriesRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesRebuild.decl.include"
 	if ! AgentsToolsRegistriesRebuild "$2" ; then
 		printf '%s\n\n' "**NOTE:** no scan was made -- the registry could not be rebuilt at $registryFile"
 		return 0

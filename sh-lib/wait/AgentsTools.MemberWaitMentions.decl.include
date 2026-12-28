@@ -244,6 +244,7 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 		if AgentsToolsMemberWaitSlackReadRendered "$probeMember" "$probeThread" thread "" "$probeOut.session" ; then
 			probeFyi=""
 			type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+			type AgentsToolsSessionMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionMemberPresent.decl.include"
 			AgentsToolsSessionMemberPresent "$probeSession" "$probeMember" 2> /dev/null && probeFyi="the session chat thread of $probeMember's instance"
 			## A thread the cache does not hold yet has no rendering, and nothing to say yet.
 			probePart=""
@@ -343,6 +344,8 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 	## Written only where it differs (AgentsToolsMemberWaitCorePut): a quiet tick writes no file.
 	AgentsToolsMemberWaitCorePut "$probeOut" "$probeText" || return 2
 	AgentsToolsMemberWaitCoreOwnFile "$probeOut" || return 2
+	## A part that was not read leaves a marker: the source is named as not read and no pointer of it moves.
+	if [ "$probeFailed" != 0 ] ; then : > "$probeOut.partial" ; elif [ -e "$probeOut.partial" ] ; then rm -f "$probeOut.partial" ; fi
 	[ "$probeFailed" -lt "$probeParts" ] || return 2
 	return 0
 }

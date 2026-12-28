@@ -170,6 +170,8 @@ AgentsToolsMemberWaitRound(){
 		fi
 		## Which sources were read at least once, so the TIMEOUT text claims a read only for those.
 		waitReadAt[$roundIndex]=1
+		## A source read only in part is named with the sources that could not run.
+		[ ! -e "$waitDir/now.$roundIndex.partial" ] || case "$waitProbeFailures" in *"[$roundSource]"*) ;; *) waitProbeFailures="$waitProbeFailures[$roundSource] " ;; esac
 
 		## A rendering that is not there differs from every baseline, and is no arrival.
 		AgentsToolsMemberWaitCoreOwnFile "$waitDir/now.$roundIndex" || { waitOutcome="LOST" ; break ; }

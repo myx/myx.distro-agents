@@ -117,6 +117,7 @@ AgentsHarnessCheckList(){ ## raw arguments
 	## An item is known by its whole text, so a near-copy is a different item.
 	todoKept=""
 	if [ -s "$todoFile" ] ; then
+		type AgentsToolsCheckListReplace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListReplace.decl.include"
 		todoKept="$( CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$todoFile" )" CHECKLIST_NEW="$todoFresh" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListParentsKept.awk" "$todoFile" 2> /dev/null )" || {
 			AgentsHarnessCheckListUnlock "$todoFile"
 			printf 'ERROR: the checklist of %s in session %s could not be read for the items a parent set. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0

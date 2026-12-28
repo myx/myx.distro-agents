@@ -71,7 +71,7 @@ rigReader(){ ## file, function (may be empty), call pattern (ERE), old split tex
 echo "-- 1. each reader answers from the parse --"
 ## The readers, one a row, fields separated by ~: a label, the file under sh-lib, the function (empty: the whole file),
 ## the pattern of a line that calls the parse on this reader's own value, and the text of the split the reader had
-## before (empty: none to look for).
+## before (empty: none to look for). A reader that asks the start roster names it: the start roster has its own row here.
 rigReaderCount=0
 while IFS='~' read -r rigLabel rigFile rigFunction rigCall rigOld ; do
 	[ -n "$rigLabel" ] || continue
@@ -97,7 +97,7 @@ hand-over executor test~session/AgentsTools.HandbackNext.decl.include~AgentsTool
 validator single-member gate~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~AgentsToolsRoutineExecutorsMembersInto routineMemberGate "\$routineEffectiveExec"~
 validator autorun pairing~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~case "\$\( AgentsToolsRoutineExecutorsParse member-list "\$routineEffectiveExec"~case "$routineEffectiveExec" in
 validator member loop~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~AgentsToolsRoutineExecutorsParse members "\$routineLine"~routineLine//,/ }
-console routine rows~manager/AgentsTools.OpManagerRoutineList.exec.include~AgentsToolsManagerRoutineRows~AgentsToolsRoutineExecutorsParse member-list "\$rowsExecutors"~
+console routine rows~manager/AgentsTools.OpManagerRoutineList.exec.include~AgentsToolsManagerRoutineRows~AgentsToolsSpawnRoutineExecutorsRoster "\$rowsExecutors"~
 console member slots~manager/AgentsTools.OpManagerRoutineSlots.exec.include~~AgentsToolsRoutineExecutorsParse entries "\$slotsLine"~
 start roster~spawn/AgentsTools.SpawnRoutine.decl.include~AgentsToolsSpawnRoutineExecutorsRoster~AgentsToolsRoutineExecutorsParse entries "\$rosterValue"~IFS=','
 start partition~spawn/AgentsTools.SpawnSession.exec.include~~AgentsToolsRoutineExecutorsParse member-list "\$routineExecutorsLine"~routineExecutorsLine//,/ }

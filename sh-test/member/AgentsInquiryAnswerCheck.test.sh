@@ -320,7 +320,7 @@ rigPut processed rig-member "$rigC5" rig-ghost "Which belt does the rig use" "Pl
 rigItemPut review task-rig-close-ghost.md "references: ${rigC5%.md}" "The belt work is on this item."
 rigAccept "$rigTmp/c5" task-rig-close-ghost
 rigAssert "an answer that cannot be written does not stop the close" "$( cat "$rigTmp/c5.rc" ):$( rigBoardLoc task-rig-close-ghost.md )" "0:processed"
-rigAssert "the close says the answer could not be written" "$( rigHolds "$rigTmp/c5" "could not be written into rig-ghost's inbox" )" yes
+rigAssert "the close says the answer could not be written" "$( rigHolds "$rigTmp/c5" "could not be written for rig-ghost" )" yes
 rigAssert "the inquiry stays as it was, with no answer recorded" "$( rigField "$rigData/inboxes/rig-member/processed/$rigC5" references )" ""
 
 echo "-- 9. every end of a board item --"
@@ -402,6 +402,32 @@ rigF4=inquiry-20261130T1601Z-answer-rig-fake.md
 rigPut incoming rig-asker "$rigF4" rig-member "Which pin does the rig use" "Please say the pin." "references: inquiry-20261130T1099Z-rig-other"
 rigAskerMark "$rigTmp/f4" "$rigF4"
 rigAssert "a name that is not the answer to the inquiry its references names is still refused" "$( [ "$( cat "$rigTmp/f4.rc" )" != 0 ] && echo refused ):$( rigWhere rig-asker "$rigF4" )" "refused:incoming"
+
+echo "-- 11. an ask from the Hub --"
+## A person of the Hub asks as user-portal-<account> and has no inbox: the answer is filed, processed, in the inbox of the member who answers.
+rigH1=inquiry-20261130T1700Z-hub-ada.md
+rigHA1=inquiry-20261130T1700Z-answer-hub-ada.md
+rigPut incoming rig-member "$rigH1" user-portal-ada "Which hub does the portal use" "Please say the hub."
+cp "$rigData/inboxes/rig-member/incoming/$rigH1" "$rigTmp/h1.copy"
+rigAnswer "$rigTmp/h1a" "$rigH1" --text "The portal uses hub rig-hub."
+rigAssert "the call ends rc 0, and the answer is processed in the member's own inbox" "$( cat "$rigTmp/h1a.rc" ):$( rigWhere rig-member "$rigHA1" )" "0:processed"
+rigAssert "the answer is from the member, owned by the Hub asker, and names the original" "$( rigField "$rigData/inboxes/rig-member/processed/$rigHA1" from ):$( rigField "$rigData/inboxes/rig-member/processed/$rigHA1" owner ):$( rigField "$rigData/inboxes/rig-member/processed/$rigHA1" references )" "rig-member:user-portal-ada:${rigH1%.md}"
+rigAssert "the answer holds the given text and is stamped processed" "$( rigHolds "$rigData/inboxes/rig-member/processed/$rigHA1" 'The portal uses hub rig-hub.' ):$( [ -n "$( rigField "$rigData/inboxes/rig-member/processed/$rigHA1" processed-at )" ] && echo stamped )" "yes:stamped"
+rigAssert "the original is processed, and its references names the answer" "$( rigWhere rig-member "$rigH1" ):$( rigField "$rigData/inboxes/rig-member/processed/$rigH1" references )" "processed:${rigHA1%.md}"
+rigAssert "no inbox folder is made for the Hub asker" "$( [ -d "$rigData/inboxes/user-portal-ada" ] && echo made || echo none )" none
+
+printf -- 'The portal uses hub rig-two.\n' > "$rigTmp/h2text"
+rm -f "$rigData/inboxes/rig-member/processed/$rigH1" && cp "$rigTmp/h1.copy" "$rigData/inboxes/rig-member/incoming/$rigH1"
+rigAnswer "$rigTmp/h2a" "$rigH1" --from-file "$rigTmp/h2text"
+rigAssert "the second answer rewrites the one answer: rc 0, it holds the second text and not the first" "$( cat "$rigTmp/h2a.rc" ):$( rigHolds "$rigData/inboxes/rig-member/processed/$rigHA1" 'hub rig-two.' ):$( rigHolds "$rigData/inboxes/rig-member/processed/$rigHA1" 'hub rig-hub.' )" "0:yes:no"
+
+rigH3=inquiry-20261130T1710Z-hub-board.md
+rigH3A=inquiry-20261130T1710Z-answer-hub-board.md
+rigPut processed rig-member "$rigH3" user-portal-ada "Which board does the portal use" "Please say the board." "processed-at: 2026-11-30 11:00 +0000"
+rigItemPut review task-rig-hub-board.md "references: ${rigH3%.md}" "The board work is on this item."
+rigAccept "$rigTmp/h3" task-rig-hub-board
+rigAssert "an item that names a processed inquiry of the Hub asker is accepted" "$( cat "$rigTmp/h3.rc" ):$( rigBoardLoc task-rig-hub-board.md )" "0:processed"
+rigAssert "the answer is processed in the inbox that holds the inquiry, and names the board item" "$( rigWhere rig-member "$rigH3A" ):$( rigHolds "$rigData/inboxes/rig-member/processed/$rigH3A" 'Board item: task-rig-hub-board' )" "processed:yes"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INQUIRY ANSWER CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

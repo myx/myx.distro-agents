@@ -53,6 +53,7 @@ AgentsToolsManagerSessionKillRecord(){ ## spawn id, who
 		return 0
 	fi
 	type AgentsToolsSessionTranscriptLife > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.decl.include"
+	type AgentsToolsSessionTranscriptLifeEventAfterEnd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLifeEventAfterEnd.decl.include"
 	( AgentsToolsSessionTranscriptLifeEventAfterEnd "$1" ENDING 0 kind dismissed by "$2" text "manager-kill: no dispatch item, the process is stopped by manager-kill" ) > /dev/null 2>&1 || :
 	printf '%s\n' "-"
 	return 0
@@ -184,6 +185,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 				type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 				killClosed="$( AgentsToolsSessionStorePathsSessionMarkerFile "$killSession" control/closed )"
 				type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+				type AgentsToolsSessionStoreWriteCloseRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreWriteCloseRun.decl.include"
 				AgentsToolsSessionStoreWriteCloseRun "$killSession" - "$killUser" "$killStamp" \
 					|| { echo "⚠️ WARNING: $MDSC_CMD $killOp: session $killSession could not be named in $killClosed, so its run is not closed" >&2 ; continue ; }
 				continue
@@ -205,6 +207,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 				type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 				killClosed="$( AgentsToolsSessionStorePathsSessionMarkerFile "$killSession" control/closed )"
 				type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+				type AgentsToolsSessionStoreWriteCloseRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreWriteCloseRun.decl.include"
 				AgentsToolsSessionStoreWriteCloseRun "$killSession" "$killSpawn" "$killUser" "$killStamp" \
 					|| { echo "⚠️ WARNING: $MDSC_CMD $killOp: run $killSpawn could not be named in $killClosed, so it is not closed" >&2 ; continue ; }
 				killOutcomes[killAt]="closed"

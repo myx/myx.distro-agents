@@ -68,6 +68,7 @@ rigSession(){ ## session id, tokens line, model, item
 . "$rigHere/session/AgentsTools.SessionTranscriptToolDone.decl.include"
 . "$rigHere/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 . "$rigHere/session/AgentsTools.SessionTokens.decl.include"
+. "$rigHere/session/AgentsTools.SessionTokensSessionTokensLine.decl.include"
 
 echo "-- the tokens header value --"
 rigSession s-plain "10 20 30 40" claude-opus-5-5 ""
@@ -109,9 +110,12 @@ rigAssert "nothing was written up the chain" "$( rigHeader "$rigStore/board/back
 echo "-- the closing message --"
 rigClose="$(
 	set +u
-	DistroAgentsTools(){ if [ "$1" = --intern-op-event-track-post ] ; then printf '%s\n' "$@" > "$rigTmp/close.args" ; cat > /dev/null ; fi ; return 0 ; }
-	set -- --rig-none
-	. "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" 2> /dev/null
+	## The post stops at its outbox: the outbox is stubbed, and what is queued is kept -- the kind, then each field on its own line.
+	AgentsToolsCommsSlack(){ :; } ; AgentsToolsCommsSlackMemberPresent(){ :; }
+	AgentsToolsEventTrackSend(){ echo "$rigTmp/outbox" ; } ; AgentsToolsEventTrackSendReap(){ :; } ; AgentsToolsEventTrackSendDrain(){ :; } ; AgentsToolsEventTrackSendWait(){ :; }
+	AgentsToolsEventTrackSendAppend(){ { printf '%s\n' "$3" ; tr '\0' '\n' < "$8" ; } > "$rigTmp/close.args" ; echo "$1/1" ; }
+	AgentsToolsEventTrackPost(){ :; }
+	. "$( LC_ALL=C grep -rl --include='*.include' '^AgentsToolsSpawnProxyEventTrackClose()' "$rigHere" )"
 	MDAT_SPAWN_SESSION_ID=s-a AgentsToolsSpawnProxyEventTrackClose "C1:1.2" magic-tester succeeded 0 "" 0 0
 	cat "$rigTmp/close.args"
 )"

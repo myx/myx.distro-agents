@@ -76,7 +76,7 @@ rigWithdraw(){ ## -- the settle's output and status
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigScn/data" "RIG_SCENARIO=$rigScn" "MDAT_SPAWN_AGENT=rig-asker" "MDAT_SESSION_ID=$rigSession" \
-		bash "$rigTools" --settle-pending-reply rig-asker "$rigId" --reason "the rig closes it" --withdraw ) 2>&1 || settleRc=$?
+		bash "$rigTools" --settle-pending-reply --team-member rig-asker "$rigId" --reason "the rig closes it" --withdraw ) 2>&1 || settleRc=$?
 	printf 'SETTLE-EXIT=%s\n' "$settleRc"
 }
 

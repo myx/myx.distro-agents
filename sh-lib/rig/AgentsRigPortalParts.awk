@@ -3,6 +3,7 @@
 ## Each feature of a part adds `feature <id> <feature> <open|shown|hidden> <title> <purpose>`, and each field or column that needs a feature the person has not open adds `cut <id> <call> <name>`. The rows `keyword` and `meta` of the person pass through.
 ## A described call adds `about <id> <call> <purpose>`, then `field <id> <call> <name> <kind> <required|optional> <options> <label>` for each of its fields. Its fields may come from a syntax line of the help instead (AgentsRigSyntaxFields.awk).
 ## The first `inbox`, the first `dashboard` and the first `directory` row that names such a reading call adds `<that word> <id> <call>`. The first `form` row of a call adds `form <id> <call> <file below the source tree>`.
+## The first `subject` row of a writing call adds `subject <id> <call> <field>`, the field whose value the log takes for whom or for what the call writes.
 ## The tier held is that of the row `held` of the project. The environment gives PARTS_SOURCE, the source tree. Use as `LC_ALL=C awk -f AgentsRigSyntaxFields.awk -f AgentsRigPortalParts.awk - <list file>...`.
 BEGIN {
 	FS = "\t"
@@ -56,6 +57,11 @@ $1 ~ /^(inbox|dashboard|directory)$/ && ( ( partId, $2 ) in openCalls ) && ! ( (
 $1 == "form" && ( ( partId, $2 ) in openCalls ) && ! ( ( partId, $2 ) in formCalls ) {
 	if ( $3 !~ /^[A-Za-z0-9][A-Za-z0-9._\/-]*$/ || $3 ~ /\.\./ ) { print "portal parts: " partProjects[partId] ": " partId ": the form of " $2 " names no file of its project: passed over" > "/dev/stderr" ; next ; }
 	formCalls[partId, $2] ; printf "form\t%s\t%s\t%s/%s\n", partId, $2, partProjects[partId], $3
+}
+$1 == "subject" && ( ( partId, $2 ) in openCalls ) && ! ( ( partId, $2 ) in subjectCalls ) {
+	if ( openCalls[partId, $2] != "write" ) { print "portal parts: " partProjects[partId] ": " partId ": the call " $2 " reads, so it logs no subject: passed over" > "/dev/stderr" ; next ; }
+	if ( $3 !~ /^[A-Za-z][A-Za-z0-9-]*$/ ) { print "portal parts: " partProjects[partId] ": " partId ": the subject of " $2 " names no field: passed over" > "/dev/stderr" ; next ; }
+	subjectCalls[partId, $2] ; printf "subject\t%s\t%s\t%s\n", partId, $2, $3
 }
 END {
 	for ( aboutIndex = 1 ; aboutIndex <= aboutCount ; aboutIndex++ ) {

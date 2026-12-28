@@ -35,7 +35,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigTokens(){ ## item -- its in and out fields from the rollup's row
 	HOME="$rigTmp/home" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash -c '. "$1" 2> /dev/null ; AgentsToolsSessionTokensSessionTokensRollupRows "$2"' _ "$rigInclude" "$1" 2> /dev/null \
+		bash -c '. "$1" 2> /dev/null ; . "${1%.decl.include}SessionTokensLine.decl.include" 2> /dev/null ; AgentsToolsSessionTokensSessionTokensRollupRows "$2"' _ "$rigInclude" "$1" 2> /dev/null \
 		| awk -F'\t' 'NF >= 5 { print $2 "/" $5 ; exit ; }'
 }
 

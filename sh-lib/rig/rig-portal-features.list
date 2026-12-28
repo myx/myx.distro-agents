@@ -5,6 +5,8 @@ feature	hub-sessions	everyone	tier-admin	Sessions	The sessions of the rig: the l
 feature	hub-groups	everyone	tier-admin	Workspaces	The workspaces, with who and what belongs to each
 feature	hub-people	everyone	tier-admin	People	The people one shares a workspace with. Who manages the people always has the list
 feature	hub-dispatch	everyone	tier-admin	Dispatch	The planned work of the team, by its state
+feature	hub-stuck	everyone	tier-admin	What is stuck	What does not move, since when, and what waits for it
+feature	hub-runs	everyone	tier-admin	Runs	What the team ran, how it ended, and what failed
 feature	hub-tasks	everyone	tier-admin	Tasks and lines	What runs and what waits in line, with its output
 feature	hub-actions	everyone	tier-admin	Actions	The lists of all operations that may be run
 feature	hub-knowledge	everyone	tier-admin	Knowledge	What a search finds in the documents of the team

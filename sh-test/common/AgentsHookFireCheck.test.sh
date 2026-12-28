@@ -77,7 +77,7 @@ rigFail="$( MMDAPP="$rigWs" MDLT_ORIGIN="${MDLT_ORIGIN:-$rigReal/.local}" bash -
 ' 2>&1 )"
 rigFailRc=$?
 rigAssert "a failing handler makes the fire return non-zero" "$rigFailRc" "7"
-rigAssert "its failure is named once, as handler and status" "$( printf '%s\n' "$rigFail" | grep -c 'hook store-changed: handler AgentsHookProbeFail answered 7' )" "1"
+rigAssert "its failure is named once, as handler and status" "$( printf '%s\n' "$rigFail" | grep -c 'hook mdat-store-changed: handler AgentsHookProbeFail answered 7' )" "1"
 rigAssert "the next handler still runs after it" "$( printf '%s\n' "$rigFail" | grep -c '^three:a:b$' )" "1"
 
 ## A row of the workspace's registry whose file this release does not have was written by an older release:
@@ -105,13 +105,13 @@ rigAssert "an unknown kind passed to the dispatcher is a no-op returning 0" "$ri
 
 ## A registry rebuild goes through its owner's `mdat-registry-<name>` hook (AgentsTools.Registries.decl.include). With no
 ## owner declaring it, the rebuild fails with one ERROR line, never an empty fire that leaves a stale file.
-rigAbsentOut="$( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.decl.include" ; AgentsToolsRegistriesRebuild no-such-registry 2>&1 )"
+rigAbsentOut="$( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.decl.include" ; . "$rigHere/team-data/AgentsTools.RegistriesRebuild.decl.include" ; AgentsToolsRegistriesRebuild no-such-registry 2>&1 )"
 rigAbsentRc=$?
 rigAssert "a rebuild of a registry no owner declares fails" "$rigAbsentRc" "1"
-rigAssert "with one ERROR line naming the missing hook" "$( printf '%s\n' "$rigAbsentOut" | grep -c 'no owner declares the registry-no-such-registry hook' )" "1"
+rigAssert "with one ERROR line naming the missing hook" "$( printf '%s\n' "$rigAbsentOut" | grep -c 'no owner declares the mdat-registry-no-such-registry hook' )" "1"
 ## Control: a declared registry is rebuilt by its owner, in the rig workspace, whose stores are empty.
 rigDeclaredRc=0
-( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.decl.include" ; AgentsToolsRegistriesRebuild pending-replies ) 2> /dev/null || rigDeclaredRc=$?
+( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.decl.include" ; . "$rigHere/team-data/AgentsTools.RegistriesRebuild.decl.include" ; AgentsToolsRegistriesRebuild pending-replies ) 2> /dev/null || rigDeclaredRc=$?
 rigAssert "control: a declared registry is rebuilt by its owner's hook" "$rigDeclaredRc $( [ -f "$rigWs/.local/agents/pending-replies.registry" ] && echo written )" "0 written"
 
 export MMDAPP="$rigReal"

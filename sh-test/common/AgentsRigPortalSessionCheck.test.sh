@@ -27,13 +27,17 @@ cat > "$rigTmp/session-write.sh" <<'RIGWRITE'
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || exit 1
 AgentsSpawnRecordWrite "$1" "$1" || exit 1
 RIGWRITE
-rigSession(){ ## run, session id, status
+rigSession(){ ## run, session id, status, one more header line or nothing
 	mkdir -p "$rigAgents/spawned/$1" "$rigAgents/sessions/$2"
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: ws\nowner: keeper-x\nstatus: %s\nstarted-at: 2026-11-20 10:00 +0200\n---\n\n# Spawn session: %s\n' "$2" "$1" "$rigHost" "$3" "$2" \
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: ws\nowner: keeper-x\nstatus: %s\nstarted-at: 2026-11-20 10:00 +0200\n%s---\n\n# Spawn session: %s\n' "$2" "$1" "$rigHost" "$3" "${4:+$4$'\n'}" "$2" \
 		| "${rigEnv[@]}" bash "$rigTmp/session-write.sh" "$1" > /dev/null 2> "$rigTmp/session.err" || rigRefuse "the session $2 could not be written: $( < "$rigTmp/session.err" )"
 }
 rigSession box1 s-one spawn-started
 rigSession box2 s-two spawn-succeeded
+## the founding run of a session has its id, and box3 joined it
+rigSession s-three s-three spawn-succeeded
+rigSession box3 s-three spawn-failed
+rigSession s-four s-four spawn-started "run-process: $$ pid:$$"
 printf 'The hall is dark\n' | "${rigEnv[@]}" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" && AgentsToolsSessionChatAppend s-one keeper-x all - local own' > /dev/null 2> "$rigTmp/chat.err" || rigRefuse "the conversation could not be written: $( < "$rigTmp/chat.err" )"
 
 "${rigEnv[@]}" python3 -B "$rigPackage/sh-test/common/AgentsRigPortalSessionCheck.py" "$rigPackage" "$rigTmp"

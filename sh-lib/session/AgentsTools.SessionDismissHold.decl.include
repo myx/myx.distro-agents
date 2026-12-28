@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionDismissHold.decl.include -- a hold on the dismissal of a run.
+## Sourced, never run. Functions only.
+##
+
+## A dismissal kept for a run until it may be given: who dismissed it, then `handback-given`
+## where its handback is given already. Kept once: the first one held is the one given.
+AgentsToolsSessionDismissHold(){ ## spawn id, who dismissed it, handback-given (may be empty)
+	local holdFile holdTemp=""
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$1" "the run" AgentsToolsSessionDismissHold 2> /dev/null || return 0
+	holdFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/dismiss-held"
+	[ ! -f "$holdFile" ] || return 0
+	mkdir -p "${holdFile%/*}" 2> /dev/null || return 0
+	holdTemp="$( mktemp "$holdFile.XXXXXX" 2> /dev/null )" || return 0
+	printf '%s\n%s\n' "${2:-unknown}" "${3:-}" > "$holdTemp" && mv -f "$holdTemp" "$holdFile" || rm -f "$holdTemp"
+	return 0
+}

@@ -4,6 +4,8 @@
 ##   1. THE CONTROL: a quiet Slack and an empty board say `Nothing new in Slack.` and `# ready: 0`, exit 0.
 ##   2. A team channel Slack refuses: the scan says Slack could not be read, never `Nothing new in Slack.`, and exits non-zero.
 ##   3. A review folder that cannot be listed: the scan says the handbacks could not be read, gives no ready count for them, and exits non-zero.
+##   4. A refused team channel keeps the floor its read started from, so the next collect reads it again.
+##   5. A `tagged:` collect that reads a direct message and is refused the team channel names the source as not read, and its pointer does not move.
 ## Offline: a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -76,6 +78,40 @@ rigBusyRc="$( rigScan )"
 chmod 755 "$rigData/board/review"
 rigAssert "the scan exits non-zero" "$rigBusyRc" nonzero
 rigAssert "it says so, with no ready count of its own" "$( rigHandbacks | tr '\n' '|' )" "(the handbacks could not be read)|"
+
+rigPointers(){ ## key -- the line the member's pointer file holds for it
+	grep -h -F -- "$1" "$rigWs/.local/agents/member-pointers/keeper-rig.pointers" 2> /dev/null || :
+}
+rigCollect(){ ## a collect of the tagged source alone, its result in the scene's scan.out
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+		MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SESSION_ID=rig-session RIG_SCENARIO="$rigDir" MDAT_WAIT_REMIND=off MDAT_WAIT_POLL_SECONDS=1 python3 -I -B "$rigTest/check-fixtures/rig-exec.py" --alarm 180 -- \
+		bash "$rigTool" --wait-for-input --team-member keeper-rig --wait-collect 1 --wait-source tagged:keeper-rig < /dev/null ) > "$rigDir/scan.out" 2> "$rigDir/scan.err" || :
+}
+rigReached(){ ## key -- moved where its pointer reaches the direct message, else held
+	case "$( rigPointers "$1" )" in *9999999999.000100*) printf moved ;; *) printf held ;; esac
+}
+rigDms(){ ## scene name -- two direct conversations of the member, the first holding one message
+	rigScene "$1"
+	printf 'SLACK_USER_TOKEN=rig-user-token-keeper\n' > "$rigWs/.local/.agents/keeper-rig.agent.env"
+	printf '[{"id":"DRIGDM001","is_im":true,"user":"URIGFRIEND"},{"id":"DRIGDM002","is_im":true,"user":"URIGFRIEND"}]\n' > "$rigDir/dms.json"
+	printf '{"ok":true,"messages":[{"type":"message","user":"URIGFRIEND","text":"rig direct words","ts":"9999999999.000100"}],"has_more":false}\n' > "$rigDir/history.DRIGDM001.json"
+}
+
+echo "-- 4. the floor of a refused team channel --"
+rigScene floor
+printf '{"ok":false,"error":"internal_error"}\n' > "$rigDir/history.CRIG00001.json"
+rigScan > /dev/null
+rigAssert "the floor the read started from is kept" "$( rigPointers 'collect:keeper-rig:slack:magic-team' | grep -c . | awk '{ print ( $1 > 0 ) ? "kept" : "none" ; }' )" kept
+
+echo "-- 5. a tagged collect with one part refused --"
+rigDms taggedRead
+rigCollect
+rigAssert "control: all read, the message is returned and the pointer reaches it" "$( rigCount 'rig direct words' ):$( rigReached 'collect:keeper-rig:tagged:keeper-rig' )" "1:moved"
+rigDms taggedRefused
+printf '{"ok":false,"error":"internal_error"}\n' > "$rigDir/history.CRIG00001.json"
+rigCollect
+rigAssert "the message is returned and the source is named as not read" "$( rigCount 'rig direct words' ):$( rigCount '# probes that could not run this wait (their diagnostics are on stderr): [tagged:keeper-rig]' )" "1:1"
+rigAssert "its pointer does not pass what was not read" "$( rigReached 'collect:keeper-rig:tagged:keeper-rig' )" held
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

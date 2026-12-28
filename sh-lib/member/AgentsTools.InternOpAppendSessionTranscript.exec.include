@@ -102,6 +102,7 @@ if [ "$sessionMode" = "true" ] ; then
 	if [ "$allowCreate" = "true" ] && [ -n "$targetSessionId" ] && ! AgentsToolsSessionTranscriptBase "$targetSessionId" > /dev/null 2>&1 ; then
 		AgentsToolsSessionTranscriptLifeStart "$targetSessionId" "${MDAT_DATA_ROOT:-}" "$( AgentsToolsSessionTranscriptLife "$memberName" "$targetSessionId" )" "$memberName"
 	fi
+	type AgentsToolsSessionTranscriptLifeNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLifeNote.decl.include"
 	sessionOut="$( AgentsToolsSessionTranscriptLifeNote "$targetSessionId" "$speakerName" "$messageText" "$timestampUtc" )" || sessionRc=$?
 	if [ "$sessionRc" != "0" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --append-transcript: ${sessionOut#ERROR: }" >&2

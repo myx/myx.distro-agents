@@ -46,12 +46,13 @@ rigList(){
 		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsBoardHousekeeping|1|@housekeeping' \
 		'sh-lib/items/AgentsTools.ProcessedRetention.decl.include|AgentsToolsProcessedRetention|2|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include|AgentsToolsBoardActiveItemsRowsInto|1|@kept' \
-		'sh-lib/board/AgentsTools.BoardStates.decl.include|AgentsToolsBoardStatesStateCounts|2|@one-off' \
+		'sh-lib/board/AgentsTools.BoardStatesStateCounts.decl.include|AgentsToolsBoardStatesStateCounts|2|@one-off' \
 		'sh-lib/board/AgentsTools.OpBoardQueue.exec.include||1|@one-off' \
 		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|AgentsToolsManagerSessionKill|1|@one-off' \
 		'sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include|AgentsToolsManagerSessionRowsScope|3|@one-off' \
 		'sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include|AgentsToolsManagerSessionRows|2|@kept' \
 		'sh-lib/session/AgentsTools.SessionStoreSessionRowsInto.decl.include|AgentsToolsSessionStoreSessionRowsInto|1|@rebuild' \
+		'sh-lib/session/AgentsTools.SessionStateIndex.decl.include|AgentsToolsSessionStateIndex|1|@kept' \
 		'sh-lib/manager/AgentsTools.OpManagerSessionControlStart.exec.include||1|@rebuild' \
 		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include||1|@fallback' \
 		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartCheckWorkspace|1|@rebuild' \
@@ -79,7 +80,7 @@ rigList(){
 		'sh-lib/team-data/AgentsTools.StrayStore.decl.include|AgentsToolsStrayStoreList|1|@one-off' \
 		'sh-lib/board/AgentsTools.BoardDispatchRuns.decl.include|AgentsToolsBoardDispatchRuns|1|@one-off' \
 		'sh-lib/questions/AgentsTools.PendingPaths.decl.include|AgentsToolsPendingPathsKeys|1|@kept' \
-		'sh-lib/questions/AgentsTools.PendingPaths.decl.include|AgentsToolsPendingPathsStoreKeyFiles|1|@kept' \
+		'sh-lib/questions/AgentsTools.PendingPathsStoreKeyFiles.decl.include|AgentsToolsPendingPathsStoreKeyFiles|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsPendingAskHousekeeping|2|@housekeeping' \
 		'sh-lib/questions/AgentsTools.PendingReplyRemindRun.decl.include|AgentsToolsPendingReplyRemindRun|1|@housekeeping' \
 		'sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include||1|@one-off' \

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SessionStateIndex.decl.include -- the kept session-state index the manager rows read in one
+## pass: `.local/agents/sessions-state.index`, `<session id> TAB <state> TAB <state-at>` a line, rebuilt from
+## every session's control/state under one lock by the session-state writer. Sourced, never run: functions only.
+
+AgentsToolsSessionStateIndex(){
+	local indexStore="${MMDAPP:-}" indexFile indexLock indexTemp indexState indexRc=0
+	[ -n "$indexStore" ] || return 1
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+	indexFile="$indexStore/.local/agents/sessions-state.index"
+	AgentsToolsLocalLockTakeInto indexLock "sessions-state-index" 30 "the session-state index" 2> /dev/null || return 1
+	indexTemp="$( mktemp "$indexFile.XXXXXX" 2> /dev/null )" || { AgentsToolsLocalLockGive "$indexLock" ; return 1 ; }
+	{
+		for indexState in "$indexStore/.local/agents/sessions"/*/control/state ; do
+			[ -f "$indexState" ] || continue
+			printf '%s\n' "$indexState"
+		done
+	} | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionStateIndex.awk" > "$indexTemp" 2> /dev/null || indexRc=1
+	if [ "$indexRc" -eq 0 ] ; then
+		mv -f "$indexTemp" "$indexFile" 2> /dev/null || { rm -f "$indexTemp" 2> /dev/null ; indexRc=1 ; }
+	else
+		rm -f "$indexTemp" 2> /dev/null
+	fi
+	AgentsToolsLocalLockGive "$indexLock"
+	return "$indexRc"
+}

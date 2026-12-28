@@ -106,10 +106,10 @@
 		answerStem="${answerName%.md}"
 		## The answer is written first, by the one writer of answers. The original is marked only after it is stored, so a failed write leaves the original open.
 		if ! AgentsToolsInquiryCloseAnswerWrite "$memberName" "$itemName" "$answerTo" "$answerTitle" "$answerText" ; then
-			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: the answer $answerName could not be written into $answerTo's inbox -- $itemName is not marked, nothing was done" >&2
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: the answer $answerName could not be written for $answerTo -- $itemName is not marked, nothing was done" >&2
 			set +e ; return 1
 		fi
-		echo "# $MDSC_CMD: answer-inbox-inquiry: wrote $answerName into $answerTo's inbox, incoming/" >&2
+		echo "# $MDSC_CMD: answer-inbox-inquiry: wrote $answerName for $answerTo" >&2
 		## The original keeps the items it already cites, and gains the answer. Where it asked for a reply, the answer is that reply.
 		answerRefs="$( AgentsToolsInquiryCloseRefsWith "$answerOriginal" "$answerStem" )"
 		answerRc=0

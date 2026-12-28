@@ -178,7 +178,7 @@ rigInRig(){
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" SLACK_BOT_TOKEN=rig-bot-token-TEAM RIG_SCENARIO="$rigSlack" \
-		bash -c '. "$1" ; shift ; "$@"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.decl.include" "$@" ) 2>&1
+		bash -c '. "$1" ; . "${1%.decl.include}PauseMarks.decl.include" ; . "${1%.decl.include}MarkClear.decl.include" ; shift ; "$@"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.decl.include" "$@" ) 2>&1
 }
 rigSection
 rigInRig AgentsToolsSpawnProxyRootMarksPauseMarks pause-sess > /dev/null

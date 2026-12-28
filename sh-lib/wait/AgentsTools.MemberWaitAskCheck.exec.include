@@ -5,6 +5,7 @@
 local checkAskLine checkAskSession checkAskRecord checkAskOwn
 checkAskSession="" ; checkAskRecord=""
 ## A record closed since it was asked is retired to pending/closed/ and is resolved there too, as AgentsToolsMemberWaitAsk does.
+type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 AgentsToolsMemberWaitCore checkAskRecord "$checkTarget"
 type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 if ! AgentsToolsBareName "$checkTarget" "<pending-id>" wait-for-input || [ ! -f "$checkAskRecord" ] ; then

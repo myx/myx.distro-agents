@@ -43,6 +43,7 @@ rigAsk(){ ## id, owner, address, status, question ts (may be empty)
 rigSection(){
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/data" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesRebuild.decl.include" || exit 1
 		AgentsToolsRegistriesRebuild pending-replies > /dev/null 2>&1 || exit 1
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OrphanAsks.decl.include" || exit 1
 		AgentsToolsOrphanAskSection magic-coordinator' 2>&1

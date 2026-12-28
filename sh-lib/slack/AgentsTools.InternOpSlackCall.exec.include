@@ -567,9 +567,9 @@ if [ -n "$fetchUrl" ] ; then
 fi
 type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 AgentsToolsInternOpSlackCallEmitFields "$sendIdentity" on-stdout
-## A write's own user is the bot, never a person to mark, so the marks run on reads alone.
-case "$apiMethod" in chat.postMessage|chat.update) printf '%s\n' "$response" ; return 0 ;; esac
-## every response naming a person gets its user_record here, and a reaction on the team's own post is a learning signal
+## Marks go on answers that carry messages: a write’s own user is the bot, and a list of conversations holds no message.
+case "$apiMethod" in chat.postMessage|chat.update|conversations.list) printf '%s\n' "$response" ; return 0 ;; esac
+## every message naming a person gets its user_record here, and a reaction on the team's own post is a learning signal
 case "$response" in *'"reactions":['*)
 	if [ -z "${MDAT_SENDER_MARKING:-}" ] ; then
 		type AgentsToolsSlackSenderMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackSenderMark.decl.include"
