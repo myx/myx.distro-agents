@@ -304,7 +304,8 @@ rigAssert "the comment is kept on the record"          "$( rigHolds "$( rigRecor
 
 echo "-- changed: the reply before is removed, the changed one posted, the root never touched --"
 ## The thread as it reads once the changed proposal is in it: the third post.
-rigThread 000101 "" "$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )$( rigMessage 000101 000301 URIGSELF1 'the changed proposal' )"
+## The reply before it still stands there: the delete reads the message it removes.
+rigThread 000101 "" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )$( rigMessage 000101 000301 URIGSELF1 'the changed proposal' )"
 rigCall 60 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"proposal\":\"Retire the old sync on Friday. It costs one hour of work.\"}" from-read && rigKilled=no || rigKilled=yes
 rigAssert "the changed proposal is posted and waits"   "$rigKilled" yes
 rigAssert "it is a reply under the same root"          "$( rigThreadOf "$rigScenarioDir/post.3" )" "1700000001.000101"
@@ -314,7 +315,7 @@ rigAssert "the reply before it is removed"             "$( cat "$rigScenarioDir/
 rigAssert "the comment before it is not given back again" "$( rigHolds "$rigScenarioDir/out" 'VERDICT: RETURNED' )" no
 rigAssert "the same record, now at its changed reply"  "$( rigRecordCount ):$( rigRecordId ):$( rigRecordField revision-ts ):$( rigRecordField revisions )" "1:$rigId:1700000001.000301:1"
 ## The second change gives another document.
-rigThread 000101 "" "$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )$( rigMessage 000101 000401 URIGSELF1 'the changed proposal' )"
+rigThread 000101 "" "$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )$( rigMessage 000101 000301 URIGSELF1 'the changed proposal' )$( rigMessage 000101 000401 URIGSELF1 'the changed proposal' )"
 rigCall 60 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"document\":\"$rigLinkTwo\"}" from-read && rigKilled=no || rigKilled=yes
 rigAssert "the second change is posted and waits"      "$rigKilled" yes
 rigAssert "it carries the other link, and the text of the first change" "$( rigHolds "$rigScenarioDir/post.4" "$rigLinkTwo" ):$( rigHolds "$rigScenarioDir/post.4" 'It costs one hour of work.' )" "yes:yes"
@@ -336,9 +337,15 @@ rigAssert "it names who approved"                      "$( rigHolds "$rigScenari
 rigAssert "the record closes with it"                  "$( rigRecordField status ):$( rigRecordField verdict ):$( rigRecordField answered-by )" "reply-received:approved:URIGOWNER"
 rigAssert "the wait posts nothing itself: its one post is the confirmation reply of the answer it applied" \
 	"$( rigCalls chat.postMessage ):$( grep -c -F 'Read: `approved` by' "$rigScenarioDir/post.5" 2> /dev/null )" "5:1"
-rigAssert "the tooling's two went on the root at the put and came off it again at the verdict, and it put no mark and no emoji anywhere else" \
-	"$( rigCalls reactions.add ):$( rigCalls reactions.remove ):$( rigReactedSet reactions 000101 ):$( rigReactedSet reactions.removed 000101 ):$( rigReacted reactions 000201 )" "2:2:white_check_mark x:white_check_mark x:"
+rigAssert "the tooling's two went on the root at the put, the one not chosen came off at the verdict, the chosen one stays, and it put no emoji anywhere else" \
+	"$( rigCalls reactions.add ):$( rigCalls reactions.remove ):$( rigReactedSet reactions 000101 ):$( rigReactedSet reactions.removed 000101 ):$( rigReacted reactions 000201 )" "2:1:white_check_mark x:x:"
 rigAssert "the root was never edited or removed"       "$( rigCalls chat.update ):$( grep -c -x '1700000001.000101' "$rigScenarioDir/deleted" )" "0:0"
+
+echo "-- a change once a verdict is on the root: nothing posted, the verdict given back --"
+rigCall 30 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"proposal\":\"Retire it a week later.\"}" && rigKilled=no || rigKilled=yes
+rigAssert "a correction, by its first word"            "$( rigOpens "$rigScenarioDir/out" "CORRECTION: ProposeApprove: the root of this proposal already carries its verdict" )" yes
+rigAssert "with the verdict"                           "$( rigVerdictLine ):$( rigHolds "$rigScenarioDir/out" 'ANSWERED-BY: URIGOWNER' )" "VERDICT: approved:yes"
+rigAssert "nothing was posted, and nothing removed"    "$( rigCalls chat.postMessage ):$( LC_ALL=C grep -c . "$rigScenarioDir/deleted" )" "5:2"
 
 echo "-- changed, nobody engaged with it: the proposal reply is edited in place, nothing new is posted --"
 rigStart revise-unengaged
@@ -350,12 +357,6 @@ rigAssert "the reply is edited, nothing is posted or deleted, and the record kee
 	"$( rigCalls chat.postMessage ):$( rigCalls chat.update ):$( cat "$rigScenarioDir/deleted" 2> /dev/null | tr '\n' ' ' ):$( rigRecordField revision-ts ):$( rigRecordField revisions )" \
 	"2:1::1700000001.000201:1"
 rigAssert "the edit carries the changed text and the same link" "$( rigHolds "$rigScenarioDir/edit.1700000001.000201" 'It costs one hour of work.' ):$( rigHolds "$rigScenarioDir/edit.1700000001.000201" "$rigLink" )" "yes:yes"
-
-echo "-- a change once a verdict is on the root: nothing posted, the verdict given back --"
-rigCall 30 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"proposal\":\"Retire it a week later.\"}" && rigKilled=no || rigKilled=yes
-rigAssert "a correction, by its first word"            "$( rigOpens "$rigScenarioDir/out" "CORRECTION: ProposeApprove: the root of this proposal already carries its verdict" )" yes
-rigAssert "with the verdict"                           "$( rigVerdictLine ):$( rigHolds "$rigScenarioDir/out" 'ANSWERED-BY: URIGOWNER' )" "VERDICT: approved:yes"
-rigAssert "nothing was posted, and nothing removed"    "$( rigCalls chat.postMessage ):$( LC_ALL=C grep -c . "$rigScenarioDir/deleted" )" "5:2"
 rigStart verdict-first
 rigThread 000101 "" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )"
 rigCall 60 ProposeApprove "{$rigPropose}" from-read && rigKilled=no || rigKilled=yes
@@ -376,13 +377,13 @@ rigThread 000101 "$( rigReactions "$rigOwner" x )" "$( rigMessage 000101 000201 
 rigCall 60 ProposeApprove "{$rigPropose}" && rigKilled=no || rigKilled=yes
 rigAssert "the cross on the root rejects"              "$rigKilled:$( rigVerdictLine )" "no:VERDICT: rejected"
 rigAssert "the record closes with it"                  "$( rigRecordField status ):$( rigRecordField verdict )" "reply-received:rejected"
-rigAssert "the tooling's two were placed on the root, and the owner's own x decided; at the verdict they came off" "$( rigCalls reactions.add ):$( rigReactedSet reactions 000101 ):$( rigCalls reactions.remove )" "2:white_check_mark x:2"
+rigAssert "the tooling's two were placed on the root, and the owner's own x decided; at the verdict the other one came off" "$( rigCalls reactions.add ):$( rigReactedSet reactions 000101 ):$( rigCalls reactions.remove )" "2:white_check_mark x:1"
 rigStart reject-reply
 rigThread 000101 "" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )$( rigMessage 000101 000250 URIGOWNER 'rejected: the new sync is not proven yet' )"
 rigCall 60 ProposeApprove "{$rigPropose}" && rigKilled=no || rigKilled=yes
 rigAssert "the word in a reply rejects"                "$rigKilled:$( rigVerdictLine )" "no:VERDICT: rejected"
 rigAssert "the rest of its line is the verdict text"   "$( rigHolds "$rigScenarioDir/out" 'VERDICT-TEXT: the new sync is not proven yet' )" yes
-rigAssert "no mark of its own is put on the root at the close: its two went on at the put and came off" "$( rigReactedSet reactions 000101 ):$( rigReactedSet reactions.removed 000101 )" "white_check_mark x:white_check_mark x"
+rigAssert "no mark of its own is put on the root at the close: its two went on at the put, and the one not chosen came off" "$( rigReactedSet reactions 000101 ):$( rigReactedSet reactions.removed 000101 )" "white_check_mark x:white_check_mark"
 rigStart approve-reply
 rigThread 000101 "" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )$( rigMessage 000101 000250 URIGOWNER 'Approved.' )"
 rigCall 60 ProposeApprove "{$rigPropose}" && rigKilled=no || rigKilled=yes
@@ -436,7 +437,8 @@ rigAssert "no earlier verdict is given for it"         "$( rigHolds "$rigScenari
 echo "-- a proposal asked from a session that is itself inside a thread: its root is a message of its own --"
 ## `to: session-current` resolves to the session thread's channel, never into that thread.
 rigStart sessioncurrent
-( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerSessionThreadSet "rig-propose-$rigScenarioName" CRIG00001:1700000001.000101 ) || rigRefuse "the session thread of the scenario could not be written"
+## The session thread's ts is one no post of this scenario gets, or the reply under the root reads as a post into it.
+( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerSessionThreadSet "rig-propose-$rigScenarioName" CRIG00001:1700000000.000900 ) || rigRefuse "the session thread of the scenario could not be written"
 rigCall 60 ProposeApprove "{\"to\":\"session-current\",\"level\":\"scope\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLink\"}" && rigKilled=no || rigKilled=yes
 rigAssert "the root is a message of its own, with no thread under it" "$( rigThreadOf "$rigScenarioDir/post.1" )" ""
 rigAssert "and it lands in the session thread's channel"             "$( sed -n 's/.*"channel":"\([^"]*\)".*/\1/p' "$rigScenarioDir/post.1" 2> /dev/null | sed -n 1p )" "CRIG00001"

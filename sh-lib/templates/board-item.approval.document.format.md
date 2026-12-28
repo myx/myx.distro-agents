@@ -13,10 +13,6 @@ A live negotiation for the human-owner's go or no-go on another item.
 
 ## document
 ```
-[[---
-blocks: {{blocks}}
----
-]]
 # Approval: {{matter}}
 
 {{body}}
@@ -25,5 +21,4 @@ blocks: {{blocks}}
 # Slots
 
 - `matter` — the matter, one line, the title after `# Approval:`.
-- `blocks` — the item names this approval blocks, comma-separated. The `blocks:` front-matter line is emitted only when it is given.
 - `body` — what the human-owner is asked to approve, with the options and the recommendation.

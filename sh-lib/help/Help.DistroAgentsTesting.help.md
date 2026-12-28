@@ -10,6 +10,7 @@
 📘 syntax: DistroAgentsTesting.fn.sh --test-unregister [--team-member <team-member>] <test-id>
 📘 syntax: DistroAgentsTesting.fn.sh --test-invalidate [--team-member <team-member>] <test-id>
 📘 syntax: DistroAgentsTesting.fn.sh --test-list [--team-member <team-member>] [--project <p>] [--namespace <n>] [--keyword <k>]
+📘 syntax: DistroAgentsTesting.fn.sh --test-python [--team-member <team-member>] <lane-folder> [--python-version <3.n>] [--requirements <file>]... [--remove]
 📘 syntax: DistroAgentsTesting.fn.sh --run-oldest-untested [--team-member <team-member>] [--wait|--no-wait]
 📘 syntax: DistroAgentsTesting.fn.sh --run-all-nightly-regressions [--team-member <team-member>] [--wait|--no-wait]
 📘 syntax: DistroAgentsTesting.fn.sh --skillset-validate-routine [--team-member <team-member>] <routine-file|--from-stdin>
@@ -67,6 +68,13 @@
 		--test-invalidate <test-id>
 			Drops the pass record of a registered test, so that the next batch runs
 			it again.
+
+		--test-python <lane-folder> [--python-version <3.n>] [--requirements <file>]... [--remove]
+			The disposable Python of one test lane, in `<lane-folder>/python`, made
+			by the workspace's embedded Python, of the named version where one is
+			given. Each `--requirements` file is
+			installed into it. It prints the path of that python. `--remove` takes
+			the environment away and leaves the folder.
 
 		--test-list [--project <p>] [--namespace <n>] [--keyword <k>]
 			The registered tests, with their stats and a short run history.

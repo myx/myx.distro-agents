@@ -60,6 +60,9 @@ def pick(rowData, *fieldNames):
 ASK_ONE, ASK_ADA, ASK_DROP, ASK_ZETA, ASK_REV = [askId(fileName) for fileName in ("ask-one", "ask-ada", "ask-drop", "ask-zeta", "ask-rev")]
 ownerData = readStuck("boss", "tier-owner")
 ownerRows = rowsById(ownerData)
+consoleRun = subprocess.run(["bash", os.path.join(packageRoot, "sh-scripts/DistroAgentsTools.fn.sh"), "--manager-stuck-list"], capture_output=True, text=True)
+check("the console has the rows of the owner, in their order", (consoleRun.returncode, [rowLine.split("\t") for rowLine in consoleRun.stdout.splitlines()]),
+      (0, [[str(rowData[fieldName]) for fieldName in ("kind", "id", "name", "state", "since", "waits", "holds", "products", "device")] for rowData in ownerData["items"]]))
 check("the frame holds counts, items and more, and nothing else", sorted(ownerData), ["counts", "items", "more"])
 check("a row holds these fields", sorted(ownerData["items"][0]) if ownerData["items"] else [], ["device", "holds", "id", "kind", "name", "products", "since", "state", "waits"])
 check("each cause is one row, and a held item, a second of a circle and an asking session are none", sorted(ownerRows),

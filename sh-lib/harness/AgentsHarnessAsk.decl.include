@@ -646,7 +646,8 @@ AgentsHarnessAsk(){
 			askSent="$( AgentsHarnessAskContactSend "$askContactMember" "$askContactTarget" "${askRootBody:-$askBody}" "$askContactAccount" "$( AgentsHarnessAskProse )" )"
 		else
 			## A permission request to the human-owner is posted as the root of a thread of its own in his conversation (--told); every other ask keeps the send's rule.
-			askSent="$( [ "$toolTo:$toolKind" != "human-owner:permission" ] || harnessSendTold="true" ; harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$toolTo" "${askRootBody:-$askBody}" "$toolAsBot" "$toolAddressTo" "" true )"
+			## A proposal's root is the question alone, the same for every document it is asked about: no repeat of a message.
+			askSent="$( [ "$toolTo:$toolKind" != "human-owner:permission" ] || harnessSendTold="true" ; askAgain="" ; [ "$toolKind" != "proposal" ] || askAgain="true" ; harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$toolTo" "${askRootBody:-$askBody}" "$toolAsBot" "$toolAddressTo" "" true "" "" "$askAgain" )"
 		fi
 		case "$askSent" in
 			## A CORRECTION is passed on as it is: nobody was asked and nothing is pending.

@@ -247,6 +247,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-run (install|uninstall|update) <subsystem>
 📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-read <subsystem>
+📘 syntax: DistroAgentsTools.fn.sh --manager-stuck-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>
@@ -351,6 +352,7 @@
 📘 syntax: DistroAgentsTesting.fn.sh --test-unregister [--team-member <team-member>] <test-id>
 📘 syntax: DistroAgentsTesting.fn.sh --test-invalidate [--team-member <team-member>] <test-id>
 📘 syntax: DistroAgentsTesting.fn.sh --test-list [--team-member <team-member>] [--project <p>] [--namespace <n>] [--keyword <k>]
+📘 syntax: DistroAgentsTesting.fn.sh --test-python [--team-member <team-member>] <lane-folder> [--python-version <3.n>] [--requirements <file>]... [--remove]
 📘 syntax: DistroAgentsTesting.fn.sh --run-oldest-untested [--team-member <team-member>] [--wait|--no-wait]
 📘 syntax: DistroAgentsTesting.fn.sh --run-all-nightly-regressions [--team-member <team-member>] [--wait|--no-wait]
 📘 syntax: DistroAgentsTools.fn.sh --owner-cleanup-purge
@@ -5623,6 +5625,17 @@
 			is printed where no README.md stands. Nothing is reached, and nothing
 			is written. Exit 1, nothing printed, for a name that is no subsystem
 			and for a wrong count of words.
+
+		--manager-stuck-list
+			One of the console's own operations (see Notes): what stands
+			still on this rig, a row for each cause, with a TAB between
+			the fields: `<kind> <id> <name> <state> <since> <waits>
+			<holds> <products> <device>`. <kind> is `question`, `review`,
+			`item`, `session` or `run`. <since> is a date, or seconds
+			since 1970. <waits> is whom or what it waits for, <holds> how
+			many items it holds up, and <device> its session. What holds
+			up most comes first, then the oldest. It reads the whole
+			board, so the console asks it only while its list is shown.
 
 		--manager-workspace-read
 			One of the console's own operations (see Notes). Prints the workspace the

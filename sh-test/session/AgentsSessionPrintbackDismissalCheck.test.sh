@@ -221,8 +221,9 @@ rigSpawnRc=0
 		--context Agent --calling-member "$rigRootMember" --wait ) > "$rigTmp/spawn.out" 2> "$rigTmp/spawn.err" <<< "RIG-TASK dispatch this helper into the root session" || rigSpawnRc=$?
 [ -f "$rigScn/dispatch" ] || rigRefuse "the fake console never received a dispatch, so nothing of S3 would be measured: $( LC_ALL=C grep 'ERROR' "$rigTmp/spawn.out" "$rigTmp/spawn.err" | sed -n 1,2p | LC_ALL=C tr '\n' ' ' )"
 rigDispatch="$( cat "$rigScn/dispatch" )"
+## by owner: the root's own record is in the same session, and the random ids decide which the glob reads first
 rigSpawnId="$( for rigRecord in "$rigWs"/.local/agents/spawned/*/*.spawn.md ; do
-	grep -qx -F "session-id: $rigRootSession" "$rigRecord" 2> /dev/null && sed -n 's/^spawn-id: //p' "$rigRecord"
+	grep -qx -F "session-id: $rigRootSession" "$rigRecord" 2> /dev/null && grep -qx -F "owner: $rigHelperMember" "$rigRecord" && sed -n 's/^spawn-id: //p' "$rigRecord"
 done | sed -n 1p )"
 [ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the root session, so the helper could not be served: $( head -3 "$rigTmp/spawn.err" | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the spawn succeeds and puts the helper in the root's session" "$rigSpawnRc:$( sed -n 's/^SESSION_ID=//p' "$rigTmp/spawn.out" | sed -n 1p )" "0:$rigRootSession"

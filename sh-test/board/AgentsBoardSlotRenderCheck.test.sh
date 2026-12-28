@@ -3,7 +3,7 @@
 ## slot values, and the writer renders the document's body from the type's template
 ## (sh-lib/templates/board-item.<type>.document.format.md), the front matter stamped as on any create.
 ## Covers the one-line title (`matter`), a simple `body` slot, the sectioned types (change), and the
-## approval `blocks` front-matter key, present and absent. Temp stores only, in a temp workspace, and
+## approval, which writes no `blocks` key even where a `blocks` slot is given. Temp stores only, in a temp workspace, and
 ## every op goes through one `env -i` whose child refuses to run outside it.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -67,12 +67,12 @@ rigAssert "the change create succeeds"                      "$( cat "$rigDir/c.r
 rigAssert "the change sections are rendered"                "$( grep -c -e '^## What changed$' -e '^## Why$' -e '^## Needs$' -e '^## Files touched$' "$rigStore/board/running/change-20261014T0102Z-rig.md" 2>/dev/null )" 4
 rigAssert "the files-touched list is rendered"              "$( grep -c -e '^- src/loader\.c$' -e '^- src/loader\.h$' "$rigStore/board/running/change-20261014T0102Z-rig.md" 2>/dev/null )" 2
 
-echo "-- an approval with and without blocks --"
+echo "-- an approval takes no blocks slot --"
 rigScenario approval
 printf -- 'matter: Go live\nblocks: change-a, change-b\nbody: Ship it.\n' \
 	| rigOp "$rigDir/c" --intern-op-board-upsert-move-edit running approval-20261014T0103Z-rig.md --create --upsert-from-slots --context rig
 rigAssert "the approval create succeeds"                    "$( cat "$rigDir/c.rc" )" 0
-rigAssert "the blocks front-matter key is set"              "$( grep -c '^blocks: change-a, change-b$' "$rigStore/board/running/approval-20261014T0103Z-rig.md" 2>/dev/null )" 1
+rigAssert "a blocks slot writes no blocks line"             "$( [ -e "$rigStore/board/running/approval-20261014T0103Z-rig.md" ] && printf made || printf none ):$( grep -c '^blocks:' "$rigStore/board/running/approval-20261014T0103Z-rig.md" 2>/dev/null || : )" made:0
 printf -- 'matter: Go live\nbody: Ship it.\n' \
 	| rigOp "$rigDir/c2" --intern-op-board-upsert-move-edit running approval-20261014T0104Z-rig.md --create --upsert-from-slots --context rig
 rigAssert "an approval without blocks is accepted, its gated items being named by their blocked-by" "$( cat "$rigDir/c2.rc" )" 0

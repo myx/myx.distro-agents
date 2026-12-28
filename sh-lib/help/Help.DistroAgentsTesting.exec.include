@@ -14,6 +14,7 @@ echo "📘 syntax: DistroAgentsTesting.fn.sh --retest-drain [--rest [--about <sc
 echo "📘 syntax: DistroAgentsTesting.fn.sh --retest-result <request-id>..." >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|review|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --test-list [--team-member <team-member>] [--project <p>] [--namespace <n>] [--keyword <k>]" >&2
+echo "📘 syntax: DistroAgentsTesting.fn.sh --test-python [--team-member <team-member>] <lane-folder> [--python-version <3.n>] [--requirements <file>]... [--remove]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh [--help-syntax [<op>]]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh [--help]" >&2
 

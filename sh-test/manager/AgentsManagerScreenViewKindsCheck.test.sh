@@ -12,6 +12,7 @@
 ##   3. the menu and the status line follow the focus: a command of the plugin for a row of one kind stands in the status line, and is a menu item that applies, on that row alone
 ##   4. every app feature gives its content through its focus handler: each plugin that shows one declares it, and the left pane's chooser holds no
 ##      call of a feature's own function; the setting of the settings is a parameter
+##   5. the facts of a thing: a value stands beside its name, and a long text under it over the width of the pane, where that makes it shorter
 ## Offline: no operation of the real tooling is called.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
@@ -183,6 +184,16 @@ def stackedChart():
 
 attempt("stacked", stackedChart)
 
+def factsCard():
+    ## of 40 cells: beside the names a line holds four of the words, under a name five
+    for cardName, cardCount in ("three", 12), ("same", 24), ("long", 40):
+        cardLines = screen.factLines([("state", "open"), ("text", " ".join(["abcdef"] * cardCount), screen.LEVEL_BAD), ("by", "ann")], 40)
+        say("card." + cardName, "%d|%s|%s|%s" % (len(cardLines), cardLines[1].rstrip(), cardLines[2], cardLines[-1]))
+        say("cardLook." + cardName, all((len(cardLine) - len(cardLine.lstrip()), len(cardLine.strip()), screen.LEVEL_BAD) in cardLine.looks for cardLine in cardLines[2:-1]))
+        say("cardWidth." + cardName, max(len(cardLine) for cardLine in cardLines) <= 40)
+
+attempt("card", factsCard)
+
 def follows():
     state, surface, turn, statusLine, left = session()
     selectRow(state, ["rigkinds"], "x")
@@ -242,6 +253,10 @@ rigAssert "a sequence: its blocks one after another, in their order, set apart" 
 rigAssert "a chart: its title, its bars and its numbered legend" "$( rigVal chartTitle ) / $( rigVal chartBars ) / $( rigVal chartAxis )" "Three Bars -- Mon..Wed / ██ ██ ██ ██ ██ ██ ██ / 1 one 2 two 3 three"
 rigAssert "a chart spreads past the six-cell column cap, narrower bars in wider columns" "$( rigVal chartStretched )" "yes"
 rigAssert "a chart of series stacks their glyphs and names them in a legend, each in its own look" "$( rigVal stackBars ) / $( rigVal stackLegend ) / $( rigVal stackLooks )" "██ ██ ██ ░░ / █ in ░ out / 2"
+rigAssert "facts: a text of three lines stands beside its name" "$( rigVal card.three )" "5| text   abcdef abcdef abcdef abcdef|        abcdef abcdef abcdef abcdef| by     ann"
+rigAssert "facts: so does a longer one that would take as many lines under its name" "$( rigVal card.same )" "8| text   abcdef abcdef abcdef abcdef|        abcdef abcdef abcdef abcdef| by     ann"
+rigAssert "facts: a long one stands under its name, over the width of the pane" "$( rigVal card.long )" "11| text|   abcdef abcdef abcdef abcdef abcdef| by     ann"
+rigAssert "facts: a value keeps its look on every line, and no line is wider than the pane" "$( rigVal cardLook.three ) $( rigVal cardLook.long ) / $( rigVal cardWidth.three ) $( rigVal cardWidth.long )" "True True / True True"
 rigAssert "a row the handler gives nothing for shows nothing" "$( rigVal count.x )" "0"
 
 echo "-- 3. the menu and the keys follow the focus --"

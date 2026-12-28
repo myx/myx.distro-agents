@@ -252,21 +252,12 @@ case "$1" in
 		elif [ "$bodyMode" = "slots" ] ; then
 			## --upsert-from-slots: the member gives slot values; the body is filled from the board type's template.
 			type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
-			local slotsBlock slotsType slotsFile blocksSlot
+			local slotsBlock slotsType slotsFile
 			slotsBlock="$( cat )"
 			type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
 			slotsType="$( AgentsToolsItemNameType "$itemName" )"
 			[ -n "$slotsType" ] || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: the item name names no type: $itemName" >&2 ; set +e ; return 1 ; }
 			[ -f "$( AgentsToolsToolingTemplate "board-item.$slotsType.document.format.md" )" ] || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: no document template for the board type $slotsType (board-item.$slotsType.document.format.md)" >&2 ; set +e ; return 1 ; }
-			## A member-supplied front-matter key, `blocks` (an approval), is a header op, never a body slot.
-			blocksSlot=""
-			case $'\n'"$slotsBlock" in
-				*$'\n'blocks:*)
-					blocksSlot=$'\n'"$slotsBlock" ; blocksSlot="${blocksSlot#*$'\n'blocks:}" ; blocksSlot="${blocksSlot%%$'\n'*}"
-					blocksSlot="${blocksSlot#"${blocksSlot%%[![:space:]]*}"}"
-				;;
-			esac
-			[ -z "$blocksSlot" ] || headerOps="${headerOps}upsert"$'\t'"blocks"$'\t'"$blocksSlot"$'\n'
 			mkdir -p "$MMDAPP/.local/temp" || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: the temp folder could not be made" >&2 ; set +e ; return 1 ; }
 			slotsFile="$( mktemp "$MMDAPP/.local/temp/mdat-intern-op-board-slots.XXXXXX" )" || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: a slots temp file could not be made" >&2 ; set +e ; return 1 ; }
 			printf '%s\n' "$slotsBlock" > "$slotsFile" || { rm -f "$slotsFile" ; set +e ; return 1 ; }

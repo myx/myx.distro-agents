@@ -25,10 +25,9 @@
 		fi
 
 		## BURST SETTLE: Slack sources are re-read after a short settle, up to a cap; a re-read that fails keeps what was read.
-		[ "$waitOutcome" != "RECEIVED" ] || case " $waitHits" in *"=slack:"*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSettle.exec.include" || return $? ;; esac
-
 		## What is returned is read from the renderings, so each of them is there before a result is said.
 		if [ "$waitOutcome" = "RECEIVED" ] ; then
+			case " $waitHits" in *"=slack:"*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSettle.exec.include" || return $? ;; esac
 			for waitLostHit in $waitHits ; do
 				AgentsToolsMemberWaitCoreOwnFile "$waitDir/now.${waitLostHit%%=*}" || { waitOutcome="LOST" ; break ; }
 			done
@@ -110,13 +109,13 @@
 		case "$waitOutcome" in
 			RECEIVED)
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitArrivals.exec.include" || return $?
+				## Stored again only here, where arrivals move floors: else the state stored above still stands.
+				AgentsToolsMemberWait || { AgentsToolsMemberWaitFolderEnd ; return 0 ; }
 			;;
 			## TIMEOUT carries no prose: the Wait tool description says it is normal.
 		esac
 
 		[ -z "$waitMode" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitOwed.exec.include"
-		## Stored again at the end, whatever the commit before the return said: the same state.
-		AgentsToolsMemberWait || { AgentsToolsMemberWaitFolderEnd ; return 0 ; }
 		## The kept folder stays for the next Wait of the member, its keys saved where they changed and its hold let go.
 		[ -z "$waitDirKept" ] || [ "${agentsWaitConvSeen:-}" = "$waitSeenBefore" ] || printf '%s\n' "${agentsWaitConvSeen:-}" > "$waitStateDir/work.$memberName/seen.txt" 2> /dev/null || :
 		AgentsToolsMemberWaitFolderEnd

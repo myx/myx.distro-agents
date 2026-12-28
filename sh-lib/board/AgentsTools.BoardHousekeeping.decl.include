@@ -94,7 +94,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	local controlSession controlWord controlPid controlWhy controlStarted="" controlCount=0
 	local leftoverSession leftoverEnded leftoverLine leftoverHandle
 	local missedWrites="" emptyDir emptyName reviewHeld
-	local leftoverFrom leftoverDrop leftoverNext leftoverRecord leftoverFence leftoverList="$MMDAPP/.local/agents/sessions/.process-sessions"
+	local leftoverFrom leftoverDrop leftoverNext leftoverRecord leftoverFence leftoverNamed leftoverList="$MMDAPP/.local/agents/sessions/.process-sessions"
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
 	## Measured at each pass, with no kept copy: the live form reads the live sessions and the started records alone, and a pass that acts on a copy acts on what is no longer true.
 	measureText="$( AgentsToolsRegistryRenderSpawnedSessions agents "" "" live )"
@@ -311,12 +311,14 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			if [ -d "$MMDAPP/.local/agents/sessions/$leftoverSession/processes" ] ; then
 				while IFS= read -r leftoverRecord ; do
 					[ -f "$leftoverRecord" ] || continue
-					leftoverSeen=yes
+					## A run the session itself started, and a record that no longer names it, say nothing of its end.
+					leftoverNamed=""
 					## Its front matter alone: the status stands above the second fence, and the body is not read.
 					leftoverFence=open
 					while IFS= read -r leftoverLine ; do
-						case "$leftoverFence:$leftoverLine" in open:---) leftoverFence=head ;; head:---) break ;; head:"status: spawn-started") continue 3 ;; esac
+						case "$leftoverFence:$leftoverLine" in open:---) leftoverFence=head ;; head:---) break ;; head:"session-id: $leftoverSession") leftoverNamed=yes ;; head:"parent-session-id: $leftoverSession") leftoverNamed="" ;; head:"status: spawn-started") continue 3 ;; esac
 					done < "$leftoverRecord"
+					[ -z "$leftoverNamed" ] || leftoverSeen=yes
 				done < <( AgentsToolsSpawnedSessionRecords "$leftoverSession" own )
 			fi
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"

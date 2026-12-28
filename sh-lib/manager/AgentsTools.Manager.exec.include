@@ -105,6 +105,18 @@ case "$1" in
 		return $?
 	;;
 
+	## What stands still on this rig, with the rows and the order that the rig portal gives its owner. A map that cannot be built leaves the items their own products.
+	--manager-stuck-list)
+		[ $# = 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: it takes no words" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 1
+		type AgentsToolsRigStuckRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigStuckRows.decl.include" || return 1
+		local managerStuckRows=""
+		managerStuckRows="$( AgentsToolsContactsProductMap map 2> /dev/null )" || :
+		managerStuckRows="$( AgentsToolsRigStuckRows yes "" "" "$managerStuckRows" )" || { set +e ; return 1 ; }
+		LC_ALL=C awk -F '\t' -v OFS='\t' '$1 == "row" { print $5, $4, $6, $7, $8, $9, $2, $10, $11 ; }' <<< "$managerStuckRows"
+		return 0
+	;;
+
 	## The questions that wait on an answer: what may be done with one, and doing it.
 	--manager-pending-reply-*)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPendingReply.decl.include"

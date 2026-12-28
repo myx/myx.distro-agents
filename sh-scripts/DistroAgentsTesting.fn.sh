@@ -151,6 +151,13 @@ DistroAgentsTesting(){
 			return $?
 		;;
 
+		## The disposable Python of one test lane: <lane-folder> [--requirements <file>]... [--remove].
+		--test-python)
+			shift
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.TestPython.exec.include"
+			return $?
+		;;
+
 		## Checks a routine file's frontmatter and required headers, and reports what is missing or
 		## wrong, a row each; exit non-zero where any. <routine-file|--from-stdin>. Read-only.
 		--skillset-validate-routine)

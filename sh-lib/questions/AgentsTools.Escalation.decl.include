@@ -828,8 +828,11 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		*)
 			AgentsToolsEscalationConfirm "$applyFile" "$applyId" taken "$applyVerdict" "$applyBy" "$applyFromForward" "$applyText"
 			## An answered post loses its `How to answer` group; best effort. The record's close above already took its answer emoji off, so this is the edit alone.
-			type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
-			AgentsToolsAskPostClose "$applyFile" "$applyQuestionTs" "" edit-only "$applyVerdict"
+			## Never on a proposal: its root is the question alone, and the closed form is the reply's text.
+			if [ "$applyKind" != "proposal" ] ; then
+				type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+				AgentsToolsAskPostClose "$applyFile" "$applyQuestionTs" "" edit-only "$applyVerdict"
+			fi
 		;;
 	esac
 	## A noted answer completed in place of the one this call brought: that one is not applied.

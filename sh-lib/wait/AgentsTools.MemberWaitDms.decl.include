@@ -79,7 +79,7 @@ AgentsToolsMemberWaitDms(){
 			## A DM ROUND WITH NOTHING NEW WRITES NOTHING: each DM is read once through the cache, into the shell. Where every one reads
 			## as at the last round (its length and its tail), the files stand as they are.
 			probeQuickKey=""
-			if [ -f "$probeOut" ] && [ -n "$probeRoster" ] ; then
+			if [ -f "$probeOut" ] && [ -n "$probeRoster" ] && case "$probeRoster" in *ROSTER_STATUS=partial*|*ROSTER_STATUS=none*) false ;; esac ; then
 				probeQuickKey="$probeOut@$probeMember"
 				while IFS= read -r probeLine ; do
 					case "$probeLine" in "CONV|"*) ;; *) continue ;; esac
@@ -165,6 +165,8 @@ AgentsToolsMemberWaitDms(){
 	## A conversation that was not read leaves a marker: the source is named as not read and no pointer of it moves.
 	if [ "$probeFailed" != 0 ] ; then : > "$probeOut.partial" ; elif [ -e "$probeOut.partial" ] ; then rm -f "$probeOut.partial" ; fi
 	[ "$probeParts" -eq 0 ] || [ "$probeFailed" -lt "$probeParts" ] || return 2
+	## A roster not listed in full leaves conversations unread: what was read is returned, and no pointer moves.
+	case "$probeRoster" in *ROSTER_STATUS=partial*|*ROSTER_STATUS=none*) probeFailed=$(( probeFailed + 1 )) ; : > "$probeOut.partial" ;; esac
 	## The newest head line's ts, read from what was just written, by the shell: no process a round.
 	probeNewestText=""
 	while IFS= read -r probeLine || [ -n "$probeLine" ] ; do

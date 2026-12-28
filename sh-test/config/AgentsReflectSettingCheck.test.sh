@@ -178,7 +178,7 @@ rigReflectInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTool
 rigEqual "the include names no variable outside a function: no global carries a value out" \
 	"$( grep -c 'agentsReflectStdin' "$rigReflectInclude" )" "0"
 rigEqual "a good value on stdin still stores, through the one write path" \
-	"$( printf 'trello+google-docs' | rigRun --agents-config-option magic-team --upsert-from-stdin REFLECT_MODELS ; rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "trello+google-docs"
+	"$( printf 'trello+google-docs' | rigRun --agents-config-option magic-team --upsert-from-stdin REFLECT_MODELS > /dev/null ; rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "trello+google-docs"
 rigEqual "and a bad one still leaves the stored value alone" \
 	"$( printf 'trello+pager' | rigRun --agents-config-option magic-team --upsert-from-stdin REFLECT_MODELS > /dev/null ; rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "trello+google-docs"
 rigEqual "the half table is called with the arguments it takes, and no other" \

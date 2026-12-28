@@ -56,7 +56,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
-	if [ "$2" = "$3" ] ; then
+	if [ "$#" = 3 ] && [ "$2" = "$3" ] ; then
 		printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 ))
 	else
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 ))

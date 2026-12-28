@@ -13,6 +13,7 @@
 ##      NOTHING, since a pid that has been given to another process is another process.
 ##   5. a root session: a store folder and no record of any run. With no `ended` mark in its store the pass leaves it alone.
 ##   6. the same session once its store holds `ended`: the pass ends it.
+##   7. a root session whose records are a run it started, and one that names no session now: the pass leaves it alone.
 ## Red before S5.2: case 1's process is still there, and the pass named nothing.
 ## Offline: every tree is the rig's own, the fake curl opens no socket, and every process this check starts is ended by it.
 set -u
@@ -130,6 +131,17 @@ echo "-- 6. the same root session, once its store says it ended --"
 rigOut6="$( rigPass_ )"
 rigAssert "its process is ended"               "$( kill -0 "$rigRoot" 2> /dev/null && printf alive || printf gone )" gone
 rigAssert "the pass names it once"             "$( printf '%s' "$rigOut6" | grep -c 'leftover: rig-root process-1' )" 1
+
+echo "-- 7. a live root session with a run it started, and a record that names no session now --"
+rigRecord rig-parent rig-parent-child spawn-succeeded 'parent-session-id: rig-parent'
+rigRecord rig-parent rig-parent-lost spawn-succeeded 'parent-session-id: rig-parent'
+rigBlockingStandIn rig-parent-command ; rigParent="$rigStandPid"
+rigDetached rig-parent process-1 "$rigParent"
+rigPass_ > /dev/null
+rigAssert "a run it started says nothing of its end"    "$( kill -0 "$rigParent" 2> /dev/null && printf alive || printf gone )" alive
+rigRecord - rig-parent-lost spawn-failed
+rigPass_ > /dev/null
+rigAssert "nor does a record that no longer names it"   "$( kill -0 "$rigParent" 2> /dev/null && printf alive || printf gone )" alive
 
 ## The pass's refresh of its kept measure runs beside it (AgentsToolsRegistryRenderSpawnedSessionsKept) and holds a temp file of the rig's tree until it ends: it is waited for, so no process outlives the check.
 rigTries=0

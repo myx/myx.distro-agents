@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+## --test-python <lane-folder> [--python-version <3.n>] [--requirements <file>]... [--remove]: the disposable Python of one test
+## lane, <lane-folder>/python, made by the workspace's embedded uv. Prints its python on stdout, everything else goes to stderr.
+local laneFolder="${1:-}" laneUv="$MMDAPP/.local/embedded-python/uv/uv" laneBase="" laneRemove="" laneVersion="" laneArgs=()
+case "$laneFolder" in
+	/?*) shift ;;
+	*) echo "⛔ ERROR: $MDSC_CMD --test-python: the lane folder is an absolute path, given '$laneFolder'" >&2 ; set +e ; return 1 ;;
+esac
+while [ $# -gt 0 ] ; do
+	case "$1" in
+		--requirements)
+			[ -f "${2:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --test-python: no requirements file: '${2:-}'" >&2 ; set +e ; return 1 ; }
+			laneArgs+=( -r "$2" ) ; shift 2
+		;;
+		--python-version)
+			case "${2:-}" in
+				3.[0-9]|3.[0-9][0-9]) laneVersion="$2" ; shift 2 ;;
+				*) echo "⛔ ERROR: $MDSC_CMD --test-python: not a Python version 3.n: '${2:-}'" >&2 ; set +e ; return 1 ;;
+			esac
+		;;
+		--remove) laneRemove="yes" ; shift ;;
+		*) echo "⛔ ERROR: $MDSC_CMD --test-python: invalid option: $1" >&2 ; set +e ; return 1 ;;
+	esac
+done
+
+if [ -n "$laneRemove" ] ; then
+	[ -f "$laneFolder/python/pyvenv.cfg" ] || { echo "⛔ ERROR: $MDSC_CMD --test-python: no lane Python to remove in $laneFolder" >&2 ; set +e ; return 1 ; }
+	rm -rf -- "$laneFolder/python"
+	return
+fi
+if [ ! -x "$laneFolder/python/bin/python" ] ; then
+	laneBase="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include" )" || { set +e ; return 1 ; }
+	UV_CACHE_DIR="$MMDAPP/.local/embedded-python/cache" UV_PYTHON_INSTALL_DIR="$MMDAPP/.local/embedded-python/python" UV_PYTHON_PREFERENCE=only-managed \
+		"$laneUv" venv --python "${laneVersion:-$laneBase}" "$laneFolder/python" >&2 || { set +e ; return 1 ; }
+elif [[ -n "$laneVersion" && $'\n'"$( < "$laneFolder/python/pyvenv.cfg" )" != *$'\n'"version_info = $laneVersion."* ]] ; then
+	echo "⛔ ERROR: $MDSC_CMD --test-python: $laneFolder holds another Python version, take it away with --remove first" >&2 ; set +e ; return 1
+fi
+[ "${#laneArgs[@]}" = 0 ] || UV_CACHE_DIR="$MMDAPP/.local/embedded-python/cache" "$laneUv" pip install --python "$laneFolder/python/bin/python" "${laneArgs[@]}" >&2 || { set +e ; return 1 ; }
+printf '%s\n' "$laneFolder/python/bin/python"

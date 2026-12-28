@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.RigStuckRows.decl.include -- what stands still on this rig, a row for each cause as AgentsRigPortalStuckRows.awk describes it, for the rig portal and the console.
+## It reads the whole board, so it is called only while a person looks. The caller has loaded AgentsContext.UseAgentsTools.exec.include and has `set +u`.
+if ! type AgentsToolsRigStuckRows > /dev/null 2>&1 ; then
+	AgentsToolsRigStuckRows(){ ## yes to see all or empty, the products held (a line each), the account whose own questions are shown, the product map
+		local stuckRows stuckPart stuckPaths=()
+		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
+		stuckRows="$( AgentsToolsContactsProductItems --product-items --map-from-stdin <<< "$4" )" || return 2
+		## the items in the order of their names, which decides the row of a circle
+		stuckRows="$( LC_ALL=C sort -t $'\t' -k2,2 <<< "$stuckRows" )" || return 2
+		stuckPart="$( AgentsToolsContactsProductSessions --product-sessions --map-from-stdin <<< "$4" )" || return 2
+		stuckRows+=$'\n'"$stuckPart"
+		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || return 2
+		AgentsToolsBoardStatesItemsInto stuckPaths "" $agentsBoardOpenStates || return 2
+		[ "${#stuckPaths[@]}" -eq 0 ] || stuckRows+=$'\n'"$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemCards.awk" "${stuckPaths[@]}" )" || return 2
+		type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include" || return 2
+		## every session, not the active ones alone: a run that failed stands in one that is closed
+		stuckPart="$( AgentsToolsManagerSessionRows --manager-session-list )" || return 2
+		stuckRows+=$'\n'"$stuckPart"
+		stuckPart="$( set -- --read-pending-reply magic-coordinator --any-owner ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include" )" || return 2
+		stuckRows+=$'\n'"$stuckPart"
+		type AgentsToolsDispatcherStats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherStats.decl.include" || return 2
+		stuckPart="$( AgentsToolsDispatcherStatsHistory --run-history --limit 200 )" || return 2
+		## the runs of the history read like those of the sessions, so a line parts them, and they stand last
+		stuckRows+=$'\nhistory\n'"$stuckPart"
+		stuckRows="$( STUCK_HELD="$2" STUCK_ACCOUNT="$3" LC_ALL=C awk -v seesAll="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalStuckRows.awk" <<< "$stuckRows" )" || return 2
+		## the largest weight first, then the oldest, then the id
+		LC_ALL=C sort -t $'\t' -k2,2nr -k3,3n -k4,4 <<< "$stuckRows" || return 2
+	}
+fi

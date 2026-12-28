@@ -304,6 +304,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-spawn-agent [--cli-service 
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-run (install|uninstall|update) <subsystem>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-read <subsystem>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-stuck-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>" >&2
@@ -531,6 +532,7 @@ echo "📘 syntax: DistroAgentsTesting.fn.sh --test-update [--team-member <team-
 echo "📘 syntax: DistroAgentsTesting.fn.sh --test-unregister [--team-member <team-member>] <test-id>" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --test-invalidate [--team-member <team-member>] <test-id>" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --test-list [--team-member <team-member>] [--project <p>] [--namespace <n>] [--keyword <k>]" >&2
+echo "📘 syntax: DistroAgentsTesting.fn.sh --test-python [--team-member <team-member>] <lane-folder> [--python-version <3.n>] [--requirements <file>]... [--remove]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --run-oldest-untested [--team-member <team-member>] [--wait|--no-wait]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --run-all-nightly-regressions [--team-member <team-member>] [--wait|--no-wait]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --skillset-validate-routine [--team-member <team-member>] <routine-file|--from-stdin>" >&2
