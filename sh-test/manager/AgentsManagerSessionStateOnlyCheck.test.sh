@@ -120,10 +120,6 @@ rigRow(){ ## rows text, session id -- that session's row
 rigRowField(){ ## rows text, session id, field number -- that field of its session row
 	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' -v rowId="$2" -v wantField="$3" '$1 == "session" && $2 == rowId { print $wantField ; exit ; }'
 }
-rigStateAtShown(){ ## session id -- its state-at as the registry row shows it, spaces written as underscores
-	LC_ALL=C awk '/^state-at: / { sub( /^state-at: /, "" ) ; gsub( /^[ \t]+|[ \t]+$/, "" ) ; gsub( /[ \t]+/, "_" ) ; print ; exit ; }' "$rigStores/$1/control/state"
-}
-
 rigSession rig-a
 rigSession rig-b
 rigDateSet '2026-11-06 10:00 +0000'
@@ -132,14 +128,13 @@ rigStateWrite rig-b running > /dev/null
 rigPendingAsk rig-a > /dev/null
 sleep 1
 rigBase="$( rigRows rebuild )"
-rigBaseA="$( rigRow "$rigBase" rig-a )"
 rigBaseB="$( rigRow "$rigBase" rig-b )"
 rigBaseRegistry="$( LC_ALL=C cksum < "$rigRegistry" )"
 rigAssert "the fixture's forced rebuild lists its two sessions" \
 	"$( printf '%s\n' "$rigBase" | awk -F'\t' '$1 == "session" { sessionCount++ ; } END { print sessionCount + 0 ; }' )" 2
 rigAssert "the row before the write carries the state and state-at the state writer stored" \
 	"$( rigRowField "$rigBase" rig-a 9 ) $( rigRowField "$rigBase" rig-a 10 )" \
-	"running $( rigStateAtShown rig-a )"
+	"running $( LC_ALL=C awk '/^state-at: / { sub( /^state-at: /, "" ) ; gsub( /[ \t]+$/, "" ) ; gsub( /[ \t]+/, "_" ) ; print ; exit ; }' "$rigStores/rig-a/control/state" )"
 [ "$( rigRowField "$rigBase" rig-a 9 )" = "running" ] || rigRefuse "the fixture's first state row is not the writer's running state"
 [ -s "$rigCache" ] || rigRefuse "the forced rebuild left no kept copy at $rigCache"
 
@@ -150,7 +145,6 @@ sleep 1
 touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigCache" || rigRefuse "the kept copy could not be dated young"
 : > "$rigTmp/find.calls"
 rigAfter="$( rigRows )"
-rigAfterA="$( rigRow "$rigAfter" rig-a )"
 rigAfterB="$( rigRow "$rigAfter" rig-b )"
 rigAfterState="$( rigRowField "$rigAfter" rig-a 9 )"
 rigAfterStateAt="$( rigRowField "$rigAfter" rig-a 10 )"

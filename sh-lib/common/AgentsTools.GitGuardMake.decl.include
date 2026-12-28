@@ -48,8 +48,16 @@ AgentsToolsGitGuardPath(){ ## [<workspace>]
 ## startup there. Kept while its text is the same, written again where it differs, and named in the environment by every
 ## process that calls this, a kept file or a new one.
 AgentsToolsGitGuardEnvFile(){ ## folder
-	local envFolder="$1" envTemp envText envHad="" envChain="${MDAT_GIT_GUARD_CHAIN:-}" envCall
-	envCall="$( cd -P "${BASH_SOURCE[0]%/*}" 2> /dev/null && pwd -P )/AgentsTools.ToolingCall.decl.include"
+	local envFolder="$1" envTemp envText envHad="" envChain="${MDAT_GIT_GUARD_CHAIN:-}" envCall="$1/tooling-call.sh" envCallText="" envCallHad=""
+	## The tooling-call check is kept in the guard folder, so bash-env.sh loads no include of the tooling.
+	IFS= read -r -d '' envCallText < "${BASH_SOURCE[0]%/*}/AgentsTools.ToolingCall.decl.include" || :
+	[ -n "$envCallText" ] || return 1
+	{ IFS= read -r -d '' envCallHad < "$envCall" ; } 2> /dev/null || :
+	if [ "$envCallHad" != "$envCallText" ] ; then
+		{ [ -d "$envFolder" ] || mkdir "$envFolder" ; } || return 1
+		envTemp="$( mktemp "$envFolder/tooling-call.XXXXXX" 2> /dev/null )" || return 1
+		printf '%s' "$envCallText" > "$envTemp" && mv -f "$envTemp" "$envCall" || { rm -f "$envTemp" ; return 1 ; }
+	fi
 	printf -v envText '%s' '## The git guard of a run (AgentsTools.GitGuardMake.decl.include, AgentsToolsGitGuardEnvFile). A non-interactive bash reads this
 ## before its first command, and a login bash after /etc/profile has rebuilt PATH, so the git it runs is the guard’s
 ## whatever that shell does to PATH afterwards.

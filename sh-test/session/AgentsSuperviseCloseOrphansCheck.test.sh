@@ -33,7 +33,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 for rigInclude in Registries RunProcesses RunProcessesBegan RunState RunLeft RunRecords SessionStore SpawnSandbox ; do
-	. "$rigPackage"/sh-lib/*/AgentsTools.$rigInclude.include || { echo "⛔ ERROR: the registries' functions could not be sourced: $rigInclude -- refusing to report a result" >&2 ; exit 1 ; }
+	. "$rigPackage"/sh-lib/*/AgentsTools.$rigInclude.decl.include || { echo "⛔ ERROR: the registries' functions could not be sourced: $rigInclude -- refusing to report a result" >&2 ; exit 1 ; }
 done
 type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || { echo "⛔ ERROR: AgentsToolsRunProcessesBegan is not defined -- refusing to report a result" >&2 ; exit 1 ; }
 type AgentsToolsSpawnSandboxSessionRigTermNoteInto > /dev/null 2>&1 || { echo "⛔ ERROR: AgentsToolsSpawnSandboxSessionRigTermNoteInto is not defined -- refusing to report a result" >&2 ; exit 1 ; }

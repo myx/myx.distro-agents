@@ -90,11 +90,3 @@ AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
 	[ -z "$memberId" ] || printf '%s\n' "$memberId"
 	return 0
 }
-
-## The cached person whose handle, real name or display name is the text, ASCII case-insensitive: "<member> TAB <id>" per match.
-AgentsToolsSlackIdentitiesCommsSlackMentionFindByName(){ ## text
-	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
-	local rowsFile ; AgentsToolsSlackIdentities rowsFile
-	[ -s "$rowsFile" ] || return 0
-	LC_ALL=C awk -F= -v wantText="$1" 'BEGIN { wantText = tolower( wantText ) ; } index( $0, "=" ) > 1 && NF >= 6 && $2 != "-" && ( tolower( $3 ) == wantText || tolower( $4 ) == wantText || tolower( $5 ) == wantText ) { printf "%s\t%s\n", $1, $2 ; }' "$rowsFile"
-}

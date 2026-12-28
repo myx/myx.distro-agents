@@ -6,7 +6,7 @@
 ## A TOOLING CALL is a `.fn.sh`, wherever it lies, a workspace console, or `Distro <Tool>` (the other, not recommended, form).
 ## The SELECTED WORKSPACE is the folder of the nearest `Distro*Console.sh` on the caller stack, else the MMDAPP the MCP call
 ## or the harness selected. A call whose MMDAPP is not the selected workspace is rejected, naming how to select it properly.
-## Read by the guard folder's bash-env.sh before a tooling call's first command, and by the guard `git` (GitWrite).
+## Read by the guard folder's bash-env.sh before a tooling call's first command (its copy tooling-call.sh), and by the guard `git` (GitWrite).
 ##
 ##   AgentsToolsToolingCall <tooling call>                  rc 0 where the call's MMDAPP is the selected workspace, the pass kept
 ##                                                          as MDAT_GIT_GUARD_TOOLING=<MMDAPP>|<pid>; else the rejection on stderr, rc 1

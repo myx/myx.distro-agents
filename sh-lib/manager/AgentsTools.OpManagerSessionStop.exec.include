@@ -44,6 +44,7 @@
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+		type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
 		while IFS= read -r stopRecord ; do
 			[ -n "$stopRecord" ] && [ -f "$stopRecord" ] || continue
 			[ "$( AgentsToolsFrontmatterKey "$stopRecord" status )" = "spawn-started" ] || continue
@@ -55,7 +56,6 @@
 				stopOutcome="already-dismissed"
 			else
 				stopOutcome="dismissed"
-				type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
 				AgentsToolsRunDismiss "$stopSpawn" "$stopBy" > /dev/null 2>&1 || stopOutcome="failed"
 			fi
 			printf 'stop\t%s\t%s\t%s\t%s\n' "$stopId" "$stopSpawn" "${stopMember:--}" "$stopOutcome"

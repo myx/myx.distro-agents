@@ -11,6 +11,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigHere/session/AgentsTools.SessionComms.decl.include" ] || rigRefuse "the thread's functions are not at the origin this workspace resolves: $rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's owner-writes helper is missing from the package"
 rigTmp="$( rigTempDir AgentsCommsActivityPassCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -31,7 +32,7 @@ rigRun(){ ## spawn id, status, owner, thread, log lines... -- one record and its
 	local runId="$1" runStatus="$2" runOwner="$3" runThread="$4" runLog="$rigWs/.local/agents/sessions/$1/session.log"
 	shift 4
 	mkdir -p "$rigWs/.local/agents/spawned/$runId" "$rigWs/.local/agents/sessions/$runId"
-	printf '%s\n' '---' "spawn-id: $runId" "status: $runStatus" "owner: $runOwner" ${runThread:+"agent-log-thread: $runThread"} "output-file: $runLog" '---' > "$rigWs/.local/agents/spawned/$runId/$runId.spawn.md"
+	printf '%s\n' '---' "spawn-id: $runId" "status: $runStatus" "owner: $runOwner" ${runThread:+"agent-log-thread: $runThread"} "output-file: $runLog" '---' | rigOwnerSpawnPut "$runId" || rigRefuse "the spawn record of $runId could not be written"
 	printf '%s\n' "$@" > "$runLog"
 }
 rigOutbox(){ ## channel-thread dir name -- how many posts wait in it
@@ -47,6 +48,8 @@ type AgentsToolsSessionComms > /dev/null 2>&1 || rigRefuse "AgentsToolsSessionCo
 ## The list of started records is kept for MDAT_STARTED_RECORDS_SECONDS in the product, and the rows below add runs between passes, so they read it fresh; the kept list has its own rows at the end.
 export MDAT_STARTED_RECORDS_SECONDS=0
 rigLive=yes
+## The pass loads SessionSeats, which defines the liveness function; load it before our stand-in so ours stays in force.
+type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$rigHere/session/AgentsTools.SessionSeats.decl.include"
 AgentsToolsSessionRecordLive(){ [ "$rigLive" = yes ] ; }
 rigAt=1800000000
 rigA=aaaa1111-0000-0000-0000-000000000001
@@ -118,6 +121,8 @@ rm -f "$rigWs/.local/agents/schedule/started.records"
 rigListA="$( MDAT_STARTED_RECORDS_SECONDS=60 AgentsToolsStartedRecordsSpawned | wc -l | tr -d ' ' )"
 rigG=gggg7777-0000-0000-0000-000000000007
 rigRun "$rigG" spawn-started magic-tester CRIGKEPT:1793000000.000800 '  -> tool: Read'
+## The kept list is not written when its stamp is of the current second; let the new folder's second pass.
+sleep 1
 rigListB="$( MDAT_STARTED_RECORDS_SECONDS=60 AgentsToolsStartedRecordsSpawned | wc -l | tr -d ' ' )"
 rigListC="$( MDAT_STARTED_RECORDS_SECONDS=0 AgentsToolsStartedRecordsSpawned | wc -l | tr -d ' ' )"
 rigAssert "the first call reads the tree, a call within the TTL still sees the run made since (its folder is newer than the list was kept with), and TTL 0 reads the tree again" "$(( rigListB - rigListA )):$(( rigListC - rigListA ))" "1:1"

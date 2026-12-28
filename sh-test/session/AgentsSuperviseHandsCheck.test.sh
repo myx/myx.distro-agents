@@ -180,7 +180,7 @@ rigAssert "two items are added" "$rigRc $( printf '%s\n' "$rigOut" | awk -F'\t' 
 rigAssert "the list now ends with them" \
 	"$( grep -c -e '^- \[ \] Re-run the check$' -e '^- \[ \] Report the count$' "$rigAgents/spawned/$rigRunBare/magic-developer.checklist.md" )" "2"
 rigAssert "and the next whole-list write is told of them" \
-	"$( grep -c -e '^- \[ \] Re-run the check$' -e '^- \[ \] Report the count$' "$rigAgents/spawned/$rigRunBare/magic-developer.checklist.md.added" )" "2"
+	"$( grep -c -x -e "parent"$'\t'"Re-run the check" -e "parent"$'\t'"Report the count" "$rigAgents/spawned/$rigRunBare/magic-developer.checklist-sources.md" )" "2"
 rigAssert "the items already on the list are untouched" \
 	"$( grep -c -e '^- \[~\] Rig step one' -e '^- \[ \] Rig step two$' "$rigAgents/spawned/$rigRunBare/magic-developer.checklist.md" )" "2"
 

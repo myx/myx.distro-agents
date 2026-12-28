@@ -210,7 +210,7 @@ rigAssert "a note that Slack refuses does not stop the close: the record is clos
 rigAssert "and one line of the run's log says that the thread of the requesting session was not told" \
 	"$( grep -c -F "the handback-missing line was not posted in $rigParentThread" "$rigLog" 2> /dev/null )" "1"
 
-echo "-- 3. a run that handed back: no second message where its handback stands, and told as ended where it stands elsewhere --"
+echo "-- 3. a run that handed back: no second message where its handback stands --"
 rigStart handed-there "${rigAsParent[@]}" --session-new
 printf '%s\n' '{"outcome":"the rig step is done"}' > "$rigDir/handback-first"
 rigLetGo
@@ -218,15 +218,7 @@ rigEnded
 rigAssert "control: its handback was posted in the thread of the session that requested it, and its item entered review by it" \
 	"$( rigNotes "$rigDir" 'the rig step is done' | awk '{ print $1, $2 ; }' ):$( sed -n 's/^review-reason: //p' "$rigData/board/review/$rigItem.md" 2> /dev/null )" "${rigParentThread%%:*} ${rigParentThread#*:}:handback"
 rigAssert "the run then ends: no note of its end is posted, there or anywhere" "$( rigNoteCount "$rigDir" 'ended its run' ):$( rigHeader "$rigRecord" status )" "0:spawn-succeeded"
-rigStart handed-elsewhere "${rigAsParent[@]}" --session-new
-printf '%s\n' '{"to":"session-current","outcome":"the rig step is done"}' > "$rigDir/handback-first"
-rigOwnThread="$( rigHeader "$rigRecord" session-thread )"
-rigLetGo
-rigEnded
-rigAssert "control: a run that hands back in its own session thread: its handback stands there, not in the thread of the session that requested it" \
-	"$( rigNotes "$rigDir" 'the rig step is done' | awk '{ print $2 ; }' )" "${rigOwnThread#*:}"
-rigAssert "its end is told in the thread of the session that requested it, addressed to the member that requested it" "$( rigNotes "$rigDir" 'ended its run' )" "${rigParentThread%%:*} ${rigParentThread#*:} $rigToB"
-rigAssert "in words of its own: that it ended, and that its handback is in another thread" "$( rigNoteText "$rigDir" 'ended its run' )" "🏁 rig-member-a ended its run \`$( rigShort )\`. Its handback was posted in another thread, not in this one."
+## A handback takes no target: it goes where its run reports (S12.309; AgentsPostAddresseeCheck).
 ## A native CLI's log shows the call in a form no pattern reads, so the close believes the transcript.
 rigStart handed-native "${rigAsParent[@]}" "${rigJoined[@]}"
 printf '%s\n' '{"outcome":"the rig step is done"}' > "$rigDir/handback-first"
@@ -245,8 +237,8 @@ rigRead(){ ## run, its output file -- what the one reading says of it, its lines
 rigRunOf(){ local runFile="" ; { IFS= read -r runFile < "$rigTmp/$1/record" ; } 2> /dev/null || : ; runFile="${runFile##*/}" ; printf '%s' "${runFile%.spawn.md}" ; } ## scenario -- the run of it
 printf '📦 PostHandback\n' > "$rigTmp/harness-shaped.log"
 printf '  -> tool: Report the rig step back to whoever asked for it —\n       mcp__myx_distro__PostHandback\n' > "$rigTmp/native-shaped.log"
-rigAssert "the one reading, by the transcript of a run: the native-shaped run gave one handback, to where a handback goes that names no place; the one that handed back in its own thread gave one there; the one that ended with none gave none" \
-	"[$( rigRead "$rigNativeRun" "$rigNativeLog" )][$( rigRead "$( rigRunOf handed-elsewhere )" "" )][$( rigRead "$( rigRunOf joined )" "$rigWs/.local/agents/sessions/$( rigRunOf joined )/session.log" )]" "[to: ][to:session-current ][]"
+rigAssert "the one reading, by the transcript of a run: each handed-back run gives one line with no place name, since a handback takes no target; the one that ended with none gives none" \
+	"[$( rigRead "$rigNativeRun" "$rigNativeLog" )][$( rigRead "$( rigRunOf handed-there )" "" )][$( rigRead "$( rigRunOf joined )" "$rigWs/.local/agents/sessions/$( rigRunOf joined )/session.log" )]" "[to: ][to: ][]"
 rigAssert "and by the output, only where the transcript holds none or the run has no transcript: seen where the output holds the harness's line of the call; nothing where it holds the two lines of a native log, which no pattern reads; nothing with no output" \
 	"[$( rigRead "$( rigRunOf joined )" "$rigTmp/harness-shaped.log" )][$( rigRead "rig-no-transcript-$$" "$rigTmp/harness-shaped.log" )][$( rigRead "rig-no-transcript-$$" "$rigTmp/native-shaped.log" )][$( rigRead "rig-no-transcript-$$" "" )]" "[seen ][seen ][][]"
 rigAssert "a run whose transcript holds its handback is read by it, whatever the output: the same line, with the harness's line beside it" "[$( rigRead "$rigNativeRun" "$rigTmp/harness-shaped.log" )]" "[to: ]"
@@ -306,16 +298,15 @@ rigAssert "its words: that it stopped on the provider usage limit, and the date 
 	"$( LC_ALL=C grep -h -F -- "The run \`${rigLimitRun:0:8}\` of rig-member-a $rigLimitText." "$rigData/inboxes/rig-member-b/incoming"/inquiry-*.md 2> /dev/null | sed -n 1p )" \
 	"⏳ The run \`${rigLimitRun:0:8}\` of rig-member-a $rigLimitText."
 
-echo "-- 4e. a record closed before the store held a flag is still told: the record's own reason is read --"
+echo "-- 4e. a record's old end-reason is not the store's provider flag --"
 rigLimitOld="rtl4e$$x"
 mkdir -p "$rigTmp/s4e"
 printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\n%s: rig-member-b\ntracking-name: %s\nhost: %s\nworkspace: ws\nowner: rig-member-a\nstatus: spawn-failed\nend-reason: %s\nsession-thread: CRIGOWN4E:1700000004.000500\n---\n' \
 	"$rigLimitOld" "$rigLimitOld" "$rigReportsTo" "$rigLimitOld" "$rigHost" "$( cat "$rigLimitFixture" )" | rigOwnerSpawnPut "$rigLimitOld" || rigRefuse "the record of $rigLimitOld was not written"
 printf '%s\n' ". \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib\"/*/AgentsTools.SpawnSandbox.decl.include ; . \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib\"/*/AgentsTools.SpawnProxyNotices.decl.include ; . \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib\"/*/AgentsTools.SpawnProxyClose.decl.include ; AgentsToolsSpawnProxyNoticesEndNotice '$rigSp/$rigLimitOld/$rigLimitOld.spawn.md' missing ; printf 'SAID=%s\\n' \"\$agentsSpawnProxyEndNoticeSaid\"" \
 	| rigEnv "$rigTmp/s4e" bash "$rigTool" --intern-mcp-execute > "$rigTmp/s4e/out" 2>&1
-rigAssert "the record's reason alone is enough: the same two facts, read from the record" \
-	"$( grep -c -x 'SAID=posted' "$rigTmp/s4e/out" ):$( LC_ALL=C grep -h -F -- "The run \`${rigLimitOld:0:8}\` of rig-member-a $rigLimitText." "$rigData/inboxes/rig-member-b/incoming"/inquiry-*.md 2> /dev/null | sed -n 1p )" \
-	"1:⏳ The run \`${rigLimitOld:0:8}\` of rig-member-a $rigLimitText."
+rigAssert "the record's end-reason alone is not the flag: the run is told, without the provider usage-limit line" \
+	"$( grep -c -x 'SAID=posted' "$rigTmp/s4e/out" ):$( LC_ALL=C grep -h -F -- "The run \`${rigLimitOld:0:8}\` of rig-member-a $rigLimitText." "$rigData/inboxes/rig-member-b/incoming"/inquiry-*.md 2> /dev/null | awk 'END { print NR + 0 ; }' )" "1:0"
 
 echo "-- 4f. a run that any other provider refusal ended is told too, with the reason (sketch 3.6) --"
 rigRefusedRun="rtl4f$$x"
@@ -374,8 +365,8 @@ rigAssert "a killed run that had handed back is still told as killed, in that th
 ## Ended by a member's TaskStop: the member of the session that requested it stops it, by the served tool.
 rigStart stopped "${rigAsParent[@]}" --session-new
 printf '{"task_id":"%s"}\n' "$( rigRunId )" | ( cd "$rigWs" && rigEnv "$rigDir" "${rigAsParent[@]}" bash "$rigHarness" --intern-tool TaskStop ) > "$rigDir/stop.out" 2>&1
-rigAssert "control: the TaskStop of rig-member-b ends the run, and the ending is recorded in its transcript under that member" \
-	"$( grep -c '^STOP-RESULT: STOPPED' "$rigDir/stop.out" ):$( LC_ALL=C grep -h -c -E '^[0-9TZ:-]+ ENDING .* by=rig-member-b text="taskstop: ' "$rigData"/audit/*/session-*"$( rigShort )"*.log 2> /dev/null | sed -n 1p ):$( rigHeader "$rigRecord" killed-by )" "1:1:"
+rigAssert "control: the TaskStop of rig-member-b ends the run, records its ending under that member and marks the record TaskStop" \
+	"$( grep -c '^STOP-RESULT: STOPPED' "$rigDir/stop.out" ):$( LC_ALL=C grep -h -c -E '^[0-9TZ:-]+ ENDING .* by=rig-member-b text="taskstop: ' "$rigData"/audit/*/session-*"$( rigShort )"*.log 2> /dev/null | sed -n 1p ):$( rigHeader "$rigRecord" killed-by )" "1:1:TaskStop"
 rigWaitFor 180 rigRecordClosed ; rigWaitFor 180 rigHasEnded "$rigShell"
 rigAssert "it is told as stopped, and by which member, in the thread of the session that requested it; no note of a missing handback beside it" \
 	"$( rigNoteText "$rigDir" 'with TaskStop' | LC_ALL=C sed -E 's/<!date\^[0-9]+\^[^|]*\|[^>]*>/WHEN/' ):$( rigNotes "$rigDir" 'with TaskStop' ):$( rigNoteCount "$rigDir" 'posted no handback' )" \
@@ -455,8 +446,8 @@ rigLetGo
 rigWaitFor 180 rigRecordClosed ; rigWaitFor 180 rigHasEnded "$rigShell"
 ## The run of 6: closed by the advance pass, its item in review.
 rigReturn advance "$rigDeadItem"
-rigAssert "a run the advance pass closed, its record ended without close: its reviewer returns its item, and the member is started again the same way" \
-	"$( rigHeader "$rigSp/$rigDead/$rigDead.spawn.md" status ):$( rigRestarted "$rigDeadItem" "$rigDead" "$rigDead" "$rigDead" )" "spawn-ended-without-close:1:running:run-of-its-own:same-session:same-sandbox:$rigDeadItem"
+rigAssert "a run the advance pass closed: its reviewer returns its item, which restarts on the same session record" \
+	"$( rigHeader "$rigSp/$rigDead/$rigDead.spawn.md" status ):$( rigRestarted "$rigDeadItem" "$rigDead" "$rigDead" "$rigDead" )" "spawn-started:1:running:the-same-run:same-session:same-sandbox:$rigDeadItem"
 rigLetGo
 rigWaitFor 180 rigRecordClosed ; rigWaitFor 180 rigHasEnded "$rigShell"
 
@@ -482,11 +473,11 @@ rigAssert "each line of an end takes those words after its own, and stands as it
 	"$( for rigLine in handback-missing run-ended run-killed run-stopped run-bound ; do ASKP_F_member=k ASKP_F_run=r ASKP_F_by=b ASKP_F_seconds=1 ASKP_F_unrequested=UNREQUESTED rigBlock "Session/$rigLine" | grep -c ' UNREQUESTED$' | LC_ALL=C tr '\n' ' ' ; done )" "1 1 1 1 1 "
 ## Each text by words only it has is held by no code line; a comment line is no code.
 ## The bracket form is the template's: `with TaskStop` alone is also the tooling's wording for a task handle.
-for rigPhrase in 'posted no handback' 'Its handback was posted in another thread' 'was killed from the console' 'with TaskStop[[, {{at}}]]' 'was ended by the tooling' 'No session requested this run' ; do
+for rigPhrase in 'posted no handback' 'Its handback was posted in another thread' 'was killed from the console by' 'with TaskStop[[, {{at}}]]' 'was ended by the tooling' 'No session requested this run' ; do
 	rigAssert "no code line holds: $rigPhrase" "$( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigLib"/*/*.sh "$rigLib"/*/*.include "$rigPackage/sh-scripts"/*.sh 2> /dev/null | grep -c -F -- "$rigPhrase" || : )" 0
 done
 rigAssert "one function tells the end of a run, whoever closes it: the supervising shell in both its closes, and the housekeeping pass" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigLib"/*/AgentsTools.InternOpAgentSpawnProxy.exec.include "$rigLib"/*/AgentsTools.SpawnProxyWaitClose.exec.include | grep -c -F 'AgentsToolsSpawnProxyNoticesEndNotice "$sandboxTracking"' ):$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigLib"/*/AgentsTools.BoardHousekeeping.decl.include | grep -c -F 'AgentsToolsSpawnProxyNoticesEndNotice "$recordPath"' ):$( cat "$rigLib"/*/*.include "$rigLib"/*/*.sh | grep -c -E '^AgentsToolsSpawnProxyNotices(EndNotice)?\(\)\{' )" "2:1:2"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigLib"/*/AgentsTools.InternOpAgentSpawnProxy*.exec.include "$rigLib"/*/AgentsTools.SpawnProxyWaitClose.exec.include | grep -c -F 'AgentsToolsSpawnProxyNoticesEndNotice "$sandboxTracking"' ):$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigLib"/*/AgentsTools.BoardHousekeeping.decl.include | grep -c -F 'AgentsToolsSpawnProxyNoticesEndNotice "$recordPath"' ):$( cat "$rigLib"/*/*.include "$rigLib"/*/*.sh | grep -c -E '^AgentsToolsSpawnProxyNotices(EndNotice)?\(\)\{' )" "2:1:2"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SPAWN END NOTICE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

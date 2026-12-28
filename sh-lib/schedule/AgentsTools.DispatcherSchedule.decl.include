@@ -158,7 +158,7 @@ AgentsToolsDispatcherScheduleSpawn(){ ## key, the arguments of --spawn-session..
 			## Killed, finished or earlier-day sessions are dropped below, their tag read pointer kept first.
 			if [ -n "$spawnDutySession" ] ; then
 				## A run that ended with no handback is resumed in its session, so no handback mark is read.
-				! AgentsToolsDispatcherScheduleDutyKeptHeld "$spawnDutySession" || spawnDutyHeld=yes
+				! AgentsToolsDispatcherScheduleDutyKeptHeld "$spawnDutySession" "${spawnKey#work-duty.}" || spawnDutyHeld=yes
 			fi
 			## A session whose context does not load would kill every join, so it is dropped.
 			if [ -n "$spawnDutySession" ] && [ "$spawnDutyHeld" = no ] ; then
@@ -317,15 +317,20 @@ AgentsToolsDispatcherScheduleAutorun(){
 
 ## --- the work duty ---
 
-## rc 0 where a record of the session carries a kill mark; a run that ended with no handback leaves none.
-AgentsToolsDispatcherScheduleDutyKeptHeld(){ ## session
-	local heldRecord heldKilled
+## rc 0 where a record of the session carries a kill mark or the member gave its handback.
+AgentsToolsDispatcherScheduleDutyKeptHeld(){ ## session, member (may be empty)
+	local heldRecord heldKilled heldGiven
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
 	while IFS= read -r heldRecord ; do
 		[ -n "$heldRecord" ] || continue
 		AgentsToolsFrontmatterKeyInto heldKilled "$heldRecord" killed-at
 		[ -z "$heldKilled" ] || return 0
+		if [ -n "${2:-}" ] ; then
+			AgentsSessionChecklistFileInto heldGiven "$1" "$2" || heldGiven=""
+			[ -z "$heldGiven" ] || [ ! -f "${heldGiven%/*}/handback.given" ] || return 0
+		fi
 	done <<< "$( AgentsToolsSpawnedSessionRecords "$1" own )"
 	return 1
 }

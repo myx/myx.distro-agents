@@ -49,6 +49,9 @@ mkdir -p "$rigSp" "$rigAgents/sessions" "$rigAgents/pending" "$rigAgents/schedul
 rigBoardStates "$rigData" running review processed || rigRefuse "the rig could not be made: $rigTmp"
 printf 'rig\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 printf 'rig\n' > "$rigSkills/keeper-rig/keeper-rig.basic.md"
+## A start takes its CLI from a preset, so the rig names the normal tier's one, the stand-in console's.
+printf 'MDAT_WORKSPACE_MODE=team-rig\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost=unknown
 
 ## The stand-in console: it keeps the brief it was given, says which run and which item it is, and waits until this check lets

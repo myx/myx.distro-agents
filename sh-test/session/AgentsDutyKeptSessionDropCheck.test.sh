@@ -27,7 +27,7 @@ RIGCURL
 chmod +x "$rigTmp/bin/curl" || exit 1
 cat > "$rigWs/DistroAgentsConsole.sh" <<'RIGCONSOLE'
 #!/bin/sh
-## The stand-in records the CLI it was started with, where a launch marker is set.
+## --cli-configured stand-in: records the CLI it was started with, where a launch marker is set.
 [ -z "$MDAT_SPAWN_LAUNCH_MARKER" ] || printf 'claude-native\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
 echo rig-child-output
 exit 0
@@ -39,8 +39,8 @@ printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.ag
 printf -- '---\nname: %s\ndescription: rig member\n---\n' "$rigMember" > "$rigWs/.local/agents/members/$rigMember/SKILL.md"
 printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember/$rigMember.basic.md"
 printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember/$rigMember.armed.md"
-printf -- '---\ntype: routine\nexecutors: %s\ninvitees: none\nrequires-session-kind: standalone\nreview-by: none\n---\n# rig work duty\n\n## Steps\n\n1. rig\n' \
-	"$rigMember" > "$rigWs/.local/agents/members/$rigMember/$rigMember.work-duty.routine.md"
+printf -- '---\ntype: routine\nexecutors: %s\nmaintainers: %s\ninvitees: none\nrequires-session-kind: standalone\nreview-by: none\n---\n# rig work duty\n\n## Steps\n\n1. rig\n' \
+	"$rigMember" "$rigMember" > "$rigWs/.local/agents/members/$rigMember/$rigMember.work-duty.routine.md"
 
 rigPassCount=0
 rigFailCount=0
@@ -63,6 +63,7 @@ rigState(){ ## killed, finished, kept
 		printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\nstart-context: spawned\n' "$rigKeptSession" "$rigKeptSession"
 		printf 'host: %s\nworkspace: ws\nowner: %s\nroutine: %s\nstatus: spawn-failed\n' "$( hostname -s 2> /dev/null )" "$rigMember" "$rigMember.work-duty.routine.md"
 		printf 'started-at: %s\n' "$( date '+%Y-%m-%d %H:%M %z' )"
+		printf 'run-process: 999999 x\n'
 		[ "$1" = no ] || printf 'killed-by: human-owner\nkilled-at: %s\n' "$( date '+%Y-%m-%d %H:%M %z' )"
 		printf -- '---\n\n# Spawn session: %s\n' "$rigKeptSession"
 	} | rigOwnerSpawnPut "$rigKeptSession" || exit 1

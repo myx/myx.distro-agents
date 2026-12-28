@@ -539,9 +539,9 @@ rigAssert "MDAT_EVENT_TRACK_CHUNK_BYTES changes nothing: still one post, and one
 rigAssert "neither knob is read anywhere in sh-lib" \
 	"$( grep -r -l -e 'MDAT_EVENT_TRACK_CHUNK_BYTES' -e 'MDAT_EVENT_TRACK_POLL_SECONDS' -e 'ETP_CAP' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | awk 'END { print NR ; }' )" 0
 rigAssert "the feed polls every 4 s: with the 7 s window, under 12 s from a line to its send" \
-	"$( grep -c -e '^	local .*runFeed .* runPoll=4 ' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include )" 1
+	"$( grep -c -e '^	local .*runFeed .* runPoll=4 ' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeedPoll.decl.include )" 1
 rigAssert "the window is 7 s, in the loop and in the nap, and no 5 s window is left" \
-	"$( grep -c -e 'runNow - runSince )) -ge 7 ]' -e 'runSince + 7 - runNow' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include ):$( grep -c -e 'runSince + 5' -e 'runSince )) -ge 5' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include )" 2:0
+	"$( grep -c -e 'runNow - runSince )) -ge 7 ]' -e 'runSince + 7 - runNow' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeedPoll.decl.include ):$( grep -c -e 'runSince + 5' -e 'runSince )) -ge 5' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeedPoll.decl.include )" 2:0
 
 echo "-- no line ends a post early, and the feed sends its posts in order --"
 type AgentsToolsEventTrackFeedPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include

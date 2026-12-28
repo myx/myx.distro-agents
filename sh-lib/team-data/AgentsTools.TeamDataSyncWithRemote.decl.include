@@ -62,10 +62,10 @@ AgentsToolsTeamDataPrepareSyncLocked(){ ## where, branch
 	AgentsToolsTeamDataSettle 60 || :
 	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
 	AgentsToolsTeamDataBound "the store's fetch before a pull" git -C "$MDAT_DATA_ROOT" fetch -q origin "refs/heads/$prepareBranch" > /dev/null || :
+	type AgentsToolsTeamDataCommitPathsNow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommitPathsNow.decl.include"
 	while IFS= read -r preparePath ; do
 		[ -n "$preparePath" ] || continue
 		[ -n "$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- "$preparePath" 2> /dev/null )" ] || continue
-		type AgentsToolsTeamDataCommitPathsNow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommitPathsNow.decl.include"
 		AgentsToolsTeamDataCommitPathsNow "the store's uncommitted change to a path origin also moved, carried so the pull need not refuse" "${MDAT_DATA_ROOT%/}/$preparePath"
 		[ -z "$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- "$preparePath" 2> /dev/null )" ] || prepareLeft="$prepareLeft $preparePath"
 	done < <( git -C "$MDAT_DATA_ROOT" diff --name-only HEAD FETCH_HEAD 2> /dev/null )

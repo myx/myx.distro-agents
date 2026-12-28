@@ -89,3 +89,9 @@ AgentsToolsSlackIdentitiesSlackIdentityPairs(){
 	[ -s "$rowsFile" ] || return 0
 	LC_ALL=C awk -F= 'index( $0, "=" ) > 1 && $1 ~ /^[A-Za-z0-9_.-]+$/ && $2 ~ /^[A-Z0-9]+$/ { print $2 "=" $1 ; }' "$rowsFile"
 }
+## The cached person whose handle, real name or display name is the text, ASCII case-insensitive: "<member> TAB <id>" per match.
+AgentsToolsSlackIdentitiesCommsSlackMentionFindByName(){ ## text
+	local rowsFile ; AgentsToolsSlackIdentities rowsFile
+	[ -s "$rowsFile" ] || return 0
+	LC_ALL=C awk -F= -v wantText="$1" 'BEGIN { wantText = tolower( wantText ) ; } index( $0, "=" ) > 1 && NF >= 6 && $2 != "-" && ( tolower( $3 ) == wantText || tolower( $4 ) == wantText || tolower( $5 ) == wantText ) { printf "%s\t%s\n", $1, $2 ; }' "$rowsFile"
+}

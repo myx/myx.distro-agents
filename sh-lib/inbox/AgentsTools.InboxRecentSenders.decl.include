@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+
+## AgentsTools.InboxRecentSenders.decl.include -- the kept sender/recency lookup for inquiry routing.
+## A successful inbox write moves `<cache>.stamp`; while that stamp heads the cache, a sender's row is
+## its latest file mtime plus one day, read with no directory walk. A missing or unusable stamp is unknown.
+
+AgentsToolsInboxRecentSenderTouch(){ ## inbox member
+	local touchMember="${1:-}" touchRoot touchStamp
+	case "$touchMember" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	touchRoot="${MMDAPP%/}/.local/agents"
+	mkdir -p "$touchRoot" 2> /dev/null || return 1
+	touchStamp="$touchRoot/inbox-recent-senders.$touchMember.stamp"
+	printf x > "$touchStamp" 2> /dev/null || return 1
+}
+
+AgentsToolsInboxRecentSenderFound(){ ## inbox member, sender -- 0 recent, 1 none (valid lookup), 2 unknown
+	local foundOwner="${1:-}" foundFrom="${2:-}" foundRoot foundCache foundStamp foundStampNow foundNow foundHead=""
+	local foundTemp foundFile foundAt foundExpiry foundSender foundLookup
+	case "$foundOwner" in ''|.|..|*/*|*[[:space:]]*) return 2 ;; esac
+	case "$foundFrom" in ''|.|..|*/*|*[[:space:]]*|*$'\t'*) return 2 ;; esac
+	[ -n "${MMDAPP:-}" ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 2
+	foundRoot="${MDAT_DATA_ROOT%/}/inboxes/$foundOwner"
+	[ -d "$foundRoot" ] || return 1
+	foundCache="${MMDAPP%/}/.local/agents/inbox-recent-senders.$foundOwner"
+	foundStamp="$foundCache.stamp"
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	AgentsToolsFileMtime foundStampNow "$foundStamp" || return 2
+	[ -f "$foundCache" ] && IFS= read -r foundHead < "$foundCache" || :
+	if [ "$foundHead" != "stamp:$foundStampNow" ] ; then
+		mkdir -p "${foundCache%/*}" 2> /dev/null || return 2
+		foundTemp="$( mktemp "$foundCache.XXXXXX" 2> /dev/null )" || return 2
+		printf 'stamp:%s\n' "$foundStampNow" > "$foundTemp" 2> /dev/null || { rm -f "$foundTemp" ; return 2 ; }
+		while IFS= read -r foundFile ; do
+			[ -n "$foundFile" ] || continue
+			AgentsToolsFileMtime foundAt "$foundFile" || continue
+			foundExpiry=$(( foundAt + 86400 ))
+			while IFS= read -r foundSender ; do
+				[ -n "$foundSender" ] || continue
+				printf '%s\t%s\n' "$foundSender" "$foundExpiry" >> "$foundTemp" 2> /dev/null || { rm -f "$foundTemp" ; return 2 ; }
+			done <<< "$( LC_ALL=C sed -n 's/^from: //p' "$foundFile" 2> /dev/null )"
+		done <<< "$( find "$foundRoot" -name '*.md' -mtime -1 -print 2> /dev/null )"
+		mv -f "$foundTemp" "$foundCache" 2> /dev/null || { rm -f "$foundTemp" ; return 2 ; }
+		foundHead="stamp:$foundStampNow"
+	fi
+	AgentsToolsFileMtime foundAt "$foundStamp" || return 2
+	[ "$foundAt" = "$foundStampNow" ] || return 2
+	foundNow="$( date +%s 2> /dev/null )" || return 2
+	LC_ALL=C awk -F'\t' -v wantSource="$foundFrom" -v nowEpoch="$foundNow" 'NR > 1 && $1 == wantSource && $2 + 0 > nowEpoch { found = 1 ; } END { exit ! found ; }' "$foundCache" 2> /dev/null
+	foundLookup=$?
+	case "$foundLookup" in
+		0) return 0 ;;
+		1) return 1 ;;
+		*) return 2 ;;
+	esac
+}

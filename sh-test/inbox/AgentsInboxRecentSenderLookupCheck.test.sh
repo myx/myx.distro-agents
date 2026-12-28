@@ -45,9 +45,13 @@ rigOp(){ ## result file, op and arguments...
 rigFindsOnInbox(){ LC_ALL=C grep -c -F -- "$rigData/inboxes/rig-member" "$rigTmp/find.calls" 2> /dev/null || : ; }
 rigInOwn(){ [ -f "$rigData/inboxes/$1/incoming/$2" ] && printf yes || printf no ; }
 
-printf 'a recent note from the target\n' | RIG_AGENT=rig-target rigOp "$rigTmp/note" \
-	--upsert-inbox-note --team-member rig-member note-20261228T0400Z-rig-recent.md
+mkdir -p "$rigData/inboxes/rig-member/incoming" || exit 1
+printf -- '---\ntype: note\nfrom: rig-target\n---\n\nrecent\n' \
+	> "$rigData/inboxes/rig-member/incoming/note-20261228T0400Z-rig-recent.md" || exit 1
+printf 'a self note, exercising the real inbox writer\n' | RIG_AGENT=rig-member rigOp "$rigTmp/note" \
+	--upsert-inbox-note --team-member rig-member note-20261228T0400Z-rig-self.md
 rigAssert "the recent note from rig-target is in rig-member's inbox" "$( rigInOwn rig-member note-20261228T0400Z-rig-recent.md )" yes
+rigAssert "the real inbox writer left its recency stamp" "$( [ -f "$rigTmp/ws/.local/agents/inbox-recent-senders.rig-member.stamp" ] && printf yes || printf no )" yes
 
 rigOne=inquiry-20261228T0401Z-rig-route-one.md
 rigTwo=inquiry-20261228T0402Z-rig-route-two.md

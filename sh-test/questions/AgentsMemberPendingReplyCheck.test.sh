@@ -257,7 +257,7 @@ rigA1=22222222-0000-0000-0000-000000000001 ; rigA2=22222222-0000-0000-0000-00000
 rigAsk2 "$rigA1" reply-pending "$rigHost" "rig-asker-one-$$" "May the rig keep list one?"
 rigAsk2 "$rigA2" reply-pending "$rigHost" "rig-asker-two-$$" "May the rig keep list two?"
 rigAsk2 "$rigA3" reply-received "$rigHost" "rig-asker-one-$$" "May the rig keep list three?"
-rigOwnerData="$rigTmp/data2" rigOwnerBoardWrite running "task-rig-blocked.md" -- '---\nblocked-on: human\nsession-id: s-rig-board\nowner: magic-tester\n---\n'
+rigOwnerData="$rigTmp/data2" rigOwnerWs="$rigWs2" rigOwnerBoardWrite running "task-rig-blocked.md" -- '---\nblocked-on: human\nsession-id: s-rig-board\nowner: magic-tester\n---\n'
 ## A stale registry: the third ask still open, a row of a gone record, no row for the board item.
 rigStale2(){
 	{
@@ -413,6 +413,7 @@ rigAssert "one record by its id says the same of its asker" "$( rigAskerOf asker
 rigAssert "and still rebuilds nothing"                "$( ls -i "$rigReg2" | awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )" "$rigRegBefore"
 ## The process ends: the next read says so, with no record changed.
 LC_ALL=C grep -v '^910001 ' "$rigTmp/ps.list" > "$rigTmp/ps.list.next" && mv "$rigTmp/ps.list.next" "$rigTmp/ps.list"
+rm -f "$rigWs2/.local/temp/ps-args.txt"
 rigStoreBefore="$( cat "$rigStore2"/*.md | cksum )"
 rigOp2 askers2 --read-pending-reply --team-member magic-tester
 rigAssert "once its process is gone the next read says so" "$( rigAskerOf askers2 1 ):$( rigAskerOf askers2 4 )" "no-process:running"

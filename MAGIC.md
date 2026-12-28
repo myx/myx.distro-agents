@@ -763,6 +763,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 
 - `permission-refusal-record`: A refused harness call writes `.local/agents/sessions/<id>/refusal-<uuid>.md` through `--intern-op-permission-refusal-log`, and its result carries `REFUSAL-ID:`.
+- `permission-refusal-index`: `$MMDAPP/.local/agents/refusal-index/<refusal-id>` names the session holding that refusal record, one file per refusal id, and the session's `refusals.index` lists its refusal ids. `--intern-op-permission-refusal-log` writes both as the record is made. `AgentsToolsPermissionRefusalRecordInto` tries the named session's record first, then this index, then `AgentsToolsSessionStoreSessionFoldersFind`; the walk backfills both where either is missing or unusable.
 - `permission-shown-target`: A permission post shows its target as `<place>:<relative path>`, never the absolute path beside it. A place name is never guessed back from a path.
 - `permission-grant-keys`: Grants are keyed by session, member, tool and target, taken from the record, never the ask's text. Allow-once is spent by `mkdir consumed/<id>` and lapses after `MDAT_PERMISSION_ONCE_TTL`.
 - `permission-holds-layers`: A permission is `<tool>:<target>`. A member holds it through the first layer that has it: human-owner, floor, standing rows of the grants index, the running routine's `access-control:` allows, then session and task grants. `cred` and `spend` are the human-owner's unless a grant or a routine he maintains names them.

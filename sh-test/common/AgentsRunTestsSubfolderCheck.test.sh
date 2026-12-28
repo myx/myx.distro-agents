@@ -104,10 +104,10 @@ rigAssert "no fixture of check-fixtures/ ends in .test.sh: each is named by its 
 rigAssert "control: check-fixtures/ is read, and holds fixtures" "$( ls "$rigPackage/sh-test/check-fixtures" | awk 'END { print ( NR >= 10 ) ? "fixtures" : NR ; }' )" "fixtures"
 rigAssert "no two checks of sh-test and its subfolders share a name" \
 	"$( cd "$rigPackage/sh-test" && ls *.test.sh */*.test.sh 2> /dev/null | sed 's|.*/||' | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C tr '\n' ' ' )" ""
-rigAssert "nothing stands in sh-test itself but the runner and its timing instrument: every check is in the folder of the sh-lib system it is about" \
-	"$( cd "$rigPackage/sh-test" && for rigTop in * ; do [ -f "$rigTop" ] && printf '%s ' "$rigTop" ; done )" "AgentsRunTests.sh AgentsSweepTimingInstrument.sh "
-rigAssert "every folder of sh-test but check-fixtures is named after a folder of sh-lib, this package's or the .local package's whose system it checks" \
-	"$( cd "$rigPackage/sh-test" && for rigTop in */ ; do rigTop="${rigTop%/}" ; [ "$rigTop" = check-fixtures ] || [ -d "$rigPackage/sh-lib/$rigTop" ] || [ -d "${rigPackage%/*}/myx.distro-.local/sh-lib/$rigTop" ] || printf '%s ' "$rigTop" ; done )" ""
+rigAssert "the top-level files are the runner, its sweep check and timing instrument, triage.md, and the package-wide checks and scans" \
+	"$( cd "$rigPackage/sh-test" && for rigTop in * ; do [ -f "$rigTop" ] && printf '%s ' "$rigTop" ; done )" "AgentsAwkCallerVarsCheck.test.sh AgentsAwkCallerVarsScan.awk AgentsFunctionCallsDefinedCheck.test.sh AgentsFunctionCallsDefinedScan.awk AgentsRunTests.sh AgentsRunTestsSweepCheck.test.sh AgentsSweepTimingInstrument.sh triage.md "
+rigAssert "every folder of sh-test but check-fixtures is named after a folder of sh-lib or is one of the package-wide test families" \
+	"$( cd "$rigPackage/sh-test" && for rigTop in */ ; do rigTop="${rigTop%/}" ; if [ "$rigTop" != check-fixtures ] && [ "$rigTop" != runner ] && [ "$rigTop" != solid ] && [ "$rigTop" != text ] && [ "$rigTop" != live ] ; then [ -d "$rigPackage/sh-lib/$rigTop" ] || [ -d "${rigPackage%/*}/myx.distro-.local/sh-lib/$rigTop" ] || printf '%s ' "$rigTop" ; fi ; done )" ""
 rigAssert "control: sh-test holds folders of checks, the harness's and the manager's among them" \
 	"$( cd "$rigPackage/sh-test" && ls -d harness manager 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "harness manager "
 

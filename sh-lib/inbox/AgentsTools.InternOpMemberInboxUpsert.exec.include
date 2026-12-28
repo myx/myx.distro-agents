@@ -329,6 +329,8 @@ case "$1" in
 		## A store that cannot be written refuses the write as the gate does: said, and nothing else done (no move, no stamp, no poke).
 		printf '%s\n' "$bodyContent" > "$targetPath" || { echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: $itemName could not be written at $targetPath -- nothing was stored" >&2 ; set +e ; return 1 ; }
 		[ -z "$movedFrom" ] || rm -f -- "$movedFrom"
+		type AgentsToolsInboxRecentSenderTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxRecentSenders.decl.include"
+		AgentsToolsInboxRecentSenderTouch "$memberName" || :
 		## THE INDEX IS NOW BEHIND: an inbox is one of the stores the knowledge query reads, and an item's stamp can move it between the
 		## folders, so a rename counts as a change too. One stamp, touched here, which the schedule's refresh reads.
 		type AgentsToolsKnowledgeIndexPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.decl.include"

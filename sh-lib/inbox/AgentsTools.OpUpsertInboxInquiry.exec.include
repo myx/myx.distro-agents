@@ -60,8 +60,19 @@
 					set +e ; return 1
 				fi
 				if [ "$inquiryFrom" != "magic-coordinator" ] ; then
-					local inquiryRecent=""
-					[ -z "${MDAT_DATA_ROOT:-}" ] || [ -z "$inquiryFrom" ] || inquiryRecent="$( find "$MDAT_DATA_ROOT/inboxes/$inquiryFrom" -name '*.md' -mtime -1 -exec grep -l -x "from: $inquiryTarget" {} + 2> /dev/null | sed -n 1p )" || :
+					local inquiryRecent="" inquiryLookupRc=2
+					if [ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "$inquiryFrom" ] ; then
+						type AgentsToolsInboxRecentSenderFound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxRecentSenders.decl.include"
+						AgentsToolsInboxRecentSenderFound "$inquiryFrom" "$inquiryTarget" && inquiryLookupRc=0 || inquiryLookupRc=$?
+						case "$inquiryLookupRc" in
+							0) inquiryRecent=kept ;;
+							1) ;;
+							*)
+								inquiryRecent="$( find "$MDAT_DATA_ROOT/inboxes/$inquiryFrom" -name '*.md' -mtime -1 -exec grep -l -x "from: $inquiryTarget" {} + 2> /dev/null | sed -n 1p )" || :
+								AgentsToolsInboxRecentSenderTouch "$inquiryFrom" || :
+							;;
+						esac
+					fi
 					[ -n "$inquiryRecent" ] || inquiryRouted="magic-coordinator"
 				fi
 			;;

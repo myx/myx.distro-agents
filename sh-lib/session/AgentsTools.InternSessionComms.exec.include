@@ -224,6 +224,7 @@ case "$1" in
 			fi
 		fi
 
+		[ "$commsMode" = "--one" ] || type AgentsToolsScheduleThreadAskDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include"
 		while : ; do
 			commsWoken=""
 			agentsRigHostKept=""
@@ -375,7 +376,6 @@ case "$1" in
 				! AgentsToolsThreadCodeChanged commsCode "$commsLock" ${MDAT_COMMS_CODE_EXTRA:-} || { commsLeave="its code changed: $commsCode" ; break ; }
 			fi
 			## This reader outlives any session, so it is the one that asks for the schedule thread where due.
-			type AgentsToolsScheduleThreadAskDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include"
 			AgentsToolsScheduleThreadAskDue "" "$commsNow"
 			commsPhaseAsk="$SECONDS"
 			## A LONG PASS SAYS WHERE ITS TIME WENT, by the shell's own clock, so a slow phase is named and never guessed. The line is built only here.

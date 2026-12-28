@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the async spawn's one console run (AgentsToolsSpawnProxyLaunchConsoleRun,
-## AgentsTools.SpawnProxyLaunch.decl.include), run rather than read, against a stand-in console: no real CLI is
+## AgentsTools.SpawnProxyLaunchConsoleRun.decl.include), run rather than read, against a stand-in console: no real CLI is
 ## started. A NEW PROCESS gets the full brief. A NATIVE RESUME, a review return's restart, gets the old session to
 ## resume and the corrections alone, under this spawn's own session, thread, conversations and CLI arguments, and is
 ## recorded on the item as resumed, once, when its first event arrives. One that ends non-zero before its first event
@@ -13,12 +13,12 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigLaunchDecl="$rigHere/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
+rigLaunchDecl="$rigHere/spawn/AgentsTools.SpawnProxyLaunchConsoleRun.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigLaunchDecl" ] || rigRefuse "the spawn launch functions are not at the origin this workspace resolves: $rigLaunchDecl"
+[ -f "$rigLaunchDecl" ] || rigRefuse "the spawn console run is not at the origin this workspace resolves: $rigLaunchDecl"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1

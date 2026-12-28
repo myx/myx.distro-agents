@@ -18,13 +18,13 @@ if [ -z "${agentsReviewExecute:-}" ] ; then
 	printf 'SHUTDOWN-PLAN: %s live spawn(s) would be ended, and none was. Pass --execute to end them all now.\n' "$sdSeen"
 	return 0
 fi
+type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
 for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
 	[ -f "$sdRecord" ] || continue
 	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 	sdWhy="$( AgentsToolsReviewFlowReviewChildLive "$sdRecord" )" || continue
 	sdSpawn="${sdRecord##*/}" ; sdSpawn="${sdSpawn%.spawn.md}"
 	sdSeen=$(( sdSeen + 1 ))
-	type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
 	if AgentsToolsRunDismiss "$sdSpawn" "$sdBy (the shutdown)" > /dev/null ; then
 		sdSent=$(( sdSent + 1 )) ; sdWhy="dismissed by the tooling"
 	else

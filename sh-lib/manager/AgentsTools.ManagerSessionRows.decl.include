@@ -79,6 +79,7 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 					rowsStampNow="$( date +%s )" || :
 					AgentsSpawnedStoreStampInto rowsStamp "$MMDAPP"
 					case "$rowsStamp" in ''|*[!0-9]*) rowsStamp="" ;; esac
+					type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 					AgentsToolsFileMtime rowsStateStamp "$MMDAPP/.local/agents/sessions-state.stamp" || :
 					AgentsToolsFileMtime rowsPendingStamp "$MMDAPP/.local/agents/pending-store.stamp" || :
 					rowsStampSaved="" rowsStateSaved="" rowsPendingSaved=""
@@ -144,7 +145,7 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 	for rowsLine in ${rowsDated[@]+"${rowsDated[@]}"} ; do
 		measuredDated="$measuredDated$rowsLine"$'\n'
 	done
-	AgentsToolsManagerSessionRowsRender "$measuredDated" "$rowsPending" "$rowsActive" "$rowsLearn" "$rowsKept" "" ; rowsRenderRc=$?
+	AgentsToolsManagerSessionRowsRender "$measuredDated" "$rowsPending" "$rowsActive" "$rowsLearn" "$rowsKept" "" "${MMDAPP:+$MMDAPP/.local/agents/sessions}" ; rowsRenderRc=$?
 	if [ "$rowsRenderRc" -eq 0 ] && [ -n "$rowsKept" ] && [ -s "$rowsKept" ] ; then
 		if [ "$rowsOp" = "--waiting-sessions" ] ; then
 			if [ -n "$rowsPendingStamp" ] && [ "$rowsPendingStamp" -lt "$rowsStampNow" ] ; then
@@ -166,15 +167,15 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 }
 
 ## The one render of every session list: facts, open asks, grouping, order, counts and the kept copy.
-AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry file, "active" or empty, 1 for learning or empty, kept copy or empty, control text or empty
-	local renderRows="$1" renderPending="$2" renderActive="${3:-}" renderLearn="${4:-}" renderKept="${5:-}" renderControl="${6:-}"
+AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry file, "active" or empty, 1 for learning or empty, kept copy or empty, control text or empty, sessions root or empty
+	local renderRows="$1" renderPending="$2" renderActive="${3:-}" renderLearn="${4:-}" renderKept="${5:-}" renderControl="${6:-}" renderStates="${7:-}"
 	local renderTab=$'\t' renderKeep
 	type AgentsToolsManagerRunActivity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include"
 	## The control column comes from the caller's blocks where given, so no session folder is probed for a row.
 	[ -n "$renderControl" ] || renderControl="$( AgentsToolsManagerSessionRowsControls )"
 	type AgentsToolsSessionStoreSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionRunFacts.decl.include"
 	printf '%s' "$renderRows" \
-		| MDAT_MANAGER_CONTROL="$renderControl" MDAT_MANAGER_SESSIONS="${MMDAPP:+$MMDAPP/.local/agents/sessions}" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
+		| MDAT_MANAGER_CONTROL="$renderControl" MDAT_MANAGER_SESSIONS="$renderStates" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
 			<( printf '%s\n' "$renderRows" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) "$renderPending" - \
 		| LC_ALL=C sort -t "$renderTab" -k1,1nr -k2,2n -k3,3n -k4,4n -k5,5n \
 		| LC_ALL=C cut -f6- \

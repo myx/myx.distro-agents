@@ -108,7 +108,8 @@ rigOp(){ ## result file, DistroAgentsTools.fn.sh args...
 }
 rigTool(){ ## result file, tool name, arguments JSON -- one served harness tool call of that session
 	printf '%s\n' "$3" > "$rigDir/tool.args"
-	rigEnv=( MDAT_SPAWN_AGENT="$rigMember" MDAT_SPAWN_SESSION_ID="$rigSpawn" )
+	## the result is read from this call's own output, so a loaded machine's window never turns it into a task handle
+	rigEnv=( MDAT_SPAWN_AGENT="$rigMember" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_TOOL_TASK_OFF=yes )
 	rigRun "$1" bash -c 'exec bash "$0" --intern-tool "$1" < "$2"' "$rigHarness" "$2" "$rigDir/tool.args"
 	rigEnv=()
 }
@@ -460,8 +461,7 @@ rigAssert "a click and a reply by somebody else are no answer" "$( rigReadLine '
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-other-session )
 rigOp "$rigDir/answer" --answer-escalation --team-member magic-coordinator "$( rigId )" approve
 rigEnv=()
-{ echo DBG-answer ; cat "$rigDir/answer" ; } | cut -c1-600
-rigAssert "no member answers it through the team operation, the coordinator neither" "$( < "$rigDir/answer.rc" ):$( grep -c -F 'approve is not a verdict of this change, so nothing is applied' "$rigDir/answer" ):$( rigField status ):$( rigBytes "$rigWs/held/notes.md" )" '1:1:reply-pending:alpha\nbeta\ngamma\ndelta\n'
+rigAssert "no member answers it through the team operation, the coordinator neither" "$( < "$rigDir/answer.rc" ):$( grep -c -F 'only the human-owner approves or rejects a held change' "$rigDir/answer" ):$( rigField status ):$( rigBytes "$rigWs/held/notes.md" )" '1:1:reply-pending:alpha\nbeta\ngamma\ndelta\n'
 rigThread "" "$( rigReply 000250 URIGOWNER 'ok, looks fine' )"
 rigRead
 rigAssert "a plain agreement approves nothing: it comes back as RETURNED" "$( rigReadLine 'VERDICT: ' ):$( rigField status ):$( rigBytes "$rigWs/held/notes.md" )" 'VERDICT: RETURNED:reply-pending:alpha\nbeta\ngamma\ndelta\n'

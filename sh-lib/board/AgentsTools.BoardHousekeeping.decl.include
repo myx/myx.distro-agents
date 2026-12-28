@@ -12,6 +12,7 @@ AgentsToolsBoardHousekeeping(){ ## the member the scan acts as
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	unLimit="$( AgentsToolsReviewFlowReviewWaitLimit )"
 	unNow="$( date +%s )"
+	type AgentsToolsSpawnProxyStaleHandbackTell > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyStaleHandbackTell.decl.include"
 	for unPath in "$MDAT_DATA_ROOT"/board/review/*.md ; do
 		[ -f "$unPath" ] || continue
 		unItem="${unPath##*/}"
@@ -28,7 +29,6 @@ AgentsToolsBoardHousekeeping(){ ## the member the scan acts as
 		## The mark is a write into the store like any other and outlives the pass: it leaves an entry, and the one thread commits it.
 		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 		AgentsToolsTeamDataCommitPaths "review-unseen mark, ${unItem%.md}" "$unMark" > /dev/null 2>&1 || :
-		type AgentsToolsSpawnProxyStaleHandbackTell > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyStaleHandbackTell.decl.include"
 		AgentsToolsSpawnProxyStaleHandbackTell "$1" "$unTold" "$unItem" "$unSeen" || :
 		printf 'REVIEW-UNSEEN: %s waited %ss for a verdict, told to %s\n' "$unItem" "$unSeen" "$unTold"
 	done

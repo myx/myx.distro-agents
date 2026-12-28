@@ -20,6 +20,7 @@ AgentsToolsReviewFlowReviewChildrenDismiss(){ ## the closing run's record path, 
 	## The children from the parent's list where the lists are marked complete, else one grep over all the records (AgentsToolsSpawnedChildRecords).
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	chChilds="$( AgentsToolsSpawnedChildRecords "$chParent" )" || :
+	type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
 	while IFS= read -r chChild ; do
 		[ -n "$chChild" ] && [ -f "$chChild" ] || continue
 		chOwn="${chChild##*/}" ; chOwn="${chOwn%.spawn.md}"
@@ -27,7 +28,6 @@ AgentsToolsReviewFlowReviewChildrenDismiss(){ ## the closing run's record path, 
 		AgentsToolsFrontmatterKeyInto chStatus "$chChild" status
 		[ "$chStatus" = spawn-started ] || continue
 		chSeen=$(( chSeen + 1 ))
-		type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
 		if AgentsToolsRunDismiss "$chOwn" "tooling (the close of $chParent)" > /dev/null ; then
 			chKept=$(( chKept + 1 ))
 			printf 'CHILDREN-CLOSE: %s dismissed\n' "$chOwn"

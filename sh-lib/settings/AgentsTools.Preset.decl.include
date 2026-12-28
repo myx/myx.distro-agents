@@ -71,11 +71,9 @@ AgentsToolsPresetCredentialHolder(){ ## workspace root, preset spec
 	return 0
 }
 
-## The write check of --agents-config-option for preset keys and tiers: rc 1 has said why. A value from stdin is kept in agentsPresetStdin.
+## A value the write check took from stdin, kept for the write that follows it.
 agentsPresetStdin=""
 agentsPresetStdinTaken=""
-
-## The tiers: MAGIC.md, the section of this file.
 
 ## Prints the CLI service of the spawn's preset; rc 1 where no tier is set, rc 2 where the preset or its service cannot be read.
 AgentsToolsPresetSpawnCli(){ ## (nothing)

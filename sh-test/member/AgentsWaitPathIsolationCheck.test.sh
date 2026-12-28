@@ -34,6 +34,11 @@ rigFamilyRegex='^AgentsTools\.MemberWait.*\.include$'
 rigArm="${RIG_WAIT_ARM:-AgentsTools.MemberWait.exec.include}"
 rigPieceCore="${RIG_WAIT_PIECE_CORE:-AgentsTools.MemberWaitCore.decl.include}"
 rigPieceSlack="${RIG_WAIT_PIECE_SLACK:-AgentsTools.MemberWaitSlack.decl.include}"
+## the Slack reads a wait takes without the Slack probe: a kept thread, a rendered read, the tagged part; and the chat of a direct message
+rigPieceRead="${RIG_WAIT_PIECE_READ:-AgentsTools.MemberWaitSlackReadRendered.decl.include}"
+rigPieceTagged="${RIG_WAIT_PIECE_TAGGED:-AgentsTools.MemberWaitSlackTaggedPart.decl.include}"
+rigPieceCached="${RIG_WAIT_PIECE_CACHED:-AgentsTools.MemberWaitSlackThreadCached.decl.include}"
+rigPieceEnterChat="${RIG_WAIT_PIECE_ENTERCHAT:-AgentsTools.MemberWaitDmsEnterChat.decl.include}"
 rigPieceReplies="${RIG_WAIT_PIECE_REPLIES:-AgentsTools.MemberWaitReplies.decl.include}"
 rigPieceReplyRead="${RIG_WAIT_PIECE_REPLYREAD:-AgentsTools.MemberWaitRepliesLookRead.decl.include}"
 rigPieceAsk="${RIG_WAIT_PIECE_ASK:-AgentsTools.MemberWaitAsk.decl.include}"
@@ -107,7 +112,7 @@ rigPiecesOfKind(){ ## kind -- the pieces a wait with one source of it takes whil
 		ask) printf '%s %s %s' "$rigPieceAsk" "$rigPieceAskCheck" "$rigPiecesArrived" ;;
 		replies) printf '%s' "$rigPieceReplies" ;;
 		mentions) printf '%s' "$rigPieceMentions" ;;
-		tagged) printf '%s %s %s' "$rigPieceMentions" "$rigPieceSlack" "$rigPieceCovered" ;;
+		tagged) printf '%s %s %s' "$rigPieceMentions" "$rigPieceRead $rigPieceTagged" "$rigPieceCovered" ;;
 		dms) printf '%s' "$rigPieceDms" ;;
 		chat) printf '%s %s' "$rigPieceChat" "$rigPieceCovered" ;;
 		scan) printf '%s %s' "$rigPieceChat" "$rigPiecesArrived" ;;
@@ -260,10 +265,10 @@ rigKind scan "scan:permission-escalation"
 
 echo "-- 1b. the lazy load: where a probe reaches a Slack read it loads the Slack piece there, and only there --"
 rigAskPending="$rigTmp/ws/.local/agents/pending/rig-ask-002.md"
-rigKindNeeded ask "ask:rig-ask-002" 'printf "status: reply-pending\nchannel: CRIG00001\nquestion-ts: 1700000001.000100\nthread-ts: 1700000001.000100\naddressees: URIGADDR1\nkind: question\n# Thread\n" > "$MMDAPP/.local/agents/pending/rig-ask-002.md" ;' "$rigAskPending" "$rigPieceAsk $rigPieceAskCheck $rigPieceSlack"
-rigKindNeeded replies "replies:rig-session-2" '. "$MDLT_ORIGIN/'"$rigPackageRel"'/sh-lib/session/AgentsTools.OwnPosts.decl.include" ; AgentsOwnPostsAdd rig-session-2 "CRIG00001:1700000001.000100 1700000001.000100 - - - 0 - 0" ;' "" "$rigPieceReplies $rigPieceReplyRead $rigPieceCovered $rigPieceSlack"
-rigKindNeeded dms "dms:$rigMember" 'export RIG_CURL_ROSTER=1 ;' "" "$rigPieceDms $rigPieceSlack"
-rigKindNeeded chat "chat:rig-session-1" 'export MDAT_SESSION_THREAD=CRIG00001:1700000001.000100 ;' "" "$rigPieceChat $rigPieceCovered $rigPieceSlack"
+rigKindNeeded ask "ask:rig-ask-002" 'printf "status: reply-pending\nchannel: CRIG00001\nquestion-ts: 1700000001.000100\nthread-ts: 1700000001.000100\naddressees: URIGADDR1\nkind: question\n# Thread\n" > "$MMDAPP/.local/agents/pending/rig-ask-002.md" ;' "$rigAskPending" "$rigPieceAsk $rigPieceAskCheck $rigPieceSlack $rigPieceCached"
+rigKindNeeded replies "replies:rig-session-2" '. "$MDLT_ORIGIN/'"$rigPackageRel"'/sh-lib/session/AgentsTools.OwnPosts.decl.include" ; AgentsOwnPostsAdd rig-session-2 "CRIG00001:1700000001.000100 1700000001.000100 - - - 0 - 0" ;' "" "$rigPieceReplies $rigPieceReplyRead $rigPieceCovered $rigPieceRead $rigPieceCached"
+rigKindNeeded dms "dms:$rigMember" 'export RIG_CURL_ROSTER=1 ;' "" "$rigPieceDms $rigPieceRead $rigPieceTagged $rigPieceEnterChat"
+rigKindNeeded chat "chat:rig-session-1" 'export MDAT_SESSION_THREAD=CRIG00001:1700000001.000100 ;' "" "$rigPieceChat $rigPieceCovered $rigPieceRead $rigPieceCached"
 
 echo "-- 2. the floor of a session --"
 rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-default --wait-session-id rig-floor-1 --wait-source "file:'"$rigTmp"'/quiet.txt" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ;'

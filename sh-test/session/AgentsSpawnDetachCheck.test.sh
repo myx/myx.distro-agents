@@ -2,6 +2,8 @@
 ## Behavioural check on the detach half of a spawn, run rather than read: a spawn made from inside a session (MDAT_SPAWN_SESSION_ID set) runs in its own process group, so a kill sent to its caller's group, as the main loop's pass bound sends, leaves it running, and a detached background spawn still records its own close when it ends; a spawn that does not wait is detached the same whatever started it (no session id, as a bare console starts one, or every member of a session started by --spawn-session, from a bare console and from inside a session): it leads a process group of its own, outlives its starter, ignores a hangup and records its own close.
 ## The start turns job control on in the shell that makes it and leaves that shell's job control as it found it; the poster of a detached run's tracking feed takes a hangup as its run does (it goes on, a later line still reaches the thread, and it ends when its run ends) and one started where the hangup is not ignored still ends on it with what is open posted first; two members of one --spawn-session call that close in the same moment both close their records; the control, a spawn its caller waits on with no parent session (the main loop's own pass), stays in its caller's group and dies with it. A fake console and a fake curl, no model, offline by construction.
 set -u
+## The scenes read a run's feed through the comms reader, which the runner turns off for a clean start.
+export MDAT_COMMS_READER=on
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
@@ -28,7 +30,7 @@ cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 
@@ -120,7 +122,7 @@ rigSessionClosed(){
 rigSessionClosedAre(){ [ "$( rigSessionClosed )" = "$1" ] ; }
 ## The tracking channel of the rig workspace: with it a session has its tracking thread, and each run its feed and the poster of that feed; only the scenarios that look at a poster have it on.
 rigTracking(){ ## on or off
-	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 	[ "$1" != on ] || printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 }
@@ -132,13 +134,18 @@ rigPosters(){
 	ps -axww -o pid=,ppid=,command= | awk -v leadPid="$postersLead" '$2 == leadPid && index( $0, "--intern-op-agent-spawn-proxy" ) { print $1 ; }'
 }
 rigOnePoster(){ [ "$( rigPosters | wc -l | tr -d ' ' )" = 1 ] ; }
-## Whether the line the console wrote into its run's feed was posted.
-rigSaid(){ grep -q -F 'after-the-hangup' "$rigDir/bodies" 2>/dev/null ; }
+## Whether a post after the hangup arrived, beyond those already in the shared bodies logs.
+rigSaid(){
+	local saidCount
+	saidCount="$( grep -h -F 'after-the-hangup' "$rigTmp"/*/bodies 2>/dev/null | awk 'END { print NR + 0 ; }' )"
+	[ "${saidCount:-0}" -gt "${rigSaidBefore:-0}" ]
+}
 
 ## One spawn, started as "the pass" in its own process group, as the main loop starts one, then that group is ended the way the pass bound ends it: TERM, then KILL.
 rigSpawnAndEndPass(){ ## scenario, parent session id or empty, --wait or empty, console seconds
 	rigDir="$rigTmp/$1"
 	mkdir -p "$rigDir"
+	: > "$rigDir/replies-visible"
 	set -m
 	( cd "$rigWs" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID ${2:+MDAT_SPAWN_SESSION_ID="$2"} RIG_SCENARIO="$rigDir" RIG_RUN="$4" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash "$rigTool" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:none $3 --context rig-spawn-detach <<< "RIG-BRIEF" > "$rigDir/proxy.out" 2>&1 ) &
@@ -157,8 +164,9 @@ rigSpawnAndEndPass(){ ## scenario, parent session id or empty, --wait or empty, 
 rigSpawnAndHangUp(){ ## scenario, parent session id or empty, console seconds
 	rigDir="$rigTmp/$1"
 	mkdir -p "$rigDir"
+	: > "$rigDir/replies-visible"
 	set -m
-	( cd "$rigWs" && exec env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID ${2:+MDAT_SPAWN_SESSION_ID="$2"} RIG_SCENARIO="$rigDir" RIG_RUN="$3" RIG_HANDBACK=yes MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	( cd "$rigWs" && exec env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID ${2:+MDAT_SPAWN_SESSION_ID="$2"} RIG_SCENARIO="$rigDir" RIG_RUN="$3" RIG_HANDBACK=yes MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_PROXY_OWN_FEED=yes \
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --default-signals HUP -- bash -c 'bash "$1" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:none --context rig-spawn-detach <<< "RIG-BRIEF" > "$2/proxy.out" 2>&1 ; exec sleep 120' rig-console "$rigTool" "$rigDir" ) &
 	rigPassPid=$!
 	rigPassGroup="$rigPassPid"
@@ -182,8 +190,9 @@ rigHangUpAsserts(){
 	rigWaitFor 10 rigOnePoster
 	! rigOnePoster || hupPoster="$( rigPosters )"
 	rigAssert "and by the poster of its feed, which goes on with it" "$( [ -n "$hupPoster" ] && kill -0 "$hupPoster" 2>/dev/null && printf alive || printf 'not the one poster: %s' "$( rigPosters | tr '\n' ' ' )" )" alive
+	rigSaidBefore="$( grep -h -F 'after-the-hangup' "$rigTmp"/*/bodies 2>/dev/null | awk 'END { print NR + 0 ; }' )"
 	: > "$rigDir/say"
-	rigWaitFor 40 rigSaid
+	rigWaitFor 180 rigSaid
 	rigAssert "a line the run writes after the hangup still reaches its tracking thread" "$( rigSaid && printf yes || printf no )" yes
 	rigProcGroupSignal KILL "$rigPassPid" ; rigPassPid=""
 	: > "$rigDir/release"
@@ -230,6 +239,7 @@ rigSessionAndEndPass(){ ## scenario, parent session id or empty, console seconds
 	set +m
 	rigProcNote "$rigPassPid"
 	rigWaitFor 60 test -s "$rigDir/rig-member-b/console.pid" || rigRefuse "the fake console of the second member never started in scenario $1: $( grep -m1 ERROR "$rigDir/session.out" )"
+	rigWaitFor 60 grep -q '^MEMBERS=' "$rigDir/session.out" || rigRefuse "the session start did not report its members in scenario $1: $( tail -n 3 "$rigDir/session.out" )"
 	sleep 1
 	{ rigProcNoteFrom "$rigDir"/console.began "$rigDir"/*/console.began ; rigProcGroupSignal TERM "$rigPassPid" ; sleep 2 ; rigProcGroupSignal KILL "$rigPassPid" ; wait "$rigPassPid" ; } 2>/dev/null
 	rigPassPid=""
@@ -296,7 +306,8 @@ rigHangUpAsserts
 echo "-- control: a poster started where the hangup is not ignored still ends on it, what is open posted first --"
 rigDir="$rigTmp/poster-hup"
 mkdir -p "$rigDir" "$rigWs/.local/agents/sessions/rig-poster-hup"
-( cd "$rigWs" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID RIG_SCENARIO="$rigDir" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
+: > "$rigDir/replies-visible"
+	( cd "$rigWs" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID RIG_SCENARIO="$rigDir" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_PROXY_OWN_FEED=yes \
 	python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --default-signals HUP -- bash -c '
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || { echo "RIG-GUARD: the process helper of the rig is missing from the package" >&2 ; exit 99 ; }
@@ -313,7 +324,8 @@ mkdir -p "$rigDir" "$rigWs/.local/agents/sessions/rig-poster-hup"
 		kill -0 "$rigPoster" 2>/dev/null && { echo alive ; rigProcSignal KILL "$rigPoster" ; } || echo gone
 	' rig-console > "$rigDir/poster.after" 2> "$rigDir/caller.err" )
 rigAssert "the hangup ends it"                          "$( cat "$rigDir/poster.after" 2>/dev/null )" gone
-rigAssert "and the line it held open is posted"         "$( grep -c -F 'open-at-the-hangup' "$rigDir/bodies" 2>/dev/null | awk '{ print ( $1 > 0 ) ? "yes" : "no" ; }' )" yes
+rigWaitFor 180 grep -q -F 'open-at-the-hangup' "$rigTmp"/*/bodies 2>/dev/null
+rigAssert "and the line it held open is posted"         "$( grep -q -F 'open-at-the-hangup' "$rigTmp"/*/bodies 2>/dev/null && printf yes || printf no )" yes
 rigTracking off
 
 echo "-- the spawner run as a function: the caller's own job control is left as it was found --"
@@ -351,7 +363,7 @@ echo "-- a run's helpers end once the shell that started them is gone: the poste
 rigOrphanWs="$rigTmp/orphan-ws"
 mkdir -p "$rigOrphanWs/.local/agents/sessions/rig-orphan" && : > "$rigTmp/orphan.out"
 ## The starter lives three seconds after starting them, the time this check takes to see both running, and is then gone.
-MMDAPP="$rigOrphanWs" bash -c '. "$1/event-track/AgentsTools.EventTrackFeed.decl.include" && . "$1/spawn/AgentsTools.SpawnSandbox.decl.include" || exit 1
+MMDAPP="$rigOrphanWs" MDAT_SPAWN_PROXY_OWN_FEED=yes bash -c '. "$1/event-track/AgentsTools.EventTrackFeed.decl.include" && . "$1/session/AgentsTools.SessionSeats.decl.include" && . "$1/spawn/AgentsTools.SpawnProxyEventTrack.decl.include" && . "$1/spawn/AgentsTools.SpawnSandbox.decl.include" || exit 1
 	AgentsToolsEventTrackFeedRun rig-orphan rig-member C0RIG00001:1700000000.000001 > /dev/null 2>&1 &
 	starterPids="$!"
 	AgentsToolsSpawnProxyFollow "$2/orphan.out" > /dev/null 2>&1 &

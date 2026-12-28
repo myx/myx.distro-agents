@@ -173,13 +173,14 @@ AgentsToolsSpawnProxyNoticesEndNotice(){ ## the run's record, what its closer sa
 		endLine="run-usage-limited" ; endAt="" ; endBy=""
 	elif [ "$endSeen" = "died" ] ; then
 		endAt=""
+	elif [ -n "$endStop" ] ; then
+		## TaskStop marks the record killed too; its transcript ending still tells the kind.
+		endLine="run-stopped"
+		endAt="${endStop%% *}" ; endBy="${endStop#* }"
 	elif [ -n "$endAt" ] ; then
 		endLine="run-killed"
 		[ "$endSeen" != "closed" ] || endLine="run-closed"
 		endBy="$( AgentsToolsFrontmatterKey "$endRecord" killed-by )"
-	elif [ -n "$endStop" ] ; then
-		endLine="run-stopped"
-		endAt="${endStop%% *}" ; endBy="${endStop#* }"
 	else
 		case "$endBound" in ''|0|*[!0-9]*) endBound="" ;; *) endLine="run-bound" ;; esac
 	fi

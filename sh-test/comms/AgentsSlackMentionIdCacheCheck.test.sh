@@ -165,7 +165,7 @@ rigAssert "a row without columns never matches, nor does a - row, by the member'
 rigAssert "a row with too few columns never matches, even where a column holds the name"   "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName shortrow ; cat "$rigTmp/fn.out" )" ""
 rigAssert "a partial name does not match"                                "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName magic ; cat "$rigTmp/fn.out" )" ""
 rigAssert "it reads the cache and nothing else: no Slack call was made"  "$( rigCalls )" ""
-rigAssert "the include holds the function in a few lines on the cache alone: lines between its heading and its closing brace" "$( awk -v fnName=AgentsToolsSlackIdentitiesCommsSlackMentionFindByName -f "$rigTest/check-fixtures/AgentsFunctionLift.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include | wc -l | tr -d ' ' )" 5
+rigAssert "the include holds the function in a few lines on the cache alone: lines between its heading and its closing brace" "$( awk -v fnName=AgentsToolsSlackIdentitiesCommsSlackMentionFindByName -f "$rigTest/check-fixtures/AgentsFunctionLift.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.decl.include | wc -l | tr -d ' ' )" 5
 
 echo "-- 7. an empty cache: the owner's reaction is still the owner's --"
 rigReaction(){ ## reacting account -- the learn line its :+1: on the team's own post leaves, in a fresh workspace

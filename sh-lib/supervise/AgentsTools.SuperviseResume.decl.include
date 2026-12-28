@@ -107,7 +107,7 @@ AgentsToolsSuperviseResume(){ ## [--workspace <path>]...
 			done
 			[ -n "$resumeItem" ] || { printf 'held %s %s %s its record links no board item\n' "${resumeWs##*/}" \
 				"${resumeRun:0:8}" "$resumeMember" ; continue ; }
-			MDAT_DATA_ROOT="$resumeRoot" AgentsToolsBoardStatesItemHeadersInto "$resumeItem" resumeState resumeReason=review-reason resumeItemSpawn=spawn-id
+			MDAT_DATA_ROOT="$resumeRoot" AgentsToolsBoardStatesItemHeadersInto "$resumeItem" resumeState resumeReason=review-reason resumeItemSpawn=spawn-id || :
 			[ "$resumeState" = review ] || { printf 'held %s %s %s its item is in %s, not in review\n' "${resumeWs##*/}" \
 				"${resumeRun:0:8}" "$resumeMember" "${resumeState:-no board state}" ; continue ; }
 			[ "$resumeReason" = ended-without-handback ] || { printf 'held %s %s %s its item waits for review: %s\n' "${resumeWs##*/}" \
