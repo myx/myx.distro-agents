@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 ## Behavioural check on the board housekeeping's pass over the running dispatch items (AgentsToolsAdvanceSpawnHousekeeping):
-## a dispatch whose run record is still the starting one is open, and only the record of an ended run closes it.
+## a starting run is an active one, however long its start waits for input: its dispatch is open, and only the record of
+## an ended run closes it. A duty with no input waits for hours with its record still the starting one.
 ## A dispatch closed under a starting run rests in processed, and the session control then ends that live run.
 ## Held, each case its own run and its own item:
 ##   1. a running dispatch whose record reads spawn-starting stays in running, unresolved.
 ##   2. control: a running dispatch whose record reads spawn-failed leaves running, resolved.
-##   3. a starting record whose item is older than the stale hours is closed, so a start that died leaves no open dispatch.
-## RED RECIPE: while the pass closes every record status but spawn-started, row 1 fails: the item is resolved, out of running.
+##   3. a starting record whose item is older than the stale hours stays in running, unresolved, as the young one does.
+## RED RECIPE: while the pass closes every record status but spawn-started, rows 1 and 3 fail: the items are resolved, out of running.
+## While it closes a starting record once its item is stale, row 3 fails alone.
 ## Offline: every tree is the rig's own, and the fake curl opens no socket.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -69,8 +71,7 @@ rigAssert "a dispatch under a starting record stays open in running" "$( rigRest
 rigFailedRests="$( rigRests rig-failed )"
 rigAssert "control: a dispatch under a failed record is resolved" "${rigFailedRests#* }" resolved
 rigAssert "control: and it has left running" "$( [ "${rigFailedRests% *}" != running ] && printf left || printf stayed )" left
-rigStalledRests="$( rigRests rig-stalled )"
-rigAssert "a starting record whose item is stale is resolved" "${rigStalledRests#* }" resolved
+rigAssert "a dispatch under a starting record stays open in running however old its item is" "$( rigRests rig-stalled )" "running open"
 
 ## The pass's refresh of its kept measure runs beside it and holds a temp file of the rig's tree until it ends: it is waited for.
 rigTries=0
