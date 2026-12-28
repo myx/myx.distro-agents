@@ -252,7 +252,7 @@ try:
 
     check("the lists of the index, in their order", {windowKey: [rowFields[0] for rowFields in listRows["lists"] if rowFields[0] not in signedData["arguments"]["user"]["lists"]] for windowKey, (socketClient, signedData) in roleWindows.items() if windowKey[0] in ("dan", "boss", "kay", "mia")},
           {("dan", ""): ["tasks"], ("boss", ""): [], ("mia", ""): ["tasks"], ("mia", "role:night"): ["sessions", "tasks"], ("mia", "role:dim"): ["groups", "people", "tasks"], ("mia", "product:p1"): ["dispatch", "tasks"], ("kay", ""): [], ("kay", "product:p1"): ["people", "tasks"]})
-    check("the first ones are those of the index", roleWindows["boss", ""][1]["arguments"]["user"]["lists"][:8], ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "tasks"])
+    check("the owner has these lists and no other, those of the index first", roleWindows["boss", ""][1]["arguments"]["user"]["lists"], ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "tasks", "nodes", "actions-tree"])
     check("with no tier there is no list", roleWindows["cal", "role:support"][1]["arguments"]["user"]["lists"], [])
     check("a pause needs the tier of the role", offeredIn("offers", "execute-action:pause"), [("ivy", ""), ("boss", ""), ("cal", "product:p1"), ("kay", ""), ("kay", "product:p1"), ("ned", "product:p1")])
     check("what is of the whole rig and needs an admin is not there in the role of a product", [offeredIn("offers", commandWord) for commandWord in ("tasks-read", "execute-action:launch", "person-save")], [[("ivy", ""), ("boss", ""), ("kay", "")]] * 3)

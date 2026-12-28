@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
 
-## AgentsTools.RigPortalAddress.decl.include -- the person behind an address that a sign-in proved: the one contact of this rig that holds it, with the tiers and the roles they have here. Sourced, never run.
+## AgentsTools.RigPortalAddress.decl.include -- the person behind an address that a sign-in proved: the one contact of this rig that holds it, or that names the account of the host it belongs to, with the tiers and the roles they have here. Sourced, never run.
 AgentsToolsRigPortalAddress(){ ## address, provider, account it must be (optional) -- the person as JSON; 1 refuses, with the proved address on stdout where no one contact holds it
-	local addressRows addressContact addressAccess
+	local addressRows addressContact addressAccount addressAccess
 	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
 	case "$1" in ''|-*) echo "no address" >&2 ; return 1 ;; esac
-	addressRows="$( AgentsToolsContactsQueryFind rig-portal "$1" )" || { printf '%s\n' "$1" ; return 1 ; }
-	addressContact="$( awk -F'\t' '$6 == "email" { foundId = $2 ; foundCount++ ; } END { if ( foundCount == 1 ) print foundId ; }' <<< "$addressRows" )"
-	[ -n "$addressContact" ] || { printf '%s\n' "$1" ; echo "not one contact holds the address" >&2 ; return 1 ; }
+	addressRows="$( AgentsToolsContactsQueryFind rig-portal "$1" )" || addressRows=""
+	addressContact="$( awk -F'\t' '$6 == "email" { foundId = $2 ; foundCount++ ; } END { print ( foundCount > 1 ? "-" : foundId ) ; }' <<< "$addressRows" )"
+	## no contact holds it: the accounts of the host, rows of login and address, may. Its contact has the keyword `login:<login>`
+	if [ -z "$addressContact" ] && [ -f "$MMDAPP/.local/agents/rig-portal/accounts.list" ] ; then
+		addressAccount="$( ADDRESS_WORD="$1" awk -F'\t' 'BEGIN { wantedAddress = tolower(ENVIRON["ADDRESS_WORD"]) ; } tolower($2) == wantedAddress { print $1 ; exit ; }' "$MMDAPP/.local/agents/rig-portal/accounts.list" )" || return 2
+		if [ -n "$addressAccount" ] ; then
+			type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include" || return 2
+			addressRows="$( set +u ; AgentsToolsContactsKeywordAccess --access-holders "login:$addressAccount" )" || return 2
+			addressContact="$( LOGIN_WORD="login:$addressAccount" awk -F'\t' '$1 == "holder" && $4 == ENVIRON["LOGIN_WORD"] && ! ( $2 in holderIds ) { holderIds[$2] ; holderCount++ ; holderId = $2 ; } END { if ( holderCount == 1 ) print holderId ; }' <<< "$addressRows" )"
+			[ -n "$addressContact" ] || echo "not one contact names the account $addressAccount of the address" >&2
+		fi
+	fi
+	[ "$addressContact" != - ] || { printf '%s\n' "$1" ; echo "not one contact holds the address" >&2 ; return 1 ; }
+	[ -n "$addressContact" ] || { printf '%s\n' "$1" ; return 1 ; }
 	[ -z "${3:-}" ] || [ "$3" = "$addressContact" ] || { echo "the address is another contact’s now" >&2 ; return 1 ; }
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || return 2
 	AgentsToolsContactsRecord rig-portal || return 2

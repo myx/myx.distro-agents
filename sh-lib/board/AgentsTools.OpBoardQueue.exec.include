@@ -15,6 +15,7 @@ for queueState in pending blocked parked review running ; do
 done
 [ ${#queueFiles[@]} -gt 0 ] || { printf 'item\tstate\ttier\tin-this-sweep\treason\tsession\n' ; set +e ; return 0 ; }
 type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+type AgentsToolsBoardStatesItemDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesItemDue.decl.include"
 queueDue="$( AgentsToolsBoardStatesItemDue ${queueFiles[@]+"${queueFiles[@]}"} )" || :
 printf 'item\tstate\ttier\tin-this-sweep\treason\tsession\n'
 ## One awk pass: the due rows first, then the frontmatter of every file, then one sorted row a file.

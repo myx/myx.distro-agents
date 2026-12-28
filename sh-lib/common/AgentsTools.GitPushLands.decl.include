@@ -45,6 +45,7 @@ AgentsToolsGitPushLands(){ ## text|the real git, then the words after push
 			*://*|[!/.]*:*) continue ;;
 		esac
 		case "$pushUrl" in /*) ;; *) pushUrl="$pushRun/$pushUrl" ;; esac
+		type AgentsToolsGitTreeIsSource > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitTreeIsSource.decl.include" || { agentsGitWriteTree="the guard could not load" ; return 2 ; }
 		AgentsToolsGitTreeIsSource "$pushUrl" && return 0
 	done <<< "$pushUrls"
 	return 1

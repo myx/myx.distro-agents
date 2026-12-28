@@ -21,12 +21,12 @@ rigAssert(){ ## what, got, want
 }
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 rigAsk(){ ## origin, path -- prints 0 where the guard answers a source tree, 1 where it does not
-	( MDLT_ORIGIN="$1" ; . "$1/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" ; AgentsToolsGitTreeIsSource "$2" ) > /dev/null 2>&1
+	( MDLT_ORIGIN="$1" ; . "$1/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" ; . "$1/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitTreeIsSource.decl.include" ; AgentsToolsGitTreeIsSource "$2" ) > /dev/null 2>&1
 	echo "$?"
 }
 [ -d "$MMDAPP/source" ] || rigRefuse "the workspace has no source tree at $MMDAPP/source, so no path can be in one"
 mkdir -p "$rigTmp/origin/myx/myx.distro-agents/sh-lib/common" \
-	&& cp "$rigPkg/sh-lib/common/AgentsTools.GitWrite.decl.include" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/common/" \
+	&& cp "$rigPkg/sh-lib/common/AgentsTools.GitWrite.decl.include" "$rigPkg/sh-lib/common/AgentsTools.GitTreeIsSource.decl.include" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/common/" \
 	|| rigRefuse "could not make the origin that lacks the producer"
 
 echo "-- 1. control: the whole package tells the two paths apart --"
@@ -51,6 +51,7 @@ rigGuard(){ ## origin, git words -- prints whether the guard ran the stub git
 }
 rigAssert "control: a read runs with the parts absent" "$( rigGuard "$rigTmp/origin" status )" "ran"
 rigAssert "a write over the source tree" "$( rigGuard "$rigTmp/origin" -C "$MMDAPP/source" reset --hard )" "refused"
+rigAssert "a write over the source tree, the tree-judging part absent" "$( rigGuard "$rigTmp/red" -C "$MMDAPP/source" reset --hard )" "refused"
 rigAssert "a push into the source tree" "$( rigGuard "$rigTmp/origin" push "$MMDAPP/source" )" "refused"
 rigAssert "a clone into the source tree" "$( rigGuard "$rigTmp/origin" clone https://rig.invalid/r "$MMDAPP/source/rig-no-such-entry" )" "refused"
 rigAssert "red: the guard copy with no return on its load runs that clone" "$( rigGuard "$rigTmp/red" clone https://rig.invalid/r "$MMDAPP/source/rig-no-such-entry" )" "ran"

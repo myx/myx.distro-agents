@@ -17,6 +17,7 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	else
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
+		type AgentsToolsSpawnSandboxSweepFoldersOfItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweepFoldersOfItem.decl.include"
 		for folderName in $( AgentsToolsSpawnSandboxSweepFoldersOfItem "$itemPath" ) ; do
 			for recordCandidate in $( AgentsToolsSessionStoreSpawnedFolderRecords "$folderName" ) ; do
 				[ -f "$recordCandidate" ] || continue
@@ -40,6 +41,7 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	[ "$childMember" != "$sendBy" ] || { printf 'ACCEPT-DISMISS: not done: the accepting member %s is the child member itself\n' "$sendBy" ; return 0 ; }
 	## Held while runs that need it still run, and given at its first Wait after.
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHeld.decl.include"
 	if childOthers="$( AgentsToolsSessionDismissHeld "$recordPath" )" ; then
 		AgentsToolsSessionDismissHold "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})"
 		printf 'ACCEPT-DISMISS: held: work that needs spawn %s remains (%s): its DISMISSED is given at its first Wait once that work is done\n' \

@@ -41,6 +41,7 @@ case "$1" in
 		## only (AgentsTools.TeamRegistry.decl.include).
 		case "$makeWanted" in *" members "*)
 			type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+			type AgentsToolsTeamRegistryIndexWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryIndexWrite.decl.include"
 			AgentsToolsTeamRegistryIndexWrite "$MMDAPP" || {
 				echo "$MDSC_CMD: ⛔ ERROR: $makeOp: could not write the member index in $MMDAPP/.local/agents" >&2
 				set +e ; return 1

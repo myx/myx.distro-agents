@@ -246,6 +246,10 @@ rigFresh ; rigOp "$rigTmp/noreview.out" apply --repository "$rigRepo" --scratch 
 rigAssert "no review: refused with one plain line, and nothing put in place" \
 	"$( cat "$rigTmp/noreview.out.rc" ):$( grep -c '^⛔ APPLY REFUSED: no review of this diff' "$rigTmp/noreview.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
 ## The review starts: the spawn proxy is called with a --dispatch-doc mode, so its option gate lets the call through.
+## The rig workspace names a tier preset, without which the proxy stops before it looks for the console.
+mkdir -p "$rigWs/.local/.agents" || rigRefuse "the rig settings folder could not be made"
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' > "$rigWs/.local/.agents/magic-team.agent.env" || rigRefuse "the rig settings could not be written"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env" || rigRefuse "the rig preset could not be written"
 rigFresh ; env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_APPLY_REVIEW_STUB \
 	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" "$BASH" -c '
 	. "$1" ; shift

@@ -123,6 +123,7 @@ case "$1" in
 		fi
 		## The runs with a spawn record here: an item in review that names no reviewer falls to where its run reports to.
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+		type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include"
 		AgentsToolsSpawnedAllRecordsInto mrRunRecords
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mrRunsFile="$( mktemp "$MMDAPP/.local/temp/mdat-morning-review-runs.XXXXXX" )" || :
 		[ -z "$mrRunsFile" ] || for mrRunRecord in ${mrRunRecords[@]+"${mrRunRecords[@]}"} ; do

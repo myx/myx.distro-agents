@@ -68,7 +68,7 @@ rigOut="" ; rigRc=0
 rigOwnTarget(){ ## session
 	rigOut="$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SESSION_ID="$1" MDAT_SPAWN_SESSION_ID="$1" MDAT_SESSION_WORKSPACE="$rigWs" \
-		bash -c '. "$1" ; AgentsToolsCommsPrintbackSessionOwnTarget "$2"' rig "$rigPrintback" "$1" 2> /dev/null )" ; rigRc=$?
+		bash -c '. "$1" ; AgentsToolsCommsPrintbackSessionOwnTarget "$2"' rig "${rigPrintback%.decl.include}SessionOwnTarget.decl.include" "$1" 2> /dev/null )" ; rigRc=$?
 }
 rigTierTarget(){ ## tier, session, member
 	rigOut="$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" \

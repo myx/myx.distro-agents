@@ -105,6 +105,17 @@ for rigDir in "$rigHere"/open/*/ "$rigHere"/held-back/*/ ; do
 	rigCoverage "${rigDir##*/}" "$rigDir"
 done
 
+## a scenario md with no folder beside it is scored from its expansion; the loader holds a folder beside one equal to it
+for rigMd in "$rigHere"/open/*.md ; do
+	rigName="${rigMd##*/}" ; rigName="${rigName%.md}"
+	[ -f "$rigMd" ] || continue
+	echo "-- $rigName.md --"
+	rigDir="$( bash "$rigUnder/AgentsWordingLoad.sh" "$rigMd" "$rigTmp/md.$rigName" )" || { rigAssert "$rigName.md: it loads" "refused" "loaded" ; continue ; }
+	[ ! -d "${rigMd%.md}" ] || continue
+	rigScenario "$rigName" "$rigDir"
+	rigCoverage "$rigName" "$rigDir"
+done
+
 echo "-- the merged long scenario, built from the four --"
 rigAll="$rigTmp/all4"
 if bash "$rigUnder/AgentsWordingMerge.sh" "$rigAll" choir="$rigHere/held-back/choir-concert" house="$rigHere/held-back/house-move" pet="$rigHere/held-back/pet-sitter" family="$rigHere/held-back/family-weekend" > "$rigTmp/merge.log" 2>&1 ; then
@@ -139,7 +150,7 @@ rigUnknown(){ ## cases.txt... -- each line that names no case of cases.md, as `s
 }
 mkdir -p "$rigTmp/badcase" ; printf 'clear-what-you-put\nno-such-case\n' > "$rigTmp/badcase/cases.txt"
 rigAssert "a name that is no case is found" "$( rigUnknown "$rigTmp/badcase/cases.txt" )" "badcase:no-such-case "
-rigAssert "every name in every cases.txt is a case" "$( rigUnknown "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt )" ""
+rigAssert "every name in every cases.txt is a case" "$( rigUnknown "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt "$rigTmp"/md.*/scenario/cases.txt )" ""
 rigAssert "some scenario names a case" "$( cat "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt 2> /dev/null | awk 'END { print ( NR > 0 ) ? "named" : "none" ; }' )" "named"
 
 echo "-- max_reads: distinct matching names at most n --"

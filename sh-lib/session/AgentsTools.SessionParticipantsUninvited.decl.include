@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionParticipantsUninvited.decl.include -- the participants of a session not yet invited.
+## Sourced, never run. Functions only.
+##
+
+## The participants a session's founding record names (its `participants:` line, --spawn-session) that have no run in it
+## yet, one a line, in the record's order. A member has a run there when a spawn record of the session, not an agent-less
+## parent's, names it its owner. rc 1, nothing printed, where the session's record names no participants line at all.
+AgentsToolsSessionParticipantsUninvited(){ ## session id
+	local uninvitedRecord="" uninvitedLine="" uninvitedOne uninvitedRun uninvitedHas
+	for uninvitedRecord in "${MMDAPP:-/nonexistent}"/.local/agents/spawned/*/"$1.spawn.md" ; do
+		[ -f "$uninvitedRecord" ] && break
+		uninvitedRecord=""
+	done
+	[ -n "$uninvitedRecord" ] || return 1
+	awk -v wantKey=participants -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsFrontmatterHasKey.awk" "$uninvitedRecord" 2> /dev/null || return 1
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	uninvitedLine="$( AgentsToolsFrontmatterKey "$uninvitedRecord" participants )"
+	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsInto uninvitedLine "$uninvitedLine"
+	for uninvitedOne in $uninvitedLine ; do
+		[ "$uninvitedOne" != none ] || continue
+		uninvitedHas=""
+		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+		for uninvitedRun in $( AgentsToolsSpawnedSessionRecords "$1" own ) ; do
+			[ "$( AgentsToolsFrontmatterKey "$uninvitedRun" agent-less )" != true ] || continue
+			[ "$( AgentsToolsFrontmatterKey "$uninvitedRun" owner )" = "$uninvitedOne" ] || continue
+			uninvitedHas="yes" ; break
+		done
+		[ -n "$uninvitedHas" ] || printf '%s\n' "$uninvitedOne"
+	done
+	return 0
+}

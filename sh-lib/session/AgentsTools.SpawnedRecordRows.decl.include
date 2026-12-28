@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnedRecordRows.decl.include -- the headers of every run record, one read of them all.
+## Sourced, never run. Functions only.
+##
+
+## EVERY RUN RECORD'S HEADERS IN ONE READ OF THEM ALL, `<sandbox><TAB><record name><TAB><last write, epoch><TAB><value>...` a record: the
+## values of the keys asked, in order, each the first line of its key in the record's first frontmatter block, empty where it has none.
+## One stat and one awk over the records the walk above hands, never a process a record.
+AgentsToolsSpawnedRecordRows(){ ## workspace (empty: MMDAPP), key...
+	local rowsRecords=() rowsRecord rowsWs="${1:-}" rowsBound="${MDAT_RECORD_ROWS_MAX_AGE_SECONDS:-}" rowsNow="" rowsStarted=""
+	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include"
+	AgentsToolsSpawnedAllRecordsInto rowsRecords "$rowsWs" || return 1
+	shift
+	[ ${#rowsRecords[@]} -gt 0 ] || return 0
+	## AN AGE BOUND ANSWERS A CALL PATH: a record that closed longer ago than the bound is dropped from the argument
+	## list before it is opened, while one still started is kept. One pass, no stat and process a record.
+	case "$rowsBound" in ''|*[!0-9]*) rowsBound="" ;; esac
+	[ -z "$rowsBound" ] || rowsNow="$( date +%s )"
+	type AgentsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedStartedRecords.decl.include"
+	[ -z "$rowsBound" ] || rowsStarted="$( AgentsSpawnedStartedRecords "$rowsWs" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+	{ for rowsRecord in "${rowsRecords[@]}" ; do printf '%s %s\n' "$( date -r "$rowsRecord" +%s 2> /dev/null )" "$rowsRecord" ; done ; printf '=\n' ; } | LC_ALL=C awk -v keyList="$*" \
+		-v ageBound="$rowsBound" -v nowEpoch="${rowsNow:-0}" -v startedList="$rowsStarted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedRecordRows.awk" - "${rowsRecords[@]}"
+}

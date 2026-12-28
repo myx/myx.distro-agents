@@ -112,6 +112,7 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 		done
 		[ -n "$sweepHeld" ] || continue
 		[ "$( AgentsToolsUndoHold "$sweepDir/undo.hold" )" = absent ] || continue
+		type AgentsToolsSpawnSandboxSweepLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweepLive.decl.include"
 		[ "$( AgentsToolsSpawnSandboxSweepLive "$sweepDir" )" = settled ] || continue
 		[ "$( AgentsToolsSpawnSandboxSweepWorkActive "$sweepDir" )" = inactive ] || continue
 		sweepFloor="$sweepOutputHours"

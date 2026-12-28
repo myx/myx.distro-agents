@@ -97,6 +97,7 @@ AgentsToolsReviewFlowReviewChildRecord(){ ## item path
 		return 0
 	fi
 	type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
+	type AgentsToolsSpawnSandboxSweepFoldersOfItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweepFoldersOfItem.decl.include"
 	for childFolder in $( AgentsToolsSpawnSandboxSweepFoldersOfItem "$1" ) ; do
 		while IFS= read -r childCandidate ; do
 			[ -n "$childCandidate" ] || continue
@@ -426,6 +427,7 @@ AgentsToolsReviewFlowReviewItemsForRoutine(){ ## routine short name, e.g. advanc
 							case "$rfGone" in
 								*" $rfParent:$rfMember "*) [ -n "$rfBy" ] || rfMine=yes ;;
 								*)
+									type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
 									if AgentsToolsRunRouteAvailable "$rfParent" "$rfMember" "$rfRecord" ; then
 										rfLive="$rfLive$rfParent:$rfMember "
 									else

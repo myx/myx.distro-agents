@@ -77,6 +77,7 @@ rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/sessions" "$rigWs/.local/temp" || exit 1
 export MMDAPP="$rigWs"
 . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" || exit 1
+. "$rigPackage/sh-lib/session/AgentsTools.SpawnedRegistryFileInto.decl.include" || exit 1
 . "$rigPackage/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include" || exit 1
 . "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include" || exit 1
 rigRecord(){ ## session, run

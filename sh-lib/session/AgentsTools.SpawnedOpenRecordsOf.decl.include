@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnedOpenRecordsOf.decl.include -- the open runs of the named members, read off the registry.
+## Sourced, never run. Functions only.
+##
+
+## THE OPEN RUNS OF THE NAMED MEMBERS, a row `<owner> TAB <record>` each, read from the registry's own columns (owner the fifth,
+## status the sixth, the record named by the first and the eighth as below), so no record is opened: a caller on every send asks
+## this before it asks any record to be live. The members are one spaced word list with a blank at each end. Rc 1, with nothing
+## printed, where the workspace keeps no registry: the caller then reads the records themselves.
+AgentsToolsSpawnedOpenRecordsOf(){ ## spaced members, workspace (default MMDAPP)
+	local openWs="${2:-${MMDAPP:-/nonexistent}}"
+	[ -s "${openWs%/}/.local/agents/spawned-sessions.registry" ] || return 1
+	LC_ALL=C awk -v wantedMembers="$1" -v baseFolder="${openWs%/}/.local/agents/spawned" '
+		$6 == "spawn-started" && $5 != "" && $5 != "-" && index( wantedMembers, " " $5 " " ) {
+			trackName = $1 ; spawnName = $8
+			if ( spawnName == "" || spawnName == "-" ) { spawnName = ( $2 != "" ? $2 : $1 ) ; }
+			if ( trackName ~ /^-/ || trackName ~ /[^A-Za-z0-9._-]/ || spawnName ~ /^-/ || spawnName ~ /[^A-Za-z0-9._-]/ ) { next ; }
+			print $5 "\t" baseFolder "/" trackName "/" spawnName ".spawn.md"
+		}' "${openWs%/}/.local/agents/spawned-sessions.registry"
+}

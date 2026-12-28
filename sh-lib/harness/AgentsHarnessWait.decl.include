@@ -167,6 +167,7 @@ AgentsHarnessDismissWaits(){
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionRunRecordInto waitsRecord "${MDAT_SPAWN_SESSION_ID:-}" || return 1
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include" || return 1
+	type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHeld.decl.include"
 	waitsOthers="$( AgentsToolsSessionDismissHeld "$waitsRecord" )" || return 1
 	printf '%s' "${waitsOthers//$'\n'/ }"
 }
@@ -268,6 +269,7 @@ AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	idleOpen="$( AgentsHarnessCheckListOpenItems )" || return 0
 	## A pending item due later is no work yet: it holds no idle Wait, and the list still shows it.
 	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+	type AgentsSessionChecklistDeferredDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChecklistDeferredDrop.decl.include"
 	AgentsSessionChecklistDeferredDrop idleOpen "$idleOpen"
 	## The list's own wait item is no open work, in either state, and an in-progress one is taken off the count below too.
 	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
@@ -487,6 +489,7 @@ AgentsHarnessToolWait(){
 			expired)
 				## The limit dismisses no run while another participant of its session runs, or a run that needs it: the wait goes on.
 				type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+				type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHeld.decl.include"
 				if [ -n "$waitRecord" ] && AgentsToolsSessionLimitHeld "$waitRecord" > /dev/null ; then
 					waitReviewLeft=""
 				else

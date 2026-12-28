@@ -119,7 +119,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 						case "$writeLine" in "seq: "*) writeBlockSeq="${writeLine#seq: }" ; break ;; esac
 					done < "${MMDAPP:-}/.local/agents/sessions/$writeSession/control/state" 2> /dev/null
 					type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
-					[ -z "$writeBlockSeq" ] || AgentsToolsSessionLiveBlockWrite "$writeSession" "$writeBlockSeq" || :
+					[ -z "$writeBlockSeq" ] || { type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionLiveBlockText.decl.include" ; AgentsToolsSessionLiveBlockWrite "$writeSession" "$writeBlockSeq" ; } || :
 				fi
 				return 0
 			fi
@@ -127,46 +127,6 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 	fi
 	rm -f "$writeTemp" 2> /dev/null
 	return 1
-}
-
-AgentsSpawnRecordRemove(){ ## folder
-	local removeFolder removeIndex removeTemp removeSessions="" removeSession removeKept
-	case "${1:-}" in ''|-|.|..|-*|*/*|*[[:space:]]*) return 1 ;; esac
-	[ -n "${MMDAPP:-}" ] || return 1
-	printf -v removeFolder '%s/%s/%s' "$MMDAPP" ".local/agents/spawned" "$1"
-	[ -e "$removeFolder" ] || return 0
-	## Sessions whose kept lists name these records are read before they go.
-	removeSessions="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedRecordSessionIds.awk" "$removeFolder"/*.spawn.md 2> /dev/null | LC_ALL=C sort -u )" || :
-	chmod -R u+w "$removeFolder" 2> /dev/null || :
-	rm -rf -- "$removeFolder" 2> /dev/null || :
-	[ ! -e "$removeFolder" ] || return 1
-	touch "${removeFolder%/*}" 2> /dev/null || :
-	## THE FOLDER'S ROWS BLOCK GOES WITH THE FOLDER, or a reader would list a sandbox the store no longer has.
-	type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
-	AgentsToolsSpawnRowsBlockRemove "$1" || :
-	removeIndex="${removeFolder%/*}/.started-records"
-	if [ -f "$removeIndex" ] && removeTemp="$( mktemp "$removeIndex.XXXXXX" 2> /dev/null )" ; then
-		type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
-		AgentsToolsTempFiles "$removeTemp"
-		if awk -v goneFolder="${removeFolder}/" 'index( $0, goneFolder ) != 1' "$removeIndex" > "$removeTemp" 2> /dev/null ; then
-			mv -f "$removeTemp" "$removeIndex" 2> /dev/null || rm -f "$removeTemp" 2> /dev/null
-		else
-			rm -f "$removeTemp" 2> /dev/null
-		fi
-	fi
-	## A list that cannot be rewritten is dropped, never left naming what is gone: the next read walks.
-	for removeSession in $removeSessions ; do
-		case "$removeSession" in ''|-|.|..|*/*) continue ;; esac
-		removeKept="$MMDAPP/.local/agents/sessions/$removeSession/records.kept"
-		[ -f "$removeKept" ] || continue
-		removeTemp="$( mktemp "$removeKept.XXXXXX" 2> /dev/null )" || :
-		type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
-		AgentsToolsTempFiles "$removeTemp"
-		[ -n "$removeTemp" ] && LC_ALL=C awk -v goneFolder="${removeFolder}/" 'NR == 1 || index( substr( $0, index( $0, "\t" ) + 1 ), goneFolder ) != 1' "$removeKept" > "$removeTemp" 2> /dev/null \
-			&& mv -f "$removeTemp" "$removeKept" 2> /dev/null \
-			|| rm -f ${removeTemp:+"$removeTemp"} "$removeKept" 2> /dev/null
-	done
-	return 0
 }
 
 ## Saves the effort asked of a run or session; rc 1 no store, rc 2 write failed.

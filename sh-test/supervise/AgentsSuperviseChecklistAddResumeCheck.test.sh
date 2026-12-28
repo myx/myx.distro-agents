@@ -58,6 +58,9 @@ printf '%s\n' '#!/bin/sh' '## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) -- 
 	'while [ "$rigLeft" -gt 0 ] && [ ! -e "$RIG_TMP/release" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done' \
 	'exit 0' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
+## A start takes its CLI from a preset, so the rig names the normal tier's one, the stand-in console's.
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' > "$rigWs/.local/.agents/magic-team.agent.env" || rigRefuse "the rig settings could not be written"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env" || rigRefuse "the rig preset could not be written"
 : > "$rigTmp/launches"
 rigLaunches(){ wc -l < "$rigTmp/launches" | LC_ALL=C tr -d ' ' ; }
 

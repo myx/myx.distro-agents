@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SettingsScopeCreate.decl.include -- a new settings scope.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsSettingsScopeCreate(){ ## workspace, scope -- an empty scope, as the setting reader makes one: the folder 770, the file 660
+	mkdir -p "${1%/}/.local/.agents" && chmod 770 "${1%/}/.local/.agents" && ( umask 007 ; : > "${1%/}/.local/.agents/$2.agent.env" ) && chmod 660 "${1%/}/.local/.agents/$2.agent.env"
+}

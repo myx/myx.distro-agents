@@ -7,13 +7,13 @@
 ## While the schedule holds, what may call a duty: the messages that name the member in the team channel, and every direct conversation of the member, written by the human-owner or a contact of tier-admin or above.
 AgentsToolsMemberWaitHolding(){ ## member, since, the probe's out file
 	local probeMember="$1" probeSince="$2" probeOut="$3" probeFloor="" probeAdmins probeKept probeText="" probeParts=1 probeFailed=0 probeRoster="" probeRosterFile="" probeRosterAt=0 probeNow probeSession
-	local probeLine probeConv probeKind probeIdentity probeArg probeAsBot probeTeamChannel probeMemberId probeSeenDir="$MMDAPP/.local/agents/schedule/seen/$1"
+	local probeLine probeConv probeKind probeIdentity probeArg probeAsBot probeTeamChannel probeSeenDir="$MMDAPP/.local/agents/schedule/seen/$1"
 	probeNow="${agentsWaitRoundNow:-$( date +%s )}"
 	## The floor is the moment the hold began, kept by the schedule beside its flag: what stands unhandled since is what calls the duty.
 	{ read -r probeFloor < "$MMDAPP/.local/agents/schedule/holding" ; } 2> /dev/null || probeFloor=""
 	case "$probeFloor" in ''|*[!0-9.]*) probeFloor="${probeSince:-0}" ;; esac
 	## The allowed accounts are read from the contacts once a minute: the store is walked for the refresh alone.
-	if [ -z "${agentsWaitHoldingIds:-}" ] || [ $(( probeNow - ${agentsWaitHoldingIdsAt:-0} )) -ge 60 ] ; then
+	if [ "${agentsWaitHoldingFor:-}" != "$probeMember" ] || [ $(( probeNow - ${agentsWaitHoldingIdsAt:-0} )) -ge 60 ] ; then
 		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
 		probeAdmins="$( AgentsToolsContactsQueryAdminIds )" || return 2
 		type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
@@ -21,19 +21,22 @@ AgentsToolsMemberWaitHolding(){ ## member, since, the probe's out file
 		type AgentsToolsSlackIdentitiesCommsSlackMentionUserId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include"
 		( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$probeMember" ) > /dev/null 2>&1 < /dev/null || :
 		agentsWaitHoldingIds=" $( AgentsToolsSlackIdentitiesSlackIdentityId human-owner ) ${probeAdmins//$'\n'/ } " agentsWaitHoldingIdsAt="$probeNow"
+		agentsWaitHoldingSelf="$( AgentsToolsSlackIdentitiesSlackIdentityId "$probeMember" )" agentsWaitHoldingFor="$probeMember"
 	fi
-	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
-	probeMemberId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$probeMember" )"
 	if [ "${agentsWaitTeamChannelFor:-}" = "$probeMember" ] ; then
 		probeTeamChannel="${agentsWaitTeamChannel:-}"
 	else
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 		probeTeamChannel="$( AgentsToolsCommsResolveTargetAddress magic-team "$probeMember" 2> /dev/null | sed -n 's/^CHANNEL=//p' )" || :
-		agentsWaitTeamChannel="$probeTeamChannel" agentsWaitTeamChannelFor="$probeMember"
+		[ -z "$probeTeamChannel" ] || agentsWaitTeamChannel="$probeTeamChannel" agentsWaitTeamChannelFor="$probeMember"
 	fi
 	type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
-	if AgentsToolsMemberWaitSlackReadRendered "$probeMember" magic-team conversation "$probeFloor" "$probeOut.team" ; then
-		probeKept="$( HOLDING_IDS="$agentsWaitHoldingIds" LC_ALL=C awk -v convId="$probeTeamChannel" -v floorTs="$probeFloor" -v teamOnly=1 -v memberId="$probeMemberId" -v memberName="$probeMember" -v seenDir="$probeSeenDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitHoldingKeep.awk" < "$probeOut.team" )"
+	if [ -z "$probeTeamChannel" ] ; then
+		## Read under no id, its rows would be claimed as seen under no channel: the part fails and the next round reads it from the same floor.
+		echo "⛔ ERROR: the team channel could not be resolved for $probeMember, so what is written there is not seen" >&2
+		probeFailed=$(( probeFailed + 1 ))
+	elif AgentsToolsMemberWaitSlackReadRendered "$probeMember" magic-team conversation "$probeFloor" "$probeOut.team" ; then
+		probeKept="$( HOLDING_IDS="$agentsWaitHoldingIds" LC_ALL=C awk -v convId="$probeTeamChannel" -v floorTs="$probeFloor" -v teamOnly=1 -v memberId="$agentsWaitHoldingSelf" -v memberName="$probeMember" -v seenDir="$probeSeenDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitHoldingKeep.awk" < "$probeOut.team" )"
 		[ -z "$probeKept" ] || probeText="$probeText$probeKept"$'\n'
 	else
 		probeFailed=$(( probeFailed + 1 ))
@@ -72,7 +75,7 @@ AgentsToolsMemberWaitHolding(){ ## member, since, the probe's out file
 		[ "$probeIdentity" != "bot" ] || probeAsBot=true
 		type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
 		if MDAT_COMMS_CACHE_STALE_OK=true MDAT_WAIT_READ_AS_BOT="$probeAsBot" AgentsToolsMemberWaitSlackReadRendered "$probeMember" "$probeConv" conversation "$probeFloor" "$probeOut.dm" ; then
-			probeKept="$( HOLDING_IDS="$agentsWaitHoldingIds" LC_ALL=C awk -v convId="$probeConv" -v floorTs="$probeFloor" -v teamOnly=0 -v memberId="$probeMemberId" -v memberName="$probeMember" -v seenDir="$probeSeenDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitHoldingKeep.awk" < "$probeOut.dm" )"
+			probeKept="$( HOLDING_IDS="$agentsWaitHoldingIds" LC_ALL=C awk -v convId="$probeConv" -v floorTs="$probeFloor" -v teamOnly=0 -v memberId="$agentsWaitHoldingSelf" -v memberName="$probeMember" -v seenDir="$probeSeenDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitHoldingKeep.awk" < "$probeOut.dm" )"
 			[ -z "$probeKept" ] || probeText="$probeText$probeKept"$'\n'
 		else
 			probeFailed=$(( probeFailed + 1 ))

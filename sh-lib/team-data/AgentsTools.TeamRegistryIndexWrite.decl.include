@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.TeamRegistryIndexWrite.decl.include -- the writer of the team registry index.
+## Sourced, never run. Functions only.
+##
+
+## THE MEMBER INDEX, on stdout: `member<TAB>directory<TAB>workspace root<TAB>link kind`.
+## This workspace's own members only, from its own members.registry: a member of another
+## workspace never has a row here. Rules files are not members and are never listed.
+## Each name once.
+AgentsToolsTeamRegistryIndexText(){ ## workspace
+	local indexWs="${1%/}" indexOwn
+	[ -n "$indexWs" ] && [ -d "$indexWs" ] || return 1
+	indexWs="$( cd "$indexWs" && pwd )" || return 1
+	indexOwn="$indexWs/.local/agents/members.registry"
+	[ -f "$indexOwn" ] || return 0
+	awk -F'\t' -v hereRoot="$indexWs" '
+		NF < 5 || $3 == "rules-symlink" || $1 == "" || $1 == "trash" || $2 != hereRoot || ($1 in ownNames) { next ; }
+		{ ownNames[$1] = 1 ; print $1 "\t" $5 "\t" $2 "\t" $3 ; }
+	' "$indexOwn"
+}
+
+## Writes the member index and its members/ view for one workspace. The view is updated
+## link by link, never removed as a whole, so a reader never finds it missing; a stale
+## link goes -- a link to a member of another workspace among them -- and real content
+## there is refused rather than removed. In a sandbox tree, where a link into source is
+## never made, the view holds copies (AgentsToolsLinkMake), and each is refreshed here from
+## its member. Non-zero on a failure.
+AgentsToolsTeamRegistryIndexWrite(){ ## workspace
+	local writeWs="${1%/}" writeDir writeText writeName writeTarget writeRest writeSlot writeRc=0 writeNames=$'\n' writeTemp writeEnd
+	type AgentsToolsSandboxLinks > /dev/null 2>&1 || . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" || return 1
+	writeWs="$( cd "$writeWs" && pwd )" || return 1
+	writeDir="$writeWs/.local/agents"
+	mkdir -p "$writeDir/members" || return 1
+	writeText="$( AgentsToolsTeamRegistryIndexText "$writeWs" )" || return 1
+	## A temp file of this write's own, by mktemp and never by $$, with its mode set on the
+	## temp (AgentsToolsRegistries, AgentsTools.Registries.decl.include).
+	writeTemp="$( mktemp "$writeDir/members.index.XXXXXX" )" || return 1
+	if ! { printf '%s\n' "$writeText" | awk 'NF' > "$writeTemp" && chmod 644 "$writeTemp" && mv -f "$writeTemp" "$writeDir/members.index" ; } ; then
+		rm -f "$writeTemp"
+		return 1
+	fi
+	while IFS=$'\t' read -r writeName writeTarget writeRest ; do
+		[ -n "$writeName" ] && [ -n "$writeTarget" ] || continue
+		writeNames="$writeNames$writeName"$'\n'
+		writeSlot="$writeDir/members/$writeName"
+		if [ -e "$writeSlot" ] && [ ! -L "$writeSlot" ] ; then
+			if [ -d "$writeSlot" ] && writeEnd="$( AgentsToolsLinkReaches "$writeTarget" "$writeSlot" symbolic )" && [ -d "$writeEnd" ] ; then
+				rsync -rtLO --delete --exclude=.git "$writeEnd/" "$writeSlot/" || writeRc=1
+				continue
+			fi
+			echo "⛔ ERROR: $writeSlot is real content, not a member link -- left untouched" >&2
+			writeRc=1 ; continue
+		fi
+		[ -L "$writeSlot" ] && [ "$( readlink "$writeSlot" )" = "$writeTarget" ] && continue
+		AgentsToolsLinkMake "$writeTarget" "$writeSlot" || writeRc=1
+	done <<< "$writeText"
+	for writeSlot in "$writeDir/members"/* "$writeDir/members"/.[!.]* ; do
+		[ -L "$writeSlot" ] || continue
+		case "$writeNames" in *$'\n'"${writeSlot##*/}"$'\n'*) continue ;; esac
+		rm -f "$writeSlot" || writeRc=1
+	done
+	return "$writeRc"
+}

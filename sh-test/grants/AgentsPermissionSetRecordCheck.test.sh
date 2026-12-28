@@ -78,8 +78,8 @@ rigStart(){ ## case name, the owner setting
 
 ## The ask, through the harness: a set of one entry, for the task. An ask nobody answers waits by
 ## design, so the call is read by what it left on disk -- its record and its post -- and never by
-## its exit. The post and the record are made well before the wait, so the loop waits for the
-## record file, then ends the call.
+## its exit. The post, the record and its `.set` sidecar are made before the wait, so the loop
+## waits for the sidecar, the last of them, then ends the call.
 rigAsk(){ ## further entries, as a JSON list fragment starting with a comma, or nothing
 	local askPid askLeft=90 settleLeft=10
 	(
@@ -94,11 +94,13 @@ rigAsk(){ ## further entries, as a JSON list fragment starting with a comma, or 
 	rigProcNote "$askPid"
 	while [ "$askLeft" -gt 0 ] ; do
 		kill -0 "$askPid" 2>/dev/null || break
-		[ -z "$( rigRecordFiles )" ] || break
+		[ -z "$( find "$rigWs/.local/agents/pending" -maxdepth 1 -name '*.set' 2>/dev/null )" ] || break
 		[ ! -s "$rigOut" ] || break
 		sleep 1 ; askLeft=$(( askLeft - 1 ))
 	done
 	if kill -0 "$askPid" 2>/dev/null ; then
+		## The sidecar is seen as it opens: its lines are given time to land.
+		sleep 1
 		rigProcSignalWithChildren TERM "$askPid" 2> /dev/null ; sleep 1 ; rigProcSignalWithChildren KILL "$askPid" 2> /dev/null
 	fi
 	wait "$askPid" 2>/dev/null || :
@@ -201,12 +203,12 @@ rigAssert "and both projects are shown by their full name with their tools" \
 echo "-- 6. a set with a path entry and a project entry: both shown, the words line first --"
 rigStart words-and-path URIGOWNER
 rigAddProjects
-rigAsk ',"Read:'"$rigWs"'/source/rig/rig.beta/MAGIC.md","Edit:project:--select-projects rig/rig.beta"'
+rigAsk ',"Read:'"$rigWs"'/source/rig/rig.beta/NOTES.md","Edit:project:--select-projects rig/rig.beta"'
 rigAssert "the ask was posted" "$rigPost" "1"
 rigAssert "its post holds the line of words" \
 	"$( rigPostLines "$rigCase/post.1" | grep -c -F -- '- the projects selected by `--select-projects rig/rig.beta`' )" "1"
 rigAssert "and both entries, the path shown by its full name" \
-	"$( rigPostLines "$rigCase/post.1" | grep -c -F -e '- `rig-ws:source/rig/rig.beta/MAGIC.md` — Read' -e '- `rig-ws:source/rig/rig.beta/**` — Edit' )" "2"
+	"$( rigPostLines "$rigCase/post.1" | grep -c -F -e '- `rig-ws:source/rig/rig.beta/NOTES.md` — Read' -e '- `rig-ws:source/rig/rig.beta/**` — Edit' )" "2"
 rigAssert "the words line stands before both path lines" "$( rigBefore "$rigCase/post.1" 'the projects selected by' 'rig-ws:source/rig/rig.beta' )" "yes"
 
 echo "-- 7. a set with no project entry: no words line, and the asked lines as they were --"

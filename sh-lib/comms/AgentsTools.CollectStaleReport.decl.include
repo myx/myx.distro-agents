@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CollectStaleReport.decl.include -- the sources a scan reads, and the report of the stale ones.
+## Sourced, never run. Functions only.
+##
+
+## Members whose sources a scan reads: executors of the `sweep` routines, and the client-* members this workspace holds.
+AgentsToolsCollectScanMembers(){
+	local scanFile scanExecutorList scanExecutor scanName scanDir scanOut="" scanMember scanMemberDir scanExecutorDir scanRoot scanDirectory
+	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
+	AgentsToolsMemberWorkspaceRoot scanRoot "${MMDAPP:-}"
+	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	scanDirectory="$( AgentsToolsTeamRegistryDirectoryText )"
+	while IFS=$'\t' read -r scanMember scanMemberDir ; do
+		[ -n "$scanMemberDir" ] || continue
+		for scanFile in "$scanMemberDir"/*.routine.md ; do
+			[ -f "$scanFile" ] || continue
+			AgentsToolsRoutineRequirementsKeyLinesOwn "$scanFile" input-scan-def | awk '$1 == "sweep" { foundFlag = 1 ; } END { exit ! foundFlag ; }' || continue
+			AgentsToolsRoutineExecutorsMembersInto scanExecutorList "$( AgentsToolsRoutineRequirements "$scanFile" executors )"
+			for scanExecutor in $scanExecutorList ; do
+				scanExecutorDir="$( AgentsToolsTeamRegistryDirectory "$scanExecutor" )" || :
+				case "$scanExecutorDir" in "${MMDAPP%/}/"*) ;; "$scanRoot"/?*) ;; *) continue ;; esac
+				scanOut="$scanOut$scanExecutor"$'\n'
+			done
+		done
+	done <<< "$scanDirectory"
+	while IFS=$'\t' read -r scanName scanDir ; do
+		case "$scanName" in
+			client-*) case "$scanDir" in "${MMDAPP%/}/"*) scanOut="$scanOut$scanName"$'\n' ;; "$scanRoot"/?*) scanOut="$scanOut$scanName"$'\n' ;; esac ;;
+		esac
+	done <<< "$scanDirectory"
+	printf '%s' "$scanOut" | LC_ALL=C sort -u
+}
+
+## `<kind>:<member>` for each scan member's configured source.
+AgentsToolsCollectSources(){
+	local srcMember srcKind srcRc
+	while IFS= read -r srcMember ; do
+		[ -n "$srcMember" ] || continue
+		for srcKind in mail trello ; do
+			srcRc=0
+			type AgentsToolsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include"
+			case "$srcMember" in
+				client-*) MDAT_COMMS_SIDE=client AgentsToolsCollectConfigured "$srcKind" "$srcMember" || srcRc=$? ;;
+				*) AgentsToolsCollectConfigured "$srcKind" "$srcMember" || srcRc=$? ;;
+			esac
+			[ "$srcRc" -eq 0 ] || continue
+			printf '%s:%s\n' "$srcKind" "$srcMember"
+		done
+	done < <( AgentsToolsCollectScanMembers )
+}
+
+## rc 0: failed in the last ten minutes, so the thread leaves it to the scans.
+AgentsToolsCollectBackoff(){ ## kind, member
+	local backAt retryAt
+	type AgentsToolsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include"
+	retryAt="$( AgentsToolsCollect "$1" "$2" retry-at )"
+	case "$retryAt" in ''|*[!0-9]*) ;; *) [ "$( date +%s )" -lt "$retryAt" ] && return 0 ;; esac
+	[ "$( AgentsToolsCollect "$1" "$2" result )" = "failed" ] || return 1
+	backAt="$( AgentsToolsCollect "$1" "$2" failed-at )"
+	case "$backAt" in ''|*[!0-9]*) return 1 ;; esac
+	[ $(( $( date +%s ) - backAt )) -lt 600 ]
+}
+
+## Sources left twenty TTLs without a check, one `stale:` line each.
+AgentsToolsCollectStaleReport(){ ## except member (or empty)
+	local staleSource staleKind staleMember staleLimit staleChecked staleAge staleNow
+	staleNow="$( date +%s )"
+	type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include"
+	while IFS= read -r staleSource ; do
+		[ -n "$staleSource" ] || continue
+		staleKind="${staleSource%%:*}" ; staleMember="${staleSource#*:}"
+		[ -z "${1:-}" ] || [ "$staleMember" != "$1" ] || continue
+		AgentsToolsCollectBackoff "$staleKind" "$staleMember" && continue
+		staleLimit="$( AgentsToolsSourceStaleOf "$staleSource" )"
+		[ "$staleLimit" -gt 0 ] || continue
+		type AgentsToolsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include"
+		staleChecked="$( AgentsToolsCollect "$staleKind" "$staleMember" checked-at )"
+		case "$staleChecked" in ''|*[!0-9]*) staleChecked=0 ;; esac
+		staleAge=$(( staleNow - staleChecked ))
+		[ "$staleAge" -gt "$staleLimit" ] || continue
+		if [ "$staleChecked" -eq 0 ] ; then
+			printf 'stale: %s (never checked, ttl %ss)\n' "$staleSource" "$( AgentsToolsSourceTtlOf "$staleSource" )"
+		else
+			printf 'stale: %s (%ss since its last check, ttl %ss)\n' "$staleSource" "$staleAge" "$( AgentsToolsSourceTtlOf "$staleSource" )"
+		fi
+	done < <( AgentsToolsCollectSources )
+}

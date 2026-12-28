@@ -25,6 +25,7 @@ AgentsToolsTrackingDrop(){ ## member
 	dropIds="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitTrackingIds.awk" <<< "$dropText" )"
 	if [ -n "$dropIds" ] ; then
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+		type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRegistryFileInto.decl.include"
 		AgentsToolsSpawnedRegistryFileInto dropRegistry || :
 		if [ -n "$dropRegistry" ] && [ -f "$dropRegistry" ] ; then
 			dropRecordPaths="$( LC_ALL=C awk -v storeRoot="${MMDAPP%/}/.local/agents/spawned" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTrackingDropRecords.awk" - "$dropRegistry" <<< "$dropIds" )" || :

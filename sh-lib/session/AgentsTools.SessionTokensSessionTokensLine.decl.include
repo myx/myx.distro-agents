@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionTokensSessionTokensLine.decl.include -- the token sums of a session, rolled up over its runs.
+## Sourced, never run. Functions only.
+##
+
+## Totals for items, summed when shown: one tab-separated row per item that has any
+## (AgentsSessionTokensRollup.awk). Board items and spawn records are read once per store change, and answered from a kept
+## index in between: the call-path rule is "a kept measure or an index, never a walk of a store", and the walk per read is
+## what made `--spawns` cost ten seconds on a quiet machine.
+AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
+	local rollupItems=() rollupRecords=() rollupCache rollupWant rollupRows="" rollupBoardRoot="" rollupStamp="" rollupStampSaved="" rollupStampNow=""
+	[ $# -gt 0 ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	rollupCache="${MMDAPP%/}/.local/agents/tokens-rollup.rows"
+	## THE KEPT INDEX, ANSWERED WHILE NO INPUT IS NEWER THAN IT: a board item or a run record written since the rows were
+	## summed makes them stale, and the walk is paid then, not on every read.
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	AgentsToolsBoardStatesRootInto rollupBoardRoot || return 0
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	rollupStampNow="$( date +%s )" || :
+	AgentsSpawnedStoreStampInto rollupStamp "$MMDAPP"
+	case "$rollupStamp" in ''|*[!0-9]*) rollupStamp="" ;; esac
+	rollupStampSaved=""
+	{ IFS= read -r rollupStampSaved < "$rollupCache.stamp" ; } 2> /dev/null || :
+	if [ -f "$rollupCache" ] \
+		&& [ -n "$rollupStamp" ] \
+		&& [ "$rollupStamp" = "$rollupStampSaved" ] \
+		&& [ "$rollupStamp" -lt "$rollupStampNow" ] \
+		&& [ -z "$( find "$rollupBoardRoot" -type f -name '*.md' -newer "$rollupCache" -print -quit 2> /dev/null )" ] \
+		; then
+		for rollupWant in "$@" ; do
+			rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"
+			awk -F'\t' -v itemName="$rollupWant" '$1 == itemName { print ; exit ; }' "$rollupCache" 2> /dev/null
+		done
+		return 0
+	fi
+	## EVERY BOARD ITEM AND EVERY RUN RECORD, BY GLOB: the sum of an item takes in the items that track it
+	## or follow it up and the records whose parent is its session, relations only the files carry. This walk fills the index.
+	AgentsToolsBoardStatesItemsInto rollupItems ""
+	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include"
+	[ -z "${MMDAPP:-}" ] || AgentsToolsSpawnedAllRecordsInto rollupRecords
+	rollupRows="$( {
+		[ ${#rollupItems[@]} -eq 0 ] || printf '%s\n' "${rollupItems[@]}"
+		[ ${#rollupRecords[@]} -eq 0 ] || printf '%s\n' "${rollupRecords[@]}"
+	} | awk -v wantItemList="$( { [ ${#rollupItems[@]} -eq 0 ] || printf '%s\n' "${rollupItems[@]}" ; [ ${#rollupRecords[@]} -eq 0 ] || printf '%s\n' "${rollupRecords[@]}" ; } | sed 's#^.*/##' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTokensRollup.awk" 2> /dev/null )"
+	## The index is best effort: a store the caller cannot write still answers from the walk above, never empty.
+	if [ -n "$rollupRows" ] && mkdir -p "${rollupCache%/*}" 2> /dev/null ; then
+		if printf '%s\n' "$rollupRows" > "$rollupCache.tmp.$$" 2> /dev/null && mv -f "$rollupCache.tmp.$$" "$rollupCache" 2> /dev/null ; then
+			if [ -n "$rollupStamp" ] && [ "$rollupStamp" -lt "$rollupStampNow" ] ; then
+				printf '%s\n' "$rollupStamp" > "$rollupCache.stamp" 2> /dev/null || :
+			else
+				rm -f -- "$rollupCache.stamp" 2> /dev/null || :
+			fi
+		else
+			rm -f "$rollupCache.tmp.$$" 2> /dev/null
+		fi
+	fi
+	for rollupWant in "$@" ; do
+		rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"
+		AgentsToolsSessionTokensSessionTokensRollupRowOf "$rollupRows" "$rollupWant"
+	done
+	return 0
+}
+
+## One row of AgentsToolsSessionTokensSessionTokensRollupRows output, by item name; empty for none.
+AgentsToolsSessionTokensSessionTokensRollupRowOf(){ ## rows, item name
+	printf '%s\n' "$1" | awk -F'\t' -v itemName="${2%.md}" '$1 == itemName { print ; exit ; }'
+}
+
+## One display line from a rollup row: `tokens: in=... out=... (incl. N sub-sessions)`.
+AgentsToolsSessionTokensSessionTokensRollupText(){ ## rollup row, label (default tokens)
+	printf '%s\n' "$1" | awk -F'\t' -v labelText="${2:-tokens}" 'NF >= 6 {
+		printf "%s: in=%s cache-read=%s cache-write=%s out=%s", labelText, $2, $3, $4, $5
+		if ( $6 > 0 ) printf " (incl. %d sub-session%s)", $6, ( $6 == 1 ? "" : "s" )
+		printf "\n"
+	}'
+}
+
+## The line for one item -- the session's own dispatch item where none is named -- or,
+## for a session with no item, its own running sum.
+AgentsToolsSessionTokensSessionTokensLine(){ ## item name, or empty; session id
+	local lineRow lineValue lineItem="$1" lineDir
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	if [ -z "$lineItem" ] && [ -n "${2:-}" ] && AgentsToolsSessionTranscriptSessionDirInto lineDir "$2" && [ -s "$lineDir/dispatch-item" ] ; then
+		IFS= read -r lineItem < "$lineDir/dispatch-item" || :
+	fi
+	if [ -n "$lineItem" ] ; then
+		lineRow="$( AgentsToolsSessionTokensSessionTokensRollupRows "$lineItem" | sed -n '1p' )"
+		[ -z "$lineRow" ] || { AgentsToolsSessionTokensSessionTokensRollupText "$lineRow" ; return 0 ; }
+	fi
+	[ -n "${2:-}" ] || return 0
+	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
+	lineValue="$( AgentsToolsSessionTokensSessionTokensHeaderValue "$2" )"
+	[ -z "$lineValue" ] || printf 'tokens: %s\n' "$lineValue"
+	return 0
+}

@@ -53,6 +53,7 @@ rigLog="$rigTmp/start.log"
 : > "$rigLog"
 env MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check RIG_LOG="$rigLog" RIG_HERE="$rigHere" bash -c '
 	. "$RIG_HERE/board/AgentsTools.BoardStates.decl.include"
+	. "$RIG_HERE/board/AgentsTools.BoardStatesItemDue.decl.include"
 	. "$RIG_HERE/schedule/AgentsTools.ScheduleFlags.decl.include"
 	. "$RIG_HERE/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 	. "$RIG_HERE/board/AgentsTools.BoardItemHandler.decl.include" > /dev/null 2>&1
@@ -76,6 +77,7 @@ rigSupervised="$(
 rigDue="$(
 	set +u
 	. "$rigHere/board/AgentsTools.BoardStates.decl.include" > /dev/null 2>&1 || exit 3
+	. "$rigHere/board/AgentsTools.BoardStatesItemDue.decl.include" > /dev/null 2>&1 || exit 3
 	MDAT_DATA_ROOT="$rigData" AgentsToolsBoardStatesItemDue "$rigData/board/pending"/task-*-parity.md
 	[ $? -ne 2 ] || exit 2
 )" || rigRefuse "the due scan could not be run"

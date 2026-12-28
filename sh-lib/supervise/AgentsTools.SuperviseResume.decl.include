@@ -68,6 +68,7 @@ AgentsToolsSuperviseResume(){ ## [--workspace <path>]...
 		fi
 		## Every record's fields in one read of them all, from the session store's owner:
 		## `<sandbox> <name> <written> <status> <routine> <owner> <spawns> <spawned-by> <killed-at>`, TAB-separated.
+		type AgentsToolsSpawnedRecordRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRecordRows.decl.include"
 		while IFS= read -r resumeRow <&3 ; do
 			[ -n "$resumeRow" ] || continue
 			resumeRow="${resumeRow#*"$resumeTab"}"

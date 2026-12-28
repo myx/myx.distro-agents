@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CommsPrintbackSessionOwnTarget.decl.include -- the own thread of a session, as a send target.
+## Sourced, never run. Functions only.
+##
+
+## The target an unaddressed send of a session goes to: THE TIER THE SESSION RECORDED, and where it records
+## none, the session's own channel decided by the kind it recorded, the same order the wait's default
+## sources decide it in:
+##   a tier  `AgentsToolsCommsTier` names it (comms/AgentsTools.CommsTier.decl.include): private the owner's
+##           direct conversation, system the tooling thread, shared a team channel, public nothing at all;
+##   none   `printback:<session>`, the root-native printback channel;
+##   track  the tooling thread (`AgentsToolsCommsPrintbackTrackThread`);
+##   full   the session thread (`AgentsToolsSessionCurrentThreadFind`).
+## A session with no kind recorded -- one minted before F3.1 -- keeps the rule it had: its session thread
+## where one is on record, else F2.3's printback mark (`AgentsToolsCommsPrintbackSessionInUse`). Prints the
+## target a send takes, rc 1 and nothing printed where the session has no channel of its own: a session with
+## no thread and no kind names nowhere, as it always did. `session` may be left out, and this call's own
+## session is used, as every session reader finds it (AgentsToolsSessionCurrentId).
+AgentsToolsCommsPrintbackSessionOwnTarget(){ ## session (optional: this call's own)
+	local ownSession="${1:-}" ownKind="" ownTarget="" ownTier=""
+	if [ -z "$ownSession" ] ; then
+		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include" || return 1
+		ownSession="$( AgentsToolsSessionCurrentId 2> /dev/null )" || :
+	fi
+	[ -n "$ownSession" ] || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePathsToolsSessionChatDir "$ownSession" > /dev/null 2>&1 || return 1
+	## THE TIER FIRST: a session that recorded one has said where its messages go, and the kind is the fall-through
+	## for every session that recorded none.
+	type AgentsToolsSessionTier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.decl.include" || return 1
+	ownTier="$( AgentsToolsSessionTierRead "$ownSession" 2> /dev/null )" || :
+	if [ -n "$ownTier" ] ; then
+		type AgentsToolsCommsTier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTier.decl.include" || return 1
+		## Its own refusal reaches the caller: a tier whose channel is absent, and the public tier, must say why,
+		## or the send's own `<target> missing` would be the only word the member gets.
+		ownTarget="$( AgentsToolsCommsTier "$ownTier" "$ownSession" )" || :
+		[ -n "$ownTarget" ] || return 1
+		printf '%s\n' "$ownTarget"
+		return 0
+	fi
+	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include"
+	ownKind="$( AgentsToolsRootHarnessKindRead "$ownSession" 2> /dev/null )" || :
+	type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include" || return 1
+	case "$ownKind" in
+		none) ownTarget="$( AgentsToolsCommsPrintback "$ownSession" 2> /dev/null )" || : ;;
+		track) ownTarget="$( AgentsToolsCommsPrintbackTrackThread "$ownSession" 2> /dev/null )" || : ;;
+		full)
+			type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+			ownTarget="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
+		;;
+	esac
+	if [ -z "$ownTarget" ] && [ -z "$ownKind" ] ; then
+		## No kind recorded: today's rule -- the session thread where one is on record, else F2.3's mark.
+		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+		ownTarget="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
+		if [ -z "$ownTarget" ] ; then
+			AgentsToolsCommsPrintbackSessionInUse "$ownSession" || return 1
+			ownTarget="$( AgentsToolsCommsPrintback "$ownSession" 2> /dev/null )" || :
+		fi
+	fi
+	[ -n "$ownTarget" ] || return 1
+	printf '%s\n' "$ownTarget"
+}

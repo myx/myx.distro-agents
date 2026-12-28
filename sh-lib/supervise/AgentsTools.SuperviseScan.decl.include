@@ -59,6 +59,7 @@ AgentsToolsSuperviseScan(){
 		[ -n "$scanPs" ] || printf 'ps-refused %s\n' "${scanWs##*/}"
 		## Every record's fields in one read: sandbox name written spawn-id session-id owner status run-process parent agent-less routine.
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+		type AgentsToolsSpawnedRecordRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRecordRows.decl.include"
 		scanTable="$( MDAT_RECORD_ROWS_MAX_AGE_SECONDS="${MDAT_SCAN_RECORD_MAX_AGE_SECONDS:-172800}" AgentsToolsSpawnedRecordRows "$scanWs" spawn-id session-id owner status run-process parent-session-id agent-less routine 2> /dev/null )" || :
 		## A SESSION WHOSE STARTS KEEP FAILING, from the same table: it reads as starting while every start fails.
 		type AgentsToolsSuperviseStartFailing > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseStartFailing.decl.include"

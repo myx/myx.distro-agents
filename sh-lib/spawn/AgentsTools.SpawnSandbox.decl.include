@@ -165,6 +165,7 @@ AgentsToolsSpawnSandboxSessionRigControlRows(){
 			( rigStart="$( date '+%Y%m%d%H%M.%S' )"
 				type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 				rigWalkNames=()
+				type AgentsToolsSpawnedRecordRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRecordRows.decl.include"
 				while IFS= read -r rigOne ; do
 					[ -z "$rigOne" ] || rigWalkNames+=( "$rigOne" )
 				done <<< "$( AgentsToolsSpawnedRecordRows "$MMDAPP" status | RIG_NAMES="$( find "$MMDAPP/.local/agents/spawned" -mindepth 1 -maxdepth 1 -type d 2> /dev/null )" RIG_KEPT="$rigKept" RIG_STORE="$rigStore/" \

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.RunRouteAvailable.decl.include -- whether a run route is available.
+## Sourced, never run. Functions only.
+##
+
+## Whether a member is there to take a matter in a session: a live run of it there, by the one
+## rule a run is alive by, that is not the asking run itself. In a native session, which has no
+## founding record here, the asking run's initiator is that session itself: only its client can
+## tell whether it lives, so it is taken as there.
+AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn record
+	local availRecord="$3" availOwn availCandidate availId availOwner="" availAgentless="" availStatus="" availFieldLine availFirst availAny
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$1" "the session" AgentsToolsRunRouteAvailable 2> /dev/null && AgentsToolsBareName "$2" "the member" AgentsToolsRunRouteAvailable 2> /dev/null || return 1
+	availOwn="${availRecord##*/}" ; availOwn="${availOwn%.spawn.md}"
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	for availCandidate in $( AgentsToolsSpawnedSessionRecords "$1" own ) ; do
+		availId="${availCandidate##*/}" ; availId="${availId%.spawn.md}"
+		[ "$availId" != "$availOwn" ] || continue
+		## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+		availOwner="" ; availAgentless="" ; availStatus="" ; availFirst=""
+		while IFS= read -r availFieldLine || [ -n "$availFieldLine" ] ; do
+			if [ -z "$availFirst" ] ; then [ "$availFieldLine" = "---" ] || break ; availFirst=1 ; continue ; fi
+			[ "$availFieldLine" != "---" ] || break
+			case "$availFieldLine" in
+				'owner: '*) availOwner="${availFieldLine#owner: }" ;;
+				'agent-less: '*) availAgentless="${availFieldLine#agent-less: }" ;;
+				'status: '*) availStatus="${availFieldLine#status: }" ;;
+			esac
+		done < "$availCandidate"
+		[ "$availOwner" = "$2" ] || continue
+		## An agent-less parent runs no member: it stands for its caller, and takes no matter itself.
+		[ "$availAgentless" != true ] || continue
+		[ "$availStatus" = spawn-started ] || continue
+		AgentsToolsSpawnRuns "$availId" "$availCandidate" > /dev/null 2>&1 || continue
+		return 0
+	done
+	## The record is found by the store's own reader, never by an `ls` process.
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	AgentsToolsSessionStoreSessionRunRecordInto availAny "$1" && return 1
+	[ "$( AgentsToolsFrontmatterKey "$availRecord" parent-member )" = "$2" ] || return 1
+	return 0
+}

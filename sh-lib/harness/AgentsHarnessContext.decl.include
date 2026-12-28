@@ -211,6 +211,7 @@ AgentsHarnessContextToolMeta(){ ## tool name, call id, result, preset outcome
 	## mach_ms is the call's whole time less what the call itself ran; the pace gate reads it.
 	case "${harnessToolRunMs:-}" in ''|*[!0-9]*) metaMach="$metaDur" ;; *) metaMach=$(( metaDur - harnessToolRunMs )) ; [ "$metaMach" -ge 0 ] || metaMach=0 ;; esac
 	harnessToolRunMs=""
+	type AgentsToolsSessionTranscriptOutcomeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptOutcomeOf.decl.include"
 	AgentsToolsSessionTranscriptOutcomeOfInto metaOutcome "$3" "$4"
 	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 	AgentsHarnessJsonEscape metaTool "$1" ; AgentsHarnessJsonEscape metaId "$2"

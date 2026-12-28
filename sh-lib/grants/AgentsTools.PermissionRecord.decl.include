@@ -83,6 +83,29 @@ AgentsToolsPermissionRefusalIndexAdd(){ ## refusal id, session id, session folde
 	return 0
 }
 
+## The one-time pass over records that predate the lookup: idempotent, and only when the session registry exists.
+AgentsToolsPermissionRefusalIndexBackfill(){
+	local backfillFolder backfillRecord backfillId
+	[ -s "${MMDAPP:-/nonexistent}/.local/agents/spawned-sessions.registry" ] || return 1
+	type AgentsToolsSessionStoreSessionFoldersFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionFoldersFind.decl.include"
+	while IFS= read -r backfillFolder ; do
+		[ -d "$backfillFolder" ] || continue
+		for backfillRecord in "$backfillFolder"/refusal-*.md ; do
+			[ -f "$backfillRecord" ] || continue
+			backfillId="${backfillRecord##*/}" ; backfillId="${backfillId%.md}"
+			AgentsToolsPermissionRefusalIndexAdd "$backfillId" "${backfillFolder##*/}" "$backfillFolder" || :
+		done
+	done <<< "$( AgentsToolsSessionStoreSessionFoldersFind "${MMDAPP:-}" )"
+}
+
+AgentsToolsPermissionRefusalIndexBackfillOnce(){
+	local onceMarker="${MMDAPP%/}/.local/agents/refusal-index/.backfilled"
+	[ -n "${MMDAPP:-}" ] || return 1
+	[ ! -f "$onceMarker" ] || return 0
+	AgentsToolsPermissionRefusalIndexBackfill || return 1
+	printf 'yes\n' > "$onceMarker" 2> /dev/null || return 1
+}
+
 ## The record of one refusal, into the named variable: the named session's own file, else the kept refusal-id lookup,
 ## else the session-folder walk, which backfills the lookup. rc 1, the variable empty, where no session here keeps a
 ## record of that id.

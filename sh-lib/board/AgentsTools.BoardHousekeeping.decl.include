@@ -181,7 +181,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 		if [ "$rowSide" = local ] ; then
 			type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 			if [ "$( AgentsToolsRunRecordedSupervisor "$recordPath" 2> /dev/null )" != "alive" ] ; then
-				type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+				type AgentsToolsSpawnProxyNoticesEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNoticesEndNotice.decl.include"
 				AgentsToolsSpawnProxyNoticesEndNotice "$recordPath" > /dev/null || :
 			fi
 		fi

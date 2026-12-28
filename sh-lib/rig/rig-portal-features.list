@@ -10,8 +10,3 @@ feature	hub-actions	everyone	tier-admin	Actions	The lists of all operations that
 feature	hub-knowledge	everyone	tier-admin	Knowledge	What a search finds in the documents of the team
 feature	hub-talk	everyone	tier-admin	Conversations	What a search finds in what was said
 feature	hub-outside	everyone	tier-admin	Jira and Confluence	What a search finds in Jira and Confluence
-feature	hub-data	everyone	tier-admin	Team data	The list of the team data
-feature	hub-places	everyone	tier-admin	Places	The list of the places
-feature	hub-consoles	everyone	tier-admin	Consoles	The list of the consoles
-feature	hub-config	everyone	tier-admin	Configuration	The list of the configuration
-feature	hub-manuals	everyone	tier-admin	Manuals	The list of the manuals

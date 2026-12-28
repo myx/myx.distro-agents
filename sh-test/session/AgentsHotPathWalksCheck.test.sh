@@ -36,7 +36,6 @@ rigReasons(){
 		'@one-off|an operation a person or a review runs by hand, or a report: once, not on a pass, a round, a gate or a start' \
 		'@kept|the refresh of a kept list or measure, bounded by its TTL or its stamp, so the walk runs once per bound and every caller in between reads the list' \
 		'@fallback|taken only while the index it stands behind is not marked complete (children/.indexed) or not there: the index answers whenever it stands' \
-		'@call-path|NOT FIXED, LEFT: on a pass, a Wait round, a gate, an ask or a start, each call paying the record count; the debt epic S10.37 tracks, to move onto the spawned-sessions registry, the children lists or the kept keys of the pending store' \
 		'@housekeeping|the housekeeping on its own bound (every 5 minutes at most on a render, or once a main-loop iteration): it reads the store whole by design, to close what a dead run left open or to say what fell due' \
 		'@rebuild|the spawned-sessions registry rebuilt whole, which is its doctrine (never maintained beside the store): by the writer of the records (the spawn proxy as it makes or closes one, the session control as it starts), by the housekeeping and the collect that follow it on their own bound, or by the render and the operation that ask for one'
 }
@@ -54,15 +53,15 @@ rigList(){
 		'sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include|AgentsToolsManagerSessionRows|2|@kept' \
 		'sh-lib/session/AgentsTools.SessionStoreSessionRowsInto.decl.include|AgentsToolsSessionStoreSessionRowsInto|1|@rebuild' \
 		'sh-lib/manager/AgentsTools.OpManagerSessionControlStart.exec.include||1|@rebuild' \
-		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include||1|@call-path' \
+		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include||1|@fallback' \
 		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartCheckWorkspace|1|@rebuild' \
 		'sh-lib/session/AgentsTools.ChildrenIndex.decl.include|AgentsToolsChildrenIndex|1|@housekeeping' \
 		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyRun.exec.include||3|@rebuild' \
 		'sh-lib/rig/AgentsTools.RigFlowClient.decl.include|AgentsToolsRigFlowClientReport|2|@kept' \
 		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|AgentsToolsManagerSessionKillFinish|1|@one-off' \
-		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedAllRecordsInto|1|@fallback' \
+		'sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include|AgentsToolsSpawnedAllRecordsInto|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedChildRecordsInto|1|@fallback' \
-		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedRegistryFileInto|1|@kept' \
+		'sh-lib/session/AgentsTools.SpawnedRegistryFileInto.decl.include|AgentsToolsSpawnedRegistryFileInto|1|@kept' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|AgentsToolsSessionTokens|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|AgentsToolsSessionTokensSessionTokensRollupRows|0|@kept' \
 		'sh-lib/spawn/AgentsTools.CleanupSweep.decl.include|AgentsToolsCleanupSweep|1|@housekeeping' \

@@ -77,6 +77,7 @@ rigDue(){ ## item path
 		MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash -c '
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesItemDue.decl.include" || exit 90
 			type AgentsToolsBoardStatesItemDue > /dev/null 2>&1 || { echo "NO-PREDICATE" >&2 ; exit 91 ; }
 			AgentsToolsBoardStatesItemDue "$1" > /dev/null
 		' rig "$1" 2>&1 )" || dueRc=$?

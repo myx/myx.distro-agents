@@ -131,7 +131,7 @@ rigLiveSession(){ ## id, member
 	[ "$( ps -o pid= -p "$livePid" 2> /dev/null | tr -d ' ' )" = "$livePid" ] || rigRefuse "the stand-in session did not start: $liveId"
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" || exit 1
 	AgentsToolsSpawnedSessionRecords "$liveId" own > /dev/null || rigRefuse "the session records list could not be made: $liveId"
-	type AgentsToolsSessionLiveBlockWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1
+	type AgentsToolsSessionLiveBlockWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionLiveBlockText.decl.include" || exit 1
 	AgentsToolsSessionLiveBlockWrite "$liveId" 1 || rigRefuse "the live block could not be written: $liveId"
 }
 rigLiveSkill(){ ## member, file name

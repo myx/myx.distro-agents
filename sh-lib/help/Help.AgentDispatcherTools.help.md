@@ -251,8 +251,8 @@
 
 		--supervise-checklist-add <run-id> (--item <text>)... [--workspace <path>]
 			Pending items added at the end of that run's own CheckList, under the
-			list's own lock, and noted in `<member>.checklist.md.added` so the
-			member's next whole-list write keeps them. `CheckList append` does the
+			list's own lock, and marked as a parent's so the member's next
+			whole-list write keeps them. `CheckList append` does the
 			same for a session the caller started; a supervisor founds none.
 
 		--supervise-fault <run-id> --owner <member> --title <one line> [--from-file <path>] [--workspace <path>]

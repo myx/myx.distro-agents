@@ -99,7 +99,9 @@ chmod +x "$rigTmp/ps" || rigRefuse "the rig's ps could not be made executable"
 ## THE STORE'S OWN WRITERS, in a clean environment of their own, against the rig's workspace: one shell call, so a block is
 ## never built by hand where a writer exists.
 rigStoreFns='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || exit 1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1'
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionLiveBlockText.decl.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionClosedAppend.decl.include" || exit 1'
 rigStoreWrite(){ ## workspace, a call of the store's functions
 	local storeWs="$1" storeText="$2" storeRc=0
 	( cd "$storeWs" && env -i MDAT_SCHEDULE_THREAD=off HOME="$rigTmp/home" PATH="$rigTmp:$PATH" MMDAPP="$storeWs" MDLT_ORIGIN="$MDLT_ORIGIN" \

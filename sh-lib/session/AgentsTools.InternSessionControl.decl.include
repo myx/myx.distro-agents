@@ -258,6 +258,7 @@ AgentsToolsInternSessionControlStateWrite(){ ## state word, reason
 		} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=17 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" > "$rowsTemp" 2> /dev/null
 		if [ -s "$rowsTemp" ] ; then mv -f "$rowsTemp" "$controlDir/live.rows" 2> /dev/null || rm -f "$rowsTemp" 2> /dev/null ; else rm -f "$rowsTemp" 2> /dev/null ; fi
 		type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+		type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionLiveBlockText.decl.include"
 		AgentsToolsSessionLiveBlockWrite "$controlSession" "$stateSeq" || :
 	fi
 	return 0
@@ -622,6 +623,7 @@ AgentsToolsInternSessionControlTick(){
 	## The root message shows a pause: this tick is the one reader of that flag that runs by itself.
 	if [ "$controlMode" = "--run" ] ; then
 		type AgentsToolsSpawnProxyRootMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.decl.include"
+		type AgentsToolsSpawnProxyRootMarksPauseMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarksPauseMarks.decl.include"
 		AgentsToolsSpawnProxyRootMarksPauseMarks "$controlSession" || :
 	fi
 	## With no run alive, no death open and no request for SESSION_CONTROL_NO_RUN_END_SECONDS, the thread ends.
@@ -703,6 +705,7 @@ AgentsToolsInternSessionControlTick(){
 		## The closed line is appended here and nowhere else, once for the session.
 		if [ "$tickWord" = "finished" ] ; then
 			type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+			type AgentsToolsSessionClosedAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionClosedAppend.decl.include"
 			AgentsToolsSessionClosedAppend "$controlSession" finished - || :
 			## Its live block stays for the active list's minute of recent ending; the reader drops it after.
 		fi

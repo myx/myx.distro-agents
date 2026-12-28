@@ -51,7 +51,7 @@ AgentsToolsSessionTierRead(){ ## session
 AgentsToolsSessionTierReadIn(){ ## workspace, session
 	local tierStore="" tierPath="" tierLine=""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSessionStoreDirInto tierStore "${1:-}" || return 1
 	printf -v tierPath '%s/%s/%s' "$tierStore" "$2" "$agentsSessionTierName"
 	[ -f "$tierPath" ] || return 1

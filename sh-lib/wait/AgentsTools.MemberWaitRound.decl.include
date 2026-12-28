@@ -18,7 +18,7 @@ AgentsToolsMemberWaitRound(){
 		## While the previous check of a source is inside its TTL the source is skipped, and a source skipped so is not one never read.
 		case "$roundKind" in
 			tagged|scan|mentions|dms)
-				[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
+				[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
 				roundTtl="${waitRoundTtl[$roundIndex]}"
 				## A duty's DMs, mentions and tags are due at the poll, never at their own TTL.
 				[ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) roundTtl="$agentsWaitImmediateGap" ;; esac
@@ -37,7 +37,7 @@ AgentsToolsMemberWaitRound(){
 				*)
 					## A named Slack source has its own TTL floor too, kept inside this backoff-only branch, so a named poll interval still reads every round.
 					if [ "$roundKind" = "slack" ] ; then
-						[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
+						[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
 						roundTtl="${waitRoundTtl[$roundIndex]}"
 						## The TTL the caller gave the source when it added it, where it gave one.
 						case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac

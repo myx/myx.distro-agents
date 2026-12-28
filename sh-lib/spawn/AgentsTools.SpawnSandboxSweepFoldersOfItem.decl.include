@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnSandboxSweepFoldersOfItem.decl.include -- the sandbox folders of one board item.
+## Sourced, never run. Functions only.
+##
+
+## Sandbox folder names linked to one board item, one per line, sorted, empty when none. Two links, either one is enough:
+## the item's own spawn-id naming a record, and a record's spawns/spawned-by naming the item. An empty or `-` spawn-id matches nothing.
+AgentsToolsSpawnSandboxSweepFoldersOfItem(){ ## item path
+	local itemStem="${1##*/}" itemSpawn itemRecords=()
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	itemStem="${itemStem%.md}"
+	itemSpawn="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include"
+	AgentsToolsSpawnedAllRecordsInto itemRecords "$MMDAPP"
+	[ ${#itemRecords[@]} -gt 0 ] || return 0
+	awk -v wantStem="$itemStem" -v wantSpawn="$itemSpawn" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSandboxFoldersOfItem.awk" ${itemRecords[@]+"${itemRecords[@]}"} 2> /dev/null | LC_ALL=C sort -u || :
+}

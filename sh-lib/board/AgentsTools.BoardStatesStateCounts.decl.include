@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.BoardStatesStateCounts.decl.include -- the count of items in each board state.
+## Sourced, never run. Functions only.
+##
+
+## THE ITEMS OF THE BOARD COUNTED BY STATE, one `<state> <count>` line each: the states named, in that order, then each other
+## folder of the board they leave out, by its name. A state whose folder is not there is not printed at all, and a state of no
+## item counts none, since git keeps no empty folder. Nothing where the board is not there. The one reader of a count by state;
+## the manager screen's team data panel takes it, so no other part lists the board's folders.
+AgentsToolsBoardStatesStateCounts(){ ## state...
+	local countState countSeen=" " countFolder countItem countCount
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	[ $# -gt 0 ] || set -- $agentsBoardStates
+	for countState in "$@" ; do
+		case "$countState" in ''|.|..|*/*) continue ;; esac
+		countSeen="$countSeen$countState "
+		[ -d "$MDAT_DATA_ROOT/board/$countState" ] || continue
+		countCount=0
+		for countItem in "$MDAT_DATA_ROOT/board/$countState"/*.md ; do
+			[ -f "$countItem" ] && countCount=$(( countCount + 1 ))
+		done
+		printf '%s %s\n' "$countState" "$countCount"
+	done
+	for countFolder in "$MDAT_DATA_ROOT/board"/*/ ; do
+		[ -d "$countFolder" ] || continue
+		countState="${countFolder%/}" ; countState="${countState##*/}"
+		case "$countSeen" in *" $countState "*) continue ;; esac
+		countCount=0
+		for countItem in "$MDAT_DATA_ROOT/board/$countState"/*.md ; do
+			[ -f "$countItem" ] && countCount=$(( countCount + 1 ))
+		done
+		printf '%s %s\n' "$countState" "$countCount"
+	done
+	return 0
+}

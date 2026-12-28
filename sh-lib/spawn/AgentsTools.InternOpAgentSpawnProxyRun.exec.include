@@ -112,6 +112,7 @@ else
 		esac
 		MDAT_SPAWN_PRESET="$routinePresetNames"
 	else
+		type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetOverlay.decl.include"
 		MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$callerName" "${itemTier:-$routineDeclTier}" )" || :
 	fi
 fi
@@ -155,6 +156,7 @@ if [ "$spawnSettingsKind" = "harness" ] ; then
 		if [ -n "$spawnSettingsLegDefault" ] ; then
 			spawnSettingsLegDefault="$( env -i "$BASH" -c "$spawnSettingsLegDefault ; printf '%s' \"\${HARNESS_ENDPOINT:-}\"" 2> /dev/null )" || spawnSettingsLegDefault=""
 		fi
+		type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetOverlay.decl.include"
 		spawnSettingsEndpoint="$( AgentsToolsPresetOverlay HARNESS_ENDPOINT_URL 2> /dev/null )" || spawnSettingsEndpoint=""
 		if [ -z "$spawnSettingsLegDefault" ] && [ -z "$spawnSettingsEndpoint" ] ; then
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the CLI service $spawnCliResolved has no endpoint of its own and the preset names no PRESET_ENDPOINT_URL, so HARNESS_ENDPOINT_URL is empty -- nothing was started. Set PRESET_ENDPOINT_URL in the preset in the paying workspace ${spawnPayingWorkspace}; executing=${MMDAPP}; paying=${spawnPayingWorkspace}" >&2
@@ -203,6 +205,7 @@ if AgentsToolsDutyRoutine "$routineSelector" ; then
 			AgentsToolsStartedRecords "$callerName" "$dutyKeptId"
 			rm -f "$dutyKeptFile" ; dutyKeptId=""
 		fi
+		type AgentsToolsStartedRecordsKeptStale > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecordsKeptStale.decl.include"
 		if [ -n "$dutyKeptId" ] && AgentsToolsStartedRecordsKeptStale "$dutyKeptId" ; then
 			AgentsToolsStartedRecords "$callerName" "$dutyKeptId"
 			rm -f "$dutyKeptFile" ; dutyKeptId=""
@@ -1286,6 +1289,7 @@ case "${parentSessionId:-}" in ''|none|*/*|.|..) ;; *)
 ;; esac
 if [ -n "$restartedFromSaid$resumeFrom$resumeContextFile" ] ; then
 	type AgentsToolsSpawnProxyRootMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.decl.include"
+	type AgentsToolsSpawnProxyRootMarksMarkClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarksMarkClear.decl.include"
 	AgentsToolsSpawnProxyRootMarksMarkClear "$sessionId" || :
 fi
 [ -z "$sessionThread" ] || printf '%s\n' "$sessionThread" > "$sandboxRoot/session.thread"
@@ -1517,7 +1521,7 @@ set -m
 	AgentsToolsSpawnProxyEventTrackLaunchedPost "$eventTrackThread" "$callerName" "$MDAT_SPAWN_LAUNCH_MARKER" "$spawnCliResolved" || :
 	bgHandback="seen" ; [ "${agentsSpawnProxyHandbackMissing:-}" != "yes" ] || bgHandback="missing"
 	AgentsToolsSpawnProxyHandbackMissingHandbackNotice "" "$callerName" "$eventTrackThread" "" || :
-	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+	type AgentsToolsSpawnProxyNoticesEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNoticesEndNotice.decl.include"
 	AgentsToolsSpawnProxyNoticesEndNotice "$sandboxTracking" "$bgHandback" "" "" || :
 	AgentsToolsSpawnProxyEventTrackClose "$eventTrackThread" "$callerName" "$bgOutcome" "$bgExitCode" "$MDAT_SPAWN_LAUNCH_MARKER" 0 0 "$eventTrackStart" || :
 	spawnCollected=""
@@ -1565,6 +1569,7 @@ echo "STATUS=started"
 echo "PID=$spawnPid"
 echo "OUTPUT_FILE=$outputFile"
 uninvitedNow=""
+type AgentsToolsSessionParticipantsUninvited > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionParticipantsUninvited.decl.include"
 if uninvitedNow="$( AgentsToolsSessionParticipantsUninvited "$sessionId" 2> /dev/null )" ; then
 	echo "PARTICIPANTS_UNINVITED=${uninvitedNow//$'\n'/ }"
 fi

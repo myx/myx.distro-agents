@@ -8,7 +8,7 @@
 ## contract or its contract has no sections table. The rules are in AgentsPageContractCheck.awk.
 AgentsToolsDocValidatePage(){ ## page file, name to show, kind
 	local pageContract pageSpec
-	type AgentsToolsDocValidateContractFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
+	type AgentsToolsDocValidateTypeRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateTypeRows.decl.include"
 	pageContract="$( AgentsToolsDocValidateContractFile "$3" )" || { echo "$2:1: validator: the kind $3 has no contract" ; return 1 ; }
 	pageSpec="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsPageContractSections.awk" "$pageContract" )"
 	[ -n "$pageSpec" ] || { echo "$2:1: validator: the contract of $3 has no sections table" ; return 1 ; }

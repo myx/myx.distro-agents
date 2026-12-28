@@ -222,7 +222,7 @@ rigAssert "control: from the user side the old swap still posts once under the b
 	"$( rigMirror yes channel_not_found keeper-myx CRIG00001 )" "0:rig-user-token-KEEPER,rig-bot-token-TEAM::1:1:"
 rigAssert "a top-level bot send to the human-owner stays the bot's: no swap to the user identity, one post, the verdict stands" \
 	"$( rigMirror yes channel_not_found keeper-myx human-owner --identity-bot )" "1:rig-bot-token-TEAM::0:0:bot"
-rigMirrorOp=( --client-comms-slack-send-message ) rigMirrorEnv=( CLIENT_SLACK_USER_TOKEN=rig-user-token-CLIENT CLIENT_SLACK_BOT_TOKEN=rig-bot-token-CLIENT )
+rigMirrorOp=( --client-comms-slack-send-message --team-member ) rigMirrorEnv=( CLIENT_SLACK_USER_TOKEN=rig-user-token-CLIENT CLIENT_SLACK_BOT_TOKEN=rig-bot-token-CLIENT )
 rigAssert "a client-side member is not swapped: one post under its bot, and the verdict stands" \
 	"$( rigMirror yes channel_not_found client-nrt CRIG00001 --identity-bot )" "1:rig-bot-token-CLIENT::0:0:bot"
 rigMirrorEnv=() rigMirrorOp=( --slack-send-message --team-member )

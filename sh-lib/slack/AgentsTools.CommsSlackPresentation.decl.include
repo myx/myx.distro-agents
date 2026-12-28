@@ -82,7 +82,9 @@ AgentsToolsCommsSlackPresentationUnreachableReport(){ ## the addressees, the sen
 	[ "$reportHost" != " " ] || return 0
 	## One read for every addressee: the open records as `<owner> TAB <record>`, by the registry's status column, else by the record's own status.
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsSpawnedOpenRecordsOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedOpenRecordsOf.decl.include"
 	reportRecords="$( AgentsToolsSpawnedOpenRecordsOf "$reportHost" )" || {
+		type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include"
 		AgentsToolsSpawnedAllRecordsInto reportAll
 		reportRecords="$( LC_ALL=C awk -v wantedMembers="$reportHost" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackPresentationOpenOwners.awk" ${reportAll[@]+"${reportAll[@]}"} /dev/null 2> /dev/null )" || reportRecords=""
 	}

@@ -51,8 +51,8 @@ rigRecord rigsess3 rigrun3b rigsess3 spawn-failed
 rigRow rigsess3 rigsess3 spawn-failed 143 rigsess3
 rigRow rigsess3 rigsess3 spawn-failed 143 rigrun3b
 
-rigList="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" && AgentsToolsSpawnedAllRecordsInto rigPaths "$rigWs" && printf '%s\n' ${rigPaths[@]+"${rigPaths[@]}"} )"
-rigRows="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" && AgentsToolsSpawnedRecordRows "$rigWs" spawn-id session-id owner status run-process parent-session-id agent-less )"
+rigList="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include" && AgentsToolsSpawnedAllRecordsInto rigPaths "$rigWs" && printf '%s\n' ${rigPaths[@]+"${rigPaths[@]}"} )"
+rigRows="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.SpawnedRecordRows.decl.include" && AgentsToolsSpawnedRecordRows "$rigWs" spawn-id session-id owner status run-process parent-session-id agent-less )"
 
 echo "-- 1. the resumed run's own record is listed, and the first record once --"
 rigAssert "the list holds the resumed run's own record" "$( printf '%s\n' "$rigList" | grep -c -F -- '/rigsess1/rigrun2x.spawn.md' )" 1

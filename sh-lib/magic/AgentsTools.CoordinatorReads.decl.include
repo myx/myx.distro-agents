@@ -43,6 +43,7 @@ AgentsToolsBoardActiveItems(){
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesItemsInto activeItems "" $agentsBoardUnderwayStates
 	for activeOne in ${activeItems[@]+"${activeItems[@]}"} ; do activeKey="${activeOne%/*}" ; activeKeys+=( "${activeKey##*/}/${activeOne##*/}" ) ; done
+	type AgentsToolsSessionTokensSessionTokensLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokensSessionTokensLine.decl.include"
 	activeRows="$( AgentsToolsSessionTokensSessionTokensRollupRows ${activeKeys[@]+"${activeKeys[@]}"} 2> /dev/null )"
 	## ONE PASS FOR EVERY LINE (the call-path rule: no process a row). The wording stays
 	## `AgentsToolsSessionTokensSessionTokensRollupText`'s own: `tokens: in=.. cache-read=.. cache-write=.. out=..`, and the sub-session count

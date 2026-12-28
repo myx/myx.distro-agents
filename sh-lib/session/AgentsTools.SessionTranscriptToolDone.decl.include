@@ -11,6 +11,7 @@ AgentsToolsSessionTranscriptToolStart(){ ## tool name
 	local startBase startKey
 	## Milliseconds since the epoch, whole seconds: bash 3.2 has no EPOCHREALTIME, so the '000' is a literal.
 	AgentsToolsSessionTranscript agentsTranscriptT0 ; agentsTranscriptT0="${agentsTranscriptT0}000"
+	type AgentsToolsSessionTranscriptOutcomeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptOutcomeOf.decl.include"
 	AgentsToolsSessionTranscriptBaseToolInto startBase "$1" ; printf -v startKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	case "$startBase" in
 		Wait) AgentsToolsSessionTranscriptMilestone "$startKey" "wait going idle" ;;
@@ -29,6 +30,7 @@ AgentsToolsSessionTranscriptToolDone(){ ## tool name, arguments JSON, result, so
 	AgentsToolsSessionTranscript doneNow
 	[ -z "$agentsTranscriptT0" ] || doneDur=$(( doneNow * 1000 - agentsTranscriptT0 ))
 	agentsTranscriptT0=""
+	type AgentsToolsSessionTranscriptOutcomeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptOutcomeOf.decl.include"
 	AgentsToolsSessionTranscriptBaseToolInto doneBase "$doneTool"
 	doneFirst="${7:-${doneResult%%$'\n'*}}"
 	[ -n "$doneOutcome" ] || AgentsToolsSessionTranscriptOutcomeOfInto doneOutcome "$doneResult" "" "$doneFirst"

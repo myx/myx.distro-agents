@@ -10,6 +10,8 @@
 ##   5. WITH NO TIER-ADMIN CONTACT the admin's row is gone, so the contacts decide and no account is named in the code.
 ##   6. THE OWN POINTER: the round moves no pointer or tag of the duty that runs when the schedule does not hold (handed, handed-from, tags, mentions, dms).
 ##   7. A FRESH RIG, its identity cache empty, over the real identity directory: the owner's account comes from the settings and the member's own is resolved once.
+##   8. A TEAM CHANNEL THAT DOES NOT RESOLVE is a failed part, so with every direct conversation unread the source is unread (rc 2); it is not kept, so the next round resolves it.
+##   9. A PERSON PROBE WHOSE LOAD FAILS says unread (rc 2), never `not a person` (rc 1).
 ## Red before the change: the probe does not exist, so every row of 1 to 5 is empty; of 7, no row is handed over, the probe reading the two accounts from the cache alone.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -48,7 +50,7 @@ rigTree(){ ## the files under the rig workspace's .local, one a line, but the ma
 ## One round of the probe: the Slack probe with the target the alias names, over the stand-in conversations. The admin ids are the contacts' stand-in.
 rigRound(){ ## the admin ids the contacts hold, space separated, `fresh` for the real identity directory
 	rm -f "$rigTmp/out"/*
-	env -i HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ADMINS="$1" RIG_FRESH="${2:-}" RIG_OUT="$rigTmp/out" RIG_NOW="$rigNow" \
+	env -i HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ADMINS="$1" RIG_FRESH="${2:-}" RIG_OUT="$rigTmp/out" RIG_NOW="$rigNow" RIG_FAIL="${rigFail:-}" \
 		MDAT_WORKSPACE_MODE=team-rig MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" bash -c '
 		[ -z "$RIG_FRESH" ] || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; MDSC_CMD=rig ; }
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include" || exit 3
@@ -59,7 +61,11 @@ rigRound(){ ## the admin ids the contacts hold, space separated, `fresh` for the
 			AgentsToolsSlackIdentitiesSlackIdentityId(){ case "$1" in human-owner) printf "URIGOWNER\n" ;; magic-coordinator) printf "URIGCOORD\n" ;; esac ; }
 		fi
 		AgentsToolsContactsQueryAdminIds(){ local rigId ; for rigId in $RIG_ADMINS ; do printf "%s\n" "$rigId" ; done ; }
-		AgentsToolsCommsResolveTargetAddress(){ printf "CHANNEL=CTEAMRIG\nTHREAD_TS=\n" ; }
+		AgentsToolsCommsResolveTargetAddress(){
+			[ "$RIG_FAIL" != channel ] || return 1
+			[ "$RIG_FAIL" != channel-once ] || [ -f "$RIG_OUT/resolved" ] || { : > "$RIG_OUT/resolved" ; return 1 ; }
+			printf "CHANNEL=CTEAMRIG\nTHREAD_TS=\n"
+		}
 		AgentsToolsCommsSlackConversationsRoster(){
 			printf "CONV|identity=user|auth=URIGCOORD|id=DRIGOWN01|kind=im|counterparty=URIGOWNER|handle=o|counterparty-deleted=false|latest=-\n"
 			printf "CONV|identity=user|auth=URIGCOORD|id=DRIGCLI01|kind=im|counterparty=URIGCLIENT|handle=c|counterparty-deleted=false|latest=-\n"
@@ -68,6 +74,7 @@ rigRound(){ ## the admin ids the contacts hold, space separated, `fresh` for the
 		## The comms cache, as it stands: each conversation by its id.
 		AgentsToolsMemberWaitSlackReadRendered(){
 			local rigT="$RIG_NOW"
+			[ "$RIG_FAIL" != channel ] || [ "$2" = magic-team ] || return 1
 			case "$2" in
 				magic-team) printf "%s\n" "$(( rigT + 1 )).000100 | URIGOWNER | <@URIGCOORD> owner asks" "$(( rigT + 2 )).000100 | URIGADMIN | <@URIGCOORD> admin asks" "$(( rigT + 3 )).000100 | URIGCLIENT | <@URIGCOORD> client asks" "$(( rigT + 4 )).000100 | URIGMEMBER | <@URIGCOORD> member asks" "$(( rigT + 5 )).000100 | URIGOWNER | owner names nobody" > "$5" ;;
 				DRIGOWN01) printf "%s\n" "$(( rigT + 6 )).000100 | URIGOWNER | owner in his dm" "$(( rigT + 10 )).000100 | URIGOWNER | owner already seen" > "$5" ;;
@@ -77,6 +84,12 @@ rigRound(){ ## the admin ids the contacts hold, space separated, `fresh` for the
 			esac
 			return 0
 		}
+		if [ "$RIG_FAIL" = load ] ; then
+			unset -f AgentsToolsCommsResolveTarget
+			MDLT_ORIGIN="$RIG_OUT/no-such-origin" AgentsToolsMemberWaitSlackPerson magic-coordinator human-owner "$RIG_NOW" "$RIG_OUT/now" 2> "$RIG_OUT/err" || printf "rc=%s\n" "$?" > "$RIG_OUT/rc"
+			exit 0
+		fi
+		[ "$RIG_FAIL" != channel-once ] || AgentsToolsMemberWaitSlack magic-coordinator holding-calls "$RIG_NOW" "$RIG_OUT/first" "" "" 2> /dev/null || :
 		AgentsToolsMemberWaitSlack magic-coordinator holding-calls "$RIG_NOW" "$RIG_OUT/now" "" "" 2> "$RIG_OUT/err" || printf "rc=%s\n" "$?" > "$RIG_OUT/rc"
 	' < /dev/null > /dev/null 2> "$rigTmp/round.err"
 }
@@ -108,6 +121,18 @@ rigAssert "with an empty cache the owner and the admin are handed over" "$( rigT
 rigRound "URIGADMIN" fresh
 rigAssert "the next round hands over the same rows" "$( rigTs )" "1 2 6 8"
 rigAssert "two rounds made the member's two calls once, and none for the owner's account" "$( LC_ALL=C tr '\n' '|' < "$rigTmp/calls" )" "auth.test rig-user-token-COORD|users.info rig-user-token-COORD|"
+
+rigStatus(){ ## the status the last round returned, 0 where it left none
+	[ -f "$rigTmp/out/rc" ] && tr -d '\n' < "$rigTmp/out/rc" || printf 'rc=0'
+}
+echo "-- 8. a team channel that does not resolve --"
+rigFail=channel ; rigRound "URIGADMIN"
+rigAssert "with every direct conversation unread too, the source is unread" "$( rigStatus )" "rc=2"
+rigFail=channel-once ; rigRound "URIGADMIN"
+rigAssert "the round after a failed resolve reads the channel under its id" "$( grep -c -x '# in CTEAMRIG.*' "$rigTmp/out/now" 2> /dev/null || : )" "1"
+echo "-- 9. a person probe whose load fails --"
+rigFail=load ; rigRound "URIGADMIN"
+rigAssert "it says unread" "$( rigStatus )" "rc=2"
 
 if [ "$rigFails" -ne 0 ] ; then
 	printf 'HOLDING CALLS PROBE: FAILED, %d of %d assertions red\n' "$rigFails" "$(( rigPasses + rigFails ))" >&2

@@ -211,6 +211,7 @@ AgentsToolsInternMcpRequestReplyBesidePart(){
 	## Undelivered printback notices as a content part of their own; the digest marks them delivered before this prints.
 	[ -n "${mcpRootSessionId:-}" ] || return 0
 	type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+	type AgentsToolsCommsPrintbackNoticeDigest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintbackNoticeDigest.decl.include"
 	noticePart="$( AgentsToolsCommsPrintbackNoticeDigest "$mcpRootSessionId" "${MDAT_SPAWN_AGENT:-magic-coordinator}" 2> /dev/null )" || :
 	[ -z "$noticePart" ] || printf ',{"type":"text","text":"%s"}' "$( printf '%s' "$noticePart" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 }

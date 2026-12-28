@@ -18,7 +18,7 @@ while IFS= read -r checkAskLine ; do
 		'# '*) break ;;
 	esac
 done < "$checkAskRecord"
-type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+type AgentsToolsParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
 if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
 	&& [ -f "${checkAskRecord%.md}.set" ] \
 	&& grep -q -x -F -- 'kind: permission-set' "$checkAskRecord" \

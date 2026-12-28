@@ -103,6 +103,8 @@ mcp/AgentsMcpToolListFixedCheck.test.sh|1|kill "$rigPid" 2> /dev/null|the server
 mcp/AgentsMcpToolTaskCheck.test.sh|1|kill -TERM -- "-$reapPid"|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort reap at the checks own exit, from a pid file with no start kept beside it; the checks own result never depends on it, only a stray process on a busy host might
 mcp/AgentsMcpToolTaskCheck.test.sh|1|kill -TERM "$reapPid" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the fallback plain-pid form of the same reap, for a run with no real process group; the same gap as the group kill just before it
 mcp/AgentsMcpToolTaskCheck.test.sh|1|pkill -TERM -f "$rigTmp"|@own-path
+session/AgentsTrackingDropRecordLookupCheck.test.sh|1|kill -TERM "$rigBigPid"|@probed
+session/AgentsTrackingDropRecordLookupCheck.test.sh|1|kill -KILL "$rigBigPid"|@probed
 session/AgentsToolTaskCheck.test.sh|1|kill -TERM -- "-$reapPid"|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort reap at the checks own exit, from a pid file with no start kept beside it; the checks own result never depends on it, only a stray process on a busy host might
 session/AgentsToolTaskCheck.test.sh|1|kill -TERM "$reapPid" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the fallback plain-pid form of the same reap, for a run with no real process group; the same gap as the group kill just before it
 member/AgentsIdleWaitForkCheck.test.sh|1|kill -TERM "$rigOrphanPid"|@probed

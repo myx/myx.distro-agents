@@ -328,7 +328,7 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 			if [ -n "$workItem" ] && [ -n "$workRoute" ] && [ -z "$workLives" ] ; then
 				workTold="none"
 			else
-				type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+				type AgentsToolsSpawnProxyNoticesEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNoticesEndNotice.decl.include"
 				case "$( AgentsToolsSpawnProxyNoticesEndNotice "$workRecord" died > /dev/null ; printf '%s' "${agentsSpawnProxyEndNoticeSaid:-failed}" )" in
 					## Kept at once: a try that is ended after this posts no second note.
 					posted) workTold="$workStamp" ; printf 'told: %s\n' "$workTold" >> "$workResult" ;;

@@ -207,6 +207,7 @@ AgentsToolsManagerSessionRowsStoreRows(){ ## stored rows text, the operation as 
 AgentsToolsManagerSessionRowsActiveRows(){ ## the operation as it was called, "active" or empty
 	local activeRows
 	type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+	type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionLiveBlockText.decl.include"
 	activeRows="$( AgentsToolsSessionLiveBlockText )" || :
 	AgentsToolsManagerSessionRowsStoreRows "$activeRows" "$1" "" "" "$( printf '%s\n' "$activeRows" | awk -F'\t' 'NF == 3 { print $1, $2, $3 ; }' || : )"
 }
@@ -215,6 +216,7 @@ AgentsToolsManagerSessionRowsActiveRows(){ ## the operation as it was called, "a
 AgentsToolsManagerSessionRowsClosedRows(){ ## the operation as it was called, page
 	local closedPage="${2:-0}" closedRows closedText="" closedOne closedRuns
 	type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+	type AgentsToolsSessionClosedAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionClosedAppend.decl.include"
 	closedRows="$( AgentsToolsSessionClosedWindow "$closedPage" 40 )" || :
 	[ -n "$closedRows" ] || return 0
 	closedText="$( printf '%s\n' "$closedRows" | awk -F'\t' '{
@@ -225,7 +227,7 @@ AgentsToolsManagerSessionRowsClosedRows(){ ## the operation as it was called, pa
 		closedText="$closedText$( for closedOne in ${closedRuns//,/ } ; do
 			case "$closedOne" in
 				(''|-|*/*) continue ;;
-				(*) AgentsToolsSpawnRowsBlockText "$closedOne" || : ;;
+				(*) type AgentsToolsSpawnRowsBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnRowsBlockText.decl.include" ; AgentsToolsSpawnRowsBlockText "$closedOne" || : ;;
 			esac
 		done )"$'\n'
 	done <<< "$( printf '%s\n' "$closedRows" | awk -F'\t' '{ print $2 "\t" $10 ; }' )"

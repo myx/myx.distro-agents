@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SettingsScopeRename.decl.include -- the rename of a settings scope.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsSettingsScopeRename(){ ## workspace, old scope, new scope -- rc 1 where the new one is there already
+	[ ! -e "${1%/}/.local/.agents/$3.agent.env" ] || return 1
+	mv -- "${1%/}/.local/.agents/$2.agent.env" "${1%/}/.local/.agents/$3.agent.env"
+}

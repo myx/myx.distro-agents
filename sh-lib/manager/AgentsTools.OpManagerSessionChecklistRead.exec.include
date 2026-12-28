@@ -39,5 +39,6 @@
 		AgentsToolsBareName "$checklistId" "the session id" "$checklistOp" || { set +e ; return 1 ; }
 		AgentsToolsBareName "$checklistMember" "the member" "$checklistOp" || { set +e ; return 1 ; }
 		type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+		type AgentsSessionChecklistText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChecklistText.decl.include"
 		AgentsSessionChecklistText "$checklistId" "$checklistMember"
 		return 0

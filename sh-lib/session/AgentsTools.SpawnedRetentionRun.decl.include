@@ -126,6 +126,7 @@ AgentsSpawnedRetentionPrune(){ ## days, at most -- stdin: the rows of the spawne
 			[ -z "$pruneOpen" ] || break
 		done
 		[ -z "$pruneOpen" ] || continue
+		type AgentsSpawnRecordRemove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnRecordRemove.decl.include"
 		AgentsSpawnRecordRemove "$pruneRun" 2> /dev/null || continue
 		pruneDone=$(( pruneDone + 1 ))
 	done <<< "$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedRetentionFolders.awk" | LC_ALL=C sort -u )"

@@ -165,6 +165,7 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 	fi
 	## Its tokens, summed over its sub-sessions as shown now (AgentsTools.SessionTokens.decl.include).
 	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
+	type AgentsToolsSessionTokensSessionTokensLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokensSessionTokensLine.decl.include"
 	closeTokens="$( AgentsToolsSessionTokensSessionTokensLine "" "${MDAT_SPAWN_SESSION_ID:-}" 2> /dev/null )" || :
 	closeTokens="${closeTokens#tokens: }"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$closeMember" "$closeThread" --kind end --session-id "${MDAT_SPAWN_SESSION_ID:-}" \

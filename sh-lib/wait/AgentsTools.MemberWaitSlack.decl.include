@@ -24,7 +24,7 @@ AgentsToolsMemberWaitSlackPerson(){ ## member, target, since, the probe's out fi
 	fi
 	case "$personId" in U*|W*) ;; *) personId="" ;; esac
 	if [ -z "$personId" ] ; then
-		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
+		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 2
 		personId=$'\n'"$( AgentsToolsCommsResolveTargetAddress "$personTarget" "$personMember" 2> /dev/null )" || :
 		personId="${personId#*$'\n'CHANNEL=}" ; personId="${personId%%$'\n'*}"
 		case "$personId" in U*|W*) ;; *) return 1 ;; esac
@@ -218,7 +218,11 @@ AgentsToolsMemberWaitSlack(){
 	AgentsToolsMemberWaitCoreOwnFile "$probeOut.rendered" || return 2
 	## A person is a different DM per identity: what that person wrote in the bot's DM is read too.
 	if [ "$probeThread" = "false" ] && [ "$probeRc" = "0" ] && [ "$probeAsBot" != "true" ] ; then
-		probePerson="$( LC_ALL=C awk 'NR == 1 && /^## target=U[A-Z0-9]+ / { sub(/^## target=/, "") ; sub(/ .*$/, "") ; print ; } { exit ; }' "$probeOut.read" 2> /dev/null )"
+		{ IFS= read -r probePerson < "$probeOut.read" ; } 2> /dev/null || :
+		case "$probePerson" in
+			"## target=U"[A-Z0-9]*" "*) probePerson="${probePerson#\#\# target=}" ; probePerson="${probePerson%% *}" ; case "$probePerson" in *[!A-Z0-9]*) probePerson="" ;; esac ;;
+			*) probePerson="" ;;
+		esac
 	fi
 	if [ -n "$probePerson" ] ; then
 		if AgentsToolsMemberCommsSlack --intern-op-comms-slack-read ${probeArgs[@]+"${probeArgs[@]}"} --identity-bot > "$probeOut.bot.read" 2> "$probeOut.bot.err" ; then

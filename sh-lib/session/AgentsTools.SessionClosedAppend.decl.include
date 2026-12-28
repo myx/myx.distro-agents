@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionClosedAppend.decl.include -- the closed-sessions file: its writer and its paged reader.
+## Sourced, never run. Functions only.
+##
+
+## The closed index, appended by the one close that ends a session. One line holds ten TAB-separated fields: the sequence
+## number, the session id, its member, its routine, its host, the moment it ended, its end word, the moment it started, its
+## token sum, and the sandbox folders of its runs comma-joined (`-` for none). Every date is the registry's own shape, a space
+## written `_`. Appended in end order and never rewritten: a session that closes again appends one more line, and a reader takes
+## a session's last line as its truth.
+AgentsToolsSessionClosedAppend(){ ## session id, end word, token sum
+	local cdId="${1:-}" cdWord="${2:-finished}" cdTokens="${3:--}" cdFile cdSeq cdLast cdOne cdFolder cdRuns="" cdFirst=""
+	local cdMember="-" cdRoutine="-" cdHost="-" cdStart="-"
+	case "$cdId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	cdFile="$MMDAPP/.local/agents/closed-sessions.index"
+	mkdir -p "${cdFile%/*}" 2> /dev/null || return 1
+	cdSeq=0
+	if [ -s "$cdFile" ] ; then
+		cdLast="$( tail -1 "$cdFile" 2> /dev/null )" || :
+		cdSeq="${cdLast%%"	"*}"
+		case "$cdSeq" in ''|*[!0-9]*) cdSeq=0 ;; esac
+	fi
+	cdSeq=$(( cdSeq + 1 ))
+	## One pass over the session's own records, from its kept list: the sandbox folder of each of its runs, by the bare
+	## name a runs block is read by, and the first of them, whose record carries the session's own headers. The list is
+	## asked for the session's `own` records and prints one path a line, so each line is a path and nothing else.
+	while IFS= read -r cdOne ; do
+		[ -n "$cdOne" ] || continue
+		cdFolder="${cdOne%/*}" ; cdFolder="${cdFolder##*/}"
+		cdRuns="$cdRuns${cdRuns:+,}$cdFolder"
+		[ -n "$cdFirst" ] || cdFirst="$cdOne"
+	done <<< "$( AgentsToolsSpawnedSessionRecords "$cdId" own 2> /dev/null )"
+	if [ -z "$cdRuns" ] ; then
+		cdRuns="-"
+	else
+		cdRuns="$( printf '%s\n' "$cdRuns" | LC_ALL=C tr ',' '\n' | LC_ALL=C sort -u | awk '{ printf "%s%s", ( NR > 1 ? "," : "" ), $0 ; }' )"
+	fi
+	[ ! -f "$cdFirst" ] || {
+		cdMember="$( AgentsToolsFrontmatterKey "$cdFirst" owner )"
+		cdRoutine="$( AgentsToolsFrontmatterKey "$cdFirst" routine )"
+		cdHost="$( AgentsToolsFrontmatterKey "$cdFirst" host )"
+		cdStart="$( AgentsToolsFrontmatterKey "$cdFirst" started-at )"
+		cdStart="${cdStart// /_}"
+	}
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+		"$cdSeq" "$cdId" "${cdMember:--}" "${cdRoutine:--}" "${cdHost:--}" \
+		"$( date +"%Y-%m-%d_%H:%M_%z" )" "$cdWord" "${cdStart:--}" "$cdTokens" "$cdRuns" >> "$cdFile" 2> /dev/null || return 1
+	return 0
+}
+
+## The closed list's window, newest first: `tail -n` of the index for the page's own lines, and one awk to turn them round.
+## Nothing proportional to the store is opened, and a page past the count is answered empty, never rebuilt.
+AgentsToolsSessionClosedWindow(){ ## page, page size
+	local wnPage="${1:-0}" wnSize="${2:-40}" wnFile wnWant
+	case "$wnPage" in ''|*[!0-9]*) return 1 ;; esac
+	case "$wnSize" in ''|*[!0-9]*|0) wnSize=40 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	wnFile="$MMDAPP/.local/agents/closed-sessions.index"
+	[ -s "$wnFile" ] || return 0
+	wnWant=$(( wnSize * ( wnPage + 1 ) ))
+	tail -n "$wnWant" "$wnFile" 2> /dev/null \
+		| awk -F'\t' -v pageSize="$wnSize" -v pageNumber="$wnPage" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionClosedWindow.awk"
+	return 0
+}

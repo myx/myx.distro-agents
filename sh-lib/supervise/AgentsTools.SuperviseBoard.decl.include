@@ -39,7 +39,9 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 	## The records of this workspace once: `<sandbox> <name> <written> <spawn-id> <status> <owner> <started-at> <description>`, TAB-separated,
 	## and their paths from the store's own walk, for the one question a row cannot answer: what a run left in its output.
 	boardPaths=()
+	type AgentsToolsSpawnedRecordRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRecordRows.decl.include"
 	boardRecords="$( AgentsToolsSpawnedRecordRows "$boardWs" spawn-id status owner started-at description routine 2> /dev/null )" || :
+	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include"
 	AgentsToolsSpawnedAllRecordsInto boardPaths "$boardWs" || boardPaths=()
 	(
 		export MDAT_DATA_ROOT="$boardRoot" MMDAPP="$boardWs"

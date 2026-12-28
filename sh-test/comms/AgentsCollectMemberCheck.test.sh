@@ -32,7 +32,7 @@ done
 printf -- '---\ntype: note\n---\n\nrig mail one\n' | rigOwnerInboxPut rig-one note-20261201T0000Z-email-u101.md || rigRefuse "the note of rig-one could not be written"
 printf -- '---\ntype: note\n---\n\nrig mail two\n' | rigOwnerInboxPut rig-two note-20261201T0000Z-email-u202.md || rigRefuse "the note of rig-two could not be written"
 rigCall(){ ## the snippet, run with the include loaded, in the rig's own data root
-	MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MMDAPP="$rigWs" bash -c '. "$1" || exit 1 ; '"$1" rig-collect "$rigInclude"
+	MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MMDAPP="$rigWs" bash -c '. "$1" || exit 1 ; . "${1%.decl.include}Blocks.decl.include" || exit 1 ; '"$1" rig-collect "$rigInclude"
 }
 
 echo "-- control: a named member reads its own note, and only it --"

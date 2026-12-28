@@ -75,6 +75,7 @@ case "$1" in
 		}
 		type AgentsToolsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include"
 		if [ "$collectStale" = "yes" ] ; then
+			type AgentsToolsCollectStaleReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectStaleReport.decl.include"
 			AgentsToolsCollectStaleReport
 			return 0
 		fi
@@ -98,6 +99,7 @@ case "$1" in
 		## The members a scan reads: a source one of them holds no credentials for is not said. A client-* member is collected on the client side.
 		## What is written is committed once at the end, and pushed once.
 		agentsCollectDefer="yes"
+		type AgentsToolsCollectStaleReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectStaleReport.decl.include"
 		while IFS= read -r collectName ; do
 			[ -n "$collectName" ] || continue
 			for collectEachKind in mail trello ; do

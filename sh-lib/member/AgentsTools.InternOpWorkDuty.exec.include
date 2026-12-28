@@ -8,7 +8,7 @@ case "$1" in
 
 	--intern-op-work-duty-input-scan)
 		shift
-		local workMember="${1:-}" workSession="${MDAT_SESSION_ID:-}" workFloor=work-duty workWindow workWork workInboxRc=0 workBoardRc=0 workState workSeed workReady workAsks workAskRows workPass workAskKey workAskOwner workAskSession workAskItem workAskQuestion workSlackLean workTraceAt workReflections workBoardOwn workLean=() workSince="" workInqFolder="" workInqFile workInqCount=0 workPointer
+		local workMember="${1:-}" workSession="${MDAT_SESSION_ID:-}" workFloor=work-duty workWindow workWork workInboxRc=0 workBoardRc=0 workReadRc=0 workCollectRc=0 workState workSeed workReady workAsks workAskRows workPass workAskKey workAskOwner workAskSession workAskItem workAskQuestion workSlackLean workTraceAt workReflections workBoardOwn workLean=() workSince="" workInqFolder="" workInqFile workInqCount=0 workPointer
 		if [ -z "$workMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-work-duty-input-scan: syntax is <team-member> [--session-id <id>] [--floor work-duty|off-duty]" >&2
 			set +e ; return 1
@@ -41,8 +41,8 @@ case "$1" in
 		done
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$workMember" "<team-member>" work-duty-input-scan || { set +e ; return 1 ; }
-		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
-		AgentsToolsCommsSlackMemberPresent "$workMember" --intern-op-work-duty-input-scan || { set +e ; return 1 ; }
+		type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+		AgentsToolsTeamRegistryDirectory "$workMember" > /dev/null 2>&1 || { echo "⛔ ERROR: $MDSC_CMD --intern-op-work-duty-input-scan: no such member skill directory: $workMember" >&2 ; set +e ; return 1 ; }
 		## The window: the setting of the team scope where it is a whole number of one second or more, else a minute.
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		workWindow="$( AgentsToolsConfigOption magic-team --select WAIT_COLLECT_SECONDS 2> /dev/null )" || :
@@ -117,8 +117,14 @@ case "$1" in
 		{
 			type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 			printf '\n## Handbacks ready for the duty\n\n'
-			workReady="$( AgentsToolsReviewFlowReviewItemsForRoutine "$workMember.work-duty" "" handback 2> /dev/null )" || workReady="(none)"
-			printf '%s\n# ready: %s\n' "$workReady" "$( printf '%s\n' "$workReady" | grep -c '^- ' || : )"
+			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+			## A review folder that cannot be listed reads as an empty one, so it is tested first.
+			if ! AgentsToolsBoardStatesStateUnreadable review > /dev/null && workReady="$( AgentsToolsReviewFlowReviewItemsForRoutine "$workMember.work-duty" "" handback )" ; then
+				printf '%s\n# ready: %s\n' "$workReady" "$( printf '%s\n' "$workReady" | grep -c '^- ' || : )"
+			else
+				printf '(the handbacks could not be read)\n'
+				workReadRc=1
+			fi
 		} > "$workWork/ready.sec"
 		## The inquiries standing in the member's inbox are unhandled input too, with a `# ready: <N>` line of their own that the same Wait reads.
 		{
@@ -221,14 +227,20 @@ case "$1" in
 				: > "$workWork/collect.out" ; : > "$workWork/collect.err"
 			else
 				## Bounded by the window: a quiet Slack returns when the window ends, never at the Wait's own long bound.
-				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source "dms:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err"
+				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source "dms:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err" || workCollectRc=$?
 			fi
 			if grep -q '^# arrived on: ' "$workWork/collect.out" ; then
 				## A team-channel message that names someone else is kept for the member to know of, and labelled as another's to answer.
 				type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 				LC_ALL=C awk -v leanMode="$workSlackLean" -v memberName="$workMember" -v memberId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$workMember" 2> /dev/null )" -v pairText="$( AgentsToolsSlackIdentitiesSlackIdentityPairs | LC_ALL=C tr '\n' ' ' )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsWorkDutySlackRows.awk" "$workWork/collect.out"
-			else
+			elif [ "$workCollectRc" = 0 ] && ! grep -q '^# probes that could not run ' "$workWork/collect.out" ; then
 				printf 'Nothing new in Slack.\n'
+			fi
+			## A source that was not read is a failed scan, beside whatever the other sources returned.
+			if [ "$workCollectRc" != 0 ] || grep -q '^# probes that could not run ' "$workWork/collect.out" ; then
+				printf 'Slack could not be read (collect exit %s).\n' "$workCollectRc"
+				LC_ALL=C grep -m 1 '^# probes that could not run ' "$workWork/collect.out" || :
+				workReadRc=1
 			fi
 			LC_ALL=C grep -m 1 '^# returned: ' "$workWork/collect.out" || printf '# returned: window\n'
 		} > "$workWork/slack.sec"
@@ -255,7 +267,7 @@ case "$1" in
 			cat "$workWork/inbox.board" "$workWork/inbox.notes" "$workWork/inbox.reflections" "$workWork/inbox.other" "$workWork/epic.sec" 2> /dev/null || :
 		fi
 		rm -rf "$workWork"
-		return "$workBoardRc"
+		return $(( workBoardRc | workReadRc ))
 	;;
 
 	*)

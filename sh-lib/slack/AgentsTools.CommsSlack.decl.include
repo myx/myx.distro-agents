@@ -196,10 +196,6 @@ AgentsToolsCommsSlackFormatPagedConversation(){ ## member, the pages read, in ar
 	done
 	return 0
 }
-## Which organisation a call reaches is the side of the call (AgentsTools.CommsSide.decl.include).
-type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
-## The channel drivers and Slack's name-to-setting map (AgentsToolsCommsChannel).
-type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
 ## For a client-* member's missing setting: what the side of the call has to do with it.
 AgentsToolsCommsSlackSideNote(){ ## acting member
 	local noteRun="" noteAudience noteActing=""

@@ -52,7 +52,7 @@
 ##   AgentsToolsGitGuard <the arguments of git>           the guard `git` of a run's PATH: refuses, else runs the real git
 ##   AgentsToolsGitGuardMake <folder>                     writes that guard there, unless the same text is already there
 ##
-## Here: GitWrite, GitSourceRoots, GitTreeIsSource, GitArgs and GitGuard. The other parts are files beside this one, so
+## Here: GitWrite, GitArgs and GitGuard. The other parts are files beside this one, so
 ## the guard parses them only where it needs them: GitCloneLands, GitPushLands, GitWriteStop (with GitWriteSeek),
 ## GitWriteRefused (with its message and grant) and GitGuardMake (with the PATH and BASH_ENV makers).
 ##
@@ -84,54 +84,6 @@ AgentsToolsGitWrite(){ ## subcommand, then the words from the subcommand onward
 		reflog) case "${1:-}" in expire|delete) return 0 ;; esac ; return 1 ;;
 	esac
 	return 0
-}
-
-## Each source tree, one a line, its real path. AgentsToolsSourceRoots owns that answer, and already leaves out a path inside a
-## sandbox tree: a rig's own copy of source is that rig's content, never the tree that lost work. MDAT_GIT_SOURCE_ROOTS names
-## a tree the answer cannot compute -- a check's rig -- and it can only add a refusal, never lift one.
-AgentsToolsGitSourceRoots(){
-	local rootsPlain="" rootsExtra=""
-	type AgentsToolsSandboxLinks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" || return 1
-	rootsPlain="$( AgentsToolsSourceRoots )" || return 1
-	[ -z "${MDAT_GIT_SOURCE_ROOTS:-}" ] || rootsExtra="${MDAT_GIT_SOURCE_ROOTS//:/$'\n'}"
-	printf '%s\n%s\n' "$rootsPlain" "$rootsExtra" | awk 'NF' | LC_ALL=C sort -u
-}
-
-## Whether a path lies in a source tree, with its real path in agentsGitWriteTree. A path that is not there yet is resolved
-## through its parent, so the name a write would create answers as the tree it would land in.
-AgentsToolsGitTreeIsSource(){ ## path
-	local treePath="$1" treeParent="" treeRoot="" treeRoots=""
-	agentsGitWriteTree=""
-	case "$treePath" in ''|.) treePath="${agentsGitWriteBase:-$PWD}" ;; esac
-	case "$treePath" in
-		\~) treePath="${HOME:-/nonexistent}" ;;
-		\~/*) treePath="${HOME:-/nonexistent}${treePath#\~}" ;;
-		'$HOME') treePath="${HOME:-/nonexistent}" ;;
-		'$HOME'/*) treePath="${HOME:-/nonexistent}${treePath#\$HOME}" ;;
-		'$MMDAPP') treePath="${MMDAPP:-/nonexistent}" ;;
-		'$MMDAPP'/*) treePath="${MMDAPP:-/nonexistent}${treePath#\$MMDAPP}" ;;
-		'$MDLT_ORIGIN') treePath="${MDLT_ORIGIN:-/nonexistent}" ;;
-		'$MDLT_ORIGIN'/*) treePath="${MDLT_ORIGIN:-/nonexistent}${treePath#\$MDLT_ORIGIN}" ;;
-	esac
-	case "$treePath" in /*) ;; *) treePath="${agentsGitWriteBase:-$PWD}/$treePath" ;; esac
-	if [ -d "$treePath" ] ; then
-		agentsGitWriteTree="$( cd -P "$treePath" 2> /dev/null && pwd -P )" || agentsGitWriteTree="$treePath"
-	else
-		treeParent="${treePath%/*}"
-		if [ -n "$treeParent" ] && [ -d "$treeParent" ] ; then
-			agentsGitWriteTree="$( cd -P "$treeParent" 2> /dev/null && pwd -P )/${treePath##*/}" || agentsGitWriteTree="$treePath"
-		else
-			agentsGitWriteTree="$treePath"
-		fi
-	fi
-	## A roots list that cannot be made answers as a source tree, so the write is refused rather than let through.
-	treeRoots="$( AgentsToolsGitSourceRoots )" || return 0
-	while IFS= read -r treeRoot ; do
-		[ -n "$treeRoot" ] || continue
-		treeRoot="${treeRoot%/}"
-		case "$agentsGitWriteTree" in "$treeRoot"|"$treeRoot"/*) return 0 ;; esac
-	done <<< "$treeRoots"
-	return 1
 }
 
 ## The words of one git command: its subcommand, the tree it was told to act on, the first operand after it, and EVERY
@@ -195,8 +147,9 @@ AgentsToolsGitGuard(){ ## the arguments of git
 	elif [ "$agentsGitWriteCommand" = clone ] ; then
 		type AgentsToolsGitCloneLands > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitCloneLands.decl.include" || return 1
 		AgentsToolsGitCloneLands ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && guardVerdict=0
-	elif [ -n "$agentsGitWriteCommand" ] && AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && AgentsToolsGitTreeIsSource "$guardTree" ; then
-		guardVerdict=0
+	elif [ -n "$agentsGitWriteCommand" ] && AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} ; then
+		type AgentsToolsGitTreeIsSource > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitTreeIsSource.decl.include" || return 1
+		if AgentsToolsGitTreeIsSource "$guardTree" ; then guardVerdict=0 ; fi
 	fi
 	## The tooling is never guarded: where a refusal stands, the callers are read by pid. A tooling call -- a `.fn.sh`, wherever it
 	## lies, a workspace console, or a shell text calling `Distro <Tool>` whose `<Tool>.fn.sh` is an executable on PATH -- lifts it

@@ -822,6 +822,7 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 	else
 		## The active set's live blocks hold the granted stores and the member's run rows: no historical registry row is read.
 		type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+		type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionLiveBlockText.decl.include"
 		listActive="$( AgentsToolsSessionLiveBlockText 2> /dev/null )" || listActive=""
 		if [ -n "$listActive" ] ; then
 			listStores="$( printf '%s\n' "$listActive" | AGENTS_GRANTS_ACTIVE_WS="$listWs" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsActiveStores.awk" )"

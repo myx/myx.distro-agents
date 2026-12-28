@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnSandboxSweepLive.decl.include -- whether a sandbox is still in use, for a sweep.
+## Sourced, never run. Functions only.
+##
+
+## What one sandbox folder says of its own liveness, one word: `running` where a record of it names a process that still
+## lives, `launching` where a record is under 10 minutes old, `other-host` where a record was written on another host,
+## `no-record` where the folder holds none, else `settled`. Nothing of any record of it still runs once it reads `settled`.
+AgentsToolsSpawnSandboxSweepLive(){ ## sandbox folder
+	local liveDir="${1%/}" liveRecord liveSpawn liveHost liveWord="no-record" liveThisHost
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	liveThisHost="$( hostname -s 2> /dev/null )" || liveThisHost="unknown"
+	for liveRecord in "$liveDir"/*.spawn.md ; do
+		[ -f "$liveRecord" ] || continue
+		liveWord=""
+		if [ -n "$( find "$liveRecord" -mmin -10 2> /dev/null )" ] ; then liveWord="launching" ; break ; fi
+		## spawn-id, not session-id: session-id is the coworking session's own
+		## shared identifier, which a joined spawn's own process never carries in
+		## its argv, where spawn-id (this process's own identity) always does.
+		liveSpawn="$( LC_ALL=C awk '/^spawn-id: /{ print substr($0, 11) ; exit ; }' "$liveRecord" )"
+		liveHost="$( LC_ALL=C awk '/^host: /{ print substr($0, 7) ; exit ; }' "$liveRecord" )"
+		if [ "$liveHost" != "$liveThisHost" ] ; then liveWord="other-host" ; break ; fi
+		[ -n "$liveSpawn" ] || continue
+		if AgentsToolsSpawnRuns "$liveSpawn" "$liveRecord" ; then liveWord="running" ; break ; fi
+	done
+	printf '%s' "${liveWord:-settled}"
+}
+
+## Whether work of one sandbox folder still stands, one word: `active` where a board item linked to the folder by a
+## record's `spawns:` or `spawned-by:` stands in backlog, pending, running, review, blocked or parked, else `inactive`.
+AgentsToolsSpawnSandboxSweepWorkActive(){ ## sandbox folder
+	local workDir="${1%/}" workRecord workField workLinks="" workStem workItem workState workWord=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	for workRecord in "$workDir"/*.spawn.md ; do
+		[ -f "$workRecord" ] || continue
+		for workField in spawns spawned-by ; do
+			workLinks="$workLinks $( AgentsToolsFrontmatterKey "$workRecord" "$workField" )"
+		done
+	done
+	for workStem in ${workLinks//,/ } ; do
+		workStem="${workStem%.md}"
+		case "$workStem" in ''|-*) continue ;; esac
+		AgentsToolsBoardStatesItemInto workItem "$workStem" || continue
+		workState="${workItem%/*}"
+		workState="${workState##*/}"
+		case " $agentsBoardOpenStates " in *" $workState "*) workWord="active" ; break ;; esac
+	done
+	printf '%s' "${workWord:-inactive}"
+}

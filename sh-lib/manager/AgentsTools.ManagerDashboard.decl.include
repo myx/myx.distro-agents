@@ -418,6 +418,7 @@ AgentsToolsManagerDashboardTeamData(){
 	;; esac
 	[ -d "$dataRoot/board" ] || return 0
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	type AgentsToolsBoardStatesStateCounts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesStateCounts.decl.include"
 	dataCounts="$( AgentsToolsBoardStatesStateCounts $agentsBoardDisplayStates )"
 	[ -n "$dataCounts" ] || return 0
 	## The label of a state is its words, capitalised, after `Board Items`.

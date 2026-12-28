@@ -167,6 +167,7 @@ AgentsToolsDispatcherScheduleSpawn(){ ## key, the arguments of --spawn-session..
 				AgentsToolsSessionStorePathsSpawnedStoreDirInto spawnKeptStore "$MMDAPP"
 				[ ! -s "$spawnKeptStore/$spawnDutySession/context.jsonl" ] || AgentsToolsHarnessResume "$spawnKeptStore/$spawnDutySession/context.jsonl" > /dev/null 2>&1 || spawnDutyHeld=yes
 			fi
+			type AgentsToolsStartedRecordsKeptStale > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecordsKeptStale.decl.include"
 			if [ -n "$spawnDutySession" ] && { AgentsToolsStartedRecordsKeptStale "$spawnDutySession" || [ "$spawnDutyHeld" = yes ] ; } ; then
 				AgentsToolsStartedRecords "${spawnKey#work-duty.}" "$spawnDutySession"
 				rm -f "$spawnDutyFile" ; spawnDutySession=""
@@ -818,6 +819,7 @@ AgentsToolsDispatcherScheduleDismiss(){ ## spawn record, why (a clause of the li
 		esac
 	fi
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHeld.decl.include"
 	AgentsToolsSessionDismissHeld "$dismissRecord" > /dev/null && return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	AgentsToolsFrontmatterKeyInto dismissMember "$dismissRecord" owner
@@ -915,6 +917,7 @@ AgentsToolsDispatcherScheduleInSession(){ ## the duty's spawn record, member
 	local sessionOther sessionOwner="" sessionStatus="" sessionRoutine="" sessionFieldLine sessionFirst
 	type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHeld.decl.include"
 	! AgentsToolsSessionDismissHeld "$1" > /dev/null || return 0
 	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
@@ -1225,6 +1228,7 @@ AgentsToolsDispatcherScheduleWorkDuty(){ ## [variable name: filled with each par
 					type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 					dutyKeptSession=""
 					[ ! -s "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" ] || IFS= read -r dutyKeptSession < "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" || :
+					type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRegistryFileInto.decl.include"
 					if AgentsToolsSpawnedThreadSessionInto dutyItemSession "$dutyItemId" && [ "$dutyItemSession" != "$dutyKeptSession" ] ; then
 						echo "work-duty: ${dutyItem##*/} of $dutyMember stands in the thread of session $dutyItemSession, $dutyItemId, so an older message is read" >&2
 						continue

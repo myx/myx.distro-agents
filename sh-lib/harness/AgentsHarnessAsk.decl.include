@@ -194,6 +194,7 @@ AgentsHarnessAsk(){
 		if [ -z "$toolTo" ] ; then
 			## The one target rule of the send path: a refusal is the member's and is never swallowed.
 			type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+			type AgentsToolsCommsPrintbackSessionOwnTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintbackSessionOwnTarget.decl.include"
 			toolTo="$( AgentsToolsCommsPrintbackSessionOwnTarget )" || :
 		fi
 		if [ -z "$toolTo" ] ; then

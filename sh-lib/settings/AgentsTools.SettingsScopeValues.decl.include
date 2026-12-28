@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SettingsScopeValues.decl.include -- the values of a settings scope.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsSettingsScopeValues(){ ## workspace, scope, prefix -- the settings whose key carries the prefix, values included, one `KEY=value` a line
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	AgentsToolsSettingsScopeHas "$1" "$2" || return 0
+	AgentsToolsSettings "$1" "$2" --select-all | awk -v prefixText="${3:-}" 'index( $0, prefixText ) == 1 { print ; }'
+}

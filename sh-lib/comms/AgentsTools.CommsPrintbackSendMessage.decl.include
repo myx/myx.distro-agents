@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CommsPrintbackSendMessage.decl.include -- a --slack-send-message into the session thread of the running session, sent as the printback.
+## Sourced, never run. Functions only.
+##
+
+## One message on a printback channel: recorded in the named session's chat file, then printed. <from> is
+## the member, the addressees are its arguments, and the body is read from the standard input. Prints the
+## channel, the block and the message -- the external copy; rc 1, nothing written, where the channel names
+## no session or the message is empty.
+AgentsToolsCommsPrintbackSend(){ ## channel-id, from, addressee... -- the body on stdin
+	local printbackChannel="$1" printbackFrom="$2" printbackSession="" printbackDir="" printbackTo="" printbackBody="" printbackNo="" printbackCmd="${MDSC_CMD:-DistroAgentsTools}"
+	shift 2
+	type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include" || return 1
+	printbackSession="$( AgentsToolsCommsPrintbackSession "$printbackChannel" )" || {
+		echo "⛔ ERROR: $printbackCmd: $printbackChannel is no printback:<session> channel-id -- the printback driver reaches printback:<session> alone. Nothing was sent." >&2
+		return 1
+	}
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	printbackDir="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$printbackSession" )" || :
+	[ -n "$printbackDir" ] && [ -d "$printbackDir" ] || {
+		echo "⛔ ERROR: $printbackCmd: session $printbackSession has no chat file to keep a message in -- the printback channel writes into a session that exists, and a message makes none. Nothing was sent." >&2
+		return 1
+	}
+	printbackTo="$( AgentsToolsSessionChatTo "$@" )"
+	printbackBody="$( cat )"
+	case "$printbackBody" in
+		*[![:space:]]*) ;;
+		*)
+			echo "⛔ ERROR: $printbackCmd: the message on $printbackChannel is empty -- nothing was sent" >&2
+			return 1
+		;;
+	esac
+	printbackNo="$( printf '%s' "$printbackBody" | AgentsToolsSessionChatAppend "$printbackSession" "$printbackFrom" "$printbackTo" - "$printbackChannel" printback )" || :
+	case "$printbackNo" in
+		''|*[!0-9]*)
+			echo "⛔ ERROR: $printbackCmd: the chat file of session $printbackSession could not be written -- nothing was sent" >&2
+			return 1
+		;;
+	esac
+	printf '# printback: %s -- block %s of the session chat file; nothing is posted, and this output is its external copy\n' "$printbackChannel" "$printbackNo"
+	printf '%s -> %s:\n' "$printbackFrom" "$printbackTo"
+	printf '%s\n' "$printbackBody"
+	return 0
+}
+
+## A --slack-send-message call whose target is a printback channel-id: the arguments the send operation
+## accepts for this kind -- --from-stdin, --from-file <path>, --address-to <who> and trailing text -- are
+## read here, and the body is one of them and only one. rc 1, nothing sent, for any other argument: the
+## kind has no bot identity, no format, no metadata and no thread to edit.
+AgentsToolsCommsPrintbackSendMessage(){ ## channel-id, member, the send operation's arguments
+	local printbackChannel="$1" printbackMember="$2" printbackBodyFrom="argv" printbackFile="" printbackBody="" printbackText="" printbackTo=""
+	local printbackCmd="${MDSC_CMD:-DistroAgentsTools}"
+	shift 2
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--from-stdin|--message-from-stdin)
+				[ "$printbackBodyFrom" = "argv" ] || {
+					echo "⛔ ERROR: $printbackCmd: $printbackChannel takes one body, and this call names two -- nothing was sent on $printbackChannel" >&2
+					return 1
+				}
+				printbackBodyFrom="stdin" ; shift
+			;;
+			--from-file)
+				if [ $# -lt 2 ] || [ -z "$2" ] || [ ! -f "$2" ] ; then
+					echo "⛔ ERROR: $printbackCmd: --from-file needs a readable file -- nothing was sent on $printbackChannel" >&2
+					return 1
+				fi
+				[ "$printbackBodyFrom" = "argv" ] || {
+					echo "⛔ ERROR: $printbackCmd: $printbackChannel takes one body, and this call names two -- nothing was sent on $printbackChannel" >&2
+					return 1
+				}
+				printbackFile="$2" ; printbackBodyFrom="file" ; shift 2
+			;;
+			--address-to)
+				if [ $# -lt 2 ] || [ -z "$2" ] ; then
+					echo "⛔ ERROR: $printbackCmd: --address-to needs a participant -- nothing was sent on $printbackChannel" >&2
+					return 1
+				fi
+				printbackTo="$printbackTo $2" ; shift 2
+			;;
+			--)
+				shift
+				while [ $# -gt 0 ] ; do printbackText="$printbackText $1" ; shift ; done
+			;;
+			-*)
+				echo "⛔ ERROR: $printbackCmd: the printback channel takes --from-stdin, --from-file <path>, --address-to <who> and text; it has no Slack identity, format, metadata or thread to edit, so '$1' names nothing it can do. Nothing was sent on $printbackChannel." >&2
+				return 1
+			;;
+			*)
+				printbackText="$printbackText $1" ; shift
+			;;
+		esac
+	done
+	case "$printbackBodyFrom" in
+		stdin)
+			[ -z "${printbackText# }" ] || {
+				echo "⛔ ERROR: $printbackCmd: --from-stdin given alongside trailing body text -- use one or the other. Nothing was sent on $printbackChannel." >&2
+				return 1
+			}
+			printbackBody="$( cat )"
+		;;
+		file)
+			[ -z "${printbackText# }" ] || {
+				echo "⛔ ERROR: $printbackCmd: --from-file given alongside trailing body text -- use one or the other. Nothing was sent on $printbackChannel." >&2
+				return 1
+			}
+			printbackBody="$( < "$printbackFile" )"
+		;;
+		*)
+			printbackBody="${printbackText# }"
+		;;
+	esac
+	printf '%s' "$printbackBody" | AgentsToolsCommsPrintbackSend "$printbackChannel" "$printbackMember" $printbackTo
+}

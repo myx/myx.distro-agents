@@ -529,6 +529,8 @@ rigScopeRaw keeper-ud 'FIRST_NAME=not decided yet'
 mkdir -p "$rigAgentsDir"
 printf 'seed-sessions\n' > "$rigAgentsDir/spawned-sessions.registry" ; printf 'seed-replies\n' > "$rigAgentsDir/pending-replies.registry" ; printf 'seed-log\n' > "$rigAgentsDir/comms-slack-send.2026-10.log"
 rigSeedSum="$( cksum < "$rigAgentsDir/comms-slack-send.2026-10.log" )"
+## The record count an earlier build kept would call the seeded registry current, so it goes with the seed.
+rm -f -- "$rigAgentsDir/spawned-sessions.records.stamp"
 rigBuild ; rigBuildRc=$?
 rigAssert "the build exits 0 and prints nothing on stdout"                 "$rigBuildRc $( rigLines "$rigTmp/build.out" )" "0 0"
 ## The grants index of a member set root other than the workspace's own is named by that root (AgentsToolsGrantsIndexEnsure), with its member slices.

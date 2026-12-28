@@ -74,6 +74,7 @@ AgentsToolsGitWriteSeek(){ ## command text, cwd
 		AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} || continue
 		seekTree="$agentsGitWriteTree"
 		[ -n "$seekTree" ] || seekTree="$agentsGitWriteBase"
+		type AgentsToolsGitTreeIsSource > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitTreeIsSource.decl.include" || { agentsGitWriteTree="the guard could not load" ; set +f ; return 0 ; }
 		if AgentsToolsGitTreeIsSource "$seekTree" ; then
 			set +f
 			return 0

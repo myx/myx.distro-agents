@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionLiveBlockText.decl.include -- the live block of the sessions: its rows, its writer and its reader.
+## Sourced, never run. Functions only.
+##
+
+## One session's rows, in the registry's rendered form: its state entry, its records from the session's own kept list, and, for
+## a session whose kept list names no record yet, the one row a sandbox with no record gets. The kept list is a file of the
+## session's folder, so no store is walked and no other session's record is opened. A session is always its own row, even
+## before its first run writes a record: a session just started is one the list shows.
+AgentsToolsSessionLiveRowsText(){ ## session id
+	local rowsId="${1:-}" rowsState rowsOne rowsSeen=""
+	case "$rowsId" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	rowsState="$MMDAPP/.local/agents/sessions/$rowsId/control/state"
+	{
+		[ ! -f "$rowsState" ] || printf 'T%s\n' "$rowsState"
+		printf 'D%s\n' "$rowsId"
+		while IFS= read -r rowsOne || [ -n "$rowsOne" ] ; do
+			case "$rowsOne" in
+				'own	'*)
+					rowsOne="${rowsOne#own	}"
+					case "$rowsOne" in ''|*/*/*.spawn.md) [ -f "$rowsOne" ] || continue ; rowsSeen="yes" ; printf 'S%s\n' "$rowsOne" ;; esac
+				;;
+			esac
+		done < "$MMDAPP/.local/agents/sessions/$rowsId/records.kept" 2> /dev/null || :
+		[ -n "$rowsSeen" ] || printf 'E\n'
+	} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=17 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" 2> /dev/null || :
+	return 0
+}
+
+## One session's live block, written whole beside itself and put in place by one rename: `seq:` and `owner:` first, then the
+## rows above. rc 1 where the session has no folder, since a block for an unknown id would read as a session of its own.
+AgentsToolsSessionLiveBlockWrite(){ ## session id, seq
+	local lwId="${1:-}" lwSeq="${2:-}" lwDir lwTemp lwOwner lwRows
+	case "$lwId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$lwSeq" in ''|*[!0-9]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	[ -d "$MMDAPP/.local/agents/sessions/$lwId" ] || return 1
+	type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || return 1
+	AgentsToolsSessionStores lwDir "$MMDAPP" || return 1
+	mkdir -p "$lwDir" 2> /dev/null || return 1
+	lwOwner="-"
+	{ IFS= read -r lwOwner < "$MMDAPP/.local/agents/sessions/$lwId/control/pid" ; } 2> /dev/null || lwOwner="-"
+	lwRows="$( AgentsToolsSessionLiveRowsText "$lwId" )" || :
+	lwTemp="$( mktemp "$lwDir/$lwId.rows.XXXXXX" 2> /dev/null )" || return 1
+	{ printf 'seq: %s\nowner: %s\n%s\n' "$lwSeq" "$lwOwner" "$lwRows" ; } > "$lwTemp" 2> /dev/null \
+		|| { rm -f "$lwTemp" 2> /dev/null ; return 1 ; }
+	chmod 644 "$lwTemp" 2> /dev/null || :
+	mv -f "$lwTemp" "$lwDir/$lwId.rows" 2> /dev/null || { rm -f "$lwTemp" 2> /dev/null ; return 1 ; }
+	return 0
+}
+
+## The live blocks, as one registry text: `<id><TAB><alive|gone|none><TAB><pid>` a block for the control column of every list,
+## and the block's own rows after it. The folder's own listing is the answer, and no store is walked for it. A block whose
+## `seq:` is not its session's is `stale`, and its rows are left out: its owner rewrites it at its next state write, and until
+## then it is no fact. A block whose thread is gone is still listed with its rows, so a crashed thread is read and never
+## hidden. A block of a just-finished session stands in its minute of recent ending; an older finished block is removed. The
+## process list is read once for every block, never once a block.
+AgentsToolsSessionLiveBlockText(){
+	local liveDir liveFile liveId liveLine liveNumber liveWord livePid liveState liveEnded liveEndedAt="" liveClock="" liveOut="" liveOwners="" liveNow="" liveTab=$'\t' liveCount=0 liveIndex=0
+	local liveIds=() liveSeqs=() liveHeads=() liveBodies=()
+	type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || return 1
+	AgentsToolsSessionStores liveDir "${MMDAPP:-}" || return 0
+	[ -d "$liveDir" ] || return 0
+	## One builtin read of each block: its two headers and its rows. No process is started for a block.
+	for liveFile in "$liveDir"/*.rows ; do
+		[ -f "$liveFile" ] || continue
+		liveId="${liveFile##*/}" ; liveId="${liveId%.rows}"
+		case "$liveId" in ''|-|.|..|*/*|*[[:space:]]*) continue ;; esac
+		liveIds[liveCount]="$liveId" liveSeqs[liveCount]="" liveHeads[liveCount]="" liveBodies[liveCount]=""
+		liveNumber=0
+		while IFS= read -r liveLine || [ -n "$liveLine" ] ; do
+			liveNumber=$(( liveNumber + 1 ))
+			if [ "$liveNumber" -gt 2 ] ; then
+				liveBodies[liveCount]="${liveBodies[liveCount]}${liveLine}"$'\n'
+				continue
+			fi
+			case "$liveLine" in
+				"seq: "*) [ -n "${liveSeqs[liveCount]}" ] || liveSeqs[liveCount]="${liveLine#seq: }" ;;
+				"owner: "*) [ -n "${liveHeads[liveCount]}" ] || liveHeads[liveCount]="${liveLine#owner: }" ;;
+			esac
+		done < "$liveFile" 2> /dev/null
+		case "${liveHeads[liveCount]}" in ''|-) ;; *) liveOwners="$liveOwners${liveHeads[liveCount]}"$'\n' ;; esac
+		liveCount=$(( liveCount + 1 ))
+	done
+	[ "$liveCount" -gt 0 ] || return 0
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+	case "$liveOwners" in '') ;; *) liveNow="$( printf '%s' "$liveOwners" | AgentsToolsRunProcessesBegan 2> /dev/null )" || : ;; esac
+	while [ "$liveIndex" -lt "$liveCount" ] ; do
+		liveId="${liveIds[liveIndex]}"
+		liveWord="gone" livePid="${liveHeads[liveIndex]%% *}"
+		case "${liveHeads[liveIndex]}" in
+			''|-) liveWord="none" ; livePid="-" ;;
+			*) case $'\n'"$liveNow"$'\n' in *$'\n'"${liveHeads[liveIndex]}"$'\n'*) liveWord="alive" ;; esac ;;
+		esac
+		case "$livePid" in ''|*[!0-9]*) livePid="-" ;; esac
+		liveState="" liveEnded=""
+		if [ -f "$MMDAPP/.local/agents/sessions/$liveId/control/state" ] ; then
+			while IFS= read -r liveLine || [ -n "$liveLine" ] ; do
+				case "$liveLine" in
+					"state: finished") liveEnded=1 ;;
+					"seq: "*) liveState="${liveLine#seq: }" ; break ;;
+				esac
+			done < "$MMDAPP/.local/agents/sessions/$liveId/control/state" 2> /dev/null
+		fi
+		## A seq-0 block is a start before its session's control state exists; its rows stand as written.
+		if [ -z "$liveState" ] && [ "${liveSeqs[liveIndex]}" = 0 ] ; then liveState="0" ; fi
+		## A just-finished session stays in the active list for its minute; an older finished block is removed here.
+		if [ -n "$liveEnded" ] ; then
+			if [ -z "$liveClock" ] ; then liveClock="$( date +%s )" || : ; fi
+			liveEndedAt="$( date -r "$MMDAPP/.local/agents/sessions/$liveId/control/state" +%s 2> /dev/null )" || :
+			if [ -z "$liveEndedAt" ] || [ $(( liveClock - liveEndedAt )) -ge 60 ] ; then
+				rm -f -- "$liveDir/$liveId.rows" 2> /dev/null || :
+				liveIndex=$(( liveIndex + 1 ))
+				continue
+			fi
+		fi
+		## A block its owner has not caught up is rebuilt here, by the same writer that owns it, at the token its state carries
+		## now: the reader never takes a stale block as fact, and never drops a live session from a list for want of a row.
+		if [ -z "$liveState" ] || [ "$liveState" != "${liveSeqs[liveIndex]}" ] ; then
+			if [ -n "$liveState" ] && AgentsToolsSessionLiveBlockWrite "$liveId" "$liveState" ; then
+				liveBodies[liveIndex]="$( awk 'NR > 2' "$liveDir/$liveId.rows" 2> /dev/null )"$'\n'
+			fi
+		fi
+		liveOut="$liveOut$liveId$liveTab$liveWord$liveTab$livePid"$'\n'
+		[ -z "$liveState" ] || liveOut="$liveOut${liveBodies[liveIndex]%$'\n'}"$'\n'
+		liveIndex=$(( liveIndex + 1 ))
+	done
+	printf '%s' "$liveOut"
+	return 0
+}

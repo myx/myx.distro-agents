@@ -114,6 +114,7 @@ if [ -z "$targetRootArg" ] ; then
 	## The member index follows every registry change, whichever scope made it.
 	if [ -d "$workspaceRoot/.local" ] ; then
 		type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+		type AgentsToolsTeamRegistryIndexWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryIndexWrite.decl.include"
 		if AgentsToolsTeamRegistryIndexWrite "$workspaceRoot" ; then
 			echo "🧭 member index written: .local/agents/members.index" >&2
 		else

@@ -434,7 +434,7 @@ rigWriterBody(){ ## include file, function -- that function's lines
 	awk -v headText="$2(){" 'index( $0, headText ) == 1 { inBody = 1 ; } inBody { print ; } inBody && /^}/ { exit ; }' "$( ls -d "$rigHere"/*/"$1" "$rigHere"/../../myx.distro-.local/sh-lib/*/"$1" 2> /dev/null | sed -n 1p )"
 }
 rigWriterBad=""
-for rigWriterAt in "AgentsTools.Registries.decl.include AgentsToolsRegistries" "AgentsTools.TeamRegistry.decl.include AgentsToolsTeamRegistryIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsSessionWrite" "AgentsHarnessHooksLoad.decl.include AgentsHarnessHooksLoadIndexWrite" "AgentsHarnessMcpConfig.decl.include AgentsHarnessMcpConfigIndexWrite" ; do
+for rigWriterAt in "AgentsTools.Registries.decl.include AgentsToolsRegistries" "AgentsTools.TeamRegistryIndexWrite.decl.include AgentsToolsTeamRegistryIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsSessionWrite" "AgentsHarnessHooksLoad.decl.include AgentsHarnessHooksLoadIndexWrite" "AgentsHarnessMcpConfig.decl.include AgentsHarnessMcpConfigIndexWrite" ; do
 	rigWriterText="$( rigWriterBody ${rigWriterAt% *} ${rigWriterAt#* } )"
 	[ "$( printf '%s\n' "$rigWriterText" | grep -c -F -- 'mktemp "' || : ) $( printf '%s\n' "$rigWriterText" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -F -- '$$' || : )" = "1 0" ] || rigWriterBad="$rigWriterBad [$rigWriterAt]"
 done

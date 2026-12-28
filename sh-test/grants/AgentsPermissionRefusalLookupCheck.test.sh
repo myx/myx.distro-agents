@@ -190,6 +190,37 @@ rigAssert "the unusable entry is replaced with the refusal session" "$rigLookupV
 rigAssert "the unusable-entry backfill leaves one session-local refusal line" \
 	"$( rigIndexLineCount "$rigSessionDir/refusals.index" "$rigId2" )" 1
 
+echo "-- 4b. the one-time pre-index builds existing records' lookup without a per-id scan --"
+rigBackfillScript="$rigTmp/backfill.sh"
+cat > "$rigBackfillScript" <<'RIG_BACKFILL'
+#!/usr/bin/env bash
+set -u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include" || exit 90
+AgentsToolsPermissionRefusalIndexBackfillOnce || exit 1
+RIG_BACKFILL
+rigBackfillRc=0
+rigBackfill(){ ## trace-log file
+	: > "$rigTmp/trace.log"
+	rigBackfillRc=0
+	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
+		BASH_ENV="$rigTmp/trace.sh" DBGLOG="$rigTmp/trace.log" \
+		bash "$rigBackfillScript" "$1" > "$1.out" 2> "$1.err" || rigBackfillRc=$?
+}
+rigBackfillMarker="$rigWs/.local/agents/refusal-index/.backfilled"
+rm -f -- "$( rigIndexFile "$rigId2" )" "$rigSessionDir/refusals.index" "$rigBackfillMarker"
+rigBackfill "$rigTmp/backfill-one"
+rigAssert "the one-time backfill exits zero" "$rigBackfillRc" 0
+rigAssert "the backfill creates the global refusal lookup" "$( cat "$( rigIndexFile "$rigId2" )" 2> /dev/null )" "$rigSession"
+rigAssert "the backfill creates the session-local refusal registry" \
+	"$( rigIndexLineCount "$rigSessionDir/refusals.index" "$rigId2" )" 1
+rigAssert "the backfill records its one-time marker" "$( [ -f "$rigBackfillMarker" ] && printf yes || printf no )" yes
+rigLookup "$rigId2" "" "$rigTmp/preindexed.out"
+rigAssert "the pre-indexed refusal is found" "$rigLookupRc:$( cat "$rigTmp/preindexed.out" )" "0:$rigSessionDir/$rigId2.md"
+rigAssert "the pre-indexed lookup invokes no session-folder scan" "$( rigTraceCount 'AgentsToolsSessionStoreSessionFoldersFind' )" 0
+rigBackfill "$rigTmp/backfill-two"
+rigAssert "a second backfill is a no-op without a session-folder scan" \
+	"$rigBackfillRc:$( rigTraceCount 'AgentsToolsSessionStoreSessionFoldersFind' )" "0:0"
+
 echo "-- 5. an id no record holds keeps the not-found result --"
 rigMissingId="refusal-00000000-0000-4000-8000-000000000000"
 rm -f -- "$( rigIndexFile "$rigMissingId" )"

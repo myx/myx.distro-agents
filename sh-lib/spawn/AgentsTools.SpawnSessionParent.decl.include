@@ -257,6 +257,7 @@ AgentsToolsSpawnSessionParentTick(){ ## parent record
 		tickRoute="$( AgentsToolsFrontmatterKey "$tickRecord" "reports-to" )"
 		case "$tickRoute" in
 			*:*)
+				type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
 				AgentsToolsRunRouteAvailable "${tickRoute%%:*}" "${tickRoute#*:}" "$tickRecord" || tickRoute="" ;;
 		esac
 		if [ -z "$tickRoute" ] ; then

@@ -28,36 +28,6 @@ AgentsToolsCollectStateSet(){ ## kind, member, key, value, ...
 	return 0
 }
 
-## Members whose sources a scan reads: executors of the `sweep` routines, and the client-* members this workspace holds.
-AgentsToolsCollectScanMembers(){
-	local scanFile scanExecutorList scanExecutor scanName scanDir scanOut="" scanMember scanMemberDir scanExecutorDir scanRoot scanDirectory
-	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
-	AgentsToolsMemberWorkspaceRoot scanRoot "${MMDAPP:-}"
-	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
-	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
-	scanDirectory="$( AgentsToolsTeamRegistryDirectoryText )"
-	while IFS=$'\t' read -r scanMember scanMemberDir ; do
-		[ -n "$scanMemberDir" ] || continue
-		for scanFile in "$scanMemberDir"/*.routine.md ; do
-			[ -f "$scanFile" ] || continue
-			AgentsToolsRoutineRequirementsKeyLinesOwn "$scanFile" input-scan-def | awk '$1 == "sweep" { foundFlag = 1 ; } END { exit ! foundFlag ; }' || continue
-			AgentsToolsRoutineExecutorsMembersInto scanExecutorList "$( AgentsToolsRoutineRequirements "$scanFile" executors )"
-			for scanExecutor in $scanExecutorList ; do
-				scanExecutorDir="$( AgentsToolsTeamRegistryDirectory "$scanExecutor" )" || :
-				case "$scanExecutorDir" in "${MMDAPP%/}/"*) ;; "$scanRoot"/?*) ;; *) continue ;; esac
-				scanOut="$scanOut$scanExecutor"$'\n'
-			done
-		done
-	done <<< "$scanDirectory"
-	while IFS=$'\t' read -r scanName scanDir ; do
-		case "$scanName" in
-			client-*) case "$scanDir" in "${MMDAPP%/}/"*) scanOut="$scanOut$scanName"$'\n' ;; "$scanRoot"/?*) scanOut="$scanOut$scanName"$'\n' ;; esac ;;
-		esac
-	done <<< "$scanDirectory"
-	printf '%s' "$scanOut" | LC_ALL=C sort -u
-}
-
 ## rc 0 configured, 4 not, 5 not ours to read here.
 AgentsToolsCollectConfigured(){ ## kind, member
 	local confKind="$1" confMember="$2" confA confB confC
@@ -80,23 +50,6 @@ AgentsToolsCollectConfigured(){ ## kind, member
 		*) return 4 ;;
 	esac
 	return 0
-}
-
-## Written with --no-commit; only warnings and refusals of the write gate are passed on.
-AgentsToolsCollectItemWrite(){ ## member, item name, channel id, block file
-	local itemMember="$1" itemName="$2" itemChannel="$3" itemBlock="$4" itemErr itemRc=0 itemPath=""
-	mkdir -p "$MMDAPP/.local/temp" && itemErr="$( mktemp "$MMDAPP/.local/temp/mdat-collect-item.XXXXXX" )" || return 1
-	{
-		printf -- '---\ntype: note\nfrom: %s\nowner: %s\n' "$itemMember" "$itemMember"
-		[ "$itemChannel" = "-" ] || printf 'communication-channel-id: %s\n' "$itemChannel"
-		printf -- '---\n\n'
-		cat "$itemBlock"
-	} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$itemMember" "$itemName" --no-commit --context --intern-op-collect-sources > /dev/null 2> "$itemErr" || itemRc=$?
-	LC_ALL=C grep -e 'WARNING' -e 'ERROR' -e 'nothing was written' -e 'contract-' "$itemErr" >&2 || :
-	rm -f "$itemErr"
-	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-	[ "$itemRc" -ne 0 ] || { AgentsToolsInboxPlaceItemInto itemPath "$itemMember" "$itemName" && agentsCollectWritten+=( "$itemPath" ) ; }
-	return "$itemRc"
 }
 
 ## One commit for the notes written; a failure warns and leaves them written.
@@ -124,56 +77,6 @@ AgentsToolsCollectKnown(){ ## kind, member
 		knownOut="$knownOut $knownId"
 	done
 	printf '%s\n' "$knownOut"
-}
-
-## Blocks of the collected notes, oldest first from <since>, up to <cap>; unread mails are said, never dropped; the total counts pending too.
-AgentsToolsCollectBlocks(){ ## kind, member, since, cap, blocks variable, total variable
-	local blkKind="$1" blkMember="$2" blkSince="${3:-}" blkCap="$4" blkVarBlocks="$5" blkVarTotal="$6" blkMark="-email-u" blkFile blkName blkDate blkCount=0 blkTotal=0 blkText="" blkBody blkOne blkPending blkFiles=() LC_COLLATE=C
-	[ "$blkKind" = "trello" ] && blkMark="-trello-"
-	## A collect is one member's: an empty member names no inbox, never every member's.
-	[ -n "$blkMember" ] || { printf -v "$blkVarBlocks" '%s' "" ; printf -v "$blkVarTotal" '%s' 0 ; return 0 ; }
-	## The notes by the shell's own glob, sorted in the byte order a sort of the names gave: no ls and no sort, no process a collect.
-	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-	AgentsToolsInboxPlaceFilesInto blkFiles "$blkMember" no
-	for blkFile in ${blkFiles[@]+"${blkFiles[@]}"} ; do
-		case "${blkFile##*/}" in note-*"$blkMark"*.md) ;; *) continue ;; esac
-		blkName="${blkFile##*/}" ; blkDate="${blkName#note-}" ; blkDate="${blkDate%%T*}"
-		if [ -n "$blkSince" ] && [ "$blkDate" \< "$blkSince" ] ; then continue ; fi
-		blkTotal=$(( blkTotal + 1 ))
-		[ "$blkCount" -lt "$blkCap" ] || continue
-		blkBody="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCollectNoteBody.awk" "$blkFile" )"
-		blkText="$blkText$blkBody"$'\n\n'
-		blkCount=$(( blkCount + 1 ))
-	done
-	if [ "$blkKind" = "mail" ] ; then
-		for blkOne in $( AgentsToolsCollect mail "$blkMember" not-read ) ; do
-			blkTotal=$(( blkTotal + 1 ))
-			[ "$blkCount" -lt "$blkCap" ] || continue
-			blkText="$blkText## email-message ${blkOne%%:*}"$'\n'"mailbox: INBOX"$'\n'"status: unseen"$'\n'"fetch: not read -- the IMAP session returned ${blkOne##*:} for this UID; the message is UNKNOWN, not empty"$'\n\n'
-			blkCount=$(( blkCount + 1 ))
-		done
-		blkPending="$( AgentsToolsCollect mail "$blkMember" pending )"
-		case "$blkPending" in ''|*[!0-9]*) ;; *) blkTotal=$(( blkTotal + blkPending )) ;; esac
-	fi
-	printf -v "$blkVarBlocks" '%s' "$blkText"
-	printf -v "$blkVarTotal" '%s' "$blkTotal"
-}
-
-## IMAP date a day before the member's stored sweep position; nothing where none is stored.
-AgentsToolsCollectSinceOf(){ ## member
-	local sinceOp="magic-sweep-input-scan" sinceTs sinceIso sinceMonth=""
-	case "$1" in client-*) sinceOp="client-sweep-input-scan" ;; esac
-	type AgentsToolsMagicSweepState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.decl.include"
-	sinceTs="$( AgentsToolsMagicSweepStoredPosition "$1" "$sinceOp" 2> /dev/null )" || return 0
-	sinceIso="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" <<< "$(( ${sinceTs%%.*} - 86400 ))" )" || return 0
-	case "$sinceIso" in ????-??-??) ;; *) return 0 ;; esac
-	## IMAP spells the month in English whatever the locale.
-	case "${sinceIso:5:2}" in
-		01) sinceMonth="Jan" ;; 02) sinceMonth="Feb" ;; 03) sinceMonth="Mar" ;; 04) sinceMonth="Apr" ;; 05) sinceMonth="May" ;; 06) sinceMonth="Jun" ;;
-		07) sinceMonth="Jul" ;; 08) sinceMonth="Aug" ;; 09) sinceMonth="Sep" ;; 10) sinceMonth="Oct" ;; 11) sinceMonth="Nov" ;; 12) sinceMonth="Dec" ;;
-	esac
-	[ -z "$sinceMonth" ] || printf '%s-%s-%s\n' "${sinceIso:8:2}" "$sinceMonth" "${sinceIso:0:4}"
-	return 0
 }
 
 ## One source if due, under its lock. rc 0 collected, fresh or busy; 3 failed; 4 not configured; 5 not ours.
@@ -254,77 +157,4 @@ AgentsToolsCollectOne(){ ## kind, member, force (yes|no), since (dd-Mon-yyyy, or
 	agentsCollectLine="collect: $oneSource: $agentsCollectNew new"
 	AgentsToolsLocalLockGive "$oneLockPath"
 	return 0
-}
-
-## What a scan needs, collected if its TTL passed. rc as AgentsToolsCollectOne.
-AgentsToolsCollectEnsure(){ ## member, kind, since (dd-Mon-yyyy, or empty)
-	local ensureRc=0 ensureLine ensureNew ensureWhy ensureForce=no
-	## A scan never takes a failure as success: a source that last failed is asked again, a refused credential only after its wait.
-	[ "$( AgentsToolsCollect "$2" "$1" result )" != "failed" ] || [ -n "$( AgentsToolsCollect "$2" "$1" retry-at )" ] || ensureForce=yes
-	AgentsToolsCollectOne "$2" "$1" "$ensureForce" "${3:-}" yes || ensureRc=$?
-	if [ "$ensureRc" -eq 0 ] && [ "$( AgentsToolsCollect "$2" "$1" result )" = "failed" ] ; then
-		ensureRc=3 ; agentsCollectLine="collect: $2:$1: failed -- $( AgentsToolsCollect "$2" "$1" why )"
-	fi
-	## The scan used a source, so the thread is wanted; asked at most once a minute a process.
-	ensureLine="$agentsCollectLine" ; ensureNew="$agentsCollectNew" ; ensureWhy="$agentsCollectWhy"
-	## At most once a minute a process: a Wait round scans every ten seconds, and the thread counts a want over ten minutes.
-	if [ -z "${agentsCollectCheckedAt:-}" ] || [ $(( SECONDS - agentsCollectCheckedAt )) -ge 60 ] ; then
-		agentsCollectCheckedAt="$SECONDS"
-		type AgentsToolsCollectThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectThread.decl.include"
-		AgentsToolsCollectThreadCheck scan "$1" > /dev/null 2>&1 || :
-	fi
-	agentsCollectLine="$ensureLine" ; agentsCollectNew="$ensureNew" ; agentsCollectWhy="$ensureWhy"
-	return "$ensureRc"
-}
-
-## `<kind>:<member>` for each scan member's configured source.
-AgentsToolsCollectSources(){
-	local srcMember srcKind srcRc
-	while IFS= read -r srcMember ; do
-		[ -n "$srcMember" ] || continue
-		for srcKind in mail trello ; do
-			srcRc=0
-			case "$srcMember" in
-				client-*) MDAT_COMMS_SIDE=client AgentsToolsCollectConfigured "$srcKind" "$srcMember" || srcRc=$? ;;
-				*) AgentsToolsCollectConfigured "$srcKind" "$srcMember" || srcRc=$? ;;
-			esac
-			[ "$srcRc" -eq 0 ] || continue
-			printf '%s:%s\n' "$srcKind" "$srcMember"
-		done
-	done < <( AgentsToolsCollectScanMembers )
-}
-
-## rc 0: failed in the last ten minutes, so the thread leaves it to the scans.
-AgentsToolsCollectBackoff(){ ## kind, member
-	local backAt retryAt
-	retryAt="$( AgentsToolsCollect "$1" "$2" retry-at )"
-	case "$retryAt" in ''|*[!0-9]*) ;; *) [ "$( date +%s )" -lt "$retryAt" ] && return 0 ;; esac
-	[ "$( AgentsToolsCollect "$1" "$2" result )" = "failed" ] || return 1
-	backAt="$( AgentsToolsCollect "$1" "$2" failed-at )"
-	case "$backAt" in ''|*[!0-9]*) return 1 ;; esac
-	[ $(( $( date +%s ) - backAt )) -lt 600 ]
-}
-
-## Sources left twenty TTLs without a check, one `stale:` line each.
-AgentsToolsCollectStaleReport(){ ## except member (or empty)
-	local staleSource staleKind staleMember staleLimit staleChecked staleAge staleNow
-	staleNow="$( date +%s )"
-	type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include"
-	while IFS= read -r staleSource ; do
-		[ -n "$staleSource" ] || continue
-		staleKind="${staleSource%%:*}" ; staleMember="${staleSource#*:}"
-		[ -z "${1:-}" ] || [ "$staleMember" != "$1" ] || continue
-		AgentsToolsCollectBackoff "$staleKind" "$staleMember" && continue
-		staleLimit="$( AgentsToolsSourceStaleOf "$staleSource" )"
-		[ "$staleLimit" -gt 0 ] || continue
-		staleChecked="$( AgentsToolsCollect "$staleKind" "$staleMember" checked-at )"
-		case "$staleChecked" in ''|*[!0-9]*) staleChecked=0 ;; esac
-		staleAge=$(( staleNow - staleChecked ))
-		[ "$staleAge" -gt "$staleLimit" ] || continue
-		if [ "$staleChecked" -eq 0 ] ; then
-			printf 'stale: %s (never checked, ttl %ss)\n' "$staleSource" "$( AgentsToolsSourceTtlOf "$staleSource" )"
-		else
-			printf 'stale: %s (%ss since its last check, ttl %ss)\n' "$staleSource" "$staleAge" "$( AgentsToolsSourceTtlOf "$staleSource" )"
-		fi
-	done < <( AgentsToolsCollectSources )
 }

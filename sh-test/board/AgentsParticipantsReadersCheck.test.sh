@@ -63,7 +63,7 @@ the escalation confirmation of a set~questions/AgentsTools.Escalation.decl.inclu
 the permission add to an open set~questions/AgentsTools.InternOpEscalationPermissionAdd.exec.include~~AgentsToolsParticipantsInto addSetParts ~
 the wait source of a permission set~wait/AgentsTools.MemberWaitAskCheck.exec.include~~AgentsToolsParticipantsHas ~case " $( sed -n '/^participants: /
 the executor seat members~session/AgentsTools.ExecutorSeat.decl.include~AgentsToolsExecutorSeatMembers~AgentsToolsParticipantsInto seatLine ~
-the uninvited participants of a session~session/AgentsTools.SessionSeats.decl.include~AgentsToolsSessionParticipantsUninvited~AgentsToolsParticipantsInto uninvitedLine ~
+the uninvited participants of a session~session/AgentsTools.SessionParticipantsUninvited.decl.include~AgentsToolsSessionParticipantsUninvited~AgentsToolsParticipantsInto uninvitedLine ~
 the live holders of an item~board/AgentsTools.BoardItemHandler.decl.include~AgentsToolsBoardItemHandlerHolders~AgentsToolsParticipantsInto holdMembers ~split(memberList, partList, ",")
 the grant read tracking an item~grants/AgentsTools.InternOpPermissionGrantRead.exec.include~~AgentsToolsParticipantsHas ~readTracksTakes//,/
 RIG_READERS

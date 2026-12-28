@@ -10,7 +10,7 @@ AgentsToolsSessionStore(){ ## session
 	if [ -z "$threadValue" ] ; then
 		printf -v threadRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP%/}" ".local/agents/spawned" "$threadSession" "$threadSession"
 		if [ -f "$threadRecord" ] ; then
-			type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 			AgentsToolsFrontmatterKeyInto threadValue "$threadRecord" session-thread
 		fi
 		case "$threadValue" in [A-Z]*:[0-9]*.[0-9]*) printf '%s\n' "$threadValue" > "$threadHere/session.thread" 2> /dev/null || : ;; *) threadValue="" ;; esac

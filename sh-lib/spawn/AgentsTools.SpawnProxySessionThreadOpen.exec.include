@@ -26,6 +26,7 @@
 			if [ -n "$openRequest" ] ; then
 				type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
 				type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+				type AgentsToolsSpawnedThreadSessionInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRegistryFileInto.decl.include"
 				if AgentsToolsPendingPathsThreadOwn "${openRequest%%:*}" "${openRequest#*:}" ; then
 					openRequestOwner="an open question"
 				elif AgentsToolsSpawnedThreadSessionInto openRequestOwner "$openRequest" && [ "$openRequestOwner" != "$sessionId" ] ; then

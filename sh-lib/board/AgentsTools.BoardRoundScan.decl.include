@@ -139,6 +139,7 @@ AgentsToolsBoardRecheckDueSection(){
 		esac
 	done <<< "$dueKept"
 	if [ -n "$dueRows" ] ; then
+		type AgentsToolsBoardStatesItemDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesItemDue.decl.include"
 		dueRows="$( AgentsToolsBoardStatesItemDue --rows "$dueRows" )" || dueRc=$?
 		while IFS=$'\x1c' read -r dueFile dueDue dueWhy dueRecheck dueLast ; do
 			[ -n "$dueFile" ] || continue

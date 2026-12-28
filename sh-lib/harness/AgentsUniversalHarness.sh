@@ -968,6 +968,7 @@ elif [ -n "${MDAT_SESSION_ID:-}" ] ; then
 	AgentsToolsSessionStoreSessionRunRecordInto harnessExecutorRecord "$MDAT_SESSION_ID" || :
 	if [ -n "$harnessExecutorRecord" ] ; then
 		type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+		type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionOthersRunning.decl.include"
 		! AgentsToolsSessionOthersRunning "$harnessExecutorRecord" > /dev/null 2>&1 \
 			|| harnessSpawnedWaitNote=" You lead this coworking session, and another participant of it still runs: you are not the last one running, so you do not end on your own yet. Wait for the others with the Wait tool, and keep obeying what arrives there, until you are the last one running or a Wait returns DISMISSED."
 	fi
@@ -1592,6 +1593,7 @@ while : ; do
 			type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 			type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+			type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionOthersRunning.decl.include"
 			if { AgentsHarnessWorkDuty || AgentsHarnessOthersRunning || { [ -n "$harnessExecutorRecord" ] && AgentsToolsSessionOthersRunning "$harnessExecutorRecord" > /dev/null 2>&1 ; } ; } \
 				&& ! AgentsToolsSessionStoreSessionMarked "${MDAT_SPAWN_SESSION_ID:-}" dismissed ; then
 				harnessDutyPlainRuns=$(( ${harnessDutyPlainRuns:-0} + 1 ))

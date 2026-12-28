@@ -235,6 +235,7 @@ AgentsHarnessRegistryRunLog(){ ## handle
 	registryRun="$( { type AgentsToolsRegistries > /dev/null 2>&1 || . "$registryInclude"
 		## The registry as it stands: rebuilt only where a record landed since, never from every record.
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" || { printf 'error the spawned-sessions registry reader could not be loaded, so this handle was not looked up in it\n' ; exit 0 ; }
+		type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRegistryFileInto.decl.include"
 		AgentsToolsSpawnedRegistryFileInto registryStanding 2> /dev/null
 		[ -n "$registryStanding" ] || { printf 'error the spawned-sessions registry at %s could not be read, so this handle was not looked up in it\n' "$MMDAPP/.local/agents/spawned-sessions.registry" ; exit 0 ; }
 		AgentsToolsRegistryMeasureRows "$registryStanding" "" "" 14
@@ -550,6 +551,7 @@ AgentsHarnessOthersRunning(){
 	[ -n "${MDAT_SESSION_ID:-}" ] || return 1
 	AgentsToolsSessionStoreSessionRunRecordInto othersRecord "$MDAT_SESSION_ID" || return 1
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include" || return 1
+	type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionOthersRunning.decl.include"
 	AgentsToolsSessionOthersRunning "$othersRecord" > /dev/null 2>&1
 }
 

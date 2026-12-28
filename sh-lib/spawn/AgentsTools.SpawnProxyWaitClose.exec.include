@@ -176,7 +176,7 @@ AgentsToolsSpawnProxyEventTrackLaunchedPost "$eventTrackThread" "$callerName" "$
 ## neither open.
 [ "${agentsSpawnProxyHandbackMissing:-}" != "yes" ] || spawnHandback="missing"
 AgentsToolsSpawnProxyHandbackMissingHandbackNotice "" "$callerName" "$eventTrackThread" "" || :
-type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+type AgentsToolsSpawnProxyNoticesEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNoticesEndNotice.decl.include"
 AgentsToolsSpawnProxyNoticesEndNotice "$sandboxTracking" "$spawnHandback" "$( [ "$timedOut" = "0" ] || printf '%s' "$waitTimeoutSeconds" )" caller-waits || :
 AgentsToolsSpawnProxyEventTrackClose "$eventTrackThread" "$callerName" "$spawnOutcome" "$exitCode" "$MDAT_SPAWN_LAUNCH_MARKER" "$timedOut" "$waitTimeoutSeconds" "$eventTrackStart" || :
 ## Its close is done: the hold is taken off, and the broken pipe is as its caller had

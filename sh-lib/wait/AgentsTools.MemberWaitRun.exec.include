@@ -192,7 +192,7 @@
 			local napIndex=0 napNext="" napGap
 			for roundPlanSource in $waitSources ; do
 				napIndex=$(( napIndex + 1 ))
-				[ -n "${waitRoundTtl[$napIndex]:-}" ] || { AgentsToolsSourceTtl napNext "$roundPlanSource" ; waitRoundTtl[$napIndex]="$napNext" ; }
+				[ -n "${waitRoundTtl[$napIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl napNext "$roundPlanSource" ; waitRoundTtl[$napIndex]="$napNext" ; }
 				napNext="${waitRoundTtl[$napIndex]}"
 				case "$napNext" in ''|*[!0-9]*|0) continue ;; esac
 				napGap=$(( ${waitProbedAt[$napIndex]:-0} + napNext - waitNow ))

@@ -128,6 +128,7 @@ AgentsToolsPermissionSessionRunning(){ ## session id (a spawn's own, or the cowo
 	## The registry as it stands (AgentsToolsSpawnedRegistryFileInto), measured for this session's rows: this
 	## runs on each ask routed, so it never rebuilds the registry from every record itself. The measure is
 	## the render's own (AgentsToolsRegistryMeasureRows): one process list, live is never stored.
+	type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRegistryFileInto.decl.include"
 	AgentsToolsSpawnedRegistryFileInto runRegistry
 	[ -n "$runRegistry" ] || return 0
 	AgentsToolsRegistryMeasureRows "$runRegistry" "" "$runCow"

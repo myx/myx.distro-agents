@@ -153,10 +153,10 @@ rigAssert "a tool the permission model does not know is refused, as any entry is
 
 echo "-- 3. a set with a path entry and a project entry asks once --"
 rigPostsBefore="$( rigCalls chat.postMessage )"
-rigSetTry dispatch-rig-set --entry "Read:$rigWs/source/rig/rig.beta/MAGIC.md" --entry 'Edit:project:--select-projects rig/rig.beta' --scope task --session-id rig-set "${rigSetThree[@]}"
+rigSetTry dispatch-rig-set --entry "Read:$rigWs/source/rig/rig.beta/NOTES.md" --entry 'Edit:project:--select-projects rig/rig.beta' --scope task --session-id rig-set "${rigSetThree[@]}"
 rigAssert "rc 0 and one post for both entries" "$rigRc:$( rigCalls chat.postMessage )" "0:$(( rigPostsBefore + 1 ))"
 rigAssert "the record holds both entries and the project words line" \
-	"$( rigLine "$rigSetFile" "entry: Read:$rigWs/source/rig/rig.beta/MAGIC.md" ):$( rigLine "$rigSetFile" "entry: Edit:$rigWs/source/rig/rig.beta/**" ):$( rigLine "$rigSetFile" 'project: --select-projects rig/rig.beta' ):$( rigRecordEntries "$rigSetFile" | grep -c . )" "1:1:1:2"
+	"$( rigLine "$rigSetFile" "entry: Read:$rigWs/source/rig/rig.beta/NOTES.md" ):$( rigLine "$rigSetFile" "entry: Edit:$rigWs/source/rig/rig.beta/**" ):$( rigLine "$rigSetFile" 'project: --select-projects rig/rig.beta' ):$( rigRecordEntries "$rigSetFile" | grep -c . )" "1:1:1:2"
 
 echo "-- 4. an entry with no tool named asks the floor read tools --"
 rigSetTry dispatch-rig-set --entry 'project:--select-projects rig/rig.alpha' --scope task --session-id rig-set "${rigSetThree[@]}"

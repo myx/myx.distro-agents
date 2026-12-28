@@ -222,6 +222,7 @@ fi
 ## An answer, or an amended one, reaches its asker's session floor (AgentsToolsPendingReplyFloorNotice), so no `ask:` source is needed to hear it.
 ## A close by the asker's own call (MDAT_ASK_ANSWER_TOLD) writes no notice: that call gives the answer.
 if [ "$pendingStatus" = "reply-received" ] && [ -z "${MDAT_ASK_ANSWER_TOLD:-}" ] ; then
+	type AgentsToolsPendingReplyFloorNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyFloorNotice.decl.include"
 	AgentsToolsPendingReplyFloorNotice "$pendingFile" "$pendingId" "$pendingVerdict" "${pendingAnsweredBy:-$pendingAmendedBy}" "${pendingAmend:+amended}" || :
 fi
 ## An answer reaches the status of the open items that name its ask, before its Decisions line clears a condition naming it.
@@ -270,6 +271,7 @@ if [ "$pendingStatus" = "reply-received" ] && [ -z "$pendingAmend" ] && [ "$pend
 		esac
 	done < <( AgentsToolsPendingReplyCollect "$pendingFile" )
 	if [ -n "$reactOwner" ] && [ -n "$reactChannel" ] ; then
+		type AgentsToolsPendingReplyFloorNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyFloorNotice.decl.include"
 		[ -z "$pendingAnswerTs" ] || AgentsToolsPendingReplyReact "$reactOwner" "$reactChannel:$pendingAnswerTs" eyes "$pendingId" "$reactIdentity"
 		## Never a mark on the root of a proposal: a check mark there is the human-owner's own
 		## verdict, and the tooling puts none beside it. The two answer emoji it placed there itself

@@ -13,8 +13,3 @@ actions	tier-contact	role	hub-actions
 tasks	tier-admin	rig	hub-tasks
 nodes	tier-contact	role	-
 actions-tree	tier-contact	role	hub-actions
-data	tier-contact	role	hub-data
-places	tier-contact	role	hub-places
-consoles	tier-contact	role	hub-consoles
-config	tier-contact	role	hub-config
-manuals	tier-contact	role	hub-manuals

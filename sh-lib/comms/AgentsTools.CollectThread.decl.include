@@ -222,6 +222,7 @@ AgentsToolsCollectThreadCheck(){ ## who, except member (for a scan: the member w
 	fi
 	{ { [ -d "$chkDir" ] || mkdir -p "$chkDir" ; } && printf '%s\n' "$chkNow" > "$chkDir/thread.checked" ; } 2> /dev/null || :
 	type AgentsToolsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include"
+	type AgentsToolsCollectStaleReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectStaleReport.decl.include"
 	case "$chkWho" in
 		main-loop) chkFound="$( AgentsToolsCollectSources | sed -n 1p )" ;;
 		*) chkFound="$( AgentsToolsCollectStaleReport "$chkExcept" | sed -n 1p )" ;;
@@ -243,11 +244,13 @@ AgentsToolsCollectThreadPass(){ ## force (yes|no)
 	## What the pass writes is committed once at its end, and pushed once.
 	agentsCollectDefer="yes"
 	type AgentsToolsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include"
+	type AgentsToolsCollectStaleReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectStaleReport.decl.include"
 	while IFS= read -r passSource ; do
 		[ -n "$passSource" ] || continue
 		passKind="${passSource%%:*}" ; passMember="${passSource#*:}"
 		[ "${1:-no}" = "yes" ] || ! AgentsToolsCollectBackoff "$passKind" "$passMember" || continue
 		passSince=""
+		type AgentsToolsCollectSinceOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectSinceOf.decl.include"
 		[ "$passKind" != "mail" ] || passSince="$( AgentsToolsCollectSinceOf "$passMember" )"
 		case "$passMember" in
 			client-*) MDAT_COMMS_SIDE=client AgentsToolsCollectOne "$passKind" "$passMember" "${1:-no}" "$passSince" yes || : ;;

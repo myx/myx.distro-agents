@@ -53,17 +53,6 @@ AgentsToolsSessionTranscriptSessionDir(){ ## session id
 	local intoDir ; AgentsToolsSessionTranscriptSessionDirInto intoDir "${1:-}" || return 1 ; printf '%s' "$intoDir"
 }
 
-AgentsToolsSessionTranscriptBaseToolInto(){ ## variable, tool name -- mcp__<server>__Read is Read
-	local intoRest="${2:-}"
-	case "$intoRest" in mcp__*__*) intoRest="${intoRest#mcp__}" ; intoRest="${intoRest#*__}" ;; esac
-	## A run that started before the rename calls the handback tool by its old name.
-	[ "$intoRest" != SubagentHandback ] || intoRest=PostHandback
-	printf -v "$1" '%s' "$intoRest"
-}
-AgentsToolsSessionTranscriptBaseTool(){ ## tool name -- mcp__<server>__Read is Read
-	local intoTool ; AgentsToolsSessionTranscriptBaseToolInto intoTool "${1:-}" ; printf '%s' "$intoTool"
-}
-
 ## The base file of a session's transcript, from its pointer; rc 1 when it has none.
 AgentsToolsSessionTranscriptBaseInto(){ ## variable, session id
 	local intoSessionDir intoBase=""
@@ -194,26 +183,6 @@ AgentsToolsSessionTranscriptFeed(){ ## session id, block
 	type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
 	printf '%s\n' "$2" | AgentsToolsEventTrackFeedAppend "$1"
 	return 0
-}
-
-## How a call came out: ok, error, held or refused; a preset outcome wins.
-AgentsToolsSessionTranscriptOutcomeOfInto(){ ## variable, result, preset outcome (optional), first line (optional)
-	[ -z "${3:-}" ] || { printf -v "$1" '%s' "$3" ; return 0 ; }
-	case "${2:-}" in
-		ERROR:*)
-			case "$2" in *REFUSAL-ID:*) printf -v "$1" 'refused' ; return 0 ;; esac
-			case "${4:-${2%%$'\n'*}}" in
-				*'read your duty file first'*|*REFUSAL-ID*|*'PreToolUse'*|*' hook '*|*'refused'*|*'denied'*|*'not allowed'*|*'access-root'*) printf -v "$1" 'refused' ;;
-				*) printf -v "$1" 'error' ;;
-			esac
-		;;
-		## A change held for approval: neither refused nor applied.
-		HELD:*) printf -v "$1" 'held' ;;
-		*) printf -v "$1" 'ok' ;;
-	esac
-}
-AgentsToolsSessionTranscriptOutcomeOf(){ ## result, preset outcome (optional), first line (optional)
-	local intoOutcome ; AgentsToolsSessionTranscriptOutcomeOfInto intoOutcome "${1:-}" "${2:-}" "${3:-}" ; printf '%s' "$intoOutcome"
 }
 
 ## A milestone: the console line first, then the tokens header, then every part committed; a failure warns and goes on.

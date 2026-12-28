@@ -72,6 +72,7 @@ AgentsToolsManagerScopeAgentsUnlisted(){ ## id
 AgentsToolsManagerScopeAgentsCreate(){ ## name of the scope
 	case "$1" in ''|.*|-*|*/*|*[[:space:]]*|*=*|*:*) return 1 ;; esac
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsSettingsScopeCreate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.SettingsScopeCreate.decl.include"
 	AgentsToolsSettingsScopeCreate "${MMDAPP%/}" "$1" || return 1
 	return 0
 }

@@ -187,6 +187,7 @@ AgentsToolsCommsTransferSlack(){ ## member
 						## where it can serve no caller. A transfer stands outside the dispatcher, so it brings the tool here.
 						declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 						[ "$passRoot" != "-" ] || passRoot="$passMessage"
+						type AgentsToolsCollectItemWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectItemWrite.decl.include"
 						AgentsToolsCollectItemWrite "$passMember" "$passName" "slack:$passChannel:$passRoot" "$passWork" || passItemRc=$?
 						rm -f "$passWork"
 						[ "$passItemRc" -eq 0 ] || { echo "⛔ ERROR: the transfer could not write $passName" >&2 ; set +e ; return 1 ; }

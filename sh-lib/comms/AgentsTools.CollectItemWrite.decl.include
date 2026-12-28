@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CollectItemWrite.decl.include -- one collected item, written.
+## Sourced, never run. Functions only.
+##
+
+## Written with --no-commit; only warnings and refusals of the write gate are passed on.
+AgentsToolsCollectItemWrite(){ ## member, item name, channel id, block file
+	local itemMember="$1" itemName="$2" itemChannel="$3" itemBlock="$4" itemErr itemRc=0 itemPath=""
+	mkdir -p "$MMDAPP/.local/temp" && itemErr="$( mktemp "$MMDAPP/.local/temp/mdat-collect-item.XXXXXX" )" || return 1
+	{
+		printf -- '---\ntype: note\nfrom: %s\nowner: %s\n' "$itemMember" "$itemMember"
+		[ "$itemChannel" = "-" ] || printf 'communication-channel-id: %s\n' "$itemChannel"
+		printf -- '---\n\n'
+		cat "$itemBlock"
+	} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$itemMember" "$itemName" --no-commit --context --intern-op-collect-sources > /dev/null 2> "$itemErr" || itemRc=$?
+	LC_ALL=C grep -e 'WARNING' -e 'ERROR' -e 'nothing was written' -e 'contract-' "$itemErr" >&2 || :
+	rm -f "$itemErr"
+	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
+	[ "$itemRc" -ne 0 ] || { AgentsToolsInboxPlaceItemInto itemPath "$itemMember" "$itemName" && agentsCollectWritten+=( "$itemPath" ) ; }
+	return "$itemRc"
+}

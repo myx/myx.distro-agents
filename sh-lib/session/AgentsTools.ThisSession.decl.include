@@ -43,7 +43,7 @@ AgentsToolsThisSessionUninvited(){ ## the operation's arguments (none)
 	fi
 	local uninvitedKey
 	AgentsToolsThisSessionNeedSession --get-uninvited-participants uninvitedKey || return 1
-	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	type AgentsToolsSessionParticipantsUninvited > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionParticipantsUninvited.decl.include"
 	AgentsToolsSessionParticipantsUninvited "$uninvitedKey" || echo "$MDSC_CMD: NOTICE: --get-uninvited-participants: the record of this session names no participants; any member may be invited" >&2
 	return 0
 }
@@ -480,6 +480,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	fi
 	AgentsSessionChecklistOpenInto idleBusy "$MDAT_SPAWN_SESSION_ID" "$MDAT_SPAWN_AGENT"
 	## A pending item due later is no work yet: it holds no idle wait, and the list still shows it.
+	type AgentsSessionChecklistDeferredDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChecklistDeferredDrop.decl.include"
 	AgentsSessionChecklistDeferredDrop idleBusy "$idleBusy"
 	## A work duty holding a checkpoint may end its cycle with open items by declaring their count.
 	if [ -n "$idleBusy" ] ; then

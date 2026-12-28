@@ -60,6 +60,7 @@ AgentsToolsItemReviewerParentRung(){ ## item path
 				AgentsToolsSessionStoreSessionRunRecordInto rungRecord "$rungAsking" || rungRecord=""
 				[ -z "$rungRecord" ] || [ "$( AgentsToolsFrontmatterKey "$rungRecord" session-id )" != "$rungSession" ] || return 1
 			fi
+			type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
 			AgentsToolsRunRouteAvailable "$rungSession" "$rungMember" "" || return 1
 			printf '%s\n' "$rungReviewer"
 			return 0

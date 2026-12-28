@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CollectSinceOf.decl.include -- the moment a collection starts from.
+## Sourced, never run. Functions only.
+##
+
+## IMAP date a day before the member's stored sweep position; nothing where none is stored.
+AgentsToolsCollectSinceOf(){ ## member
+	local sinceOp="magic-sweep-input-scan" sinceTs sinceIso sinceMonth=""
+	case "$1" in client-*) sinceOp="client-sweep-input-scan" ;; esac
+	type AgentsToolsMagicSweepState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.decl.include"
+	sinceTs="$( AgentsToolsMagicSweepStoredPosition "$1" "$sinceOp" 2> /dev/null )" || return 0
+	sinceIso="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" <<< "$(( ${sinceTs%%.*} - 86400 ))" )" || return 0
+	case "$sinceIso" in ????-??-??) ;; *) return 0 ;; esac
+	## IMAP spells the month in English whatever the locale.
+	case "${sinceIso:5:2}" in
+		01) sinceMonth="Jan" ;; 02) sinceMonth="Feb" ;; 03) sinceMonth="Mar" ;; 04) sinceMonth="Apr" ;; 05) sinceMonth="May" ;; 06) sinceMonth="Jun" ;;
+		07) sinceMonth="Jul" ;; 08) sinceMonth="Aug" ;; 09) sinceMonth="Sep" ;; 10) sinceMonth="Oct" ;; 11) sinceMonth="Nov" ;; 12) sinceMonth="Dec" ;;
+	esac
+	[ -z "$sinceMonth" ] || printf '%s-%s-%s\n' "${sinceIso:8:2}" "$sinceMonth" "${sinceIso:0:4}"
+	return 0
+}

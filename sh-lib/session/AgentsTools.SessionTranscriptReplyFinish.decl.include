@@ -33,6 +33,7 @@ AgentsToolsSessionTranscriptReplyLong(){ ## tool name, result text, the file a R
 			printf '%s\n' "$2" ; return 0
 		fi
 	fi
+	type AgentsToolsSessionTranscriptOutcomeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptOutcomeOf.decl.include"
 	AgentsToolsSessionTranscriptBaseToolInto longTool "$1" ; longTool="${longTool//[!A-Za-z0-9_.-]/_}"
 	AgentsToolsSessionTranscript longStamp ; AgentsToolsSessionTranscriptUtcInto longStamp "$longStamp" compact
 	longFile="$( mktemp "$longDir/results/$longStamp-${longTool:-tool}.XXXXXX" 2> /dev/null )" || :
@@ -124,6 +125,7 @@ AgentsToolsSessionTranscriptReplyFinish(){ ## tool name, result text, path a Rea
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	local finishText="$2" finishBase
 	[ -n "$2" ] || return 0
+	type AgentsToolsSessionTranscriptOutcomeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptOutcomeOf.decl.include"
 	AgentsToolsSessionTranscriptBaseToolInto finishBase "$1"
 	case "$finishBase:${3:-}:${4:-}" in
 		Skill:*|ToolSearch:*|Read:*/.local/agents/sessions/*/results/*) ;;

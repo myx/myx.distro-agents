@@ -39,7 +39,7 @@ for rigName in magic-coordinator keeper-myx client-nrt ; do
 	printf 'rig\n' > "$rigTmp/skills/$rigName/$rigName.armed.md"
 done
 ## The stand-in .fn.sh: the shared include alone, then the check its arguments name.
-printf '#!/usr/bin/env bash\nMDSC_CMD=DistroAgentsTools\n. "%s" || exit 97\n"$@"\n' "$rigInclude" > "$rigTmp/RigStandIn.fn.sh"
+printf '#!/usr/bin/env bash\nMDSC_CMD=DistroAgentsTools\n. "%s" || exit 97\n. "%s" || exit 97\n"$@"\n' "$rigInclude" "${rigInclude%/*}/AgentsTools.ActingMember.decl.include" > "$rigTmp/RigStandIn.fn.sh"
 ## The guard's probe: what sourcing the include changes in a shell -- its options, its variables, its functions,
 ## its output -- with a git that notes any start first on PATH and a team-data root that holds one file.
 mkdir -p "$rigTmp/bin" "$rigTmp/probe-data"
@@ -157,7 +157,7 @@ rigAssert "control: the whole line with a well-formed REFUSAL-ID does pass for i
 
 echo "-- 5. each refusal is the dispatcher's own, word for word --"
 rigAs dm keeper-myx "$rigFn" --advance-to-running --team-member magic-coordinator
-rigAs dc keeper-myx "$rigFn" --client-comms-slack-read client-nrt
+rigAs dc keeper-myx "$rigFn" --client-comms-slack-read --team-member client-nrt
 rigAs dg keeper-myx "$rigFn" --manager-session-list
 rigAssert "control: the dispatcher refuses the three, each with a refusal" "$( [ "$( rigRc dm )" -ne 0 ] && [ "$( rigRc dc )" -ne 0 ] && [ "$( rigRc dg )" -ne 0 ] && printf refused || printf passed ):$( [ "$( rigRefusalOf dm )" != none ] && [ "$( rigRefusalOf dc )" != none ] && [ "$( rigRefusalOf dg )" != none ] && printf said || printf unsaid )" refused:said
 rigAssert "the coordinator's own operations: the same refusal, but for the name of the tool file that says it" "$( rigIdMasked "$( rigRefusalOf m3 )" )" "$( rigIdMasked "$( rigRefusalOf dm | sed 's/^DistroAgentsItems:/DistroAgentsTools:/' )" )"

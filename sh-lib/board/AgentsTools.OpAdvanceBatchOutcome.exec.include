@@ -103,6 +103,7 @@ while [ -n "$itemsRemaining" ] ; do
 	priorOutcome="$( LC_ALL=C awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } /^outcome: /{ print substr($0, 10) ; exit ; }' "$MDAT_DATA_ROOT/board/$itemState/$itemName" 2> /dev/null )" || :
 	priorReceipt="$( LC_ALL=C awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } /^execution-receipt: /{ print substr($0, 20) ; exit ; }' "$MDAT_DATA_ROOT/board/$itemState/$itemName" 2> /dev/null )" || :
 	priorRound="$( LC_ALL=C awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } /^last-round-at: /{ print substr($0, 16) ; exit ; }' "$MDAT_DATA_ROOT/board/$itemState/$itemName" 2> /dev/null )" || :
+	type AgentsToolsBoardStatesItemDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesItemDue.decl.include"
 	priorRoundEpoch="$( AgentsToolsBoardStatesItemEpoch "$priorRound" )"
 	roundRecorded=0
 	case "$priorRoundEpoch" in

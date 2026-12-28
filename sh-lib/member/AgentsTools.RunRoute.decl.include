@@ -68,46 +68,6 @@ AgentsToolsRunRouteMember(){ ## address
 	printf '%s\n' "$memberOwner"
 }
 
-## Whether a member is there to take a matter in a session: a live run of it there, by the one
-## rule a run is alive by, that is not the asking run itself. In a native session, which has no
-## founding record here, the asking run's initiator is that session itself: only its client can
-## tell whether it lives, so it is taken as there.
-AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn record
-	local availRecord="$3" availOwn availCandidate availId availOwner="" availAgentless="" availStatus="" availFieldLine availFirst availAny
-	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-	AgentsToolsBareName "$1" "the session" AgentsToolsRunRouteAvailable 2> /dev/null && AgentsToolsBareName "$2" "the member" AgentsToolsRunRouteAvailable 2> /dev/null || return 1
-	availOwn="${availRecord##*/}" ; availOwn="${availOwn%.spawn.md}"
-	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
-	for availCandidate in $( AgentsToolsSpawnedSessionRecords "$1" own ) ; do
-		availId="${availCandidate##*/}" ; availId="${availId%.spawn.md}"
-		[ "$availId" != "$availOwn" ] || continue
-		## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
-		availOwner="" ; availAgentless="" ; availStatus="" ; availFirst=""
-		while IFS= read -r availFieldLine || [ -n "$availFieldLine" ] ; do
-			if [ -z "$availFirst" ] ; then [ "$availFieldLine" = "---" ] || break ; availFirst=1 ; continue ; fi
-			[ "$availFieldLine" != "---" ] || break
-			case "$availFieldLine" in
-				'owner: '*) availOwner="${availFieldLine#owner: }" ;;
-				'agent-less: '*) availAgentless="${availFieldLine#agent-less: }" ;;
-				'status: '*) availStatus="${availFieldLine#status: }" ;;
-			esac
-		done < "$availCandidate"
-		[ "$availOwner" = "$2" ] || continue
-		## An agent-less parent runs no member: it stands for its caller, and takes no matter itself.
-		[ "$availAgentless" != true ] || continue
-		[ "$availStatus" = spawn-started ] || continue
-		AgentsToolsSpawnRuns "$availId" "$availCandidate" > /dev/null 2>&1 || continue
-		return 0
-	done
-	## The record is found by the store's own reader, never by an `ls` process.
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	AgentsToolsSessionStoreSessionRunRecordInto availAny "$1" && return 1
-	[ "$( AgentsToolsFrontmatterKey "$availRecord" parent-member )" = "$2" ] || return 1
-	return 0
-}
-
 ## The ladder before the human-owner: a matter with no parent left to take it goes to the coordinator's current duty session, where a
 ## run of magic-coordinator is there, as `<session>:magic-coordinator`; rc 1 where none is. Every route that would end at the
 ## human-owner asks this first, so he is reached only when the coordinator rung is exhausted.
@@ -115,6 +75,7 @@ AgentsToolsRunRouteDuty(){ ## the spawn record the route is read for
 	local dutyId=""
 	IFS= read -r dutyId 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
 	case "$dutyId" in ''|*/*|.|..) return 1 ;; esac
+	type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
 	AgentsToolsRunRouteAvailable "$dutyId" magic-coordinator "${1:-}" 2> /dev/null || return 1
 	printf '%s:magic-coordinator\n' "$dutyId"
 }
@@ -161,6 +122,7 @@ AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has wh
 			fi
 			## The cycle guard: a parent whose own route names an agent-less session again ends in steps 3-4, of this run's session.
 			routeOne="$( AgentsToolsFrontmatterKey "$routeRecord" session-id )"
+			type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
 			! AgentsToolsRunRouteAvailable "$routeOne" magic-coordinator "$routeRecord" || { printf '%s:magic-coordinator\n' "$routeOne" ; return 0 ; }
 			AgentsToolsRunRouteDuty "$routeRecord" || printf 'human-owner\n' ; return 0
 		fi
@@ -168,6 +130,7 @@ AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has wh
 	if [ "${2:-}" != default ] ; then
 		routeValue="$( AgentsToolsFrontmatterKey "$routeRecord" "$agentsRunRouteField" )"
 		if AgentsToolsRunRouteValid "$routeValue" ; then
+			type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
 			case "$routeValue" in
 				*:*) ! AgentsToolsRunRouteAvailable "${routeValue%%:*}" "${routeValue#*:}" "$routeRecord" || { printf '%s\n' "$routeValue" ; return 0 ; } ;;
 				*) printf '%s\n' "$routeValue" ; return 0 ;;
@@ -179,12 +142,14 @@ AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has wh
 		routeInitiator="$( AgentsToolsFrontmatterKey "$routeRecord" parent-member )"
 		routeExecutor="$( AgentsToolsRunRouteMember "$routeSession" )" || :
 		for routeOne in $( [ "$agentsRunRouteMemberFirst" = executor ] && printf '%s %s' "$routeExecutor" "$routeInitiator" || printf '%s %s' "$routeInitiator" "$routeExecutor" ) ; do
+			type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
 			AgentsToolsRunRouteAvailable "$routeSession" "$routeOne" "$routeRecord" || continue
 			printf '%s:%s\n' "$routeSession" "$routeOne"
 			return 0
 		done
 	fi
 	for routeOne in "$routeSession" "$( AgentsToolsFrontmatterKey "$routeRecord" session-id )" ; do
+		type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
 		AgentsToolsRunRouteAvailable "$routeOne" magic-coordinator "$routeRecord" || continue
 		printf '%s:magic-coordinator\n' "$routeOne"
 		return 0

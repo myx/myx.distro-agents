@@ -92,6 +92,7 @@ for digestName in $agentsManagerConfigSubjects ; do
 					[ -z "$sysSpec" ] || [ "${sysSpec%%|*}" = "-" ] || sysCatalogue="${sysCatalogue}named"$'\t'"$sysKey"$'\t'"${sysSpec%%|*}"$'\n'
 				done <<< "$( LC_ALL=C sed -n 's/^[[:space:]][[:space:]]\([A-Z][A-Z0-9_]*\))$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include" )"
 				## Process substitution throughout: the values hold credentials, and a here-string is a file on disk.
+				type AgentsToolsSettingsScopeValues > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.SettingsScopeValues.decl.include"
 				while IFS= read -r sysScope ; do
 					[ -n "$sysScope" ] || continue
 					while IFS= read -r sysValue ; do
@@ -127,6 +128,7 @@ for digestName in $agentsManagerConfigSubjects ; do
 			scopes)
 				type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 				type AgentsToolsCredentialDisplay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.decl.include"
+				type AgentsToolsSettingsScopeValues > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.SettingsScopeValues.decl.include"
 				while IFS= read -r scopesName ; do
 					[ -n "$scopesName" ] || continue
 					if ! AgentsToolsSettingsScopeHas "${MMDAPP%/}" "$scopesName" ; then

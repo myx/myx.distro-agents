@@ -454,7 +454,7 @@ AgentsToolsManagerSessionKillFinish(){ ## the operation as it was called, the id
 				;;
 			esac
 			if ( AgentsToolsSessionControlDeathClose "$finishRecord" ) > /dev/null 2>&1 < /dev/null ; then
-				type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+				type AgentsToolsSpawnProxyNoticesEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNoticesEndNotice.decl.include"
 				( AgentsToolsSpawnProxyNoticesEndNotice "$finishRecord" "$( [ -n "$finishMarked" ] || printf 'closed' )" ) > /dev/null < /dev/null || :
 				[ "$finishItem" != "-" ] || finishItem="$( AgentsToolsRegistriesHeader "$( AgentsToolsRegistriesFrontmatter "$finishRecord" )" spawns )"
 				printf 'close\t%s\t%s\t%s\tclosed\t%s\n' "$finishSession" "$finishSpawn" "$finishMember" "${finishItem:--}"

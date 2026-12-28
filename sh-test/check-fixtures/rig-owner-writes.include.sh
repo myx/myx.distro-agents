@@ -214,6 +214,7 @@ rigOwnerStoreFns(){
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
 	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || return 1
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
+	type AgentsSpawnRecordRemove > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnRecordRemove.decl.include" || return 1
 	type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include" || return 1
 	MMDAPP="$( rigOwnerOf rigOwnerWs rigWs )"
 }

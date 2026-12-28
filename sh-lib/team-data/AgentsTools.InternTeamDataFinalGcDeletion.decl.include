@@ -260,7 +260,9 @@ AgentsToolsInternTeamDataFinalGcDeletionScanDir(){
 		## Board and trash alike: the item's spawn sandbox folders go with it, before it; an open one or a failed removal keeps the item for a later pass.
 		if [ "$scanPopulation" = "board" ] || [ "$scanPopulation" = "trash" ] ; then
 			gcSandboxRemovable="" ; gcSandboxOpen="false"
+			type AgentsToolsSpawnSandboxSweepFoldersOfItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweepFoldersOfItem.decl.include"
 			for gcFolderName in $( AgentsToolsSpawnSandboxSweepFoldersOfItem "$itemPath" ) ; do
+				type AgentsToolsSpawnSandboxSweepRemove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweepRemove.decl.include"
 				case "$( AgentsToolsSpawnSandboxSweepFolderState "$gcFolderName" "${fileBase%.md}" )" in
 					open|held) gcSandboxOpen="true" ;;
 					removable) gcSandboxRemovable="$gcSandboxRemovable $gcFolderName" ;;
@@ -268,6 +270,7 @@ AgentsToolsInternTeamDataFinalGcDeletionScanDir(){
 			done
 			[ "$gcSandboxOpen" = "false" ] || continue
 			for gcFolderName in $gcSandboxRemovable ; do
+				type AgentsToolsSpawnSandboxSweepRemove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweepRemove.decl.include"
 				if ! AgentsToolsSpawnSandboxSweepRemove "$gcFolderName" ; then
 					gcScanFailedPath="$gcFolderName"
 					gcScanFailedWhat="delete the sandbox folder"

@@ -67,10 +67,12 @@ AgentsToolsSessionControlRelease(){
 		releaseState="${releaseBoard%/*}" ; releaseState="${releaseState##*/}"
 		case " $agentsBoardSettledStates " in
 			*" $releaseState "*)
+				type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHeld.decl.include"
 				AgentsToolsSessionDismissHeld "$releaseRecord" > /dev/null || releaseWhy="its item ${releaseItem%.md} is in $releaseState"
 			;;
 			review)
 				type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+				type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionDismissHeld.decl.include"
 				[ "$( AgentsToolsReviewFlowReviewWaitLeft "$releaseSpawn" 2> /dev/null )" != "expired" ] || AgentsToolsSessionLimitHeld "$releaseRecord" > /dev/null \
 					|| releaseWhy="its handback on ${releaseItem%.md} waited past the review limit for a verdict"
 			;;

@@ -107,6 +107,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	fi
 	if [ -z "$toolTarget" ] ; then
 		type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+		type AgentsToolsCommsPrintbackSessionOwnTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintbackSessionOwnTarget.decl.include"
 		toolTarget="$( AgentsToolsCommsPrintbackSessionOwnTarget 2> /dev/null )" || :
 	fi
 	if [ -z "$toolTarget" ] || [ -z "$toolMessage" ] ; then

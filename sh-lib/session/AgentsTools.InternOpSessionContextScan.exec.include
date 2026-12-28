@@ -487,6 +487,7 @@ case "$1" in
 		local boardTokenRows=""
 		if [ ${#matchedFiles[@]} -gt 0 ] && [ "$boardNoHeldTokens" != "true" ] ; then
 			type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
+			type AgentsToolsSessionTokensSessionTokensLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokensSessionTokensLine.decl.include"
 			boardTokenRows="$( AgentsToolsSessionTokensSessionTokensRollupRows "${matchedFiles[@]##*/}" 2> /dev/null )"
 		fi
 		## One reading of the type table and the live holders serves every item of the scan.
@@ -512,6 +513,7 @@ case "$1" in
 			## THE ACTIVE SET'S OWN LIVE-BLOCK ROWS, only for the ids the blocked-on words name: never the historical spawned-sessions registry.
 			type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
 			blockRunWanted="$( printf '%s\n' "$blockRunRows" | LC_ALL=C awk -F'\t' '{ wordCount = split($2, wordList, " ") ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) printf " %s ", wordList[wordAt] }' )"
+			type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionLiveBlockText.decl.include"
 			blockRunActiveText="$( AgentsToolsSessionLiveBlockText 2> /dev/null )" || blockRunActiveText=""
 			blockRunMeasureFile="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-blocked-run-rows.XXXXXX" 2> /dev/null )" || blockRunMeasureFile=""
 			if [ -n "$blockRunMeasureFile" ] ; then
@@ -576,6 +578,7 @@ case "$1" in
 					case "$parkedLine" in 'recheck-date: '*) parkedDate="${parkedLine#recheck-date: }" ;; 'title: '*) parkedTitle="${parkedLine#title: }" ;; esac
 				done <<< "$( LC_ALL=C awk -v selTitle=1 -v selCap=0 -v selHeaders=recheck-date -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$itemFile" )"
 				type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+				type AgentsToolsBoardStatesItemDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesItemDue.decl.include"
 				parkedEpoch="$( AgentsToolsBoardStatesItemEpoch "$parkedDate" )"
 				case "$parkedEpoch" in
 					''|*[!0-9]*) ;;
@@ -625,6 +628,7 @@ case "$1" in
 					printf 'held (by %s)\n' "$( printf '%s' "$boardHeldRows" | awk -F'\t' '{ printf "%s%s (%s)", listSep, $1, $2 ; listSep = ", " ; }' )"
 				fi
 				type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
+				type AgentsToolsSessionTokensSessionTokensLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokensSessionTokensLine.decl.include"
 				[ -z "$boardTokenRows" ] || AgentsToolsSessionTokensSessionTokensRollupText "$( AgentsToolsSessionTokensSessionTokensRollupRowOf "$boardTokenRows" "$itemName" )" tokens-total
 			fi
 			## THE NEWEST LINES OF THE ITEM'S OWN DECISIONS, so the entry says what was last settled on it.

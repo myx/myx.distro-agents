@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnRowsBlockText.decl.include -- the rows block of one tracking name, read.
+## Sourced, never run. Functions only.
+##
+
+## One folder's rows, and only while its token is the token its record carries now: a block whose record moved is stale, and
+## its rows are no fact. Its owner rewrites it at the next write of that record.
+AgentsToolsSpawnRowsBlockText(){ ## tracking name
+	local btName="${1:-}" btDir btFile btToken btNow btOne
+	case "$btName" in ''|-|.|..|-*|*/*|*[[:space:]]*) return 0 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 0
+	type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || return 1
+	AgentsToolsSpawnRowsDirInto btDir "$MMDAPP" || return 0
+	btFile="$btDir/$btName.rows"
+	[ -f "$btFile" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	btToken="$( LC_ALL=C awk '/^src: / { print substr( $0, 6 ) ; exit ; }' "$btFile" 2> /dev/null )" || :
+	btNow="- - -"
+	for btOne in "$MMDAPP/.local/agents/spawned/$btName"/*.spawn.md ; do
+		[ -f "$btOne" ] || continue
+		btNow="$( AgentsToolsFrontmatterKey "$btOne" status ) $( AgentsToolsFrontmatterKey "$btOne" resolved-at ) $( AgentsToolsFrontmatterKey "$btOne" exit-code )"
+		btNow="$( printf '%s\n' "$btNow" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnRowsToken.awk" )"
+		break
+	done
+	[ "$btToken" = "$btNow" ] || return 0
+	awk 'NR > 1' "$btFile" 2> /dev/null || :
+	return 0
+}

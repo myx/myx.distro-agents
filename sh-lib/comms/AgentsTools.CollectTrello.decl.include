@@ -38,6 +38,7 @@ AgentsToolsCollectTrello(){ ## member
 			case "$trDate" in ????????T????Z) ;; *) trDate="$( date -u +%Y%m%dT%H%MZ )" ;; esac
 			trName="note-$trDate-trello-$trId.md"
 			trItemRc=0
+			type AgentsToolsCollectItemWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectItemWrite.decl.include"
 			AgentsToolsCollectItemWrite "$trMember" "$trName" "-" "$trWork/$trId.block" || trItemRc=$?
 			[ "$trItemRc" -eq 0 ] || continue
 			agentsCollectNew=$(( agentsCollectNew + 1 ))

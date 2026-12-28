@@ -30,6 +30,7 @@ AgentsToolsScheduleThread(){
 	esac
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	## The overtime overrides are read in one pass -- one setting read for the whole roster, never one fork a member.
+	type AgentsToolsSettingsScopeValues > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.SettingsScopeValues.decl.include"
 	if [ -n "$( AgentsToolsSettingsScopeValues "$MMDAPP" magic-team MDAT_SCHEDULE_OVERTIME_ 2> /dev/null | LC_ALL=C awk -v epochNow="${agentsSchedulePassNow:-$( date +%s )}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleOvertimeActive.awk" )" ] ; then
 		agentsScheduleThreadKeep=yes ; return 0
 	fi

@@ -23,6 +23,7 @@ if [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || [ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] 
 	set +e ; return 1
 fi
 type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include"
+type AgentsToolsGitTreeIsSource > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitTreeIsSource.decl.include" || { set +e ; return 1 ; }
 if ! AgentsToolsGitTreeIsSource "$1" ; then
 	echo "$MDSC_CMD: 🙋 WARNING: --session-git-clone: $agentsGitWriteTree is not in a source tree, so git runs there as it is and no clone is made. Nothing was done." >&2
 	set +e ; return 1

@@ -66,6 +66,7 @@ if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 							break
 						fi
 						type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+						type AgentsSessionSoleChecklistMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSoleChecklistMemberInto.decl.include"
 						AgentsSessionSoleChecklistMemberInto actingName "$actingHome" "$actingStore" || actingOne=$?
 						[ "$actingOne" != 1 ] || continue
 						break

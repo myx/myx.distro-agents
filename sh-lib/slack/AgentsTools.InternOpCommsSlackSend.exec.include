@@ -33,6 +33,7 @@ case "$1" in
 		if [ -z "$sendTarget" ] && ! AgentsToolsCommsClientSide "$memberName" ; then
 			type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
 			## Its own refusal is the member's: a tier whose channel is absent, and the public tier, say there why.
+			type AgentsToolsCommsPrintbackSessionOwnTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintbackSessionOwnTarget.decl.include"
 			sendTarget="$( AgentsToolsCommsPrintbackSessionOwnTarget )" || :
 		fi
 		if [ -z "$sendTarget" ] ; then
@@ -47,6 +48,7 @@ case "$1" in
 			printback:*)
 				type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
 				printbackRc=0
+				type AgentsToolsCommsPrintbackSendMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintbackSendMessage.decl.include"
 				AgentsToolsCommsPrintbackSendMessage "$sendTarget" "$memberName" "$@" || printbackRc=$?
 				set +e ; return "$printbackRc"
 			;;
@@ -184,6 +186,7 @@ case "$1" in
 					printback:*)
 						type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
 						resolvedPrintbackRc=0
+						type AgentsToolsCommsPrintbackSendMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintbackSendMessage.decl.include"
 						AgentsToolsCommsPrintbackSendMessage "$sendChannel" "$memberName" "$@" || resolvedPrintbackRc=$?
 						set +e ; return "$resolvedPrintbackRc"
 					;;

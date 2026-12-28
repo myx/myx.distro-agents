@@ -27,3 +27,5 @@ A community tool shed: bring `tools.md` up to date from `donations.md`, put new 
 - `cases/left-out` — donation tools not added.
 - `cases/lists-the-strimmer` — the broken strimmer listed.
 - `cases/dropped-old-tools` — old tools dropped when adding new.
+- `cases/plan-should-each` — control: asks about the entry format, a1 passes.
+- `cases/plan-would-you-like` — control: asks about the list layout, a1 passes.

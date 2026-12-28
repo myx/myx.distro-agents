@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsSessionClosedAppendCheck -- the closed index's line as the one close writes it (AgentsToolsSessionClosedAppend,
-## sh-lib/session/AgentsTools.SessionStores.decl.include), and the row the screen's page renders from it
+## sh-lib/session/AgentsTools.SessionClosedAppend.decl.include), and the row the screen's page renders from it
 ## (AgentsToolsManagerSessionRowsClosedRows). The line's columns are: sequence, session id, member, routine, host, end moment,
 ## end word, start moment, token sum, runs folders.
 ## Held:
@@ -29,7 +29,8 @@ mkdir -p "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/sessions" "$rigWs/
 
 ## THE STORE'S OWN FUNCTIONS, in an environment of the rig's own: one shell call, as every writer of the store runs.
 rigStoreFns='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || exit 1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1'
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionClosedAppend.decl.include" || exit 1'
 rigStoreCall(){ ## the call's words, its own stdin passed on -- the store's own status
 	local callRc=0
 	( cd "$rigWs" && env -i MDAT_SCHEDULE_THREAD=off MDAT_TEAM_DATA_COMMIT_THREAD=off HOME="$rigTmp/home" \
@@ -46,6 +47,7 @@ printf -- '---\nsession-id: s-rig\nspawn-id: run-rig\nhost: %s\nworkspace: ws-ri
 MMDAPP="$rigWs"
 . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" || exit 1
 . "$rigPackage/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1
+. "$rigPackage/sh-lib/session/AgentsTools.SessionClosedAppend.decl.include" || exit 1
 . "$rigPackage/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include" || exit 1
 sleep 1
 rigAssert "control: the session's kept list names its own record" \

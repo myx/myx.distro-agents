@@ -7,6 +7,8 @@ settleSeconds="${MDAT_WAIT_SETTLE_SECONDS:-3}" ; settleRounds="${MDAT_WAIT_SETTL
 case "$settleSeconds" in ''|*[!0-9]*) settleSeconds=3 ;; esac
 case "$settleRounds" in ''|*[!0-9]*) settleRounds=3 ;; esac
 type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
+type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 while [ "$waitOutcome" = "RECEIVED" ] && [ -z "$waitCollect" ] && [ "$settleSeconds" -gt 0 ] && [ "$settleRound" -lt "$settleRounds" ] ; do
 	settleRound=$(( settleRound + 1 ))
 	sleep "$settleSeconds"

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnedAllRecordsInto.decl.include -- every run record of a workspace, into the named array: the one walk of spawned/.
+## Sourced, never run. Functions only.
+##
+
+## EVERY RUN RECORD OF THE WORKSPACE, into the named array, as the store keeps them: the one walk of spawned/ every reader
+## of all the records takes, so no other part names the folders. A reader that hands the array to grep or awk adds
+## /dev/null as a last file, so an empty store gives it nothing to read rather than its stdin. No process is started.
+AgentsToolsSpawnedAllRecordsInto(){ ## array variable, workspace (default MMDAPP)
+	## THE REGISTRY IS THE INDEX, and the list is one string until it is handed over: a `set --` a path, or an eval a path, copies the whole
+	## list each time -- 14,343 ms on a rig of 1,857 records, and what the machine swapped on. A path here holds no space or quote (the store's
+	## own names are ids), which is what makes the single expansion sound.
+	local allName="$1" allWs="${2:-${MMDAPP:-/nonexistent}}" allOne allList="" allRegistry
+	## AN AGE BOUND ANSWERS A CALL PATH: where `MDAT_RECORD_ROWS_MAX_AGE_SECONDS` is set, a record that closed longer
+	## ago than that is not handed on, and one still started is, whatever its age. One `find` weighs them all, no stat a record.
+	local allBound="${MDAT_RECORD_ROWS_MAX_AGE_SECONDS:-}"
+	case "$allBound" in ''|*[!0-9]*) allBound="" ;; esac
+	case "$allName" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	allRegistry="${allWs%/}/.local/agents/spawned-sessions.registry"
+	if [ -s "$allRegistry" ] ; then
+		## A ROW'S RECORD IS NAMED BY ITS EIGHTH COLUMN, the run's own spawn id. The second column is the session, which names the record of
+		## the session's first run alone: read as the record, it points every resumed run at that first record and leaves the run unread.
+		allList="$( ALL_BASE="${allWs%/}/.local/agents/spawned" awk '
+			$1 == "" { next ; }
+			$1 ~ /^-/ || $1 ~ /[^A-Za-z0-9._-]/ { next ; }
+			{
+				spawnId = ( $8 == "" || $8 == "-" ) ? ( $2 == "" ? $1 : $2 ) : $8 ;
+				if ( spawnId ~ /^-/ || spawnId ~ /[^A-Za-z0-9._-]/ ) next ;
+				scanPath = ENVIRON["ALL_BASE"] "/" $1 "/" spawnId ".spawn.md" ;
+				if ( ( getline scanLine < scanPath ) >= 0 ) print scanPath ;
+				close(scanPath) ;
+			}' "$allRegistry" )"
+	else
+		for allOne in "${allWs%/}/.local/agents/spawned"/*/*.spawn.md ; do
+			[ -f "$allOne" ] || continue
+			allList="$allList $allOne"
+		done
+	fi
+	eval "$allName=( $allList )"
+	return 0
+}

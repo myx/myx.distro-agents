@@ -65,7 +65,7 @@ RIGSTUBS
 
 rigCall(){ ## snippet -- run in a child bash with the include and the stubs loaded, its standard output in $rigTmp/out
 	MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/data" FIX_DIR="$rigFix" RIG_SECRET="$rigSecret" MDAT_COLLECT_LOCK_TRIES=1 \
-		bash -c '. "$1" || exit 1 ; . "$2" || exit 1 ; agentsCollectDefer=yes ; '"$1" rig-collect "$rigInclude" "$rigTmp/stubs.include" > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
+		bash -c '. "$1" || exit 1 ; . "${1%.decl.include}StaleReport.decl.include" || exit 1 ; . "$2" || exit 1 ; agentsCollectDefer=yes ; '"$1" rig-collect "$rigInclude" "$rigTmp/stubs.include" > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
 rigMode(){ ## kind, mode -- what the next reads of that source do
 	printf '%s\n' "$2" > "$rigFix/$1.mode"

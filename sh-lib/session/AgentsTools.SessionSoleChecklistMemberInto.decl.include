@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionSoleChecklistMemberInto.decl.include -- the one member holding a CheckList in a session.
+## Sourced, never run. Functions only.
+##
+
+## The one member whose CheckList a session's folder keeps, into the named variable: rc 0 with the member set where exactly one
+## is there, rc 1 with it empty where none is, rc 2 where several are. A one-folder glob is no walk and no process.
+AgentsSessionSoleChecklistMemberInto(){ ## variable, workspace, session
+	local soleFolder="" soleFile="" soleName="" soleCount=0
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	printf -v "$1" '%s' ""
+	AgentsToolsSessionStoreSessionFolderInto soleFolder "${2:-}" "${3:-}" || return 1
+	for soleFile in "$soleFolder"/*.checklist.md ; do
+		[ -f "$soleFile" ] || continue
+		soleCount=$(( soleCount + 1 ))
+		soleName="${soleFile##*/}" ; soleName="${soleName%.checklist.md}"
+	done
+	case "$soleCount" in
+		1) printf -v "$1" '%s' "$soleName" ; return 0 ;;
+		0) return 1 ;;
+		*) return 2 ;;
+	esac
+}

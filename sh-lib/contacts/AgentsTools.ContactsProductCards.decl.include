@@ -60,7 +60,7 @@ AgentsToolsContactsProductCardRead(){ ## the operation, product id, optional --p
 	type AgentsToolsDocValidatePage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidatePage.decl.include"
 	cardFaults="$( printf '%s\n' "$cardBody" | AgentsToolsDocValidatePage /dev/stdin "page $cardPage" confluence-item.product-card )" || { printf '%s\n' "$cardFaults" >&2 ; return 1 ; }
 	[ -z "$cardFaults" ] || { printf '%s\n' "$cardFaults" >&2 ; echo "$MDSC_CMD: ⛔ ERROR: $cardOp: page $cardPage does not meet the contract confluence-item.product-card, so it is no card" >&2 ; return 1 ; }
-	type AgentsToolsDocValidateContractFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
+	type AgentsToolsDocValidateTypeRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateTypeRows.decl.include"
 	cardRows="$( printf '%s\n' "$cardBody" | LC_ALL=C awk -v fieldMap="$( LC_ALL=C awk -v listMode=fields -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsPageContractSections.awk" "$( AgentsToolsDocValidateContractFile confluence-item.product-card )" )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductCardRead.awk" )" || { echo "$MDSC_CMD: ⛔ ERROR: $cardOp: page $cardPage holds no data table the contract names" >&2 ; return 1 ; }
 	if [ "${3:-}" = "--projects" ] ; then

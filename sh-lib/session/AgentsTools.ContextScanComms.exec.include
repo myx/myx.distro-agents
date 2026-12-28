@@ -711,6 +711,7 @@
 				fi
 				if [ "$emailNotConfigured" = "false" ] && [ "$emailFailed" = "false" ] ; then
 					## Checked before the call, as the Slack leg's: past its bound the mailbox is reported unreached.
+					type AgentsToolsCollectBlocks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectBlocks.decl.include"
 					if [ "$SECONDS" -ge "$emailLegDeadline" ] ; then
 						emailOutOfTime="true"
 						emailFailed="true"
@@ -747,6 +748,7 @@
 				fi
 				if [ "$trelloNotConfigured" = "false" ] ; then
 					## The Trello leg carries the same launch bound as the mailbox.
+					type AgentsToolsCollectBlocks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectBlocks.decl.include"
 					if [ "$SECONDS" -ge "$trelloLegDeadline" ] ; then
 						trelloOutOfTime="true"
 						trelloFailed="true"

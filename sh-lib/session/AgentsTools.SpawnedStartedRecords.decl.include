@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnedStartedRecords.decl.include -- the paths of the started records, read from the index the store writers keep.
+## Sourced, never run. Functions only.
+##
+
+## THE STARTED RECORDS, read from the index the store's writers keep (`<spawned>/.started-records`), never from a walk of the store: a
+## line whose record no longer says `spawn-started` is dropped here. Where no index exists yet, one walk writes it.
+AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the started records, a line each
+	local startedWs="${1:-${MMDAPP:-/nonexistent}}" startedIndex startedPaths=() startedList="" startedTtl
+	startedIndex="${startedWs%/}/.local/agents/spawned/.started-records"
+	## THE REGISTRY SAYS WHICH RECORDS STARTED, so a store that keeps one is read as one file: the walk and the grep over every record are
+	## the fallback of a store without it.
+	if [ -s "${startedWs%/}/.local/agents/spawned-sessions.registry" ] ; then
+		{ MDAT_STARTED_WS="${startedWs%/}" awk '
+			$6 == "spawn-started" {
+				workspaceFolder = ENVIRON["MDAT_STARTED_WS"]
+				print workspaceFolder "/.local/agents/spawned/" $1 "/" $1 ".spawn.md"
+				if ($8 != "" && $8 != "-" && $8 != $1) print workspaceFolder "/.local/agents/spawned/" $1 "/" $8 ".spawn.md"
+			}' "${startedWs%/}/.local/agents/spawned-sessions.registry" 2> /dev/null | while IFS= read -r startedLine ; do
+			[ -f "$startedLine" ] || continue
+			printf '%s\n' "$startedLine"
+		done
+		## The registry is a cache: a run started since its last rebuild stands only in the index the store’s writers keep, so that is read beside it.
+		[ ! -s "$startedIndex" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" $( < "$startedIndex" ) 2> /dev/null || :
+		} | LC_ALL=C awk '! lineSeen[$0]++'
+		return 0
+	fi
+	## THE INDEX IS READ FOR AS LONG AS A RECORD CANNOT APPEAR: a start written after it would never be seen, so it is rebuilt on its own TTL.
+	startedTtl="${MDAT_STARTED_RECORDS_SECONDS:-30}"
+	case "$startedTtl" in ''|*[!0-9]*) startedTtl=30 ;; esac
+	if [ ! -f "$startedIndex" ] || [ "$startedTtl" -eq 0 ] || [ -n "$( find "$startedIndex" -mmin +$(( (startedTtl + 59) / 60 )) 2> /dev/null )" ] ; then
+		type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include"
+		AgentsToolsSpawnedAllRecordsInto startedPaths "$startedWs" || startedPaths=()
+		startedList="$( grep -l -x -F 'status: spawn-started' ${startedPaths[@]+"${startedPaths[@]}"} /dev/null 2> /dev/null )" || :
+		[ -z "$startedList" ] || printf '%s\n' "$startedList" > "$startedIndex" 2> /dev/null
+	fi
+	[ ! -s "$startedIndex" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" $( < "$startedIndex" ) 2> /dev/null || :
+	return 0
+}

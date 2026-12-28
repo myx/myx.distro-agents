@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionOthersRunning.decl.include -- whether other runs of a session are still going.
+## Sourced, never run. Functions only.
+##
+
+## The participants of a run's session that still run, other than it: their spawn ids, one a
+## line, rc 0; rc 1, nothing printed, where none does.
+AgentsToolsSessionOthersRunning(){ ## spawn record
+	local othersSession othersOwn othersCandidate othersId othersFound=1
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	othersSession="$( AgentsToolsFrontmatterKey "$1" session-id )"
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$othersSession" "the session" AgentsToolsSessionOthersRunning 2> /dev/null || return 1
+	othersOwn="${1##*/}" ; othersOwn="${othersOwn%.spawn.md}"
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	for othersCandidate in $( AgentsToolsSpawnedSessionRecords "$othersSession" own ) ; do
+		othersId="${othersCandidate##*/}" ; othersId="${othersId%.spawn.md}"
+		[ "$othersId" != "$othersOwn" ] || continue
+		type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+		AgentsToolsSessionRecordLive "$othersCandidate" || continue
+		! AgentsToolsSessionRunSeatless "$othersCandidate" || continue
+		printf '%s\n' "$othersId"
+		othersFound=0
+	done
+	return "$othersFound"
+}

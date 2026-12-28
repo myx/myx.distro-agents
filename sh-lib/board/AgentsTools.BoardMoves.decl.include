@@ -87,6 +87,7 @@ AgentsToolsBoardMoves(){ ## <team-member> <item-filename> --from-state:<state> [
 	## The closed item's token totals, summed now over its sessions and sub-items, for the closing message (AgentsTools.SessionTokens.decl.include).
 	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
 	if [ "$processedRc" = "0" ] ; then
+		type AgentsToolsSessionTokensSessionTokensLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokensSessionTokensLine.decl.include"
 		AgentsToolsSessionTokensSessionTokensLine "$itemName" "" 2> /dev/null || :
 	fi
 	return "$processedRc"

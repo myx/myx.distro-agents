@@ -27,5 +27,6 @@ AgentsToolsGitCloneLands(){ ## the words after clone
 	fi
 	case "$cloneDest" in /*) ;; *) cloneDest="${agentsGitWriteTree:-.}/$cloneDest" ;; esac
 	type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" || { agentsGitWriteTree="the guard could not load" ; return 0 ; }
+	type AgentsToolsGitTreeIsSource > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitTreeIsSource.decl.include" || { agentsGitWriteTree="the guard could not load" ; return 0 ; }
 	AgentsToolsGitTreeIsSource "$cloneDest"
 }

@@ -5,7 +5,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-[ -f "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" ] || {
+[ -f "$rigPackage/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include" ] || {
 	echo "⛔ ERROR: the started-records include is missing under $MDLT_ORIGIN" >&2 ; exit 1
 }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -32,7 +32,7 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 
-. "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" || exit 1
+. "$rigPackage/sh-lib/session/AgentsTools.SpawnedAllRecordsInto.decl.include" || exit 1
 records=()
 SECONDS=0
 AgentsToolsSpawnedAllRecordsInto records "$rigWs"
