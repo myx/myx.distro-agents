@@ -259,6 +259,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-approve <project> <digest>
 📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-drop <project>
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-keyword <id> give|take <keyword>
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>
@@ -5766,6 +5767,14 @@
 			`--manager-` does, `--access-projects` for the first.
 			`--count` prints one number instead: how many projects wait
 			for an approval, the ones that changed since theirs included.
+
+		--manager-contact-keyword <id> give|take <keyword>
+			One of the console's own operations (see Notes). Gives one
+			recorded contact a keyword, or takes one away. The keyword
+			and the record are those of `--collect-contact`, and who may
+			write is as for `--manager-contact-tier`. Prints `CONTACT:
+			<id> updated` or `unchanged`. Exit 1 with one error line on
+			a refusal, which writes nothing.
 
 		--manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]
 			One of the console's own operations (see Notes). Writes the

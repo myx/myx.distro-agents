@@ -31,10 +31,9 @@ def askedLevels(readKey, askedLevel, askedText):
 ROW_FORMS["asked"] = {"parse": askedLevels}
 
 
-## That nobody is named for the account at this console, and the operation of the owner that names one.
+## That nobody is named for the account at this console, and where an owner names one.
 def askedNobody(state, accountName):
-    return wrapToCells("No contact is named for the account %s, or more than one is, so what you asked cannot be found. An owner names one:" % accountName, max(10, state.viewWidth - 1)) + [
-        "DistroAgentsContacts.fn.sh --collect-contact", "  --id <contact> --keyword login:" + accountName]
+    return wrapToCells("No contact is named for the account %s, or more than one is, so what you asked cannot be found. An owner names one under Contacts: k on the contact gives it the keyword login:%s." % (accountName, accountName), max(10, state.viewWidth - 1))
 
 
 ## The left window for the ask selected: its facts, then the words and the answer whole.

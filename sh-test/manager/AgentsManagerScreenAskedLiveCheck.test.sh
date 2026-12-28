@@ -73,7 +73,7 @@ rigDrive nobody 'show PAGE\n'
 rigHold "with no contact for the login account it says so, and which keyword names one" nobody "No contact is named for the account $( id -un )" "login:$( id -un )"
 rigAssert "and that is no failed read" "$( rigLiveHolds nobody "A read failed" )" "no"
 rigDrive nobodyrow 'keys DOWN\nturn\nshow PAGE\n'
-rigHold "the row says the same once it is selected, with the operation that names one" nobodyrow "No contact is named for the account $( id -un )" "--collect-contact"
+rigHold "the row says the same once it is selected, with the place where an owner names one" nobodyrow "No contact is named for the account $( id -un )" "under Contacts"
 rigContact ada "Ada One" --keyword "login:$( id -un )"
 rigDrive none 'rowids IDS\nshow PAGE\n'
 rigAssert "with nothing asked the folder is empty" "$( rigIds none IDS )" ".."

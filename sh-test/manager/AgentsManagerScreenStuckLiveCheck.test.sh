@@ -56,7 +56,7 @@ rigOwnerBoardReady || rigRefuse "the board could not be made"
 echo "-- 1. everything moves --"
 rigLiveWhere home
 printf 'turn\nwait list 20\nat @activity\nwait list 20\nturn\nrowids IDS\nshow PAGE\n' | rigLiveDrive
-rigAssert "What Is Stuck stands in Activity, after its lists of sessions and agents" "$( rigIds home IDS )" ".. active-sessions closed-sessions top-tokens active-agents waiting-agents failed-agents closed-agents stuck"
+rigAssert "What Is Stuck stands in Activity, after its lists of sessions and agents" "$( rigIds home IDS )" ".. active-sessions closed-sessions top-tokens active-agents waiting-agents failed-agents closed-agents stuck asked"
 rigAssert "and nothing of the board is read before it is opened" "$( rigLiveCalls '^--manager-stuck-list' home )" "0"
 rigDrive none 'rowids IDS\nshow PAGE\n'
 rigAssert "with nothing stuck the folder is empty" "$( rigIds none IDS )" ".."

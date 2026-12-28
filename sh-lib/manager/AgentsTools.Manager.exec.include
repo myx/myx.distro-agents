@@ -251,6 +251,12 @@ case "$1" in
 		return $?
 	;;
 
+	## One keyword of a contact, given or taken from the console, under the collect's own gate.
+	--manager-contact-keyword)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerContactKeyword.exec.include"
+		return $?
+	;;
+
 	## The items of the team data, its board, its audit and its vault, to browse them.
 	--manager-team-data-*)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamData.decl.include"

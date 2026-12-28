@@ -201,7 +201,10 @@ case "$1" in
 			set +e ; return 1
 		fi
 		printf 'store\tcontacts\tpresent\t%s\t%s\n' "$( find "$contactsRoot/organisations" -maxdepth 1 -name '*.md' 2> /dev/null | awk 'END { print NR ; }' )" "$( find "$contactsRoot/persons" -maxdepth 1 -name '*.md' 2> /dev/null | awk 'END { print NR ; }' )"
-		LC_ALL=C awk -v orgDir="$contactsRoot/organisations/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerTeamDataContacts.awk" "$contactsRoot/organisations/"*.md "$contactsRoot/persons/"*.md 2> /dev/null
+		## a store may hold people and no organisation, and awk stops at a file that is not there
+		local contactsFile contactsFiles=()
+		for contactsFile in "$contactsRoot/organisations/"*.md "$contactsRoot/persons/"*.md ; do [ ! -f "$contactsFile" ] || contactsFiles+=( "$contactsFile" ) ; done
+		[ "${#contactsFiles[@]}" -eq 0 ] || LC_ALL=C awk -v orgDir="$contactsRoot/organisations/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerTeamDataContacts.awk" "${contactsFiles[@]}"
 		return 0
 	;;
 

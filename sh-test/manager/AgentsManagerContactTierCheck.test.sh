@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the console's one write of a contact's tiers, run rather than read, against a rig workspace built here:
-## `--manager-contact-tier <id> [--tier <t>] [--scope-tier <scope>=<tier>]... [--plan]`.
+## Behavioural check on the console's writes of a contact's tiers and keywords, run rather than read, against a rig workspace built here:
+## `--manager-contact-tier <id> [--tier <t>] [--scope-tier <scope>=<tier>]... [--plan]` and `--manager-contact-keyword <id> give|take <keyword>`.
 ## Held: a row `tier <team or scope> <tier now> <tier asked>` for each tier named; with `--plan` nothing is written; without it the record holds the new tiers, its `reached-by` is as it was and its log names who wrote.
 ## Who may write: the human-owner's console account. Refused, rc 1, nothing written and nothing asked: any other account, with `--plan` too; a rig client's session and a member's session (the family's own rule);
 ## a contact nobody recorded; a word that is no tier; a scope that is no scope word; no tier at all.
@@ -98,7 +98,31 @@ rigMember=magic-coordinator
 rigRun --manager-contact-tier ada --tier tier-client
 rigAssert "a member's session is refused: the operation is the console's" "$rigRc $( rigField ada tier )" "1 tier-admin"
 
-echo "-- 6. the console's writer is never taken from the environment: a member's collect stays the member's --"
+rigMember=""
+echo "-- 6. a keyword of a contact, given and taken --"
+rigRun --manager-contact-keyword ada give login:ada
+rigAssert "a keyword is given, and reached-by is as it was" "$rigRc $( rigOut ) $( rigField ada keywords ) $( rigField ada reached-by )" "0 CONTACT: ada updated| login:ada keeper-x"
+rigAssert "the log names the person at the console" "$( grep -c -- "-- user-$rigAcct -- changed: keywords (was: none)" "$rigData/contacts/persons/ada.md" )" "1"
+rigRun --manager-contact-keyword ada give role:care
+rigAssert "a second one stands beside it" "$rigRc $( rigField ada keywords )" "0 login:ada, role:care"
+rigRun --manager-team-data-contacts
+rigAssert "the row of the contact ends with its keywords, and that of one with none with a hyphen" "$( awk -F'\t' '$1 == "contact" { printf "%s=%s|", $2, $8 ; }' "$rigTmp/out" )" "ada=login:ada, role:care|fay=-|"
+rigRun --manager-contact-keyword ada take login:ada
+rigAssert "one is taken, and the other stays" "$rigRc $( rigOut ) $( rigField ada keywords )" "0 CONTACT: ada updated| role:care"
+rigRefused "a contact nobody recorded is not made" --manager-contact-keyword nobody give login:ada
+rigRefused "a word that is no keyword" --manager-contact-keyword ada give 'a b'
+rigRefused "an act that is neither give nor take" --manager-contact-keyword ada drop role:care
+rigRefused "no keyword at all" --manager-contact-keyword ada give
+rigRefused "an empty keyword" --manager-contact-keyword ada take ''
+rigRefused "a word after the keyword" --manager-contact-keyword ada give role:one role:two
+rigOwnerIs "someone-else-rig"
+rigRefused "a console account that is not the owner's gives no keyword" --manager-contact-keyword ada give role:night
+rigOwnerIs "$rigAcct"
+rigMember=magic-coordinator
+rigRun --manager-contact-keyword ada give role:night
+rigAssert "a member's session is refused: the operation is the console's" "$rigRc $( rigField ada keywords )" "1 role:care"
+
+echo "-- 7. the console's writer is never taken from the environment: a member's collect stays the member's --"
 rigMember=keeper-y rigInject=user-forged rigTool="$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh"
 rigRun --collect-contact --id ada --note words
 rigAssert "the member is in reached-by and the log names the member" "$rigRc $( rigField ada reached-by | grep -c keeper-y ) $( grep -c -- '-- keeper-y -- note: words' "$rigData/contacts/persons/ada.md" ) $( grep -c user-forged "$rigData/contacts/persons/ada.md" )" "0 1 1 0"

@@ -7,7 +7,7 @@
 ## ---- the contacts of the team data ----
 
 ## What `--manager-team-data-contacts` printed: a row per organisation (`organisation <id> <name> <domains>`) and per person
-## (`contact <id> <name> <organisation> <e-mails> <team tier> <project and product tiers>`), `-` where a record gives nothing.
+## (`contact <id> <name> <organisation> <e-mails> <team tier> <project and product tiers> <keywords>`), `-` where a record gives nothing.
 def parseContactRows(text):
     rows = []
     for line in text.splitlines():
@@ -17,7 +17,8 @@ def parseContactRows(text):
             row["organisation"] = {"id": fields[1], "name": fields[2] or fields[1], "domains": fields[3] or "-"}
             rows.append(row)
         elif fields[0] == "contact" and len(fields) >= 7:
-            person = {"id": fields[1], "name": fields[2], "org": fields[3], "email": fields[4], "tier": fields[5], "scopes": fields[6]}
+            person = {"id": fields[1], "name": fields[2], "org": fields[3], "email": fields[4], "tier": fields[5], "scopes": fields[6],
+                      "keywords": fields[7].split(", ") if len(fields) > 7 and fields[7] != "-" else []}
             label = "%s  %s%s" % (person["name"], person["tier"], "" if person["scopes"] == "-" else "  " + person["scopes"])
             row = newRow(fields[1], label, "contact", False, fields)
             row["contact"] = person
@@ -68,7 +69,8 @@ def contactFocus(state, row):
     if person is None:
         return None
     return [looked(person["name"], BOLD)] + factLines([("organisation", absent(person["org"])), ("e-mail", absent(person["email"])), ("team tier", absent(person["tier"]) or "none")]
-                                                      + [("tier at " + scope, tier) for scope, tier in contactScopeTiers(person["scopes"])], state.viewWidth)
+                                                      + [("tier at " + scope, tier) for scope, tier in contactScopeTiers(person["scopes"])]
+                                                      + [("" if wordAt else "keywords", wordText) for wordAt, wordText in enumerate(person["keywords"])], state.viewWidth)
 
 
 ## ---- the holders of a scope ----
@@ -211,6 +213,57 @@ ACTION_REFUSALS["contacttier"] = lambda state, row: "that is no contact"
 ACTION_ANSWERS["contact-tier"] = contactTierAnswer
 
 
+## ---- a keyword given or taken on the page ----
+
+CALLS["contact-keyword"] = ["--manager-contact-keyword", "{id}"]
+
+DIALOGS["contact-keyword"] = {"title": "Keywords of a contact", "feeds": "contactkeyword", "first": "keyword",
+                              "controls": ({"name": "about", "kind": "text"},
+                                           {"name": "keyword", "kind": "input", "label": "Keyword to give, as login:<account> or role:<role>"},
+                                           {"name": "act", "kind": "radios", "label": "What is done"}),
+                              "buttons": (("write", "Write"), ("cancel", "Cancel"))}
+
+
+## `k` on a contact: the form that gives the keyword typed, or takes away one the contact holds.
+def askContactKeyword(state, row):
+    person = row.get("contact") if row else None
+    if person is None:
+        return ""
+    state.answer = None
+    openDialog(state, "contact-keyword",
+               {"about": {"lines": [("contact", person["name"]), "A keyword gives what the projects declare for it."]},
+                "act": {"options": [("", "Give the keyword typed above")] + [(wordText, "Take away " + wordText) for wordText in person["keywords"]], "value": ""}},
+               {"id": person["id"], "name": person["name"], "viewKey": viewKeyOf(state)})
+    return ""
+
+
+def submitContactKeyword(state, dialog, button):
+    about = dialog["about"]
+    takenWord, typedWord = dialogValue(dialog, "act"), dialogValue(dialog, "keyword").strip()
+    if takenWord and typedWord:
+        return "nothing is written: a keyword is typed and another is chosen to be taken away"
+    actWords = ["take", takenWord] if takenWord else ["give", typedWord]
+    if not actWords[1]:
+        return "nothing is written: no keyword is typed"
+    askCall(state, "contact-keyword", about["id"], callWords("contact-keyword", about["id"]) + actWords, None, {"viewKey": about["viewKey"]})
+    state.notice = "asked of the tooling: a keyword of %s" % about["name"]
+    state.noticeOf = None
+    return None
+
+
+## What the write printed is its `CONTACT:` line alone, for the status line.
+def contactKeywordAnswer(text, about, width):
+    saidLine = next((line for line in text.splitlines() if line.startswith("CONTACT: ")), "the write printed no contact")
+    return "the keyword", [saidLine], saidLine
+
+
+DIALOG_HANDLERS["contact-keyword"] = submitContactKeyword
+ACTION_HANDLERS["contactkeyword"] = askContactKeyword
+ACTION_FITS["contactkeyword"] = lambda state, row: bool(row and row.get("contact"))
+ACTION_REFUSALS["contactkeyword"] = lambda state, row: "that is no contact"
+ACTION_ANSWERS["contact-keyword"] = contactKeywordAnswer
+
+
 ## ---- the plugin: `Contacts` ----
 
 CONTACTS_READS = {
@@ -240,6 +293,9 @@ registerPlugin({
         {"name": "contact-tier", "keys": ("e",), "menu": ("view", 3), "label": "S~e~t a tier", "status": "Tier", "window": "list",
          "views": ("contacts",), "for": "a contact", "on": ("contacts:contact",), "only": True, "says": "tier",
          "does": ("action", "contacttier"), "calls": ("contact-tier",)},
+        {"name": "contact-keyword", "keys": ("k",), "menu": ("view", 3), "label": "~K~eywords", "status": "Keywords", "window": "list",
+         "views": ("contacts",), "for": "a contact", "on": ("contacts:contact",), "only": True, "says": "keywords",
+         "does": ("action", "contactkeyword"), "calls": ("contact-keyword",)},
     ),
     "integrates": {
         "markdown": {"on": ("contacts:contact", "contacts:organisation")},
