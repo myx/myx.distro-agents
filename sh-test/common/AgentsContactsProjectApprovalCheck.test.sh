@@ -5,6 +5,7 @@
 ##   3. approved, both count; a file changed, added, renamed or removed closes it again, and so does another declaration of the same files; a new time alone does not
 ##   4. the drop, a link, a declared file that is gone
 ##   5. one process makes the digests of one operation, and none starts with no limited project
+##   6. what a project declares, each row marked against what was approved
 ## Offline; only the rig’s own trees are written.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -210,6 +211,32 @@ rigSettings "$( id -un )" "farm/web-trust, farm/web-lim, farm/web-lim2"
 rigContacts --access-read hal > /dev/null
 rigTool parts-read '{}' > /dev/null
 rigAssert "none where no project is limited" "$( [ -e "$rigTmp/python.marks" ] && rigLines "$rigTmp/python.marks" || echo 0 )" 0
+
+echo "-- 6. what a project declares --"
+rigSettings "$( id -un )" "farm/web-trust, farm/web-lim2"
+rigContacts --access-project-drop farm/web-lim > /dev/null || rigRefuse "the approval could not be taken back: $( < "$rigTmp/err" )"
+printf 'feature\tlim-see\ttier-client\ttier-admin\tSee\tSees\nrole:lim-hand\ttitle\tHand\nrole:lim-hand\tprovides\tfeature:lim-see\n' > "$rigLim/access.list"
+printf 'part\tLim\tline\ncall\thome\tread\ttier-client\ncall\tadd\twrite\tlim-see\nabout\tadd\tAdd \033[31mone\n' > "$rigLim/portal/part.list"
+rigDeclares(){ ## the rows of web-lim without that of the project
+	rigContacts --access-project-read farm/web-lim | LC_ALL=C awk -v RS='|' 'NF && $1 != "project" { printf "%s|", $0 ; }'
+}
+rigSeeRow="feature lim-see tier-client tier-admin See Sees|"
+rigRoleRows="role lim-hand title Hand|MARK role lim-hand provides feature:lim-see|"
+rigPartRows="MARK part lim Lim |MARK call lim home read tier-client |"
+rigAll="MARK ${rigSeeRow}MARK ${rigRoleRows}${rigPartRows}MARK call lim add write lim-see Add [31mone|"
+rigAssert "one that waits: every row is new, and no control character is passed on" "$( rigDeclares )" "${rigAll//MARK/new}"
+rigAssert "the row of the project is that of the list" "$( rigContacts --access-project-read farm/web-lim | cut -d'|' -f1 )" "project $( rigContacts --access-projects | cut -d'|' -f1 )"
+rigApprove
+rigAssert "approved: every row is kept" "$( rigDeclares )" "${rigAll//MARK/kept}"
+printf 'feature\tlim-see\teveryone\ttier-admin\tSee\tSees\nrole:lim-hand\ttitle\tHand\nrole:lim-hand\tprovides\tfeature:lim-see\n' > "$rigLim/access.list"
+rigWant="new feature lim-see everyone tier-admin See Sees|MARK ${rigRoleRows}${rigPartRows}MARK call lim add write lim-see Add [31mone|gone $rigSeeRow"
+rigAssert "changed: what is new and what is gone are marked" "$( rigDeclares )" "${rigWant//MARK/kept}"
+rigContacts --access-project-drop farm/web-lim > /dev/null
+rigAssert "after a drop every row is new again" "$( rigDeclares | LC_ALL=C awk -v RS='|' 'NF { print $1 ; }' | sort -u )" new
+ln -s "$rigTmp/helper.sh" "$rigLim/portal/lib/link.sh"
+rigAssert "of one that cannot be approved only its own row is given, with the reason" "$( rigDeclares )$( rigContacts --access-project-read farm/web-lim | grep -c 'no digest: data/portal/lib/link.sh is a link' )" 1
+rm "$rigLim/portal/lib/link.sh"
+rigAssert "a trusted project has nothing to approve, and is refused" "$( rigContacts --access-project-read farm/web-trust > /dev/null ; echo "$?" ) $( grep -c 'ERROR' "$rigTmp/err" )" "1 1"
 
 printf 'AgentsContactsProjectApprovalCheck: %s passed, %s failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

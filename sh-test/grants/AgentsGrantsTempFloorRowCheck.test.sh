@@ -148,11 +148,14 @@ rigAssert "spawned: the workspace carries its own such row too" \
 rigAssert "either one: no floor row reads its own source/" \
 	"$( rigOwnSource "$rigIdxA" "$rigWsA" ):$( rigOwnSource "$rigIdxB" "$rigWsB" )" "0:0"
 ## The control: the machine's root keeps its temp row, the source rows the floor loop emits for a
-## root (MAGIC.md, README.md and docs/**.md read, source/**.epic.md read, source/**/MAGIC.md
-## write), and magic-librarian's standing read of its source/**.
-rigAssert "control: the machine's own root keeps its temp row, its source floor rows and the librarian's source read" \
-	"$( rigSeat "$rigIdxA" write "$rigMachineRoot/.local/temp/**" ):$( rigSeat "$rigIdxA" read "$rigMachineRoot/source/**/MAGIC.md" ):$( rigSeat "$rigIdxA" read "$rigMachineRoot/source/**/README.md" ):$( rigSeat "$rigIdxA" read "$rigMachineRoot/source/**/docs/**.md" ):$( rigSeat "$rigIdxA" read "$rigMachineRoot/source/**.epic.md" ):$( rigSeat "$rigIdxA" write "$rigMachineRoot/source/**/MAGIC.md" ):$( rigRows "$rigIdxA" magic-librarian read "$rigMachineRoot/source/**" )" \
-	"all-one:all-one:all-one:all-one:all-one:all-one:1"
+## root (MAGIC.md, README.md and docs/**.md read, source/**.epic.md read), and magic-librarian's
+## standing read of source/** and write of source/**/MAGIC.md.
+rigAssert "control: the machine's own root keeps its temp row, its source floor reads and the librarian's source read" \
+	"$( rigSeat "$rigIdxA" write "$rigMachineRoot/.local/temp/**" ):$( rigSeat "$rigIdxA" read "$rigMachineRoot/source/**/MAGIC.md" ):$( rigSeat "$rigIdxA" read "$rigMachineRoot/source/**/README.md" ):$( rigSeat "$rigIdxA" read "$rigMachineRoot/source/**/docs/**.md" ):$( rigSeat "$rigIdxA" read "$rigMachineRoot/source/**.epic.md" ):$( rigRows "$rigIdxA" magic-librarian read "$rigMachineRoot/source/**" )" \
+	"all-one:all-one:all-one:all-one:all-one:1"
+rigAssert "the machine's root grants MAGIC.md write to magic-librarian alone" \
+	"$( awk -F'\t' -v wantGlob="$rigMachineRoot/source/**/MAGIC.md" '$2 == "write" && $3 == wantGlob { print $1 ; }' "$rigIdxA" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
+	"magic-librarian "
 rigAssert "a declared * row still unrolls over the machine's roots, once each, and never over a root of its own" \
 	"$( rigRows "$rigIdxA" keeper-w read "$rigMachineRoot/any/**" ):$( rigRows "$rigIdxA" keeper-w read "$rigWsA/any/**" ):$( rigRows "$rigIdxB" keeper-w read "$rigMachineRoot/any/**" ):$( rigRows "$rigIdxB" keeper-w read "$rigWsB/any/**" )" \
 	"1:0:1:0"

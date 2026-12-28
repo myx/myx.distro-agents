@@ -5,12 +5,12 @@
 ## The contract of a type kind: its path, rc 1 where the kind has none. Looked for in the skillset of the run, then in the package.
 AgentsToolsDocValidateContractFile(){ ## kind
 	local contractBase teamDir contractBases=()
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	case "$1" in
 		''|*[!A-Za-z0-9.-]*|*-item.) return 1 ;;
 		*-item.?*) ;;
 		*) return 1 ;;
 	esac
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	teamDir="$( AgentsToolsTeamRegistryDirectory magic-team )" || :
 	[ -z "$teamDir" ] || contractBases+=( "$teamDir" )
 	contractBases+=( "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team" )

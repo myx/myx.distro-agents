@@ -112,7 +112,7 @@ AgentsToolsGrantsIndexText(){ ## workspace
 			printf 'floor\tread\t%s/source/**/%s\n' "$textRoot" MAGIC.md "$textRoot" README.md "$textRoot" 'docs/**.md'
 			## Every member reads an epic with no ask, wherever in source/ it sits.
 			printf 'floor\tread\t%s/source/**.epic.md\n' "$textRoot"
-			printf 'floor\twrite\t%s/source/**/MAGIC.md\n' "$textRoot"
+			printf 'grant\tmagic-librarian:%s:builtin:Edit(/%s/source/**/MAGIC.md)\n' "${textRoot##*/}" "$textRoot"
 			## magic-librarian's standing read, here too so it never waits on that workspace's next --make-agents-indices.
 			printf 'grant\tmagic-librarian:%s:builtin:Read(/%s/source/**)\n' "${textRoot##*/}" "$textRoot"
 		done <<< "$agentsGrantsRoots"

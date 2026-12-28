@@ -1277,7 +1277,7 @@ fi
 }
 ## A record that carries a scope is named in the kept index, which `--product-sessions` reads.
 if [ -n "$spawnScopeLines" ] || [ ${#sessionSelectorWords[@]} -gt 0 ] || [ -n "$sessionProductsSaid" ] ; then
-	type AgentsToolsSpawnScopeLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
+	type AgentsToolsSpawnScopeIndexAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
 	AgentsToolsSpawnScopeIndexAdd "$sandboxTracking" || :
 fi
 for (( spawnClaimAt = 0 ; spawnClaimAt < ${#agentsTempClaimed[@]} ; spawnClaimAt++ )) ; do

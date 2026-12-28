@@ -225,7 +225,8 @@ rigAssert "the ceilings: the read-only place"                   "$( awk -F'\t' -
 rigAssert "the capped row is a read row"                        "$( rigIdx keeper-d read "$rigTmp/ro-dir/**" ):$( rigIdx keeper-d write "$rigTmp/ro-dir/**" )" "1:0"
 rigAssert "an unresolved row admits nothing"                    "$( awk -F'\t' '$1 == "keeper-d" && $2 == "unresolved" { print $4 ; }' "$rigIndex" | LC_ALL=C sort -u )" "-"
 rigAssert "the floor: temp in every tooling workspace"          "$( rigIdx magic-tester write "$rigMain/.local/temp/**" ):$( rigIdx magic-tester write "$rigSide/.local/temp/**" )" "1:1"
-rigAssert "the docs floor where agents are installed"           "$( rigIdx magic-tester read "$rigMain/source/**/MAGIC.md" ):$( rigIdx magic-tester read "$rigMain/source/**/README.md" ):$( rigIdx magic-tester read "$rigMain/source/**/docs/**.md" ):$( rigIdx magic-tester write "$rigMain/source/**/MAGIC.md" )" "1:1:1:1"
+rigAssert "the docs floor where agents are installed: reads for all, no write for magic-tester" "$( rigIdx magic-tester read "$rigMain/source/**/MAGIC.md" ):$( rigIdx magic-tester read "$rigMain/source/**/README.md" ):$( rigIdx magic-tester read "$rigMain/source/**/docs/**.md" ):$( rigIdx magic-tester write "$rigMain/source/**/MAGIC.md" )" "1:1:1:0"
+rigAssert "magic-librarian holds the MAGIC.md write grant"       "$( rigIdx magic-librarian write "$rigMain/source/**/MAGIC.md" )" 1
 rigAssert "and in a workspace without agents too: the floor is the machine's list" "$( rigIdx magic-tester read "$rigSide/source/**/MAGIC.md" )" 1
 rigAssert "no member's floor reads all of source/**"            "$( awk -F'\t' -v wantGlob="$rigMain/source/**" '$3 == wantGlob && $5 == "floor"' "$rigIndex" | grep -c . )" 0
 rigAssert "the librarian's read is standing"                    "$( awk -F'\t' -v wantGlob="$rigMain/source/**" '$1 == "magic-librarian" && $2 == "read" && $3 == wantGlob { print $5 ; }' "$rigIndex" )" standing
@@ -285,8 +286,9 @@ rigAssert "magic-librarian reads source/**"                     "$( rigRead magi
 rigAssert "another member does not"                             "$( rigRead magic-tester s-tester "$rigProj/x.sh" )" refused
 rigAssert "every member reads MAGIC.md, README.md and docs/**.md" "$( rigRead magic-tester s-tester "$rigProj/MAGIC.md" ):$( rigRead magic-tester s-tester "$rigProj/README.md" ):$( rigRead magic-tester s-tester "$rigProj/docs/deep/a.md" )" "read:read:read"
 rigAssert "a namespace grant reads its namespace"               "$( rigRead keeper-w s-w "$rigProj/x.sh" )" read
-## The floor admits the write; the harness's own section rule then refuses a direct write of a MAGIC.md, naming DistroAgentsKnowledge --magic-section-upsert.
-rigAssert "every member writes MAGIC.md under source: the grant admits it, the section rule refuses it" "$( rigWrite magic-tester s-tester "$rigProj/MAGIC.md" | sed 's/ <path> .*//' )" "other:ERROR: a MAGIC.md changes through DistroAgentsKnowledge --magic-section-upsert"
+## The librarian's standing write reaches the harness's own section rule, which refuses the direct write of a MAGIC.md.
+rigAssert "another member cannot write MAGIC.md under source: refused" "$( rigWrite magic-tester s-tester "$rigProj/MAGIC.md" | sed 's/ <path> .*//' )" refused
+rigAssert "the librarian's grant admits its write to the harness's own section rule" "$( rigWrite magic-librarian s-lib "$rigProj/MAGIC.md" | sed 's/ <path> .*//' )" "other:ERROR: a MAGIC.md changes through DistroAgentsKnowledge --magic-section-upsert"
 rigAssert "and not README.md"                                   "$( rigWrite magic-tester s-tester "$rigProj/README.md" )" refused
 rigAssert "every member writes .local/temp/**"                  "$( rigWrite magic-tester s-tester "$rigMain/.local/temp/member/keeper-w/x.txt" )" wrote
 rigAssert "a directory grant writes its glob"                   "$( rigWrite keeper-d s-d "$rigTmp/rw-dir/a.md" )" wrote
