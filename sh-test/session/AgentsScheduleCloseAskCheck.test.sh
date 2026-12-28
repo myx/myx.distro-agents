@@ -64,7 +64,7 @@ rigCall(){ ## -- how many asks the close made
 			AgentsToolsSessionSeatRelease(){ return 0 ; }
 			## THE INCLUDE COMES FIRST, because the close sources it lazily inside its ask. A stand-in defined before
 			## that load is overwritten by the include own definition, and the row would read zero for that reason alone.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 92
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 92
 			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
 			AgentsToolsScheduleThread(){ : ; }
 			## The rig is the rig host: the schedule thread runs its process flow here.

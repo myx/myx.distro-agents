@@ -269,7 +269,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 		## (AgentsToolsTeamDataMergeAgain). Only a conflict the settle cannot work stops the repair.
 		if [ "$gitRc" -ne 0 ] ; then
 			[ ! -e "$gitDir/MERGE_HEAD" ] || git -C "$repoRoot" merge --abort > /dev/null 2>&1
-			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+			type AgentsToolsTeamDataMergeSettle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataMergeSettle.decl.include"
 			set +e ; AgentsToolsTeamDataMergeAgain "--repair-team-data-checkout" "$repoRoot" "$headBranch" ; gitRc=$? ; set -e
 			[ "$gitRc" -ne 0 ] || echo "TEAM-DATA-SETTLED: the conflict was settled by the team-data merge settle, and the merge committed"
 		fi

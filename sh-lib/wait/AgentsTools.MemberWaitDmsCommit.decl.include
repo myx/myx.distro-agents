@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.MemberWaitDmsCommit.decl.include -- the delivered DM pointer kept. Sourced, never run.
+##
+
+## Keeps the newest DM a wait has returned as the session's pointer of the source (else the call's own, with no session).
+AgentsToolsMemberWaitDmsCommit(){ ## member, the file holding the newest ts
+	local commitTs="" commitKey
+	[ -f "$2" ] && IFS= read -r commitTs < "$2" || return 0
+	[ -n "$commitTs" ] || return 0
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	commitKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	if AgentsToolsSessionStoreSessionKnown "$commitKey" ; then
+		AgentsToolsSessionChatPointerSet "$commitKey" "dms:$1" "$commitTs"
+	else
+		printf '%s\n' "$commitTs" > "${2%.newest}.pointer" 2> /dev/null || :
+	fi
+	return 0
+}

@@ -25,6 +25,8 @@ AgentsToolsRigFlowAppend(){ ## lane folder, kind
 ## One `flowSend` frame of a client: its message kept once at its number, in order. The answer is an `end` frame with the number the rig holds, or a `denied` frame: not-listed for a kind or number that is none, `flow-gap` with the number the rig holds for one that skips.
 AgentsToolsRigFlowSend(){ ## contact id, client id, workspace, frame line
 	local sendGate sendNumber sendKind sendBody sendDir="$agentsRigFlowRoot/$2" sendCursor=0 sendTemp sendOffer sendStatus sendDecision
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
+	type AgentsToolsRigGateway > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigGateway.decl.include"
 	sendGate="$( AgentsToolsRigApiGate "$1" flow "$3" "" )" || { AgentsToolsRigApiGateDeniedFrame "$sendGate" ; return 0 ; }
 	sendNumber="$( AgentsToolsRigGatewayField "$4" sequenceNumber )" sendKind="$( AgentsToolsRigGatewayField "$4" messageKind )"
 	case "$sendKind:$sendNumber" in
@@ -88,6 +90,8 @@ AgentsToolsRigFlowSend(){ ## contact id, client id, workspace, frame line
 ## `waitSeconds` (20 by default, at most 25), and ends at once with the first that comes. A cursor older than what is kept is `cursor-expired`, naming the first number kept.
 AgentsToolsRigFlowFollow(){ ## contact id, client id, session id, workspace, frame line
 	local followGate followAck followWait followDir="$agentsRigFlowRoot/$2" followTemp followLane followFile followNumber followFirst="" followLast followCursor=0 followSent=0 followUntil followSlept="" followHeld=0
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
+	type AgentsToolsRigGateway > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigGateway.decl.include"
 	followGate="$( AgentsToolsRigApiGate "$1" flow "$4" "" )" || { AgentsToolsRigApiGateDeniedFrame "$followGate" ; return 0 ; }
 	followAck="$( AgentsToolsRigGatewayField "$5" acknowledgedNumber )" followWait="$( AgentsToolsRigGatewayField "$5" waitSeconds )"
 	case "$followAck" in ''|*[!0-9]*) followAck=0 ;; esac
@@ -116,6 +120,7 @@ AgentsToolsRigFlowFollow(){ ## contact id, client id, session id, workspace, fra
 			followNumber=$(( 10#${followFile##*/} ))
 			[ "$followNumber" -gt "$followAck" ] || continue
 			if [ "$followSent" -eq 0 ] && [ -n "$followSlept" ] ; then
+				type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
 				followGate="$( AgentsToolsRigSessionRequest "$3" )" || { printf '{"frameOp":"denied","refuseCode":"%s"}\n' "$followGate" ; return 0 ; }
 			fi
 			LC_ALL=C awk -v flowNumber="$followNumber" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFlowFrame.awk" < "$followFile" || continue

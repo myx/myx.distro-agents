@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CommsSlackResolveWorkspaceForScope.decl.include -- the workspace a scope check names. Sourced, never run.
+##
+
+## One scope's domain from its own user token, else its bot token, never another scope's.
+AgentsToolsCommsSlackResolveWorkspaceForScope(){
+	local scopeMember="$1" scopeToken="" scopeHeader scopeUrl="" scopeRc=0
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_USER_TOKEN )" 2> /dev/null )" || :
+	if [ -z "$scopeToken" ] ; then
+		scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_BOT_TOKEN )" 2> /dev/null )" || :
+	fi
+	if [ -z "$scopeToken" ] ; then
+		return 2
+	fi
+	## Token on curl's stdin, never argv -- keeps it out of ps.
+	scopeHeader="Authorization: Bearer $scopeToken"
+	scopeUrl="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "$scopeHeader" 2> /dev/null \
+		| LC_ALL=C awk -v jsonPath=url -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || scopeRc=$?
+	if [ "$scopeRc" != "0" ] || [ -z "$scopeUrl" ] ; then
+		return 1
+	fi
+	scopeUrl="${scopeUrl#https://}"
+	scopeUrl="${scopeUrl%/}"
+	printf '%s\n' "$scopeUrl"
+	return 0
+}

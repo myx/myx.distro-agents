@@ -4,13 +4,13 @@
 ## It reads `answers` and `stamp` of `toolInput`, which the API adds for a request, and the record its caller has read into cr*. The asker alone, on the first ask, is one yes.
 ## Run it in a substitution: it opens the guard for itself. Prints `yes <the answers that counted>`, or the frame `person-request` {state, stamp} with `open`, `stuck` or `refused`.
 ## rc 1 with the reason where no quorum may do it, or where the record is no longer what was asked about; rc 2 for a fault.
-AgentsToolsRigPortalQuorum(){ ## contact id, the tiers to give
-	local quorumStamp quorumKnown quorumRows quorumWords quorumState
+AgentsToolsRigPortalQuorum(){ ## contact id or role:<id>, the tiers to give
+	local quorumWhat=person quorumStamp quorumKnown quorumRows quorumWords quorumState
 	contactsTiersQuorum="$1"
 	AgentsToolsContactsTiersGiverMay "$@" || { echo "only the owner of the rig may do that" >&2 ; return 1 ; }
 	quorumStamp="$( cksum <<< "$crName|$crOrg|$crRole|$crLanguage|$crEmail|$crTier|$crScopeTiers|$crKeywords|$crSuspended" )" ; quorumStamp="${quorumStamp%% *}"
 	quorumKnown="$( AgentsToolsRigPortalField stamp )"
-	[ "${quorumKnown:-$quorumStamp}" = "$quorumStamp" ] || { echo "the person was changed after this was asked" >&2 ; return 1 ; }
+	[ "${quorumKnown:-$quorumStamp}" = "$quorumStamp" ] || { case "$1" in role:*) quorumWhat=role ;; esac ; echo "the $quorumWhat was changed after this was asked" >&2 ; return 1 ; }
 	type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"
 	quorumRows="$( AgentsToolsContactsHolders --contact-holders tier-admin )" || return 2
 	quorumKnown="$( AgentsToolsRigPortalField answers )"

@@ -5,9 +5,7 @@
 ## (AgentsTools.PendingReplyCollect.decl.include). --session-id: that session's records,
 ## and --mark-ended marks the ones still open for the main loop. --ended: the marked
 ## records, each answer found going to its asker's inbox as a note. --id: one record.
-local collectSession collectEnded collectId collectMark collectTyped collectStore collectFile collectFiles collectAnswered collectUnmatched
-local collectOpen collectUnreadable collectStaleMinutes collectStaleMax collectAt collectOutcome collectAnswer collectLine collectOwner collectNoteId
-local collectQuiet collectRunning collectAskSession
+local collectSession collectEnded collectId collectMark collectTyped
 shift
 MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-collect"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
@@ -35,6 +33,8 @@ if [ -z "$collectSession$collectEnded$collectId" ] || { [ -n "$collectMark" ] &&
 	echo "$MDSC_CMD: ⛔ ERROR: syntax is --session-id <id> [--mark-ended] | --ended | --id <pending-id>" >&2
 	set +e ; return 1
 fi
+local collectStore collectFile collectFiles collectAnswered collectUnmatched collectOpen collectUnreadable collectStaleMinutes collectStaleMax
+local collectAt collectOutcome collectAnswer collectLine collectOwner collectNoteId collectQuiet collectRunning collectAskSession
 type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 [ -z "$collectId" ] || AgentsToolsBareName "$collectId" "<pending-id>" pending-reply-collect || { set +e ; return 1 ; }
@@ -102,7 +102,10 @@ for collectFile in ${collectFiles[@]+"${collectFiles[@]}"} ; do
 	collectOutcome="${collectLine%% *}"
 	## The collect closed the record, which moved to closed/ (retention, T9): the note below reads it there.
 	[ -f "$collectFile" ] || collectFile="$MMDAPP/.local/agents/pending/closed/${collectFile##*/}"
-	[ -z "$collectTyped" ] || [ ! -f "$collectFile" ] || touch "$collectFile" 2> /dev/null || :
+	if [ -n "$collectTyped" ] && [ -f "$collectFile" ] ; then
+		touch "$collectFile" 2> /dev/null || :
+		printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || :
+	fi
 	case "$collectOutcome" in
 		''|SKIPPED) continue ;;
 	esac

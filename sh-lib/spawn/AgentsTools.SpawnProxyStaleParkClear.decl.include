@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnProxyStaleParkClear.decl.include -- a stale park cleared.
+## Sourced, never run. Functions only.
+##
+
+## Removes the park mark of a record an accept settled, which would hold its session in awaiting-review (MAGIC.md).
+AgentsToolsSpawnProxyStaleParkClear(){
+	local staleMark staleRun staleRecord staleCleared=0 staleStore=""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePathsSessionStoreDirInto staleStore "$MMDAPP" || return 0
+	[ -d "$staleStore" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSessionStoreSessionsMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionsMarked.decl.include"
+	for staleRun in $( AgentsToolsSessionStoreSessionsMarked parked ) ; do
+		staleMark=""
+		AgentsToolsSessionStorePaths staleMark "$staleRun" parked || continue
+		[ -f "$staleMark" ] || continue
+		staleRecord=""
+		AgentsToolsSessionStoreSessionRunRecordInto staleRecord "$staleRun" || :
+		[ -f "$staleRecord" ] || continue
+		case "$( AgentsToolsFrontmatterKey "$staleRecord" end-reason )" in
+			*"the accept of "*) ;;
+			*) continue ;;
+		esac
+		rm -f "$staleMark" 2> /dev/null || continue
+		staleCleared=$(( staleCleared + 1 ))
+	done
+	[ "$staleCleared" -eq 0 ] || printf 'housekeeping: cleared %s stale park mark(s), their records settled by an accept\n' "$staleCleared"
+	return 0
+}

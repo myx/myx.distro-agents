@@ -12,19 +12,19 @@ case "$1" in
 		local opContext="<no --context given>"
 		local callerName="$1"
 		shift || :
+		if [ -z "$callerName" ] ; then
+			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: syntax is <agent-or-meta-name> [--from-board <board-item-name> [--board-state <state>]...] [--from-vault <vault-item-name>] [--from-audit <audit-item-name>] [--tracked-item <board-item-name>] [--tracking-name <tracking-name>] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--session-id <session-id>|--session-new] [--session-products <ids, comma list>] [<project selector words>...] [--conversation <channel>:<thread-ts>]... [--routine <selector>|--routine-default] [--calling-member <team-member>] [--parent-session <session-id>|--parent-none] [--parent-member <team-member>] [--restarted-from <spawn-id>] [--start-context spawned|inline|joined] [--security-tier private|system|shared|public] [--reports-to <address>] [--review-by <reviewer>] [--checklist-item <text>]... [--wait]" >&2
+			set +e ; return 1
+		fi
 		local spawnMemberWorkspace="$MMDAPP" spawnPayingWorkspace="$MMDAPP" spawnBrought
-		case "$callerName" in
-			'') ;;
-			*)
-				type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
-				spawnBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$callerName" "--intern-op-agent-spawn-proxy" )" || { set +e ; return 1 ; }
-				[ -z "$spawnBrought" ] || local -x MDAT_SKILLSET_ROOT="${spawnBrought%%$'\t'*}"
-				type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
-				AgentsToolsTeamRegistryStartCheck "$callerName" "${MDAT_SKILLSET_ROOT:-}/$callerName" "--intern-op-agent-spawn-proxy" || { set +e ; return 1 ; }
-				[ -z "$spawnBrought" ] || spawnMemberWorkspace="${spawnBrought#*$'\t'}"
-				[ -z "$spawnBrought" ] || { type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceSettingsBorrowedSay "$callerName" "--intern-op-agent-spawn-proxy" "${spawnBrought#*$'\t'}" ; }
-			;;
-		esac
+		type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
+		spawnBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$callerName" "--intern-op-agent-spawn-proxy" )" || { set +e ; return 1 ; }
+		## Said before the member's root is set here: a root already the member's own means a call inside its session.
+		[ -z "$spawnBrought" ] || { type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceSettingsBorrowedSay "$callerName" "--intern-op-agent-spawn-proxy" "${spawnBrought#*$'\t'}" ; }
+		[ -z "$spawnBrought" ] || local -x MDAT_SKILLSET_ROOT="${spawnBrought%%$'\t'*}"
+		type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+		AgentsToolsTeamRegistryStartCheck "$callerName" "${MDAT_SKILLSET_ROOT:-}/$callerName" "--intern-op-agent-spawn-proxy" || { set +e ; return 1 ; }
+		[ -z "$spawnBrought" ] || spawnMemberWorkspace="${spawnBrought#*$'\t'}"
 		## The session reads the member set root of its start workspace; an invited member's root, set above, stays.
 		type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 		local spawnSkillsetRoot=""
@@ -63,10 +63,6 @@ case "$1" in
 		local checklistItemsSaid="" sourceCount fromItemName
 		if [ $# -gt 0 ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyArgs.exec.include" || return $?
-		fi
-		if [ -z "$callerName" ] ; then
-			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: syntax is <agent-or-meta-name> [--from-board <board-item-name> [--board-state <state>]...] [--from-vault <vault-item-name>] [--from-audit <audit-item-name>] [--tracked-item <board-item-name>] [--tracking-name <tracking-name>] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--session-id <session-id>|--session-new] [--session-products <ids, comma list>] [<project selector words>...] [--conversation <channel>:<thread-ts>]... [--routine <selector>|--routine-default] [--calling-member <team-member>] [--parent-session <session-id>|--parent-none] [--parent-member <team-member>] [--restarted-from <spawn-id>] [--start-context spawned|inline|joined] [--security-tier private|system|shared|public] [--reports-to <address>] [--review-by <reviewer>] [--checklist-item <text>]... [--wait]" >&2
-			set +e ; return 1
 		fi
 		if [ -n "$routineSelector" ] && [ "$routineDefault" = "true" ] ; then
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: use only one of --routine <selector> | --routine-default" >&2

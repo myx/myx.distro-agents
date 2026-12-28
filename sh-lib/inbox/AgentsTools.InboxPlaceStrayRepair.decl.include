@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.InboxPlaceStrayRepair.decl.include -- an item filed outside its inbox folder put back. Sourced, never run.
+##
+
+## A stray, repaired: an item stored under a name that does not end `.md`, which no reader and neither removal
+## operation reaches. No twin: strip any suffix, append `.md`, rename in place. A twin whose body differs: refuse,
+## naming the differing lines. A twin whose body matches: drop the stray, leave the twin. The twin is looked for in
+## both folders, since a stray in incoming/ shadows a twin in processed/. Bodies are compared, not whole files: the
+## twin carries a `processed-at` stamp the stray never had. Prints the surviving name, TAB, then plain, renamed
+## or twin-matched.
+AgentsToolsInboxPlaceStrayRepair(){ ## member, given name
+	local strayGiven="$2" strayCandidate="" strayFolder="" strayPath="" strayTwinPath="" strayTwinFolder strayCompare=""
+	## One path segment, as the operations' own gate asks: the inbox folders are appended to this name.
+	case "$strayGiven" in ''|.|..|-*|*/*) return 1 ;; esac
+	case "$strayGiven" in *.md) printf '%s\tplain\n' "$strayGiven" ; return 0 ;; esac
+	strayCandidate="${strayGiven%.*}.md"
+	case "$strayCandidate" in .md|'') return 1 ;; esac
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
+	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
+	while IFS= read -r strayFolder ; do
+		[ -f "$strayFolder/$strayGiven" ] && { strayPath="$strayFolder/$strayGiven" ; break ; }
+	done < <( AgentsToolsInboxPlace "$1" yes )
+	[ -n "$strayPath" ] || {
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: inbox-stray-repair: no item of that name in $1's incoming/ or processed/: $strayGiven" >&2
+		return 1
+	}
+	while IFS= read -r strayTwinFolder ; do
+		[ -f "$strayTwinFolder/$strayCandidate" ] && { strayTwinPath="$strayTwinFolder/$strayCandidate" ; break ; }
+	done < <( AgentsToolsInboxPlace "$1" yes )
+	if [ -z "$strayTwinPath" ] ; then
+		if [ -e "${strayPath%/*}/$strayCandidate" ] ; then
+			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: inbox-stray-repair: the stray $strayGiven reached $strayCandidate after the twin search, which would have replaced it -- nothing was renamed" >&2
+			return 1
+		fi
+		mv -- "$strayPath" "${strayPath%/*}/$strayCandidate" || return 1
+		printf '%s\trenamed\n' "$strayCandidate"
+		return 0
+	fi
+	strayCompare="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxStrayCompare.awk" "$strayPath" "$strayTwinPath" )"
+	if [ "$strayCompare" != "SAME" ] ; then
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: inbox-stray-repair: $strayGiven has a twin at its own .md name whose body differs ($strayCompare): $strayTwinPath -- nothing was done, and the two copies are left for a person to settle" >&2
+		return 1
+	fi
+	rm -f -- "$strayPath" || return 1
+	printf '%s\ttwin-matched\n' "$strayCandidate"
+	return 0
+}

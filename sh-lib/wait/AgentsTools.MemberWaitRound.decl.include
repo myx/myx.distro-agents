@@ -68,15 +68,8 @@ AgentsToolsMemberWaitRound(){
 			continue
 		fi
 		waitProbedAt[$roundIndex]="$roundNow"
-		## The check is kept for the next Wait of the session. It is written with the others at most every 30 seconds and when the state is stored.
-		if [ -n "$waitProbedFile" ] ; then
-			case "$roundKind" in
-				tagged|scan|mentions|dms|slack)
-					waitProbedDirty="yes"
-					[ $(( SECONDS - ${waitProbedFlushedAt:--100} )) -lt 30 ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
-				;;
-			esac
-		fi
+		## The check is kept for the next Wait of the session, written below once the probe has answered.
+		[ -z "$waitProbedFile" ] || case "$roundKind" in tagged|scan|mentions|dms|slack) waitProbedDirty="yes" ;; esac
 
 		roundRc=0
 		## A source takes the cache's look, and one with under two seconds left is served what the cache holds, the comms thread filling it. Its clock is its own start, never the round's.
@@ -163,6 +156,8 @@ AgentsToolsMemberWaitRound(){
 		fi
 		## rc 5: the comms thread has not pulled this source, so it stays unread and its check stamp is taken back.
 		[ "$roundRc" != "5" ] || { waitProbedAt[$roundIndex]=0 ; continue ; }
+		## Written at most every 30 seconds and when the state is stored, never ahead of the rc 5 above: a kept time reads as a read.
+		[ -z "${waitProbedDirty:-}" ] || [ $(( SECONDS - ${waitProbedFlushedAt:--100} )) -lt 30 ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
 		if [ "$roundRc" != "0" ] ; then
 			## A probe that missed what this wait itself wrote is no unreachable source: the wait ends on it.
 			if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi

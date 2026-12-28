@@ -53,7 +53,7 @@ DistroAgentsMonitoringMoved(){
 					*) echo "$MDSC_CMD: ⛔ ERROR: --health: unknown option: $1 -- syntax is --health [--workspace <path>]" >&2 ; set +e ; return 1 ;;
 				esac
 			done
-			type AgentsToolsMonitoring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/monitoring/AgentsTools.Monitoring.decl.include"
+			type AgentsToolsMonitoringHealth > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/monitoring/AgentsTools.MonitoringHealth.decl.include"
 			AgentsToolsMonitoringHealth "$healthWs"
 			return $?
 		;;

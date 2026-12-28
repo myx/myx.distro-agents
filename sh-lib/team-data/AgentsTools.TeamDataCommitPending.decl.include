@@ -66,7 +66,7 @@ AgentsToolsTeamDataCommitPending(){
 	fi
 	## A merge an earlier sync left unfinished is settled, not left for a person: no conflict is ever committed, and the commits go out.
 	if [ -e "$gitDir/MERGE_HEAD" ] ; then
-		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+		type AgentsToolsTeamDataMergeSettle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataMergeSettle.decl.include"
 		set +e ; AgentsToolsTeamDataMergeSettle "--commit-pending" ; set -e
 	fi
 	[ ! -e "$gitDir/index.lock" ] || interrupted="$interrupted index.lock"
@@ -153,7 +153,7 @@ AgentsToolsTeamDataCommitPending(){
 	## our own merge of origin's branch, which the settling engine can work. A merge that comes in clean is committed
 	## too: either way the sync below runs on a store with nothing left open.
 	if [ "$syncRc" -ne 0 ] ; then
-		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+		type AgentsToolsTeamDataMergeSettle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataMergeSettle.decl.include"
 		AgentsToolsTeamDataBound "the fetch of origin's branch after a failed sync" git -C "$repoRoot" fetch -q origin "+refs/heads/$headBranch:refs/remotes/origin/$headBranch" > /dev/null || :
 		git -C "$repoRoot" merge --no-commit --no-ff "refs/remotes/origin/$headBranch" > /dev/null 2>&1 || :
 		AgentsToolsTeamDataMergeSettle "--commit-pending" || :

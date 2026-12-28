@@ -53,6 +53,7 @@ AgentsToolsPresetEffective(){ ## workspace root, preset name, key
 			echo "$MDSC_CMD: ⛔ ERROR: preset $effName is not configured" >&2
 			return 1
 		fi
+		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 		effParent="$( AgentsToolsPreset "$1" "preset-$effName" PRESET_EXTEND )"
 		if [ "$effKey" = PRESET_EXTEND ] ; then
 			printf '%s' "$effParent"
@@ -106,6 +107,7 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 	local chosenRoot chosenTier chosenSuffix chosenOne chosenValue chosenHow="nothing is set" chosenOwner="${1:-}"
 	chosenRoot="$( AgentsToolsPresetPayRoot )" || return 1
 	chosenTier="${2:-}"
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 	[ -n "$chosenTier" ] || chosenTier="$( AgentsToolsPreset "$chosenRoot" magic-team SPAWN_HARNESS_TIER )"
 	case "$chosenTier" in
 		light|low) chosenSuffix="LOW" ;;
@@ -155,6 +157,7 @@ AgentsToolsPresetNamedCredential(){ ## workspace root, cli service, key
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	for namedName in $( AgentsToolsSettingsScopes "$1" preset- ) ; do
 		namedName="${namedName#preset-}"
+		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 		namedCli="$( AgentsToolsPreset "$1" "preset-$namedName" PRESET_CLI_SERVICE )"
 		[ -n "$namedCli" ] && [ "${namedCli%-native}" = "${2%-native}" ] || continue
 		namedValue="$( AgentsToolsPreset "$1" "preset-$namedName" "$3" )"

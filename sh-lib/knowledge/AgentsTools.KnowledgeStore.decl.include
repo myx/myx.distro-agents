@@ -73,6 +73,7 @@ AgentsToolsKnowledgeStoreSpread(){ ## the arguments after the operation word
 	[ "${#spreadKeep[@]}" -gt 0 ] || { AgentsToolsKnowledgeStoreRefuse "at least one --keep <glob> is required: the librarian names what stays, nothing moves by default" ; return 1 ; }
 	AgentsToolsKnowledgeStoreAssertReady || return 1
 	{ IFS= read -r spreadPath && IFS= read -r spreadStore && IFS= read -r spreadRef ; } <<< "$( AgentsToolsKnowledgeStorePathOf "$spreadPath" )" || return 1
+	type AgentsToolsKnowledge > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.Knowledge.decl.include"
 	spreadPython="$( AgentsToolsKnowledgeStorePython )" || return 1
 	( ## the split, the record write and the rewrite, in a subshell whose trap takes the scratch with it
 		spreadBase="$MMDAPP/.local/temp"
@@ -126,6 +127,7 @@ AgentsToolsKnowledgeStoreRetire(){ ## the arguments after the operation word
 	AgentsToolsKnowledgeStoreAssertReady || return 1
 	{ IFS= read -r retirePath && IFS= read -r retireStore ; } <<< "$( AgentsToolsKnowledgeStorePathOf "$retirePath" )" || return 1
 	[ -d "$retireStore" ] || { AgentsToolsKnowledgeStoreRefuse "no store stands beside $retirePath: nothing to retire" ; return 1 ; }
+	type AgentsToolsKnowledge > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.Knowledge.decl.include"
 	retirePython="$( AgentsToolsKnowledgeStorePython )" || return 1
 	( ## the delete, in a subshell whose trap takes the scratch with it
 		retireBase="$MMDAPP/.local/temp"

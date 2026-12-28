@@ -81,7 +81,12 @@ AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){ ## member, the workspac
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		settleName="$( AgentsToolsConfigOption "$1" --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
 	fi
-	[ -n "$settleName" ] || return 0
+	if [ -z "$settleName" ] ; then
+		## The workspace's own naming: one payer for every spawn of this workspace.
+		settlePath="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || return 1
+		[ -n "$settlePath" ] || return 0
+		printf '%s\n' "$settlePath" ; return 0
+	fi
 	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 	settlePath="$( AgentsToolsMemberWorkspaceByName "$settleName" )" || {
 		echo "$MDSC_CMD: $3: ⛔ ERROR: '$settleName' is named to pay for this spawn of $1 ($settleBy), and $settlePath -- nothing was started. Name a workspace this machine knows." >&2
@@ -114,4 +119,3 @@ AgentsToolsMemberWorkspaceSettingsBorrowBegunSay(){ ## member, the key deleted, 
 	echo "# $MDSC_CMD --agents-config-option: member '$1' holds no ${begunPrefix}* setting in ${MMDAPP%/} now that $2 is deleted, so its ${begunPrefix}* settings are read from ${3%/}, the workspace it is set up in, from now on$( AgentsToolsMemberWorkspaceSettingsSideClause "$1" ): $begunKeys" >&2
 	return 0
 }
-

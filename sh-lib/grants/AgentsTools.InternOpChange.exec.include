@@ -293,7 +293,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
-		holdOut="$( printf '%s\n' "$holdBody" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$holdMember" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
+		holdOut="$( printf '%s\n' "$holdBody" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$holdMember" human-owner --identity-bot --again --address-to human-owner --from-stdin 2>&1 )" || {
 			rm -rf "$holdDir"
 			echo "$MDSC_CMD: ⛔ ERROR: the change to $holdFile could not be shown to the human-owner, so it is not held: $( printf '%s\n' "$holdOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
 			set +e ; return 1
@@ -311,7 +311,7 @@ case "$1" in
 		holdPending=""
 		if [ -n "$holdChannel" ] && [ -n "$holdTs" ] && [ -n "$holdAddressees" ] ; then
 			## the change goes under the prompt as its first reply; without it the prompt takes no answer
-			holdDetailOut="$( printf '%s\n' "$holdDetail" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$holdMember" "$holdChannel:$holdTs" --identity-bot --address-to human-owner --from-stdin 2>&1 )" \
+			holdDetailOut="$( printf '%s\n' "$holdDetail" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$holdMember" "$holdChannel:$holdTs" --identity-bot --again --address-to human-owner --from-stdin 2>&1 )" \
 				&& holdDetailTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$holdDetailOut" )" || :
 		fi
 		if [ -n "$holdDetailTs" ] ; then

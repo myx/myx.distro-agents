@@ -1,21 +1,28 @@
 #!/usr/bin/env bash
 
-## AgentsTools.ContactsKeywordMay.decl.include -- who may give a contact a keyword in the rig portal, or take it away. Sourced, never run.
-## The person of contactsTiersGiver writes it as AgentsToolsContactsTiersGiverMay writes a tier: a keyword that only tier-owner gives counts as `tier-admin`, so the admins may give it together. The own keywords are the human-owner's alone to change.
-## rc 1 where the person may not, and for a call from anywhere else. rc 2 where the giver of the keyword cannot be read.
-AgentsToolsContactsKeywordMay(){ ## contact id, one keyword
-	local mayGiver
+## AgentsTools.ContactsKeywordMay.decl.include -- who may give a contact or a role a keyword in the rig portal, or take it away. Sourced, never run.
+## The person of contactsTiersGiver writes it as AgentsToolsContactsTiersGiverMay writes a tier: what only tier-owner gives counts as `tier-admin`, so the admins may give it together. For a role, all it brings counts too. The own keywords, and those of a role one has, are the human-owner's alone to change.
+## rc 1 where the person may not, and for a call from anywhere else. rc 2 where the givers cannot be read. rc 3 for the own access, which another person changes.
+AgentsToolsContactsKeywordMay(){ ## contact id or role:<id>, one keyword, or none to ask whether any may be changed
+	local mayRows=$'\n' mayOwn="$contactsTiersGiver"
 	[ -n "$contactsTiersGiver" ] || return 1
-	[[ "$2" =~ ^([A-Za-z0-9:._@/-]+|((show|hide):)?feature:[A-Za-z0-9:._@/-]*\*)$ ]] || return 1
-	if [ "$1" = "$contactsTiersGiver" ] ; then
-		AgentsToolsContactsTiersGiverMay "$1" || return 1
-		[ "$( AgentsToolsContactsRecordPersonRead "$contactsPersons/$1.md" && printf '%s' "$crOwner" )" = yes ]
-		return
+	[ "$#" = 1 ] || [[ "$2" =~ ^([A-Za-z0-9:._@/-]+|((show|hide):)?feature:[A-Za-z0-9:._@/-]*\*)$ ]] || return 1
+	if [[ "$1" = role:* ]] ; then
+		type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+		mayRows+="$( AgentsToolsContactsKeywordAccess --access-read "$contactsTiersGiver" && AgentsToolsContactsKeywordAccess --access-giver "$1" )"$'\n' || return 2
+		case "$mayRows" in *$'\n'role$'\t'"${1#role:}"$'\t'*) mayOwn="$1" ;; esac
 	fi
-	type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
-	mayGiver="$( AgentsToolsContactsKeywordAccess --access-giver "$2" )" || return 2
-	case "$mayGiver" in
-		*$'\t'tier-owner) AgentsToolsContactsTiersGiverMay "$1" tier-admin ;;
+	if [ "$1" = "$mayOwn" ] ; then
+		AgentsToolsContactsTiersGiverMay "$1" || return 1
+		[ "$( AgentsToolsContactsRecordPersonRead "$contactsPersons/$contactsTiersGiver.md" && printf '%s' "$crOwner" )" = yes ] || return 3
+		return 0
+	fi
+	if [ "$#" = 2 ] ; then
+		type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+		mayRows+="$( AgentsToolsContactsKeywordAccess --access-giver "$2" )"$'\n' || return 2
+	fi
+	case "$mayRows" in
+		*$'\n'giver$'\t'*$'\t'tier-owner$'\n'*) AgentsToolsContactsTiersGiverMay "$1" tier-admin ;;
 		*) AgentsToolsContactsTiersGiverMay "$1" ;;
 	esac
 }

@@ -29,6 +29,7 @@ AgentsToolsRigRun(){ ## contact id, session id, workspace, frame line
 		case "$runPattern" in ''|'#'*) continue ;; esac
 		case "$runOp" in $runPattern) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
 	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-never.list"
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
 	runGate="$( AgentsToolsRigApiGate "$runContact" "run:$runFamily" "$runWorkspace" "" )" || { AgentsToolsRigApiGateDeniedFrame "$runGate" ; return 0 ; }
 	runMember="$( AgentsToolsRigRunField "$runFrame" actingMember )"
 	if [ -n "$runMember" ] ; then

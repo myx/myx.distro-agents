@@ -34,6 +34,7 @@ case "$1" in
 			case "$makeWanted" in *" $makeKnown "*) makeRegistries="$makeRegistries $makeKnown" ;; esac
 		done
 		if [ -n "$makeRegistries" ] ; then
+			type AgentsToolsRegistriesAgentsIndicesBuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesAgentsIndicesBuild.decl.include"
 			AgentsToolsRegistriesAgentsIndicesBuild "$makeOp" $makeRegistries || { set +e ; return 1 ; }
 		fi
 		## The member index, from this workspace's own member registry: its own members
@@ -185,7 +186,7 @@ case "$1" in
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-workspace-restrictions || { set +e ; return 1 ; }
 		fi
 		## The schedule thread's periodic pass is the one that catches due items with no event: restart it now.
-		[ -z "$makeScheduleRestart" ] || { type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" ; AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || : ; }
+		[ -z "$makeScheduleRestart" ] || { type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || : ; }
 		return 0
 	;;
 	--make-console-command)

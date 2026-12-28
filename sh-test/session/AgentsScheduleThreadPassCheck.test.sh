@@ -66,7 +66,7 @@ rigRun(){ ## -- what the pass answers, and how many passes ran
 			export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsTeamDataGateOpen AgentsToolsScheduleFlags AgentsToolsDispatcherSchedule AgentsToolsScheduleFlagsPassFlagsInto AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsSessionStoreWrite AgentsToolsSpawnedRetentionRunDetached AgentsToolsProcessedRetention AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStamp AgentsToolsHandbackStampRunDetached AgentsToolsBoardDependencies
 			export RIG_FLAGS RIG_STEPS
 			set +e +u
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadPass.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
 			AgentsToolsScheduleThreadPass
 			printf "%s" "$?"
 			AgentsToolsScheduleThreadPass
@@ -125,7 +125,7 @@ rigAskDue(){ ## the member with overtime (may be empty), seconds to the next wor
 			export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsTeamDataGateOpen AgentsToolsScheduleFlags AgentsToolsScheduleFlagsPassFlagsInto AgentsToolsScheduleFlagsCurrentFlags
 			export RIG_FLAGS RIG_ASKS RIG_OVER RIG_TO
 			set +e +u
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadPass.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
 			## The include, and the includes it sources, define these themselves, so the stand-ins go in after it.
 			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
 			AgentsToolsTeamRegistry(){ : ; }
@@ -186,7 +186,7 @@ rigLine="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGI
 		export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsTeamDataGateOpen AgentsToolsScheduleFlags AgentsToolsDispatcherSchedule AgentsToolsScheduleFlagsPassFlagsInto AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsSessionStoreWrite AgentsToolsSpawnedRetentionRunDetached AgentsToolsProcessedRetention AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStamp AgentsToolsHandbackStampRunDetached AgentsToolsBoardDependencies
 		export RIG_FLAGS
 		set +e +u
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadPass.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
 		AgentsToolsScheduleThreadPass
 	' 2> /dev/null )"
 rigAssert "the line of a pass over its gap names the loop with its steps, then the thread's own rig-only steps, each with its seconds" \

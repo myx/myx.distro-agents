@@ -46,72 +46,75 @@ DistroAgentsTools(){
 			return $?
 		;;
 	esac
-	## a name of the front table runs in the tool file that owns it; the table holds no --intern-* name
-	case "${1:-}" in
-		--intern-*) ;;
-		*)
-			type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
-			if AgentsContextFrontTableAny "$@" ; then
-				AgentsContextFrontTableRoute "$@"
-				return $?
-			fi
-		;;
-	esac
-	## A prefixed name, `--<audience>-<group>-<object>-<verb>`, is a thin stub over the operation of the tool file its row names; one with no operation left is refused with the reason.
-	case "${1:-}" in
-		--member-*|--magic-*|--review-*)
-			type AgentsContextFrontTablePrefixed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Prefixed.decl.include"
-			AgentsContextFrontTablePrefixed agentsEarlierNow "$1" || :
-			case "$agentsEarlierNow" in
-				'') ;;
-				\(*)
-					agentsEarlierNow="${agentsEarlierNow#(}"
-					printf '%s: ⛔ ERROR: %s is retired: %s\n' "${MDSC_CMD:-DistroAgentsTools}" "$1" "${agentsEarlierNow%)}" >&2
-					set +e ; return 1
-				;;
-				*)
-					set -- ${agentsEarlierNow#* } "${@:2}"
-					declare -F "${agentsEarlierNow%%.fn.sh*}" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/${agentsEarlierNow%% *}"
-					"${agentsEarlierNow%%.fn.sh*}" "$@"
+	## an internal name is no front name, prefixed name or output format, and takes no common options: one test passes them all, context-show aside
+	if [[ "${1:-}" != --intern-* || "$1" = --intern-context-show ]] ; then
+		## a name of the front table runs in the tool file that owns it; the table holds no --intern-* name
+		case "${1:-}" in
+			--intern-*) ;;
+			*)
+				type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+				if AgentsContextFrontTableAny "$@" ; then
+					AgentsContextFrontTableRoute "$@"
 					return $?
+				fi
+			;;
+		esac
+		## A prefixed name, `--<audience>-<group>-<object>-<verb>`, is a thin stub over the operation of the tool file its row names; one with no operation left is refused with the reason.
+		case "${1:-}" in
+			--member-*|--magic-*|--review-*)
+				type AgentsContextFrontTablePrefixed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Prefixed.decl.include"
+				AgentsContextFrontTablePrefixed agentsEarlierNow "$1" || :
+				case "$agentsEarlierNow" in
+					'') ;;
+					\(*)
+						agentsEarlierNow="${agentsEarlierNow#(}"
+						printf '%s: ⛔ ERROR: %s is retired: %s\n' "${MDSC_CMD:-DistroAgentsTools}" "$1" "${agentsEarlierNow%)}" >&2
+						set +e ; return 1
+					;;
+					*)
+						set -- ${agentsEarlierNow#* } "${@:2}"
+						declare -F "${agentsEarlierNow%%.fn.sh*}" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/${agentsEarlierNow%% *}"
+						"${agentsEarlierNow%%.fn.sh*}" "$@"
+						return $?
+					;;
+				esac
+			;;
+		esac
+		if [ "${1:-}" = "--mdat-output-format" ] ; then
+			agentsToolOperations="--intern-artifact-publish --intern-mcp-execute --intern-op-agent-spawn-proxy --intern-op-change-hold --intern-op-comms-slack-send-message
+				--intern-op-escalation-permission-add --intern-op-escalation-read --intern-op-pending-reply-clarify --intern-op-pending-reply-close
+				--intern-op-pending-reply-collect --intern-op-pending-reply-earlier --intern-op-pending-reply-open --intern-op-pending-reply-revise
+				--intern-op-permission-folder --intern-op-permission-grant-consume --intern-op-permission-grant-read --intern-op-permission-place
+				--intern-op-permission-refusal-log --intern-op-permission-route --intern-op-permission-set-ask --intern-op-permission-single-asks
+				--intern-op-review-end --intern-op-review-handback --intern-op-review-next --intern-op-spawn-prepare-brief --intern-op-tool-index"
+			case "${2:-}" in
+				json) shift 2 ;;
+				*) echo "⛔ ERROR: $MDSC_CMD: --mdat-output-format takes json, got: ${2:-<none>}" >&2 ; set +e ; return 1 ;;
+			esac
+			case " ${agentsToolOperations//[$'\n\t']/ } " in
+				*" ${1:-} "*)
+					formatOut="$( DistroAgentsTools "$@" )" || formatRc=$?
+					printf '{"operation":"%s","status":%s,"result":"%s"}\n' "$1" "$formatRc" "$( printf '%s' "$formatOut" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+					return "$formatRc"
 				;;
 			esac
-		;;
-	esac
-	if [ "${1:-}" = "--mdat-output-format" ] ; then
-		agentsToolOperations="--intern-artifact-publish --intern-mcp-execute --intern-op-agent-spawn-proxy --intern-op-change-hold --intern-op-comms-slack-send-message
-			--intern-op-escalation-permission-add --intern-op-escalation-read --intern-op-pending-reply-clarify --intern-op-pending-reply-close
-			--intern-op-pending-reply-collect --intern-op-pending-reply-earlier --intern-op-pending-reply-open --intern-op-pending-reply-revise
-			--intern-op-permission-folder --intern-op-permission-grant-consume --intern-op-permission-grant-read --intern-op-permission-place
-			--intern-op-permission-refusal-log --intern-op-permission-route --intern-op-permission-set-ask --intern-op-permission-single-asks
-			--intern-op-review-end --intern-op-review-handback --intern-op-review-next --intern-op-spawn-prepare-brief --intern-op-tool-index"
-		case "${2:-}" in
-			json) shift 2 ;;
-			*) echo "⛔ ERROR: $MDSC_CMD: --mdat-output-format takes json, got: ${2:-<none>}" >&2 ; set +e ; return 1 ;;
-		esac
-		case " ${agentsToolOperations//[$'\n\t']/ } " in
-			*" ${1:-} "*)
-				formatOut="$( DistroAgentsTools "$@" )" || formatRc=$?
-				printf '{"operation":"%s","status":%s,"result":"%s"}\n' "$1" "$formatRc" "$( printf '%s' "$formatOut" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
-				return "$formatRc"
+		fi
+		## common options after the operation are taken here and the call made again; rc 9 is "nothing to do"
+		case "${agentsCommonFronted:-}:${1:-}:${2:-}" in
+			:--intern-context-show:--team-member|:--intern-context-show:--session-id|:--intern-context-show:--spawn-id|:--intern-context-show:--select-workspace|:--intern-context-show:--tooling-origin)
+				type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+				AgentsToolsCommonOptionsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
+				[ "$commonRc" = 9 ] || return "$commonRc"
+			;;
+			## The internal operations are the tooling's own plumbing, with options of their own (--intern-op-permission-grant-consume --session-id): not commands of the set.
+			:--intern-*) ;;
+			:*)
+				type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+				AgentsToolsCommonOptionsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
+				[ "$commonRc" = 9 ] || return "$commonRc"
 			;;
 		esac
 	fi
-	## common options after the operation are taken here and the call made again; rc 9 is "nothing to do"
-	case "${agentsCommonFronted:-}:${1:-}:${2:-}" in
-		:--intern-context-show:--team-member|:--intern-context-show:--session-id|:--intern-context-show:--spawn-id|:--intern-context-show:--select-workspace|:--intern-context-show:--tooling-origin)
-			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
-			AgentsToolsCommonOptionsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
-			[ "$commonRc" = 9 ] || return "$commonRc"
-		;;
-		## The internal operations are the tooling's own plumbing, with options of their own (--intern-op-permission-grant-consume --session-id): not commands of the set.
-		:--intern-*) ;;
-		:*)
-			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
-			AgentsToolsCommonOptionsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
-			[ "$commonRc" = 9 ] || return "$commonRc"
-		;;
-	esac
 	## a member set up only in another workspace has its skillset brought; a CommonRun re-call has done it already
 	if [ -z "${agentsCommonFronted:-}" ] ; then
 		case "$1:${2:-}" in
@@ -125,6 +128,17 @@ DistroAgentsTools(){
 			;;
 		esac
 	fi
+	## these two families load the context in their operation files, so they leave here: none is a team-data write or under a caller rule
+	case "$1" in
+		--intern-op-permission-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include"
+			return $?
+		;;
+		--intern-op-pending-reply-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include"
+			return $?
+		;;
+	esac
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
 
 	## caller rules of whole families, asked here and in no arm: --client-* and --manager-*; bare --manager admits all
@@ -151,16 +165,6 @@ DistroAgentsTools(){
 
 	case "$1" in
 		## the arms a hook, a spawn or a background thread runs stand first: each arm tried above the taken one is a line run
-
-		--intern-op-permission-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include"
-			return $?
-		;;
-
-		--intern-op-pending-reply-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include"
-			return $?
-		;;
 
 		--intern-op-agent-spawn-proxy)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
@@ -242,19 +246,21 @@ case "$agentsSelfPath" in
 		AgentsContext --run-from-detect
 		AgentsContext --distro-path-auto
 
-		## a bare call prints the default syntax and ends 1; --help prints the manual and ends 0
-		if [ -z "$1" ] ; then
-			DistroAgentsTools
-			exit 1
-		fi
-		if [ "$1" = "--help" ] ; then
-			DistroAgentsTools --help
-			exit 0
-		fi
-
-		## an Atlassian write called as a command of this file is refused; it runs only behind its gated front
-		agentsWriteOp=""
-		case "$1" in
+		## one case for the three calls that are not passed straight on
+		case "${1:-}" in
+			## a bare call prints the default syntax and ends 1; --help prints the manual and ends 0
+			'')
+				DistroAgentsTools
+				exit 1
+			;;
+			--help)
+				DistroAgentsTools --help
+				exit 0
+			;;
+			## an Atlassian write called as a command of this file is refused; it runs only behind its gated front
+			--intern-op-atlassian-*)
+			agentsWriteOp=""
+			case "$1" in
 			--intern-op-atlassian-confluence-space-create|--intern-op-atlassian-confluence-page-create|--intern-op-atlassian-confluence-page-update|--intern-op-atlassian-confluence-page-move|--intern-op-atlassian-confluence-comment-add|--intern-op-atlassian-confluence-comment-resolve|--intern-op-atlassian-confluence-page-delete|--intern-op-atlassian-jira-issue-create|--intern-op-atlassian-jira-issue-update|--intern-op-atlassian-jira-issue-transition|--intern-op-atlassian-jira-comment-add|--intern-op-atlassian-jira-issue-link-page|--intern-op-atlassian-jira-issue-delete|--intern-op-atlassian-jira-project-delete)
 				agentsWriteOp="${1#--}"
 			;;
@@ -266,20 +272,22 @@ case "$agentsSelfPath" in
 				done
 				[ "$agentsWriteMethod" = "GET" ] || agentsWriteOp="${1#--}"
 			;;
-		esac
-		if [ -n "$agentsWriteOp" ] ; then
-			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-			AgentsToolsActingMemberInto agentsWriteBy
-			if [ -z "$agentsWriteBy" ] ; then
-				agentsWriteNext=""
-				for agentsWriteArg in "$@" ; do
-					[ "$agentsWriteNext" != "--member" ] || agentsWriteBy="$agentsWriteArg"
-					agentsWriteNext="$agentsWriteArg"
-				done
+			esac
+			if [ -n "$agentsWriteOp" ] ; then
+				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+				AgentsToolsActingMemberInto agentsWriteBy
+				if [ -z "$agentsWriteBy" ] ; then
+					agentsWriteNext=""
+					for agentsWriteArg in "$@" ; do
+						[ "$agentsWriteNext" != "--member" ] || agentsWriteBy="$agentsWriteArg"
+						agentsWriteNext="$agentsWriteArg"
+					done
+				fi
+				echo "DistroAgentsTools: $agentsWriteOp: ⛔ ERROR: an Atlassian write runs only through its DistroAgentsAtlassian operation, never as a command of the internal layer -- nothing was sent.$( AgentsToolsCallerRefusalId "${agentsWriteBy:-human-owner}" "$agentsWriteOp" "internal Atlassian write called as a command" )" >&2
+				exit 1
 			fi
-			echo "DistroAgentsTools: $agentsWriteOp: ⛔ ERROR: an Atlassian write runs only through its DistroAgentsAtlassian operation, never as a command of the internal layer -- nothing was sent.$( AgentsToolsCallerRefusalId "${agentsWriteBy:-human-owner}" "$agentsWriteOp" "internal Atlassian write called as a command" )" >&2
-			exit 1
-		fi
+			;;
+		esac
 
 		DistroAgentsTools "$@"
 	;;

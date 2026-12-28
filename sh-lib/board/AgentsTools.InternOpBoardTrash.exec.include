@@ -265,7 +265,7 @@ case "$1" in
 			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			type AgentsToolsSessionTranscriptLife > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.decl.include"
 			local endOut="" endSpawn=""
-			type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+			type AgentsToolsBoardAcceptDismissChild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.BoardAcceptDismissChild.decl.include"
 			endOut="$( AgentsToolsBoardAcceptDismissChild "$callingMember" "$sourcePath" )" || :
 			endOut="${endOut#ACCEPT-DISMISS: }"
 			echo "END-DISMISS (trashed): $endOut" >&2

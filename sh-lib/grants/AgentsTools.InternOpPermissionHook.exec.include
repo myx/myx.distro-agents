@@ -36,7 +36,7 @@ case "$hookTool" in
 		[ -z "$hookHeldMark" ] || rm -f "$hookHeldMark"
 		if [ -z "$hookHeldMark" ] ; then AgentsToolsPermissionHookDecision deny "Refused: the hold mark for this change could not be made, so the change is refused rather than applied unheld. Make the call again." ; return 0 ; fi
 		hookHeld="$( LC_ALL=C awk -v jsonPath=tool_input -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null <<< "$hookInput" \
-			| MDAT_CHANGE_HOLD_ONLY="$hookHeldMark" MDAT_SPAWN_AGENT="$hookMember" MDAT_SPAWN_SESSION_ID="$hookSession" \
+			| MDAT_TOOL_TASK_OFF=yes MDAT_CHANGE_HOLD_ONLY="$hookHeldMark" MDAT_SPAWN_AGENT="$hookMember" MDAT_SPAWN_SESSION_ID="$hookSession" \
 				"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool "$hookHeldTool" 2> /dev/null )" || :
 		if [ -e "$hookHeldMark" ] ; then
 			rm -f "$hookHeldMark"

@@ -182,6 +182,7 @@ AgentsToolsPendingReplyRecordsAnswersSeed(){ ## no argument
 			case "$seedKept" in ''|*[!0-9]*) ;; *) continue ;; esac
 		fi
 		printf '%s\n' "$seedEpoch" > "$seedRoot/answers/$seedSession.epoch" 2> /dev/null || continue
+		printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || :
 		seedWritten=$(( seedWritten + 1 ))
 	done <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyAnswersSeed.awk" "${seedFiles[@]}" )"
 	printf '%s\n' "$seedWritten"

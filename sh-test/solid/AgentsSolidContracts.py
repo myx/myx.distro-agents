@@ -11,9 +11,9 @@ codeFiles = sorted(filePath for filePath in glob.glob('sh-lib/**/*', recursive=T
               and '/client-hooks/' not in filePath and '.include-green' not in filePath and not filePath.endswith('template.sh'))
 fileText = {filePath: open(filePath, errors='replace').read() for filePath in codeFiles}
 fnRe = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)\(\)\s*\{?\s*(?:#.*)?$')
-## Both forms the package loads by: `$MDLT_ORIGIN/...` and the origin fallback `${MDLT_ORIGIN:-$MMDAPP/.local}/...` that a file outside the origin uses.
-loadRe = re.compile(r'(?:^\s*|[;&|(]\s*|\$\(\s*|\{\s*|\bthen\s+|\bdo\s+|\belse\s+|\bif\s+)\.\s+"(?:\$MDLT_ORIGIN|\$\{MDLT_ORIGIN:-\$MMDAPP/\.local\})/myx/myx\.distro-agents/((?:sh-lib|sh-scripts)/[A-Za-z0-9._/-]+)"')
-callRe = re.compile(r'(?:^|[;|&(`]|\$\(|\bthen\b|\bdo\b|\belse\b|\bif\b|\bwhile\b|\buntil\b|!|\{)\s*([A-Za-z_][A-Za-z0-9_]*)\b')
+## The forms the package loads by: `$MDLT_ORIGIN/...` and its two origin fallbacks, `$MMDAPP/.local` and the sourced file's own tree.
+loadRe = re.compile(r'(?:^\s*|[;&|()]\s*|\$\(\s*|\{\s*|\bthen\s+|\bdo\s+|\belse\s+|\bif\s+)\.\s+"(?:\$MDLT_ORIGIN|\$\{MDLT_ORIGIN:-(?:\$MMDAPP/\.local|\$\{BASH_SOURCE\[0\]%/\*\}(?:/\.\.)+)\})/myx/myx\.distro-agents/((?:sh-lib|sh-scripts)/[A-Za-z0-9._/-]+)"')
+callRe = re.compile(r'(?:^|[;|&(`]|\$\(|\bthen\b|\bdo\b|\belse\b|\bif\b|\bwhile\b|\buntil\b|!|\{)\s*([A-Za-z_][A-Za-z0-9_]*)\b(?!\.fn\.sh)')
 breachRows = []
 def addRow(rowClass, filePath, lineNo, rowDetail): breachRows.append(f'{rowClass}\t{filePath}:{lineNo}\t{rowDetail}')
 

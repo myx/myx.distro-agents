@@ -88,7 +88,7 @@ rigKeep(){ ## -- the step, in a process of its own in the rig workspace; rc in r
 	rigRc=0
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadControlKeep.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
 			AgentsToolsScheduleThreadControlKeep
 		' ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }

@@ -58,7 +58,7 @@ rigList(){
 		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartCheckWorkspace|1|@rebuild' \
 		'sh-lib/session/AgentsTools.ChildrenIndex.decl.include|AgentsToolsChildrenIndex|1|@housekeeping' \
 		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyRun.exec.include||3|@rebuild' \
-		'sh-lib/rig/AgentsTools.RigFlowClient.decl.include|AgentsToolsRigFlowClientReport|1|@call-path' \
+		'sh-lib/rig/AgentsTools.RigFlowClient.decl.include|AgentsToolsRigFlowClientReport|2|@kept' \
 		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|AgentsToolsManagerSessionKillFinish|1|@one-off' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedAllRecordsInto|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedChildRecordsInto|1|@fallback' \

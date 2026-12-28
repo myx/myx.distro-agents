@@ -64,7 +64,7 @@ rigPass(){ ## result name, the bound in seconds, extra environment as NAME=value
 	local passName="$1" passEvery="$2" passRc=0
 	shift 2
 	( cd "$rigDws" && env -i ${rigEnvList[@]+"${rigEnvList[@]}"} MDAT_SCHEDULE_KNOWLEDGE_INDEX_SECONDS="$passEvery" "$@" \
-		bash -c '. "$1" ; AgentsToolsScheduleThreadKnowledgeKeep ; printf "%s\n" "$?"' _ "$rigLib/schedule/AgentsTools.ScheduleThread.decl.include" ) \
+		bash -c '. "$1" ; AgentsToolsScheduleThreadKnowledgeKeep ; printf "%s\n" "$?"' _ "$rigLib/schedule/AgentsTools.ScheduleThreadKnowledgeKeep.decl.include" ) \
 		> "$rigTmp/$passName.out" 2> "$rigTmp/$passName.err" < /dev/null || passRc=$?
 	printf '%s' "$passRc" > "$rigTmp/$passName.rc"
 	## The build runs beside the pass: what it built is read once its mark is gone, two minutes at most.

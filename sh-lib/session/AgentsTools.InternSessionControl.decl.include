@@ -245,6 +245,7 @@ AgentsToolsInternSessionControlStateWrite(){ ## state word, reason
 		printf 'state: %s\nstate-at: %s\nreason: %s\nseq: %s\n' "$1" "$( date +"%Y-%m-%d %H:%M %z" )" "$2" "$stateSeq" > "$controlDir/state.$controlPid.aside" \
 			&& mv -f "$controlDir/state.$controlPid.aside" "$controlDir/state"
 	} 2> /dev/null || { rm -f "$controlDir/state.$controlPid.aside" 2> /dev/null ; return 1 ; }
+	printf x > "${MMDAPP%/}/.local/agents/sessions-state.stamp" 2> /dev/null || :
 	## live.rows and the live block of the session are written with its state: readers of live sessions never walk the store.
 	if [ -n "${controlSession:-}" ] && rowsTemp="$( mktemp "$controlDir/live.rows.XXXXXX" 2> /dev/null )" ; then
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
@@ -593,7 +594,7 @@ AgentsToolsInternSessionControlTick(){
 	controlFullAt="$controlTicks" ; controlWitness=""
 	## The schedule service thread is asked for at a full read only, throttled by MDAT_SCHEDULE_ASK_SECONDS.
 	if [ "$controlMode" = "--run" ] ; then
-		type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
+		type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include"
 		tickSchedule="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
 		case "$tickSchedule" in
 			started*|failed*) AgentsToolsInternSessionControlSay event "session $controlSession: the schedule's service thread: $tickSchedule" ;;

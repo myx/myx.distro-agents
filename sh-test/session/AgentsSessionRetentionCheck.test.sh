@@ -55,14 +55,14 @@ rigLive="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; Agen
 rigAssert "only the id whose pid is this shell comes back" "$( printf '%s\n' "$rigLive" | LC_ALL=C sort | tr '\n' ' ' )" "live-thread "
 
 echo "-- 3. the sessions store: old and gone goes, live and new stay --"
-rigGone="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; . "$2" ; AgentsToolsSessionStorePrune 14 20' rig "$rigHere/session/AgentsTools.SessionStore.Write.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" || :
+rigGone="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; . "$2" ; AgentsToolsSessionStorePrune 14 20' rig "$rigHere/session/AgentsTools.SpawnedRetentionRun.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" || :
 rigAssert "one folder removed, and it says so"  "$rigGone" "1"
 rigAssert "the folder of the dead and old thread is gone" "$( [ -e "$rigStore/.local/agents/sessions/old-dead" ] && printf here || printf gone )" "gone"
 rigAssert "the live thread's folder stays"         "$( [ -e "$rigStore/.local/agents/sessions/live-thread" ] && printf here || printf gone )" "here"
 rigAssert "the dead thread's folder, written now, stays" "$( [ -e "$rigStore/.local/agents/sessions/dead-thread" ] && printf here || printf gone )" "here"
 
 echo "-- 4. the live list is pruned of a line that names no thread --"
-rigPruned="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; . "$2" ; AgentsToolsSessionLivePrune' rig "$rigHere/session/AgentsTools.SessionStore.Write.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" || :
+rigPruned="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; . "$2" ; AgentsToolsSessionLivePrune' rig "$rigHere/session/AgentsTools.SpawnedRetentionRun.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" || :
 rigAssert "the two dead lines are removed, and it says how many" "$rigPruned" "2"
 rigAssert "the list holds the live thread alone"  "$( LC_ALL=C sort "$rigStore/.local/agents/live-sessions" | tr '\n' ' ' )" "live-thread "
 rigAssert "a starting block with no state yet stays" "$( [ -e "$rigStore/.local/agents/live/starting-block.rows" ] && echo here || echo gone )" "here"

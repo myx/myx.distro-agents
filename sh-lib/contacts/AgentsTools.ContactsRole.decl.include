@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+## AgentsTools.ContactsRole.decl.include -- a role that the projects declare, with the rig's own settings of it: the keywords an admin gave it in the rig portal. Sourced, never run. Functions only.
+## They stand in `access-rig.list` of the contacts store, a row `<role> requires <keyword>` each with a TAB between. AgentsToolsContactsKeywordAccess lays them over what the projects say, which counts again without them.
+
+## A role read as AgentsToolsContactsRecordPersonRead reads a contact: its title into crName, its settings into crKeywords. rc 1 where nobody declares it.
+AgentsToolsContactsRole(){ ## role:<id>, the rows of --access-card for it
+	local roleHolder roleField roleWord
+	crName="${2##*$'\n'offer$'\t'"$1"$'\t'role$'\t'one$'\t'}" crKeywords=""
+	[ "$crName" != "$2" ] || return 1
+	crName="${crName%%$'\n'*}"
+	[ -f "$contactsRoot/access-rig.list" ] || return 0
+	while IFS=$'\t' read -r roleHolder roleField roleWord ; do
+		[ "$roleHolder" != "$1" ] || crKeywords+="${crKeywords:+, }$roleWord"
+	done < "$contactsRoot/access-rig.list"
+}
+
+## Gives a role that was read one keyword, or takes it back, for a caller that has asked AgentsToolsContactsKeywordMay.
+AgentsToolsContactsRoleWrite(){ ## the operation, role:<id>, keyword, give or take
+	local roleAct="$4" roleRow="$2"$'\t'requires$'\t'"$3" roleStatus=0
+	case "$4:, $crKeywords," in give:*", $3,"*) return 0 ;; esac
+	AgentsToolsContactsRecordLock "$1" || return 1
+	AgentsToolsContactsRecordWriteFile "$1" "$contactsRoot/access-rig.list" AgentsToolsContactsRoleText || roleStatus=1
+	AgentsToolsContactsRecordUnlock
+	return "$roleStatus"
+}
+
+## The settings as they are to be, for the writer of the store: roleRow once where roleAct gives it, and else gone.
+AgentsToolsContactsRoleText(){
+	[ ! -f "$contactsRoot/access-rig.list" ] || grep -vxF -e "$roleRow" "$contactsRoot/access-rig.list" || [ "$?" = 1 ] || return 1
+	[ "$roleAct" = take ] || printf '%s\n' "$roleRow"
+}

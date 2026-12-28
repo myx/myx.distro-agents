@@ -51,7 +51,7 @@ rigPreset(){ ## name, tier, routes, order (- for none), context
 	rigSet "$1" PRESET_CONTEXT_MAX_SIZE "$5"
 }
 rigChosen(){ ## tier, size -- the preset chosen and its rc, as `<name>:<rc>`
-	rigEnv bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" || exit 9 ; choice="$( AgentsToolsPresetPlainAgentChosen "$1" "$2" 2> "$3" )" ; rc=$? ; printf "%s:%s" "$choice" "$rc"' rig "$1" "$2" "$rigTmp/chosen.err"
+	rigEnv bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetPlainAgentChosen.decl.include" || exit 9 ; choice="$( AgentsToolsPresetPlainAgentChosen "$1" "$2" 2> "$3" )" ; rc=$? ; printf "%s:%s" "$choice" "$rc"' rig "$1" "$2" "$rigTmp/chosen.err"
 }
 
 echo "-- 1. a plain agent of a tier takes the preset of that tier --"

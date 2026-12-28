@@ -7627,6 +7627,11 @@
 			carriage return is refused. The session's own registration is what
 			`--get-session-projects` rebuilds.
 
+			The member must hold Read on every project folder the words select. Where one
+			is not held, nothing is registered. The error line carries a REFUSAL-ID and the
+			request that lifts it. A registration puts the duty note chapter first in
+			`CLAUDE.md` and `AGENTS.md` of each selected project.
+
 			The tool of the same name, ThisSession, takes it as the operation `add-session-projects` with the parameter `message`.
 
 		--add-session-products <ids, comma list>

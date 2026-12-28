@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CommsSlackRateLimitWait.decl.include -- the retries of one Slack call. Sourced, never run.
+##
+
+## Retries after 3 s and 10 s: any method where no connection was made, a read alone after a timeout or drop.
+AgentsToolsCommsSlackTransportRetry(){ ## the curl output, the api method
+	local retryCode=""
+	case "$1" in *'curl: ('*')'*) retryCode="${1#*curl: (}" ; retryCode="${retryCode%%)*}" ;; esac
+	case "$retryCode" in
+		6|7) ;;
+		28|35|52|56) case "$2" in conversations.*|users.*|auth.test|search.*|team.*|bots.*|reactions.get|files.info|emoji.list) ;; *) return 1 ;; esac ;;
+		*) return 1 ;;
+	esac
+	slackTransportTries=$(( ${slackTransportTries:-0} + 1 ))
+	[ "$slackTransportTries" -lt 3 ] || return 1
+	echo "$MDSC_CMD: slack-call: ⚠️ WARNING: $2 transport failure (curl $retryCode), attempt $slackTransportTries of 3 -- retrying" >&2
+	sleep $(( slackTransportTries == 1 ? 3 : 10 ))
+	return 0
+}
+
+## Waits out a 429 as Retry-After asks, on the caller's rate* locals; 1 not limited, 0 retry, 2 still limited.
+AgentsToolsCommsSlackRateLimitWait(){ ## response body (empty where it went to a file), what was called, identity
+	local rateStatus="" rateWait=""
+	## Header lines end in CR LF, as curl writes them; the CR is not part of the status.
+	rateStatus="$( awk '/^HTTP\// { statusWord = $2 ; sub(/\r$/, "", statusWord) ; } END { print statusWord ; }' "$rateHeaderFile" 2> /dev/null )"
+	if [ "$rateStatus" != "429" ] ; then
+		case "$1" in *'"error":"ratelimited"'*) ;; *) return 1 ;; esac
+	fi
+	rateAttempt=$(( rateAttempt + 1 ))
+	if [ "$rateAttempt" -ge "$rateAttemptMax" ] ; then
+		rateLimitReason="$2 rate-limited under $3 identity: Slack still refused after $rateAttemptMax attempts, each waiting out its Retry-After"
+		return 2
+	fi
+	rateWait="$( LC_ALL=C awk 'tolower($1) == "retry-after:" { waitWord = $2 ; sub(/\r$/, "", waitWord) ; } END { print waitWord ; }' "$rateHeaderFile" 2> /dev/null )"
+	case "$rateWait" in
+		''|*[!0-9]*) rateWait=1 ;;
+	esac
+	echo "$MDSC_CMD: slack-call: ⚠️ WARNING: $2 rate-limited under $3 identity -- waiting ${rateWait}s as Retry-After asks, then retry $rateAttempt of $(( rateAttemptMax - 1 ))" >&2
+	sleep "$rateWait"
+	return 0
+}

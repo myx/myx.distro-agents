@@ -405,6 +405,7 @@ fi
 	echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask $setId is recorded but its entries are not, so an allow-set would grant nothing" >&2
 	set +e ; return 1
 }
+printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || :
 ## The click answers are placed under the prompt as the identity that posted it; only a click by the one it is addressed to answers.
 type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 AgentsToolsAskPostReact "$setBy" "$setChannel:$setTs" bot add $( AgentsToolsPermissionSetPostFill reactions 2> /dev/null )

@@ -89,6 +89,7 @@ if [ -n "$routineSelector" ] || [ "$routineDefault" = "true" ] ; then
 	routinePresetFile="$( AgentsToolsSpawnRoutineResolve "${routineSelector:-$( AgentsToolsSpawnRoutineDefaultName )}" 2> /dev/null )" || routinePresetFile=""
 	if [ -f "$routinePresetFile" ] ; then
 		routinePresetWant="$( AgentsToolsSpawnRoutineKeys "$routinePresetFile" | sed -n 's/^preset: //p' )"
+		type AgentsToolsPresetDeclaredSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetDeclaredSpec.decl.include"
 		AgentsToolsPresetDeclaredSpec routineDeclTier routineDeclEffort "$( AgentsToolsSpawnRoutineKeys "$routinePresetFile" | sed -n 's/^executors: //p' )" "$callerName"
 	fi
 fi
@@ -100,6 +101,7 @@ elif [ -n "$spawnCliService" ] ; then
 else
 	## A routine's `preset:` is a part of the name of exactly one preset of this rig, where the start named none.
 	if [ -n "$routinePresetWant" ] ; then
+		type AgentsToolsPresetListRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetListRows.decl.include"
 		routinePresetNames="$( AgentsToolsPresetListRows | ROUTINE_PRESET="$routinePresetWant" LC_ALL=C awk -F'\t' 'index( $1, ENVIRON["ROUTINE_PRESET"] ) { print $1 ; }' )"
 		case "$routinePresetNames" in
 			''|*$'\n'*)
@@ -947,6 +949,34 @@ if [ "$dispatchDocMode" = "reuse" ] ; then
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyDispatchReuse.exec.include"
 fi
 
+## A start with selector words: the duty note chapter in the projects they select. Where the new member does not hold Read on one,
+## a start by magic-coordinator asks once for the whole words, and any other start warns. The start waits for no answer.
+if [ ${#sessionSelectorWords[@]} -gt 0 ] ; then
+	type AgentsToolsSessionProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include"
+	AgentsToolsSessionProjectsChapter $spawnWordsIds
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+	local spawnUnheld="" spawnAskOut=""
+	for spawnEntryKey in $spawnWordsIds ; do
+		## the selection may name one project twice
+		case " $spawnUnheld " in *" $spawnEntryKey "*) continue ;; esac
+		AgentsToolsPermissionHolds "$callerName" Read "$MMDAPP/source/$spawnEntryKey/**" "$sessionId" > /dev/null 2>&1 || spawnUnheld="${spawnUnheld:+$spawnUnheld }$spawnEntryKey"
+	done
+	if [ -z "$spawnUnheld" ] ; then
+		:
+	## the acting identity decides, never a member name the call passes in
+	elif [ "$spawnerMember" = magic-coordinator ] && [ -n "$dispatchItemName" ] ; then
+		if spawnAskOut="$( export MDAT_SPAWN_AGENT=magic-coordinator ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" \
+			--request-permission-set magic-coordinator "${dispatchItemName%.md}" --entry "Read,Grep,Glob:project:${sessionSelectorWords[*]}" \
+			--purpose "read the projects this session was started on" --scope session --session-id "$sessionId" --participant "$callerName" )" ; then
+			printf '%s\n' "$spawnAskOut" | LC_ALL=C awk '/^PERMISSION-SET: / || /^THERE: /'
+		else
+			echo "$MDSC_CMD: agent-spawn-proxy: 🙋 WARNING: the projects $spawnUnheld are registered and not held, and the ask for them failed -- ask with RequestPermission" >&2
+		fi
+	else
+		echo "$MDSC_CMD: agent-spawn-proxy: 🙋 WARNING: the projects $spawnUnheld are registered and not held, ask for them with RequestPermission" >&2
+	fi
+fi
+
 ## One input folder per run, named by run id, since co-spawns share the sandbox.
 sandboxInput="$sandboxRoot/input/$MDAT_SPAWN_SESSION_ID"
 if [ -d "$sandboxRoot" ] ; then
@@ -1432,7 +1462,7 @@ set -m
 	fi
 	## The schedule thread is asked for here too, so a rig starts its schedule at its first spawn.
 	scheduleSaid=""
-	type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
+	type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include"
 	scheduleSaid="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
 	case "$scheduleSaid" in
 		"started "*|"alive "*|"ending "*|off|"off - "*|waiting) ;;
@@ -1452,6 +1482,7 @@ set -m
 		AgentsToolsSpawnProxyHarnessResumeRun "$sessionId" "$sessionThread" "$conversationThreads" "$spawnContext" \
 			"$resumeContextFile" "$resumeContext" "$callerName" "$trackedItemName" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"}
 	else
+		type AgentsToolsSpawnProxyLaunchConsoleRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunchConsoleRun.decl.include"
 		AgentsToolsSpawnProxyLaunchConsoleRun "$sessionId" "$sessionThread" "$conversationThreads" "$spawnContext" \
 			"$resumeFrom" "$resumeContext" "$callerName" "$trackedItemName" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"}
 	fi

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.PresetDeclaredSpec.decl.include -- the tier and effort words a routine's executors value declares.
+## Sourced, never run. Functions only.
+##
+
+## A routine's own declaration, `executors: <member> (light,effort:high)`: the tier word and the effort the entry for a member names, into the two
+## variables given, each empty where it names none. The entry is read by the one parse of a routine's executors (params). A word that is no tier
+## word and no `effort:<effort>` (a preset, a model, a misspelt effort) is left out, said once; a routine names a tier and an effort, never a preset.
+AgentsToolsPresetDeclaredSpec(){ ## variable for the tier word, variable for the effort, executors value, member
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+	local specRest specWord specTier="" specEffort=""
+	type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include" || return 1
+	specRest="$( AgentsToolsRoutineExecutorsParse params "${3:-}" "${4:-}" )"
+	while [ -n "$specRest" ] ; do
+		specWord="${specRest%%,*}"
+		case "$specRest" in *,*) specRest="${specRest#*,}" ;; *) specRest="" ;; esac
+		specWord="${specWord#"${specWord%%[![:space:]]*}"}" ; specWord="${specWord%"${specWord##*[![:space:]]}"}"
+		case "$specWord" in
+			'') continue ;;
+			effort:*)
+				if AgentsToolsPresetEffortTaken "${specWord#effort:}" ; then
+					specEffort="${specWord#effort:}"
+					case "$specEffort" in default) specEffort="normal" ;; hard) specEffort="high" ;; esac
+					continue
+				fi
+			;;
+			*:*) ;;
+			*) if AgentsToolsPresetIsOneOf "$specWord" "$agentsPresetTierWords" ; then specTier="$specWord" ; continue ; fi ;;
+		esac
+		echo "$MDSC_CMD: ⚠️ WARNING: the routine's declaration names $specWord, which is neither a tier (${agentsPresetTierWords// /, }) nor effort:<${agentsPresetEfforts// /, }> -- it is left out" >&2
+	done
+	printf -v "$1" '%s' "$specTier"
+	printf -v "$2" '%s' "$specEffort"
+}

@@ -36,7 +36,7 @@ rigAssert(){ ## what is asserted, got, want
 rigPackage(){ ## folder name
 	local copyRoot="$rigTmp/$1"
 	mkdir -p "$copyRoot/sh-lib/session" "$copyRoot/sh-scripts"
-	cp "$rigHere/session/AgentsTools.SessionStore.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" "$rigHere/session/AgentsSessionParts.decl.include" "$copyRoot/sh-lib/session/"
+	cp "$rigHere/session/AgentsTools.SessionStore.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" "$rigHere/session/AgentsSessionParts.decl.include" "$rigHere/session/AgentsSessionPartsBlocks.awk" "$copyRoot/sh-lib/session/"
 	cp "$rigScripts/AgentsSessionPartsMake.sh" "$copyRoot/sh-scripts/"
 	printf '%s' "$copyRoot"
 }

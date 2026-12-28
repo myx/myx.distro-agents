@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ScheduleThreadPass.decl.include -- one schedule pass.
+## Sourced, never run. Functions only.
+##
+
+## One pass, when its interval is due: the schedule's steps, then the board's dependencies. While a duty flag is on it answers 2, which the shared thread counts as a request; otherwise the thread ends by idleness once nobody asks.
+AgentsToolsScheduleThreadPass(){
+	type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
+	local passRest="${MDAT_SCHEDULE_PASS_REST_SECONDS:-$agentsScheduleThreadGap}" passAt passTimes="" passLoopTimes="" passRig=no
+	## A thread whose folder is gone runs no pass and ends (serveEnd is the serve loop's); a pass outside the loop has no folder to lose and runs.
+	[ -z "${serveFolder:-}" ] || [ -d "$serveFolder" ] || { serveEnd="its folder is gone" ; return 0 ; }
+	case "$passRest" in ''|*[!0-9]*) passRest="$agentsScheduleThreadGap" ;; esac
+	if [ $(( SECONDS - agentsScheduleThreadLastPass )) -ge "$agentsScheduleThreadGap" ] && [ $(( SECONDS - agentsScheduleThreadPassEnd )) -ge "$passRest" ] ; then
+		agentsScheduleThreadLastPass="$SECONDS"
+		## A passive team rig starts and keeps nothing by itself: the setting is read anew at each pass.
+		agentsRigHostKept=""
+		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		if ! AgentsToolsTeamDataGateActive ; then
+			printf 'pass: passive: this host is not the rig host (MDAT_RIG_HOST), so nothing is started or kept here\n'
+			agentsScheduleThreadKeep=no ; agentsScheduleThreadPassEnd="$SECONDS"
+			return 0
+		fi
+		if [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] ; then
+			printf 'pass: passive: the daemon is disabled on this host (mdci-daemon-disabled.flag), so nothing is started or kept here\n'
+			agentsScheduleThreadKeep=no ; agentsScheduleThreadPassEnd="$SECONDS"
+			return 0
+		fi
+		## Each step's seconds, so a pass over its gap says where its time went: the loop's own steps, then this thread's.
+		## The schedule loop, its holds, the board’s dependencies and the release candidate belong to a team rig: any other workspace runs the general steps only.
+		! AgentsToolsTeamDataGateOpen || passRig=yes
+		if [ "$passRig" = yes ] ; then
+			type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
+			passAt="$SECONDS" ; AgentsToolsDispatcherScheduleLoop passLoopTimes
+			passTimes="loop $(( SECONDS - passAt ))s${passLoopTimes:+ ($passLoopTimes)}"
+			## A hold left by a start that died is cleared here, once a pass, so no key is blocked for ever by a mark nobody reads.
+			passAt="$SECONDS" ; AgentsToolsDispatcherScheduleStaleHoldsSweep ; passTimes="$passTimes, holds $(( SECONDS - passAt ))s"
+			type AgentsToolsBoardDependencies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.decl.include"
+			passAt="$SECONDS" ; AgentsToolsBoardDependencies ; passTimes="$passTimes, dependencies $(( SECONDS - passAt ))s"
+			type AgentsToolsScheduleThreadReleaseKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadReleaseKeep.decl.include"
+			passAt="$SECONDS" ; AgentsToolsScheduleThreadReleaseKeep ; passTimes="$passTimes, release $(( SECONDS - passAt ))s"
+			## The processed stores' retention, once an hour, detached as the sweep is.
+			type AgentsToolsProcessedRetention > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ProcessedRetention.decl.include"
+			AgentsToolsProcessedRetentionRunDetached
+			## The handed-back mark on its item, once an hour, detached as the sweeps are.
+			type AgentsToolsHandbackStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackStamp.decl.include"
+			AgentsToolsHandbackStampRunDetached
+		fi
+		passAt="$SECONDS" ; AgentsToolsScheduleThread ; passTimes="${passTimes:+$passTimes, }wanted $(( SECONDS - passAt ))s"
+		## A pass over its gap is said, with each step's seconds, so a slow pass reads apart from a dead thread.
+		[ $(( SECONDS - agentsScheduleThreadLastPass )) -lt "$agentsScheduleThreadGap" ] || printf 'pass: took %ss, over the %ss gap between passes: the next begins at once -- %s\n' "$(( SECONDS - agentsScheduleThreadLastPass ))" "$agentsScheduleThreadGap" "$passTimes"
+		## The last pass's times are kept in the thread's folder, one line written over, for a pass under its gap.
+		[ -z "${serveFolder:-}" ] || [ ! -d "$serveFolder" ] || printf '%s took %ss -- %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$(( SECONDS - agentsScheduleThreadLastPass ))" "$passTimes" > "$serveFolder/last-pass.times" 2> /dev/null || :
+		agentsScheduleThreadPassEnd="$SECONDS"
+	fi
+	[ "${agentsScheduleThreadKeep:-no}" != yes ] || return 2
+	return 0
+}

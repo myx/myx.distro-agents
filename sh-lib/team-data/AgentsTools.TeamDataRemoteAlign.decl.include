@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.TeamDataRemoteAlign.decl.include -- the store's origin set to the configured one.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsTeamDataRemoteAlign(){ ## where, remote
+	local alignLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "$1: the store's remote" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the origin of the team-data store was not set" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataRemoteAlignLocked "$@" || alignLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$alignLockRc"
+}
+
+AgentsToolsTeamDataRemoteAlignLocked(){ ## where, remote
+	local alignWas="" alignBranch=""
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -e "$MDAT_DATA_ROOT/.git" ] && [ -n "${2:-}" ] || return 1
+	alignWas="$( git -C "$MDAT_DATA_ROOT" remote get-url origin 2> /dev/null )" || :
+	[ "$alignWas" != "$2" ] || return 0
+	if [ -n "$alignWas" ] ; then
+		git -C "$MDAT_DATA_ROOT" remote set-url origin "$2" > /dev/null 2>&1
+	else
+		git -C "$MDAT_DATA_ROOT" remote add origin "$2" > /dev/null 2>&1
+	fi || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the origin of the team-data store $MDAT_DATA_ROOT could not be set to TEAM_DATA_GIT_REMOTE $2, so nothing is pushed from it" >&2
+		return 1
+	}
+	echo "# $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT had ${alignWas:+the origin $alignWas}${alignWas:-no origin}: its origin is now TEAM_DATA_GIT_REMOTE $2" >&2
+	alignBranch="$( git -C "$MDAT_DATA_ROOT" symbolic-ref --short -q HEAD 2> /dev/null )" || :
+	if [ -n "$alignBranch" ] && [ -z "$( git -C "$MDAT_DATA_ROOT" config --get "branch.$alignBranch.remote" 2> /dev/null )" ] ; then
+		git -C "$MDAT_DATA_ROOT" config "branch.$alignBranch.remote" origin > /dev/null 2>&1 || :
+		git -C "$MDAT_DATA_ROOT" config "branch.$alignBranch.merge" "refs/heads/$alignBranch" > /dev/null 2>&1 || :
+	fi
+	return 0
+}

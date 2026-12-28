@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.MemberWaitSlackReadRendered.decl.include -- one read of a thread or conversation, rendered. Sourced, never run.
+##
+
+## One read of a thread or conversation, rendered; errors pass on without the client's per-call lines.
+AgentsToolsMemberWaitSlackReadRendered(){ ## member, read target, thread|conversation, oldest (a conversation only; may be empty), the rendering file
+	local readMember="$1" readTarget="$2" readKind="$3" readOldest="$4" readOut="$5" readArgs readRc=0 sameNew="" sameOld=""
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+	if [ "$readKind" = "thread" ] ; then
+		type AgentsToolsMemberWaitSlackThreadCached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackThreadCached.decl.include"
+		AgentsToolsMemberWaitSlackThreadCached "$readMember" "$readTarget" "$readOut" "${MDAT_WAIT_READ_AS_BOT:-false}" || readRc=$?
+		case "$readRc" in
+			0) [ -n "${agentsWaitThreadUnchanged:-}" ] || { type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include" ; AgentsToolsMemberWaitCoreTrackingDropFile "$readMember" "$readOut" ; } ; return 0 ;;
+			2) [ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2 ; return 2 ;;
+		esac
+		## A cache-only wait never reads Slack itself (AgentsToolsCommsCacheSlackThread): a thread the cache does not hold, its file absent or not, is unread and the caller keeps what it had.
+		if [ "${MDAT_COMMS_CACHE_ONLY:-}" = "true" ] && [ "${MDAT_COMMS_CACHE_PULLER:-}" != "true" ] ; then agentsWaitThreadUnchanged="yes" ; return 0 ; fi
+		readRc=0
+	fi
+	readArgs=( "$readMember" "$readTarget" )
+	[ "${MDAT_WAIT_READ_AS_BOT:-}" != "true" ] || readArgs=( ${readArgs[@]+"${readArgs[@]}"} --identity-bot )
+	if [ "$readKind" = "thread" ] ; then
+		readArgs=( ${readArgs[@]+"${readArgs[@]}"} --thread )
+	elif [ -n "$readOldest" ] ; then
+		readArgs=( ${readArgs[@]+"${readArgs[@]}"} --oldest "$readOldest" )
+	fi
+	AgentsToolsMemberCommsSlack --intern-op-comms-slack-read ${readArgs[@]+"${readArgs[@]}"} > "$readOut.read" 2> "$readOut.err" || readRc=$?
+	## A conversation the user identity cannot see is read as the bot, never on a client: target.
+	if [ "$readRc" != "0" ] && [ "${MDAT_WAIT_READ_AS_BOT:-}" != "true" ] && [ "${readTarget#client:}" = "$readTarget" ] && grep -q 'channel_not_found' "$readOut.err" 2> /dev/null ; then
+		readRc=0
+		AgentsToolsMemberCommsSlack --intern-op-comms-slack-read ${readArgs[@]+"${readArgs[@]}"} --identity-bot > "$readOut.read" 2> "$readOut.err" || readRc=$?
+	fi
+	if [ "$readRc" != "0" ] ; then
+		[ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2
+		return 2
+	fi
+	AgentsToolsMemberWaitCoreOwnFile "$readOut.read" || return 2
+	if [ "$readKind" = "thread" ] ; then
+		## The one rendering: the function the read operation and the comms cache render through.
+		AgentsToolsCommsSlackFormatPagedConversation "$readMember" "$( < "$readOut.read" )" > "$readOut" 2>> "$readOut.err" || readRc=$?
+	else
+		## A conversation comes formatted, less its `## target=` mark.
+		awk 'NR == 1 && /^## target=/ { next ; } { print ; }' < "$readOut.read" > "$readOut.new" 2>> "$readOut.err" || readRc=$?
+		## A conversation read again with nothing new is the same rendering: the file stands as it is, unwritten.
+		if [ "$readRc" = "0" ] ; then
+			IFS= read -r -d '' sameNew < "$readOut.new" || :
+			{ IFS= read -r -d '' sameOld < "$readOut" ; } 2> /dev/null || :
+			if [ -f "$readOut" ] && [ "$sameNew" = "$sameOld" ] ; then rm -f "$readOut.new" ; else mv -f "$readOut.new" "$readOut" ; fi
+		fi
+	fi
+	AgentsToolsMemberWaitCoreOwnFile "$readOut" || return 2
+	if [ "$readRc" != "0" ] ; then
+		[ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2
+		return 2
+	fi
+	type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
+	AgentsToolsMemberWaitCoreTrackingDropFile "$readMember" "$readOut"
+	return 0
+}

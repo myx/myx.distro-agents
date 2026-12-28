@@ -247,6 +247,7 @@ AgentsToolsPermissionSetTold(){ ## <pending-id> <allowed|denied> <answered by>
 	toldThread="$( AgentsToolsPermissionSessionThread "$toldSession" )"
 	[ -n "$toldThread" ] || return 0
 	( set -o noclobber ; : > "${toldFile%.set}.told" ) 2> /dev/null || return 0
+	case "$toldFile" in "$MMDAPP"/.local/agents/pending/*) printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 	toldText="$( ASKP_F_set_id="${toldId:0:8}" ASKP_F_by="$( AgentsToolsPermissionPartyName "$toldBy" )" ASKP_F_count="$toldCount" \
 		ASKP_F_scope_words="$( AgentsToolsPermissionSetPostFill block "Scope words/$toldScope" 2> /dev/null )" \
 		ASKP_F_participants="$( printf '%s' "$toldParts" | sed 's/  */, /g' )" AgentsToolsPermissionSetPostFill block "Told/$toldWhat" 2> /dev/null )" || toldText=""

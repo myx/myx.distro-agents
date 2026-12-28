@@ -80,7 +80,7 @@ AgentsToolsManagerScopeAgentsCreate(){ ## name of the scope
 AgentsToolsManagerScopeAgentsGuard(){ ## name of the scope
 	case "$1" in
 		preset-*)
-			type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+			type AgentsToolsPresetUsers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetUsers.decl.include"
 			AgentsToolsPresetUsers "${1#preset-}"
 		;;
 	esac

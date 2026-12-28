@@ -139,7 +139,7 @@ rigSessionRow(){ ## session id
 	rigInRig "$rigRegistries" "$rigTmp/row.sh" "$1"
 }
 rigSweep(){
-	rigInRig "$rigHousekeeping" "$rigTmp/sweep.sh" > /dev/null
+	rigInRig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyStaleParkClear.decl.include" "$rigTmp/sweep.sh" > /dev/null
 }
 rigNoticeRefusals(){ ## record path -- how many provider-refusal lines its end notice carries
 	rm -f "$rigTmp"/post.* 2> /dev/null || :

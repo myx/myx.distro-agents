@@ -1,5 +1,5 @@
 ## The features of the Hub itself, in the form of AgentsContactsKeywordAccess.awk: `feature <id> <default> <giver> <title> <purpose>`, a TAB between them. Declared in project.inf as `magic-team:access:`.
-## `everyone` has each of them, so a keyword can only hide one, for a person or for a role. The tier of a command still decides who may call it. The commands of a feature name it in rig-portal-commands.list, and the page leaves out its lists and entries.
+## `everyone` has each of them, so a keyword can only hide one, for a person or for a role. The tier of a command still decides who may call it. The commands of a feature name it in rig-portal-commands.list, and its lists in rig-portal-lists.list.
 ## The own account, the own inbox and the people for whoever manages them are no features: no row hides them. What a project brings has the features of its own part.
 feature	hub-sessions	everyone	tier-admin	Sessions	The sessions of the rig: the list, what is said in one, and what is asked of it
 feature	hub-groups	everyone	tier-admin	Workspaces	The workspaces, with who and what belongs to each

@@ -34,12 +34,17 @@ AgentsToolsEscalationUpsert(){ ## record file, key, value, ...
 	[ -n "$upsertBody" ] || return 1
 	upsertTemp="$( mktemp "$upsertFile.XXXXXX" 2> /dev/null )" || return 1
 	printf '%s\n' "$upsertBody" > "$upsertTemp" && mv -f "$upsertTemp" "$upsertFile" || { rm -f "$upsertTemp" ; return 1 ; }
+	case "$upsertFile" in "${MMDAPP%/}"/.local/agents/pending/*) printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 }
 
 ## The result lines of an answered record, as it was recorded.
 AgentsToolsEscalationRecorded(){ ## record file, request id
 	## The frontmatter is read once and every field taken from it, never a re-read of the file per field.
-	local recordedLine recordedField="" recordedText="" recordedBy="" recordedClosed="" recordedGrant="" recordedChange=""
+	local recordedLine recordedField="" recordedText="" recordedBy="" recordedClosed="" recordedGrant="" recordedChange="" recordedFile="$1"
+	[ -f "$recordedFile" ] || {
+		type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+		recordedFile="$( AgentsToolsPendingPaths "$2" 2> /dev/null )" || return 1
+	}
 	while IFS= read -r recordedLine ; do
 		case "$recordedLine" in
 			'# '*) break ;;
@@ -50,7 +55,7 @@ AgentsToolsEscalationRecorded(){ ## record file, request id
 			'grant: '*) recordedGrant="${recordedLine#grant: }" ;;
 			'change-outcome: '*) recordedChange="${recordedLine#change-outcome: }" ;;
 		esac
-	done < "$1"
+	done < "$recordedFile"
 	printf 'ESCALATION: %s answered\n' "$2"
 	printf 'VERDICT: %s\n' "$recordedField"
 	[ -z "$recordedText" ] || printf 'VERDICT-TEXT: %s\n' "$recordedText"
@@ -169,6 +174,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 	cfMark="$( printf '%s' "$cfBlock:$cfVerdict:$cfBy" | cksum )"
 	cfMark="${cfFile%.md}.confirmed.${cfMark//[$' \t']/}"
 	( set -o noclobber ; : > "$cfMark" ) 2> /dev/null || return 0
+	case "$cfMark" in "${MMDAPP%/}"/.local/agents/pending/*) printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 	cfWho="$cfOwner"
 	type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
 	case "$cfKind" in
@@ -424,6 +430,7 @@ AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 		fi
 		if ( set -C ; printf '%s' "$claimSelf" > "$claimDir/holder.$(( claimGen + 1 ))" ) 2> /dev/null ; then
 			agentsEscalationClaimHolder="$claimDir/holder.$(( claimGen + 1 ))"
+			printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || :
 			## The holder before may have closed the record just before it went.
 			AgentsToolsEscalationClaimOpen "$1" "$claimFinish" || return 3
 			[ "$claimGen" = "0" ] && [ -n "$claimMade" ] \
@@ -441,6 +448,7 @@ AgentsToolsEscalationClaimGive(){
 	[ -n "${agentsEscalationClaimHolder:-}" ] || return 0
 	rm -f "$agentsEscalationClaimHolder" 2> /dev/null
 	rmdir "${agentsEscalationClaimHolder%/*}" 2> /dev/null || :
+	printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || :
 	agentsEscalationClaimHolder=""
 }
 
@@ -459,6 +467,7 @@ AgentsToolsEscalationNoteSet(){ ## note file, key, value, ...
 		[ ! -f "$noteFile" ] || NOTE_KEYS="$noteKeys" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationNoteKeep.awk" "$noteFile" &&
 		printf '%s' "$noteNew"
 	} > "$noteFile.$$.tmp" 2> /dev/null && mv -f "$noteFile.$$.tmp" "$noteFile" 2> /dev/null || { rm -f "$noteFile.$$.tmp" 2> /dev/null ; return 1 ; }
+	case "$noteFile" in "${MMDAPP%/}"/.local/agents/pending/*) printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 }
 
 ## One key of a note, into a variable: empty where the note or the key is absent.
@@ -511,6 +520,7 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 		AgentsToolsItemDecisionsFromPending "$finishId" "$finishFile" reply-received "" ""
 	fi
 	mv -f "$finishNote" "$finishNote.applied" 2> /dev/null || :
+	printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || :
 }
 
 ## Applies one verdict to one open record under the claim; rc 5 not applied, rc 4 nothing noted. Prints result lines.
@@ -626,6 +636,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 					printf 'participants: %s\n' "$applyOwner"
 					printf 'entry: %s\n' "$applyFolder"
 				} > "${applyFile%.md}.set.$$" && mv -f "${applyFile%.md}.set.$$" "${applyFile%.md}.set" || rm -f "${applyFile%.md}.set.$$"
+				case "$applyFile" in "${MMDAPP%/}"/.local/agents/pending/*) printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 			fi
 			[ ! -f "${applyFile%.md}.set" ] || applyGrant="$( AgentsToolsPermissionSetApply "$applyId" "$applyBy" 2>&1 )" || :
 			applyWhy="$applyGrant"
@@ -1028,6 +1039,7 @@ AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply t
 		[ -n "$whichTs" ] && [ -n "$whichWho" ] || continue
 		whichMark="$MMDAPP/.local/agents/pending/which.$2.$whichTs"
 		( set -C ; : > "$whichMark" ) 2> /dev/null || continue
+		printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || :
 		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 		printf 'Which ask does this answer: %s? Reply naming one, or click on that ask’s own post.\n' "$whichTags" \
 			| AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$( AgentsToolsEscalation "$1" owner )" "$2:$3" --identity-bot --address-to "$whichWho" --from-stdin > /dev/null 2>&1 || rm -f "$whichMark"

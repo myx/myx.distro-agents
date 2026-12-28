@@ -110,7 +110,7 @@ AgentDispatcherToolsMoved(){
 
 		## The presets, as any member reads them: no credential and no endpoint.
 		--list-presets)
-			type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" || return 1
+			type AgentsToolsPresetListRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetListRows.decl.include" || return 1
 			printf 'name\tcli-service\tmodel\tmodel-tier\troutes\torder\tcontext\n'
 			AgentsToolsPresetListRows
 			return $?

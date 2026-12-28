@@ -24,7 +24,7 @@ for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
 	sdWhy="$( AgentsToolsReviewFlowReviewChildLive "$sdRecord" )" || continue
 	sdSpawn="${sdRecord##*/}" ; sdSpawn="${sdSpawn%.spawn.md}"
 	sdSeen=$(( sdSeen + 1 ))
-	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+	type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
 	if AgentsToolsRunDismiss "$sdSpawn" "$sdBy (the shutdown)" > /dev/null ; then
 		sdSent=$(( sdSent + 1 )) ; sdWhy="dismissed by the tooling"
 	else

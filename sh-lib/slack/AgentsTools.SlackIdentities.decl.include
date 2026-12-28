@@ -2,8 +2,8 @@
 
 ##
 ## AgentsTools.SlackIdentities.decl.include -- the Slack identity directory: which Slack account each member of the team is, kept as the
-## agents subsystem's own cache. Sourced, never run. This include alone reads and writes the store and knows its format; every other
-## part asks it. The store is `<workspace>/.local/agents/cache/slack-identities.cache`: a generation line, then one row a member,
+## agents subsystem's own cache. Sourced, never run. This include and AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include
+## alone read and write the store and know its format; every other part asks them. The store is `<workspace>/.local/agents/cache/slack-identities.cache`: a generation line, then one row a member,
 ## `member=user id=handle=real name=display name=workspace domain`, `-` for a value Slack does not give, `member=-` for no account.
 ## A row always holds `=`; the generation line never does, so a reader knows a row by that, not by its line number.
 ## It moves once, on first use, from its former place in .local's settings folder, which is .local's and never held a cache of ours.
@@ -88,93 +88,4 @@ AgentsToolsSlackIdentitiesSlackIdentityPairs(){
 	local rowsFile ; AgentsToolsSlackIdentities rowsFile
 	[ -s "$rowsFile" ] || return 0
 	LC_ALL=C awk -F= 'index( $0, "=" ) > 1 && $1 ~ /^[A-Za-z0-9_.-]+$/ && $2 ~ /^[A-Z0-9]+$/ { print $2 "=" $1 ; }' "$rowsFile"
-}
-
-## The account columns of one cache row: "handle=real name=display name=workspace
-## domain", from one read-only users.info call under the member's own token (the
-## human-owner has none, so the call is made as the member named in $3). A value
-## the API does not give is "-", and a failed call gives all four: the row is
-## then complete for this lock cycle and is not asked for again. The domain is
-## the member's configured workspace domain, because users.info names no domain.
-## "=" and control characters are stripped so a value never breaks a row.
-AgentsToolsSlackIdentitiesCommsSlackMentionAccountColumns(){ ## member, user id, calling member
-	local columnsResp columnsValue columnsPath columnsLine=""
-	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
-	columnsResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "${3:-$1}" --api users.info --form "user=$2" --context "AgentsToolsSlackIdentitiesCommsSlackMentionUserId" 2> /dev/null )" || :
-	for columnsPath in user.name user.real_name user.profile.display_name ; do
-		columnsValue="$( printf '%s\n' "$columnsResp" | LC_ALL=C awk -v jsonPath="$columnsPath" -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || :
-		columnsLine="$columnsLine${columnsValue:--}="
-	done
-	columnsValue="$( AgentsToolsResolveSlackWorkspaceDomain "$1" 2> /dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || :
-	printf '%s%s\n' "$columnsLine" "${columnsValue:--}"
-}
-## A cached row that holds only member=id is completed in place with the
-## account columns; nothing else about the cache changes.
-AgentsToolsSlackIdentitiesCommsSlackMentionRowBackfill(){ ## member, user id
-	local backfillFile backfillRow ; AgentsToolsSlackIdentities backfillFile
-	backfillRow="$1=$2=$( AgentsToolsSlackIdentitiesCommsSlackMentionAccountColumns "$1" "$2" "$( [ "$1" != "human-owner" ] || printf magic-coordinator )" )"
-	awk -F= -v memberName="$1" -v rowText="$backfillRow" '$1 == memberName { print rowText ; next ; } { print ; }' "$backfillFile" > "$backfillFile.new" 2> /dev/null \
-		&& chmod 600 "$backfillFile.new" 2> /dev/null && mv -f "$backfillFile.new" "$backfillFile" 2> /dev/null || rm -f "$backfillFile.new" 2> /dev/null || :
-}
-## One member's Slack user id, for a real mention element; nothing at all when
-## that member has no Slack account of its own, which is the caller's cue to
-## keep the plain "@alias" text. Cached in the identity directory and re-resolved
-## once per advance/state-note lock cycle, never per message. See MAGIC.md,
-## "A member name renders as a real Slack mention".
-AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
-	local cacheFile lockGen lockAdvanceNote lockHeartbeatNote cachedFirst cachedId memberId="" memberToken authResp
-	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
-	## A client-* member's only account is the other organisation's: on our own side it has
-	## none, and nothing is read or cached for it (AgentsToolsCommsSide).
-	AgentsToolsCommsSide "$1" || return 0
-	AgentsToolsSlackIdentities cacheFile
-	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-	lockAdvanceNote="$( AgentsToolsInboxPlaceNotePath magic-coordinator note-20260809T154715Z-advance-state-and-lock.md )"
-	lockHeartbeatNote="$( AgentsToolsInboxPlaceNotePath magic-coordinator note-20260809T155000Z-heartbeat-state-and-lock.md )"
-	lockGen="$( cat "$lockAdvanceNote" "$lockHeartbeatNote" 2> /dev/null | cksum )"
-	IFS= read -r cachedFirst < "$cacheFile" 2> /dev/null || :
-	if [ "$lockGen" != "$cachedFirst" ] ; then
-		printf '%s\n' "$lockGen" > "$cacheFile" 2> /dev/null || :
-		## A cache, not a config scope, so it does not take the scope mode; a plain redirect would leave it at the umask.
-		chmod 600 "$cacheFile" 2> /dev/null || :
-	fi
-	cachedId="$( awk -F= -v memberName="$1" '$1 == memberName { cachedId = $2 ; } END { print cachedId ; }' "$cacheFile" 2> /dev/null )" || :
-	if [ -n "$cachedId" ] ; then
-		if [ "$cachedId" != "-" ] ; then
-			printf '%s\n' "$cachedId"
-			## A row from before the account columns is completed once, after the id is already out.
-			[ "$( awk -F= -v memberName="$1" '$1 == memberName { columnCount = NF ; } END { print columnCount + 0 ; }' "$cacheFile" 2> /dev/null )" -ge 6 ] || AgentsToolsSlackIdentitiesCommsSlackMentionRowBackfill "$1" "$cachedId"
-		fi
-		return 0
-	fi
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	memberToken="$( AgentsToolsConfigOption "$1" --select "$( AgentsToolsCommsClientKey "$1" SLACK_USER_TOKEN )" 2> /dev/null )" || :
-	if [ -n "$memberToken" ] ; then
-		## Token on curl's stdin, never argv -- keeps it out of ps.
-		authResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberToken" 2> /dev/null )" || :
-		memberId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v jsonPath=user_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
-	elif [ "$1" = "human-owner" ] ; then
-		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-		memberId="$( AgentsToolsCommsResolveTargetAddress human-owner | sed -n 's/^CHANNEL=//p' )" || :
-		## Only a user id, U… or W…, is an account. A DM conversation id is not one, and
-		## the member degrades to plain text rather than mentioning a channel.
-		case "$memberId" in
-			[UW][A-Z0-9][A-Z0-9]*) ;;
-			*) memberId="" ;;
-		esac
-	fi
-	if [ -n "$memberId" ] ; then
-		printf '%s=%s=%s\n' "$1" "$memberId" "$( AgentsToolsSlackIdentitiesCommsSlackMentionAccountColumns "$1" "$memberId" "$( [ "$1" != "human-owner" ] || printf magic-coordinator )" )" >> "$cacheFile" 2> /dev/null || :
-	else
-		printf '%s=-\n' "$1" >> "$cacheFile" 2> /dev/null || :
-	fi
-	echo "# $MDSC_CMD: Slack mention id for '$1': ${memberId:-<none -- renders as plain text>} (resolved and cached for lock generation $lockGen)" >&2
-	[ -z "$memberId" ] || printf '%s\n' "$memberId"
-	return 0
-}
-## The cached person whose handle, real name or display name is the text, ASCII case-insensitive: "<member> TAB <id>" per match.
-AgentsToolsSlackIdentitiesCommsSlackMentionFindByName(){ ## text
-	local rowsFile ; AgentsToolsSlackIdentities rowsFile
-	[ -s "$rowsFile" ] || return 0
-	LC_ALL=C awk -F= -v wantText="$1" 'BEGIN { wantText = tolower( wantText ) ; } index( $0, "=" ) > 1 && NF >= 6 && $2 != "-" && ( tolower( $3 ) == wantText || tolower( $4 ) == wantText || tolower( $5 ) == wantText ) { printf "%s\t%s\n", $1, $2 ; }' "$rowsFile"
 }

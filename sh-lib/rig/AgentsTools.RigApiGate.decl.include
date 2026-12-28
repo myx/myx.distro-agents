@@ -26,6 +26,7 @@ AgentsToolsRigApiGateAllows(){ ## contact id, family, minimum tier, workspace, p
 	[ "$3" != "grant-only" ] || return 1
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	AgentsToolsContactsRecordPersonRead "$MDAT_DATA_ROOT/contacts/persons/$1.md" || return 1
+	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	allowTier="$( AgentsToolsContactsTiersTierFor "$5" )"
 	[ "$( AgentsToolsRigApiGateRank "${allowTier:-tier-moot}" )" -ge "$( AgentsToolsRigApiGateRank "$3" )" ]
 }

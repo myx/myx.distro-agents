@@ -282,7 +282,8 @@ AgentsToolsSessionControlStartSessionControlPidRows(){
 		{ read -r pidValue pidRest < "$pidFile" ; } 2> /dev/null || continue
 		case "${pidValue:-}" in ''|*[!0-9]*) continue ;; esac
 		printf '%s\t%s\n' "$pidSession" "$pidValue"
-	done < <( LC_ALL=C awk '$6 == "spawn-started" { print $2 ; }' "${MMDAPP:-/nonexistent}/.local/agents/spawned-sessions.registry" 2> /dev/null )
+	## The live list names every session a thread holds, one whose records are all closed included.
+	done < <( awk '!seenIds[$0]++' "${MMDAPP:-/nonexistent}/.local/agents/live-sessions" 2> /dev/null )
 	return 0
 }
 

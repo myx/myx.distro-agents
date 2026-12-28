@@ -178,6 +178,7 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 	AgentsToolsRegistryHousekeepingDue > /dev/null 2>&1 || :
 	AgentsToolsDispatcher || return 1
 	if [ -z "$sessionsKind$sessionsWaiting" ] && [ "$sessionsScope" = all ] ; then
+		type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
 		AgentsToolsManagerSessionRows "$sessionsOp" "$sessionsActive"
 		return $?
 	fi

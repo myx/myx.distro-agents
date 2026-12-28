@@ -826,7 +826,7 @@ AgentsToolsDispatcherScheduleDismiss(){ ## spawn record, why (a clause of the li
 	mkdir -p "$dismissStore" 2> /dev/null || return 0
 	( set -C ; : > "$dismissStore/$dismissSpawn" ) 2> /dev/null || return 0
 	## A chat-file block, not a post: a duty has no thread to carry one. The sender is never the dismissed member.
-	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+	type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
 	if AgentsToolsRunDismiss "$dismissSpawn" "$dismissBy" > /dev/null 2>&1 ; then
 		printf 'work-duty: %s of %s is told to go (DISMISSED in its own session, at its next idle-wait): %s\n' "$dismissSpawn" "$dismissMember" "$dismissWhy"
 	else

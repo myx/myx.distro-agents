@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CommsSlackBotAccountId.decl.include -- the bot's own account id. Sourced, never run.
+##
+
+## The team bot's account id, kept a day in slack/.user-id-magic-team.txt as `<epoch> <U-id>`.
+AgentsToolsCommsSlackBotAccountId(){ ## acting member
+	local botFile="$MMDAPP/.local/cache/comms/slack/.user-id-magic-team.txt" botStamp="" botId="" botNow botTmp="" botResp=""
+	botNow="$( date +%s )"
+	[ ! -f "$botFile" ] || { read -r botStamp botId ; } 2> /dev/null < "$botFile" || botId=""
+	case "$botStamp:$botId" in
+		[0-9]*:U[A-Z0-9]*) [ $(( botNow - botStamp )) -lt 86400 ] && { printf '%s\n' "$botId" ; return 0 ; } ;;
+	esac
+	## Its own auth.test is a call of this include, so the guard keeps a call made from inside one from asking again.
+	[ -z "${agentsSlackBotAccountBusy:-}" ] || return 1
+	agentsSlackBotAccountBusy="yes"
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+	botResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "${1:-magic-team}" --api auth.test --identity bot --context "--bot-account" 2> /dev/null )" || :
+	agentsSlackBotAccountBusy=""
+	botId="$( printf '%s\n' "$botResp" | LC_ALL=C awk -v jsonPath=user_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+	case "$botId" in
+		U[A-Z0-9]*) ;;
+		*) return 1 ;;
+	esac
+	{ mkdir -p "${botFile%/*}" && botTmp="$( mktemp "$botFile.XXXXXX" )" && printf '%s %s\n' "$botNow" "$botId" > "$botTmp" && chmod 600 "$botTmp" && mv -f "$botTmp" "$botFile" ; } 2> /dev/null || :
+	printf '%s\n' "$botId"
+	return 0
+}

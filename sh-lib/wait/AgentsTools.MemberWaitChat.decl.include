@@ -40,7 +40,7 @@ AgentsToolsMemberWaitChatTopUp(){ ## member, session, thread (channel:ts), a nam
 	## machine does not send every wait to read the thread itself, which loads it further.
 	topReader="$( AgentsToolsSessionChatReaderLooked "$2" )"
 	[ -z "$topReader" ] || [ $(( topNow - topReader )) -ge $(( topTtl * 2 + 60 )) ] || return 0
-	type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
+	type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
 	AgentsToolsMemberWaitSlackReadRendered "$1" "$3" thread "" "$4" || return 1
 	AgentsToolsSessionChatImport "$2" "$3" "$4" slack -
 	AgentsToolsSessionChatPointerSet "$2" "topup:$3" "$topNow"
@@ -225,4 +225,3 @@ AgentsToolsMemberWaitChatScanCommit(){ ## member, scan, the file holding the rep
 	[ -z "$commitKey" ] || { AgentsToolsSessionChatPointerSet "$commitKey" "scan:$2:$1" "$commitSum" ; AgentsToolsInputScanViewKeep "$commitKey" "$2" "$1" "${3%.sum}.view" ; }
 	return 0
 }
-

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.MemberWaitDmsEnterChat.decl.include -- the conversation read, brought into the session chat. Sourced, never run.
+##
+
+## A DM A PROBE READ ENTERS THE CHAT FILE of the session its member's messages enter, so the one file the immediate sources
+## share carries it and the run's next tool call has it in its digest. That session is the one the member's `wake:` marker names, else
+## its oldest live one (AgentsToolsWakeMarkerSession); no other session is guessed. The block's origin is `dm`, which the floor delivers to the
+## member it is addressed to (AgentsSessionChatRead.awk). Quiet and best effort: the probe's own return is unchanged by it.
+AgentsToolsMemberWaitDmsEnterChat(){ ## member, the conversation read, the rendering file
+	local enterMember="$1" enterConv="$2" enterRender="$3" enterSession="" enterSeen=""
+	[ -f "$enterRender" ] && [ -s "$enterRender" ] || return 0
+	## The waiting session itself while its own sources carry the member's marker: no process, and the common case.
+	case " ${waitSources:-} " in
+		*" wake:$enterMember "*)
+			enterSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+			## This probe's own return carries the message, so the file's block is marked delivered and never comes twice.
+			enterSeen="$enterMember"
+		;;
+	esac
+	if [ -z "$enterSession" ] ; then
+		type AgentsToolsWakeMarker > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.decl.include"
+		enterSession="$( AgentsToolsWakeMarkerSession "$enterMember" 2> /dev/null )" || return 0
+	fi
+	[ -n "$enterSession" ] || return 0
+	## The origin names the member the DM was read for, as a reply names its member: its floor delivers it to that member alone.
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	AgentsToolsSessionChatImport "$enterSession" "$enterConv" "$enterRender" "dm:$enterMember" "${enterSeen:--}"
+	return 0
+}

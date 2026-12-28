@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.MemberWaitMentionsPull.decl.include -- one pull of a member's mentions into the cache. Sourced, never run.
+##
+
+## The comms thread's pull: the search JSON kept as `found.json`. rc 1 no identity may search.
+AgentsToolsMemberWaitMentionsPull(){ ## member, cache folder, now
+	local pullMember="$1" pullDir="$2" pullNow="$3" pullSearcher="" pullId pullQuery pullAfter pullTokenOf pullTokens="" pullAs pullJson pullRc=1 pullTemp pullState
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	pullSearcher="$( AgentsToolsConfigOption magic-team --select WAIT_MENTIONS_SEARCHER 2> /dev/null )" || :
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "${pullSearcher:-magic-coordinator}" WAIT_MENTIONS_SEARCHER mentions > /dev/null 2>&1 || pullSearcher=""
+	pullSearcher="${pullSearcher:-magic-coordinator}"
+	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+	pullId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$pullMember" 2> /dev/null )" || :
+	if [ -n "$pullId" ] ; then pullQuery="<@$pullId>" ; else pullQuery="\"@$pullMember\"" ; fi
+	pullAfter="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" <<< "$(( pullNow - 86400 ))" 2> /dev/null )" || :
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	for pullTokenOf in "$pullMember" "$pullSearcher" ; do
+		case " $pullTokens " in *" $pullTokenOf "*) continue ;; esac
+		[ -z "$( AgentsToolsCommsSide "$pullTokenOf" && AgentsToolsConfigOption "$pullTokenOf" --select SLACK_USER_TOKEN 2> /dev/null )" ] || pullTokens="$pullTokens $pullTokenOf"
+	done
+	## No identity may search: logged once, and `.unsearchable` keeps later wants silent.
+	if [ -z "$pullTokens" ] ; then
+		if [ ! -f "$pullDir/.unsearchable" ] ; then
+			printf '%s the comms thread cannot search the mentions of %s: no identity may search its mentions (neither %s nor %s has a user token with search:read), so the source stays never read\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$pullMember" "$pullMember" "$pullSearcher" >&2
+			{ mkdir -p "$pullDir" && : > "$pullDir/.unsearchable" ; } 2> /dev/null || :
+		fi
+		return 1
+	fi
+	rm -f "$pullDir/.unsearchable" 2> /dev/null || :
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+	for pullAs in $pullTokens ; do
+		pullRc=0
+		pullJson="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$pullAs" --api search.messages --identity user \
+			--form "query=$pullQuery${pullAfter:+ after:$pullAfter}" --form sort=timestamp --form sort_dir=desc --form count=100 \
+			--context "comms thread: the mentions of $pullMember" 2> /dev/null )" || pullRc=$?
+		[ "$pullRc" != 0 ] || break
+	done
+	[ "$pullRc" = 0 ] || return 1
+	mkdir -p "$pullDir" 2> /dev/null || return 1
+	pullTemp="$( mktemp "$pullDir/found.json.XXXXXX" 2> /dev/null )" || return 1
+	printf '%s\n' "$pullJson" > "$pullTemp" && mv -f "$pullTemp" "$pullDir/found.json" || { rm -f "$pullTemp" ; return 1 ; }
+	pullState="$( mktemp "$pullDir/.state.XXXXXX" 2> /dev/null )" || return 1
+	printf '%s 0 0\n\nslack-mentions %s\n' "$pullNow" "$pullMember" > "$pullState" && mv -f "$pullState" "$pullDir/.state.txt" || { rm -f "$pullState" ; return 1 ; }
+	return 0
+}

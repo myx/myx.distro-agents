@@ -56,6 +56,7 @@ case "$1" in
 		case "$memberName:$sendTarget" in
 			client-*:client:*) local -x MDAT_COMMS_SIDE=client ;;
 			*:client:*)
+				type AgentsToolsCommsSlackOneWayLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackOneWayLine.decl.include"
 				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: $( AgentsToolsCommsSlackOneWayLine "$sendTarget" "$memberName" ) Nothing was sent." >&2
 				set +e ; return 1
 			;;
@@ -69,9 +70,11 @@ case "$1" in
 				type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 				if AgentsToolsTeamRegistryDirectory "$targetMember" > /dev/null ; then
 					if AgentsToolsCommsClientSide "$memberName" ; then
+						type AgentsToolsCommsSlackOneWayLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackOneWayLine.decl.include"
 						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: $( AgentsToolsCommsSlackOneWayLine "$sendTarget" "$memberName" ) Nothing was sent." >&2
 						set +e ; return 1
 					fi
+					type AgentsToolsSlackIdentitiesCommsSlackMentionUserId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include"
 					targetMemberId="$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$targetMember" )"
 					if [ -z "$targetMemberId" ] ; then
 						## A member holding a token whose account could not be read is a fault, never a member without a DM.
@@ -526,6 +529,7 @@ case "$1" in
 			case "$mentionName" in
 				client-*) { [ "$presentExternal" = "true" ] && [ "$mentionName" = "$memberName" ] ; } || continue ;;
 			esac
+			type AgentsToolsSlackIdentitiesCommsSlackMentionUserId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include"
 			mentionId="$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$mentionName" )" || :
 			[ -n "$mentionId" ] || continue
 			slackMentionMap="$slackMentionMap${slackMentionMap:+;}$mentionName=$mentionId"
@@ -597,6 +601,7 @@ case "$1" in
 				## Nor does one Slack itself posted to: USLACKBOT is Slack's own account, in no member's row and no contact's.
 				case "$replyAuthor" in USLACKBOT) replyAuthor="" ;; esac
 				## A message the sending member posted itself answers to no person either: its own account is never a contact to check.
+				type AgentsToolsSlackIdentitiesCommsSlackMentionUserId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include"
 				[ -z "$replyAuthor" ] || [ "$replyAuthor" != "$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$memberName" 2> /dev/null )" ] || replyAuthor=""
 				## Nor does one the team bot's own account posted (a session root, a console's message): the bot is the team, never a contact.
 				if [ -n "$replyAuthor" ] ; then
@@ -803,6 +808,7 @@ case "$1" in
 						client-*)
 							addrUserId=""
 							if [ "$presentExternal" = "true" ] ; then
+								type AgentsToolsSlackIdentitiesCommsSlackMentionUserId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include"
 								[ "$addrWho" != "$memberName" ] || addrUserId="$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$addrWho" )" || :
 								if [ -n "$( AgentsToolsCommsSlackPresentationField 2 "$addrMarks" )" ] && [ -n "$( AgentsToolsCommsSlackPresentationField 3 "$addrMarks" )" ] && [ -n "$( AgentsToolsCommsSlackPresentationField 4 "$addrMarks" )" ] ; then
 									addrName="$( AgentsToolsCommsSlackPresentationField 2 "$addrMarks" ) $( AgentsToolsCommsSlackPresentationField 3 "$addrMarks" )"
@@ -812,6 +818,7 @@ case "$1" in
 							fi
 						;;
 						*)
+							type AgentsToolsSlackIdentitiesCommsSlackMentionUserId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include"
 							addrUserId="$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$addrWho" )" || :
 						;;
 					esac
@@ -1319,6 +1326,7 @@ case "$1" in
 				;;
 				*'"error":"not_in_channel"'*|*'"error":"channel_not_found"'*|*'"error":"is_archived"'*)
 					## A conversation of another Slack is not found here, which is no missing bot.
+					type AgentsToolsCommsSlackWhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackWhere.decl.include"
 					permanentVerdict="the conversation cannot be reached under $sendIdentity identity. This send used $( AgentsToolsCommsSlackWhere "$memberName" ), and a conversation of another Slack does not exist there"
 					echo "# $MDSC_CMD --slack-send-message: permanent verdict under $sendIdentity identity and no recovery applies -- not retried -- $sendResponse" >&2
 					break

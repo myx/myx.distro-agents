@@ -77,7 +77,7 @@ AgentsToolsBoardMoves(){ ## <team-member> <item-filename> --from-state:<state> [
 		## its session and the line says why, which both accept routes read as their child line.
 		case "$acceptFramesLeft" in
 			0|'')
-				type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+				type AgentsToolsBoardAcceptDismissChild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.BoardAcceptDismissChild.decl.include"
 				AgentsToolsBoardAcceptDismissChild "$callingMember" "$MDAT_DATA_ROOT/board/processed/$itemName" || :
 			;;
 			unknown) ;;

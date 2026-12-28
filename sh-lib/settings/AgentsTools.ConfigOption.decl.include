@@ -16,7 +16,7 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 				--upsert|--upsert-from-stdin|--upsert-if|--delete|--delete-if)
 					case "$2:${4:-}" in
 						preset-*:*|*:PRESET_*|*:SPAWN_TIER_*|*:SPAWN_CLI_SERVICE)
-							type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+							type AgentsToolsPresetWriteCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetWriteCheck.decl.include"
 							AgentsToolsPresetWriteCheck "${MMDAPP%/}" "$2" "$3" "${4:-}" "${5:-}" || { set +e ; return 1 ; }
 							if [ -n "$agentsPresetStdinTaken" ] ; then
 								agentsPresetStdinTaken=""

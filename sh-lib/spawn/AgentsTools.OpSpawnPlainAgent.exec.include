@@ -56,6 +56,7 @@ case "$plainPrompt" in *[![:space:]]*) ;; *) echo "⛔ ERROR: $MDSC_CMD --spawn-
 ## The size the dispatch takes, at four bytes a token, against the preset's restart threshold, which is its window less its output.
 plainSize=$(( ${#plainPrompt} / 4 + 1 ))
 type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+type AgentsToolsPresetPlainAgentChosen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetPlainAgentChosen.decl.include"
 [ -n "$plainPreset" ] || plainPreset="$( AgentsToolsPresetPlainAgentChosen "" "$plainSize" )" || { set +e ; return 1 ; }
 plainLimit="$( AgentsToolsPresetEffective "$( AgentsToolsPresetPayRoot )" "$plainPreset" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
 case "$plainLimit" in

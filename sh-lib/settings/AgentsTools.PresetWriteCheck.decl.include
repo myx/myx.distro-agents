@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.PresetWriteCheck.decl.include -- what one write of a preset key is refused for.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (may be empty)
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+	local checkRoot="$1" checkScope="$2" checkOp="$3" checkKey="$4" checkValue="${5:-}" checkName="" checkWrites="" checkCli checkParent checkDepth
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	case "$checkOp" in --upsert|--upsert-from-stdin|--upsert-if) checkWrites="yes" ;; esac
+	case "$checkKey" in
+		SPAWN_CLI_SERVICE)
+			## No longer a setting: the CLI service of a spawn is its tier's preset's. A line an older release wrote may be deleted.
+			[ -z "$checkWrites" ] || { AgentsToolsPresetRefuse "SPAWN_CLI_SERVICE is no setting any more: the CLI service of a spawn is its tier's preset's -- make a preset (--manager-preset-new) and set SPAWN_TIER_NORMAL to it" ; return 1 ; }
+			return 0
+		;;
+		SPAWN_TIER_*)
+			AgentsToolsPresetTierCheck "$checkRoot" "$checkScope" "$checkOp" "$checkKey" "$checkValue"
+			return $?
+		;;
+		PRESET_*)
+			case "$checkScope" in
+				preset-*) ;;
+				*) AgentsToolsPresetRefuse "$checkKey belongs to a preset's block, preset-<name>, and to no other scope" ; return 1 ;;
+			esac
+		;;
+	esac
+	case "$checkScope" in preset-*) ;; *) return 0 ;; esac
+	checkName="${checkScope#preset-}"
+	AgentsToolsPresetNameCheck "$checkName" || { AgentsToolsPresetRefuse "a preset's name is lower-case letters, digits, '.', '_' and '-', no other, and it is not the name given" ; return 1 ; }
+	if [ "$checkKey" = PRESET_EXTRA_SPAWN_LINE ] && [ -n "${MDAT_SPAWN_AGENT:-${harnessAgent:-}}" ] ; then
+		AgentsToolsPresetRefuse "PRESET_EXTRA_SPAWN_LINE is the human-owner's, written in a preset by the owner: a member's session, a routine's too, does not write it"
+		return 1
+	fi
+	## The key: one of the block's own, or a credential of its CLI service.
+	if ! AgentsToolsPresetIsOneOf "$checkKey" "$agentsPresetKeys" ; then
+		checkCli="$( AgentsToolsPresetEffective "$checkRoot" "$checkName" PRESET_CLI_SERVICE 2> /dev/null )" || :
+		AgentsToolsPresetIsOneOf "$checkKey" "$( AgentsToolsPresetCredentialKeys "$checkCli" )" && return 0
+		[ -n "$checkWrites" ] || return 0
+		if [ -z "$checkCli" ] ; then
+			AgentsToolsPresetRefuse "a preset holds the credentials of its CLI service, and preset $checkName has none: set PRESET_CLI_SERVICE (or PRESET_EXTEND) first"
+		else
+			AgentsToolsPresetRefuse "the key given is none of preset $checkName's: its keys are ${agentsPresetKeys// /, }, and the credentials of its CLI service, $checkCli: $( AgentsToolsPresetCredentialKeys "$checkCli" | sed 's/ /, /g' )"
+		fi
+		return 1
+	fi
+	[ -n "$checkWrites" ] || return 0
+	## The value.
+	if [ "$checkOp" = "--upsert-from-stdin" ] ; then
+		agentsPresetStdin="$( cat )"
+		agentsPresetStdinTaken="yes"
+		checkValue="$agentsPresetStdin"
+	fi
+	case "$checkKey" in
+		PRESET_EXTEND)
+			AgentsToolsPresetNameCheck "$checkValue" || { AgentsToolsPresetRefuse "PRESET_EXTEND takes the lower-case name of a preset" ; return 1 ; }
+			[ "$checkValue" != "$checkName" ] || { AgentsToolsPresetRefuse "preset $checkName cannot extend itself" ; return 1 ; }
+			AgentsToolsSettingsScopeHas "$checkRoot" "preset-$checkValue" || { AgentsToolsPresetRefuse "the preset to extend is not there: a preset extends one that is, as a block preset-<name>" ; return 1 ; }
+			[ -z "$( AgentsToolsPreset "$checkRoot" "$checkScope" PRESET_CLI_SERVICE )" ] || { AgentsToolsPresetRefuse "preset $checkName holds a CLI service of its own, and one that extends has the inherited one: delete PRESET_CLI_SERVICE first" ; return 1 ; }
+			checkParent="$checkValue" ; checkDepth=0
+			while [ -n "$checkParent" ] ; do
+				[ "$checkParent" != "$checkName" ] || { AgentsToolsPresetRefuse "preset $checkValue extends preset $checkName, up its chain: this would make a loop" ; return 1 ; }
+				checkDepth=$(( checkDepth + 1 ))
+				[ "$checkDepth" -le "$agentsPresetChainLimit" ] || { AgentsToolsPresetRefuse "the chain of PRESET_EXTEND would be longer than $agentsPresetChainLimit" ; return 1 ; }
+				checkParent="$( AgentsToolsPreset "$checkRoot" "preset-$checkParent" PRESET_EXTEND )"
+			done
+		;;
+		PRESET_CLI_SERVICE)
+			AgentsToolsPresetIsOneOf "$checkValue" "$agentsPresetCliServices" || { AgentsToolsPresetRefuse "PRESET_CLI_SERVICE is one of: ${agentsPresetCliServices// /, }" ; return 1 ; }
+			[ -z "$( AgentsToolsPreset "$checkRoot" "$checkScope" PRESET_EXTEND )" ] || { AgentsToolsPresetRefuse "preset $checkName extends a preset, so its CLI service is the inherited one and is not editable" ; return 1 ; }
+		;;
+		PRESET_ENDPOINT_URL)
+			case "$checkValue" in
+				https://?*) ;;
+				## a server on this machine takes no certificate: http is allowed for the loopback hosts alone, the host ended by a port, a path or the end
+				http://127.0.0.1|http://127.0.0.1:*|http://127.0.0.1/*|http://localhost|http://localhost:*|http://localhost/*|'http://[::1]'|'http://[::1]:'*|'http://[::1]/'*) ;;
+				*) AgentsToolsPresetRefuse "PRESET_ENDPOINT_URL is an https URL (http only for 127.0.0.1, [::1] and localhost), and taking it off is a delete" ; return 1 ;;
+			esac
+			case "$checkValue" in
+				*[!a-zA-Z0-9:/._~%?\&=+@\[\]-]*) AgentsToolsPresetRefuse "PRESET_ENDPOINT_URL is an https URL of plain URL characters, one line, and nothing else" ; return 1 ;;
+			esac
+		;;
+		PRESET_MODEL_OR_MACRO)
+			case "$checkValue" in
+				''|*[!a-zA-Z0-9._:-]*) AgentsToolsPresetRefuse "PRESET_MODEL_OR_MACRO is a macro (${agentsPresetMacros// /, }) or a model name of one word" ; return 1 ;; esac
+		;;
+		PRESET_EFFORT)
+			AgentsToolsPresetEffortTaken "$checkValue" || { AgentsToolsPresetRefuse "PRESET_EFFORT is one of: ${agentsPresetEfforts// /, }" ; return 1 ; }
+		;;
+		PRESET_MODEL_TIER)
+			AgentsToolsPresetIsOneOf "$checkValue" "low normal high" || { AgentsToolsPresetRefuse "PRESET_MODEL_TIER is low, normal or high" ; return 1 ; }
+		;;
+		PRESET_ROUTES)
+			case " $checkValue " in
+				" session "|" plain-agent "|" session plain-agent "|" plain-agent session ") ;;
+				*) AgentsToolsPresetRefuse "PRESET_ROUTES is session, plain-agent, or both, space-separated" ; return 1 ;;
+			esac
+		;;
+		PRESET_ORDER)
+			case "$checkValue" in ''|*[!0-9]*|??????????*) AgentsToolsPresetRefuse "PRESET_ORDER is a whole number, in digits alone" ; return 1 ;; esac
+		;;
+		PRESET_INPUT_CACHE_TIME)
+			AgentsToolsPresetIsOneOf "$checkValue" "$agentsPresetCacheTimes" || { AgentsToolsPresetRefuse "PRESET_INPUT_CACHE_TIME is one of: ${agentsPresetCacheTimes// /, }" ; return 1 ; }
+		;;
+		PRESET_MODEL_TAKES_IMAGES)
+			AgentsToolsPresetIsOneOf "$checkValue" "on off" || { AgentsToolsPresetRefuse "PRESET_MODEL_TAKES_IMAGES is on or off, nothing else" ; return 1 ; }
+		;;
+		PRESET_CONTEXT_MAX_SIZE)
+			case "$checkValue" in ''|0*|*[!0-9]*|??????????*) AgentsToolsPresetRefuse "$checkKey is a whole number from 1, in digits alone" ; return 1 ;; esac
+		;;
+		PRESET_EXTRA_SPAWN_LINE)
+			case "$checkValue" in *$'\n'*) AgentsToolsPresetRefuse "PRESET_EXTRA_SPAWN_LINE is one line" ; return 1 ;; esac
+		;;
+	esac
+	return 0
+}
+
+## A tier setting: LOW, NORMAL or HIGH, in no preset's scope, naming a preset here or in the paying workspace, with an effort if any.
+AgentsToolsPresetTierCheck(){ ## workspace root, scope, operation, key, value (may be empty)
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+	local tierValue="${5:-}" tierName tierEffort="" tierPay
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	case "$4" in
+		SPAWN_TIER_LOW|SPAWN_TIER_NORMAL|SPAWN_TIER_HIGH) ;;
+		*) AgentsToolsPresetRefuse "a tier setting is SPAWN_TIER_LOW, SPAWN_TIER_NORMAL or SPAWN_TIER_HIGH, and no other key begins SPAWN_TIER_" ; return 1 ;;
+	esac
+	case "$2" in
+		preset-*) AgentsToolsPresetRefuse "a preset holds no tier setting: $4 stands in magic-team or in a member's scope" ; return 1 ;;
+	esac
+	case "$3" in --upsert|--upsert-from-stdin|--upsert-if) ;; *) return 0 ;; esac
+	if [ "$3" = "--upsert-from-stdin" ] ; then
+		agentsPresetStdin="$( cat )"
+		agentsPresetStdinTaken="yes"
+		tierValue="$agentsPresetStdin"
+	fi
+	tierName="${tierValue%%:*}"
+	case "$tierValue" in
+		*:*)
+			tierEffort="${tierValue#*:}"
+			AgentsToolsPresetEffortTaken "$tierEffort" || { AgentsToolsPresetRefuse "a tier setting is <preset>[:<effort>], and the effort is one of: ${agentsPresetEfforts// /, }" ; return 1 ; }
+		;;
+	esac
+	AgentsToolsPresetNameCheck "$tierName" || { AgentsToolsPresetRefuse "a tier setting is <preset>[:<effort>], and a preset's name is lower-case" ; return 1 ; }
+	AgentsToolsSettingsScopeHas "$1" "preset-$tierName" && return 0
+	tierPay="$( AgentsToolsPresetPayRoot 2> /dev/null )" || :
+	[ -n "$tierPay" ] && AgentsToolsSettingsScopeHas "$tierPay" "preset-$tierName" && return 0
+	AgentsToolsPresetRefuse "a tier setting names a preset that is there, a block preset-<name> of this workspace or of the one that pays"
+	return 1
+}

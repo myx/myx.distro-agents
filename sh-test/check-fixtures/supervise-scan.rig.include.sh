@@ -141,6 +141,7 @@ rigControl(){ ## session id, pid -- a control thread's pid file, naming the proc
 	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
 	mkdir -p "$rigAgents/sessions/$1/control" || rigRefuse "the control folder could not be made: $1"
 	printf '%s %s\n' "$2" "$begun" > "$rigAgents/sessions/$1/control/pid"
+	printf '%s\n' "$1" >> "$rigAgents/live-sessions" ## the thread's own line of the live list
 	: > "$rigAgents/sessions/$1/control/state"
 }
 

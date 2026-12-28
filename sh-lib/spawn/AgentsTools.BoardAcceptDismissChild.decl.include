@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.BoardAcceptDismissChild.decl.include -- a child run dismissed once its board item is accepted.
+## Sourced, never run. Functions only.
+##
+
+## An item moved to processed dismisses its own live run; never fails the move, prints one ACCEPT-DISMISS line.
+AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
+	local sendBy="$1" itemPath="$2" itemSpawn recordPath="" recordCandidate folderName childStatus childMember sendOut childOthers=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	itemSpawn="$( AgentsToolsFrontmatterKey "$itemPath" spawn-id )"
+	if [ -n "$itemSpawn" ] && [ "$itemSpawn" != "-" ] ; then
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		AgentsToolsSessionStoreSessionRunRecordInto recordCandidate "$itemSpawn" || :
+		[ ! -f "$recordCandidate" ] || recordPath="$recordCandidate"
+	else
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
+		for folderName in $( AgentsToolsSpawnSandboxSweepFoldersOfItem "$itemPath" ) ; do
+			for recordCandidate in $( AgentsToolsSessionStoreSpawnedFolderRecords "$folderName" ) ; do
+				[ -f "$recordCandidate" ] || continue
+				[ "$( AgentsToolsFrontmatterKey "$recordCandidate" status )" = spawn-started ] || continue
+				[ -z "$recordPath" ] || { printf 'ACCEPT-DISMISS: not done: more than one live spawn links %s, so which child to dismiss is not decided here\n' "${itemPath##*/}" ; return 0 ; }
+				recordPath="$recordCandidate"
+			done
+		done
+	fi
+	[ -n "$recordPath" ] || { printf 'ACCEPT-DISMISS: not done: no spawn record found for %s (spawn-id %s)\n' "${itemPath##*/}" "${itemSpawn:--}" ; return 0 ; }
+	itemSpawn="${recordPath##*/}" ; itemSpawn="${itemSpawn%.spawn.md}"
+	childStatus="$( AgentsToolsFrontmatterKey "$recordPath" status )"
+	[ "$childStatus" = spawn-started ] || { printf 'ACCEPT-DISMISS: not done: spawn %s has already ended (status %s)\n' "$itemSpawn" "${childStatus:--}" ; return 0 ; }
+	if [ "$( AgentsToolsFrontmatterKey "$recordPath" host )" = "$( hostname -s 2> /dev/null || echo unknown )" ] ; then
+		## Running is a process that runs as the spawn, by the one rule of the spawned-sessions render.
+		type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+		AgentsToolsSpawnRuns "$itemSpawn" "$recordPath" || { printf 'ACCEPT-DISMISS: not done: spawn %s is not running on this host, so its session has ended\n' "$itemSpawn" ; return 0 ; }
+	fi
+	childMember="$( AgentsToolsFrontmatterKey "$recordPath" owner )"
+	[ -n "$childMember" ] || { printf 'ACCEPT-DISMISS: not done: spawn %s names no owner member to dismiss\n' "$itemSpawn" ; return 0 ; }
+	[ "$childMember" != "$sendBy" ] || { printf 'ACCEPT-DISMISS: not done: the accepting member %s is the child member itself\n' "$sendBy" ; return 0 ; }
+	## Held while runs that need it still run, and given at its first Wait after.
+	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	if childOthers="$( AgentsToolsSessionDismissHeld "$recordPath" )" ; then
+		AgentsToolsSessionDismissHold "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})"
+		printf 'ACCEPT-DISMISS: held: work that needs spawn %s remains (%s): its DISMISSED is given at its first Wait once that work is done\n' \
+			"$itemSpawn" "${childOthers//$'\n'/ }"
+		return 0
+	fi
+	type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RunDismiss.decl.include"
+	if sendOut="$( AgentsToolsRunDismiss "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})" )" ; then
+		printf 'ACCEPT-DISMISS: sent DISMISSED to spawn %s\n' "$itemSpawn"
+	else
+		printf 'ACCEPT-DISMISS: not done: the dismissal of spawn %s could not be kept: %s\n' "$itemSpawn" "${sendOut:-no reason given}"
+	fi
+	return 0
+}

@@ -64,9 +64,10 @@ AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
 	lookFrom="$lookTs"
 	[ "$lookNewThreadFloor" = "-" ] || ! AgentsToolsMemberWaitCoreTsNewer "$lookNewThreadFloor" "$lookFrom" || lookFrom="$lookNewThreadFloor"
 	## A thread refused as not visible is said once in the wait's result and marked on the post's line (rc 6, AgentsToolsMemberWaitRepliesLook).
-	type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
+	type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
 	MDAT_WAIT_READ_AS_BOT="$lookAsBot" AgentsToolsMemberWaitSlackReadRendered "$lookMember" "$lookChannel:$lookThread" thread "" "$lookFile.thread" || {
 		lookWho="the team bot" ; [ "$lookId" = "bot" ] || lookWho="$lookMember's own account and the team bot"
+		type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
 		AgentsToolsMemberWaitSlackRefusedSay "$lookOut" "$lookMember" "$lookChannel:$lookThread" "$lookWho" "your post $lookTs" "it is not read again" "$lookFile.thread.err" && return 6
 		return 2
 	}
@@ -99,6 +100,7 @@ AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
 		lookFrom="$lookTs"
 		[ "$lookNewChanFloor" = "-" ] || ! AgentsToolsMemberWaitCoreTsNewer "$lookNewChanFloor" "$lookFrom" || lookFrom="$lookNewChanFloor"
 		## A conversation not read takes nothing from the thread: it reads as empty and its floor stays.
+		type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
 		if ! MDAT_WAIT_READ_AS_BOT="$lookAsBot" AgentsToolsMemberWaitSlackReadRendered "$lookMember" "$lookChannel" conversation "$lookFrom" "$lookFile.chan" ; then
 			: > "$lookFile.chan"
 		fi

@@ -83,6 +83,7 @@
 		## Aside, then one rename, as every close writes it.
 		{ revTmp="$( mktemp "$revFile.XXXXXX" )" && printf '%s\n\n## Revision %s\n\n%s\n' "$revBody" "$revCount" "$revIn" > "$revTmp" && mv -f "$revTmp" "$revFile" ; } \
 			|| { rm -f "$revTmp" ; AgentsToolsLocalLockGive "$revLock" ; set +e ; return 1 ; }
+		case "$revFile" in "$MMDAPP"/.local/agents/pending/*) printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 		## What the first post was filled with is kept aside the first time: that post never
 		## changes with the question, and is filled again from it (AgentsToolsAskPostRecordFill).
 		if [ "$revCount" = "1" ] ; then

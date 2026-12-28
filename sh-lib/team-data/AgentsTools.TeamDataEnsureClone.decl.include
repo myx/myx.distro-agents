@@ -3,7 +3,6 @@
 ## AgentsTools.TeamDataEnsureClone.decl.include -- a store with no local board is cloned from its remote, once for a process tree, under the clone lock. Sourced, never run; a call of a store that holds content never reads it.
 
 AgentsToolsTeamDataEnsureClone(){ ## where
-	local cloneRemote="" cloneLock=""
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	[ ! -e "$MDAT_DATA_ROOT/.git" ] || return 0
 	## Called for every op: a store holding content costs one test and no config read.
@@ -15,6 +14,7 @@ AgentsToolsTeamDataEnsureClone(){ ## where
 	AgentsToolsTeamDataGateOpen || return 0
 	## Once per process tree: an op dispatching nested ops never tries, or warns, twice.
 	[ -z "${MDAT_TEAM_DATA_CLONE_TRIED:-}" ] || return 0
+	local cloneRemote="" cloneLock=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	cloneRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
 	[ -n "$cloneRemote" ] || return 0

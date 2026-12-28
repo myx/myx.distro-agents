@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.PresetRepoint.decl.include -- every scope that names a preset pointed at another name.
+## Sourced, never run. Functions only.
+##
+
+## Repoints every scope naming a preset (extend and tiers, effort kept), each file written in place; rc 1, silent, where one fails.
+AgentsToolsPresetRepoint(){ ## old name, new name
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+	local repointScope repointKey repointValue
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	for repointScope in $( AgentsToolsSettingsScopes "${MMDAPP%/}" ) ; do
+		for repointKey in PRESET_EXTEND SPAWN_TIER_LOW SPAWN_TIER_NORMAL SPAWN_TIER_HIGH ; do
+			repointValue="$( AgentsToolsSettings "${MMDAPP%/}" "$repointScope" --select "$repointKey" )"
+			case "$repointKey:$repointValue" in
+				"PRESET_EXTEND:$1") repointValue="$2" ;;
+				SPAWN_TIER_*:"$1"|SPAWN_TIER_*:"$1":*) repointValue="$2${repointValue#"$1"}" ;;
+				*) continue ;;
+			esac
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+			AgentsToolsConfigOption "$repointScope" --upsert "$repointKey" "$repointValue" > /dev/null || return 1
+		done
+	done
+	return 0
+}

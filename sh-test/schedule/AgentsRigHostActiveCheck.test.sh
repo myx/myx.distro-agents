@@ -32,7 +32,7 @@ rigRun(){ ## workspace name, mode, script
 	: > "$rigCalls"
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/$1" MDLT_ORIGIN="${rigPkg%/myx/myx.distro-agents}" MDAT_WORKSPACE_MODE="$2" rigPkg="$rigPkg" rigCalls="$rigCalls" bash -c '
 		. "$rigPkg/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include" || exit 1
-		. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 1
+		. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include" ; . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThreadPass.decl.include" ; . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThreadControlKeep.decl.include" ; . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThreadChildrenKeep.decl.include" ; . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThreadKnowledgeKeep.decl.include" ; . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThreadReleaseKeep.decl.include" ; . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 1
 		for rigStep in AgentsToolsOnDemandThread AgentsToolsDispatcherSchedule AgentsToolsCleanupSweep AgentsToolsSessionStoreWrite AgentsToolsProcessedRetention AgentsToolsHandbackStamp AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies AgentsToolsScheduleThreadChildrenKeep AgentsToolsScheduleThreadKnowledgeKeep AgentsToolsScheduleThreadControlKeep AgentsToolsScheduleThreadReleaseKeep AgentsToolsCleanupSweepDetached AgentsToolsSpawnedRetentionRunDetached AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStampRunDetached ; do
 			eval "$rigStep(){ printf \"%s\\n\" $rigStep >> \"\$rigCalls\" ; return 0 ; }"
 		done

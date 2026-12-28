@@ -171,6 +171,7 @@ case "$1" in
 			local -x MDAT_SPAWN_PRESET=""
 			type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 			briefDeclTier="" ; briefDeclEffort=""
+			type AgentsToolsPresetDeclaredSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetDeclaredSpec.decl.include"
 			AgentsToolsPresetDeclaredSpec briefDeclTier briefDeclEffort "$routineExecutors" "$targetMember"
 			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$targetMember" "$briefDeclTier" )" || :
 			briefCliService="$( AgentsToolsPresetSpawnCli 2> /dev/null )" || :

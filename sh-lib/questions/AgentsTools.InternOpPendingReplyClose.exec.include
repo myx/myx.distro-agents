@@ -198,6 +198,7 @@ fi
 ## Aside, then one rename: the lock orders closers, but a reader takes no lock.
 { pendingTmp="$( mktemp "$pendingFile.XXXXXX" )" && printf '%s\n' "$pendingBody" > "$pendingTmp" && mv -f "$pendingTmp" "$pendingFile" ; } \
 	|| { rm -f "$pendingTmp" ; AgentsToolsLocalLockGive "$pendingLock" ; set +e ; return 1 ; }
+case "$pendingFile" in "$MMDAPP"/.local/agents/pending/*) printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 AgentsToolsLocalLockGive "$pendingLock"
 ## One row in the kept list of closed asks the late-reply pass reads (AgentsTools.InternOpPendingReplyLate.exec.include): its close moment, never read, no floor. Best effort.
 [ -n "$pendingAmend" ] || { mkdir -p "$MMDAPP/.local/agents/pending-late" && printf '%s 0 -\n' "$( date +%s )" > "$MMDAPP/.local/agents/pending-late/$pendingId" ; } 2> /dev/null || :

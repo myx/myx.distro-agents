@@ -39,7 +39,8 @@ if portalApi.modelFault:
 
 
 def seen(accountName, tierName):
-    return portalApi.visibleModel({"account": accountName, "tier": tierName})
+    personData = {"account": accountName, "tier": tierName}
+    return portalApi.visibleModel(personData, portalApi.userData(personData, ""))
 
 
 def groupsOf(visibleData):

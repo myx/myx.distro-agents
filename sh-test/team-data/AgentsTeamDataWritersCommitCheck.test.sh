@@ -178,11 +178,11 @@ rigManyPaths=()
 for rigManyPath in "$rigManyDir"/*.md ; do rigManyPaths+=( "$rigManyPath" ) ; done
 rm -rf -- "$rigManyDir"
 rigStep
-( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataCommitPathsNow "- rig many deletions" "${rigManyPaths[@]}" ) > "$rigTmp/out" 2>&1
+( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommitPathsNow.decl.include" ; AgentsToolsTeamDataCommitPathsNow "- rig many deletions" "${rigManyPaths[@]}" ) > "$rigTmp/out" 2>&1
 rigAssert "many deletions: none is still in the index, and nothing says the argument list was too long" \
 	"$( git -C "$rigStore" ls-files -- inboxes/rig-many | awk 'END { print NR ; }' ):$( rigSaid | grep -q 'Argument list too long' && printf too-long || printf fits )" "0:fits"
 rigAfter "many deletions"
-( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataAuditUntrackLocked "rig untrack" ) > "$rigTmp/out" 2>&1
+( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataAuditUntrack.decl.include" ; AgentsToolsTeamDataAuditUntrackLocked "rig untrack" ) > "$rigTmp/out" 2>&1
 rigAssert "many tracked logs: every one left the index and stays on disk" \
 	"$( git -C "$rigStore" ls-files -- audit/2026-01 | awk 'END { print NR ; }' ):$( ls "$rigStore/audit/2026-01" | awk 'END { print NR ; }' )" "0:$rigManyCount"
 

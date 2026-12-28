@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ScheduleThreadAsk.decl.include -- one asked schedule pass.
+## Sourced, never run. Functions only.
+##
+
+## The one ask, from the periodic places that already look at the workspace. Prints one line: off, waiting, alive <pid>, started <pid>, ending - <why> or failed - <why>.
+AgentsToolsScheduleThreadAsk(){
+	type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
+	local askDir askNow askAsked="" askHolder="" askSaid askCode
+	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || { printf 'off\n' ; return 0 ; }
+	[ -n "${MMDAPP:-}" ] || { printf 'failed - %s\n' "no workspace is selected" ; return 1 ; }
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	AgentsToolsTeamDataGateOpen || { printf 'off - this workspace is no team rig\n' ; return 0 ; }
+	AgentsToolsTeamDataGateActive || { printf 'passive - this host is not the rig host (MDAT_RIG_HOST)\n' ; return 0 ; }
+	[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || { printf 'passive - the daemon is disabled on this host (mdci-daemon-disabled.flag)\n' ; return 0 ; }
+	askDir="$MMDAPP/.local/agents/schedule-thread"
+	askNow="$( date +%s )" || askNow=0
+	{ IFS= read -r askAsked < "$askDir/thread.asked" || [ -n "$askAsked" ] ; } 2> /dev/null || askAsked=""
+	case "$askAsked" in ''|*[!0-9]*) askAsked=0 ;; esac
+	## The gap spares a live thread the look, never a dead one the start: a lock whose holder is gone starts the thread, gap or no gap.
+	if [ -s "$askDir/thread.lock" ] ; then
+		{ IFS= read -r askHolder < "$askDir/thread.lock" || [ -n "$askHolder" ] ; } 2> /dev/null || askHolder=""
+		type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
+		if AgentsToolsThreadLock "$askHolder" 2> /dev/null ; then
+			if [ $(( askNow - askAsked )) -lt "$agentsScheduleAskGap" ] ; then printf 'waiting\n' ; return 0 ; fi
+			## A thread runs the code it loaded at its start: where that code is newer than its lock it is told to end, and the next ask starts one on the current code.
+			if AgentsToolsThreadCodeChanged askCode "$askDir/thread.lock" ; then
+				kill -TERM "${askHolder%% *}" 2> /dev/null || :
+				printf 'ending - its code changed: %s\n' "$askCode"
+				return 0
+			fi
+			{ printf '%s\n' "$askNow" > "$askDir/thread.asked" ; printf '%s\n' "$askNow" > "$askDir/thread.wanted" ; } 2> /dev/null || :
+			printf 'alive %s\n' "${askHolder%% *}"
+			return 0
+		fi
+	fi
+	mkdir -p "$askDir" 2> /dev/null || { printf 'failed - %s\n' "the folder of the thread could not be made: $askDir" ; return 1 ; }
+	{ printf '%s\n' "$askNow" > "$askDir/thread.asked" ; printf '%s\n' "$askNow" > "$askDir/thread.wanted" ; } 2> /dev/null || :
+	type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
+	askSaid="$( AgentsToolsOnDemandThread "$askDir" --intern-schedule --run )" || { printf '%s\n' "$askSaid" ; return 1 ; }
+	printf '%s\n' "$askSaid"
+	return 0
+}

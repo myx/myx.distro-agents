@@ -77,6 +77,7 @@ AgentsToolsTeamDataThreadResyncRun(){ ## store root, origin url, branch
 		return 0
 	fi
 	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	type AgentsToolsTeamDataSyncWithRemote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataSyncWithRemote.decl.include"
 	if ! AgentsToolsTeamDataPrepareSync "the store's resync" "$resyncBranch" ; then
 		printf 'failed\nthe store holds uncommitted paths the pull would move, so the tree was not moved\n'
 		return 0
@@ -97,6 +98,7 @@ AgentsToolsTeamDataThreadResyncRun(){ ## store root, origin url, branch
 		resyncGitDir="$( git -C "$resyncStore" rev-parse --absolute-git-dir 2> /dev/null )" || :
 		AgentsToolsTeamDataBound "the fetch of origin's branch after a failed resync" git -C "$resyncStore" fetch -q origin "+refs/heads/$resyncBranch:refs/remotes/origin/$resyncBranch" > /dev/null || :
 		git -C "$resyncStore" merge --no-commit --no-ff "refs/remotes/origin/$resyncBranch" > /dev/null 2>&1 || :
+		type AgentsToolsTeamDataMergeSettle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataMergeSettle.decl.include"
 		AgentsToolsTeamDataMergeSettle "the store's resync" > /dev/null 2>&1 || :
 		if [ -e "$resyncGitDir/MERGE_HEAD" ] && [ -z "$( git -C "$resyncStore" diff --name-only --diff-filter=U 2> /dev/null )" ] ; then
 			git -C "$resyncStore" commit -q -m "* team-data merge settled before the resync" > /dev/null 2>&1 || :
@@ -115,6 +117,7 @@ AgentsToolsTeamDataThreadResyncRun(){ ## store root, origin url, branch
 		return 0
 	fi
 	## A pull that lands takes the audit log family out of the index, and every resync pushes what it left ahead.
+	type AgentsToolsTeamDataAuditUntrack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataAuditUntrack.decl.include"
 	AgentsToolsTeamDataAuditUntrack "the store's resync" || :
 	AgentsToolsTeamDataPushIfAhead "the store's resync" || :
 	printf 'ok\n%s\n' "$resyncOut"
@@ -274,7 +277,7 @@ AgentsToolsTeamDataThreadPassLocked(){
 			passDone+=( "$passEntry" )
 		done < <( ls -rt "$teamPassDir"/*.entry 2> /dev/null )
 		if [ "${#passDone[@]}" != 0 ] ; then
-			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+			type AgentsToolsTeamDataCommitPathsNow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommitPathsNow.decl.include"
 			AgentsToolsTeamDataCommitPathsNow "$passContexts" ${passPaths[@]+"${passPaths[@]}"}
 			rm -f "${passDone[@]}"
 		fi
@@ -323,6 +326,7 @@ AgentsToolsTeamDataThreadOwed(){
 	done < "$teamPassOwedFile"
 	[ "${#owedPaths[@]}" -gt 0 ] || return 0
 	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	type AgentsToolsTeamDataCommitPathsNow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommitPathsNow.decl.include"
 	AgentsToolsTeamDataCommitPathsNow "owed commit" ${owedPaths[@]+"${owedPaths[@]}"}
 	AgentsToolsTeamDataPushIfAhead "the team-data thread"
 	return 0

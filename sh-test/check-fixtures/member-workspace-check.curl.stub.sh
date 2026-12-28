@@ -32,6 +32,10 @@ case "$rigToken" in
 	rig-bot-*) rigUser="URIGBOT01" ;;
 	*) rigUser="URIG${rigToken##*-}" ;;
 esac
+## A COTHER conversation is another Slack's for a read too: no identity reads it.
+case "$rigMethod:$rigChan:$*" in
+	conversations.*COTHER*) printf '{"ok":false,"error":"channel_not_found"}\n' ; exit 0 ;;
+esac
 case "$rigMethod" in
 	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"%s"}\n' "$rigUser" ;;
 	chat.postMessage) printf '{"ok":true,"channel":"DRIG00001","ts":"1.000001","message":{"ts":"1.000001","user":"%s"}}\n' "$rigUser" ;;

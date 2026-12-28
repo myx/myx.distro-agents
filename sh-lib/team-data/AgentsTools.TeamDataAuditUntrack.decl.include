@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.TeamDataAuditUntrack.decl.include -- the audit logs taken out of the store's index.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsTeamDataAuditUntrack(){ ## where
+	local untrackLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the audit untrack" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the audit log family was not untracked and a pull is still refused over it" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataAuditUntrackLocked "$@" || untrackLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$untrackLockRc"
+}
+
+AgentsToolsTeamDataAuditUntrackLocked(){ ## where
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	local untrackRoot untrackPaths=() untrackPending=() untrackEntry untrackOut
+	untrackRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || return 0
+	[ -n "$untrackRoot" ] || return 0
+	while IFS= read -r untrackEntry ; do
+		[ -z "$untrackEntry" ] || untrackPaths+=( "$untrackEntry" )
+	done <<< "$( git -C "$untrackRoot" ls-files -- 'audit/*.log' 2> /dev/null )"
+	[ "${#untrackPaths[@]}" -gt 0 ] || return 0
+	if [ ! -f "$untrackRoot/.gitignore" ] ; then
+		printf 'audit/**/*.log\n' > "$untrackRoot/.gitignore"
+	elif ! grep -qxF 'audit/**/*.log' "$untrackRoot/.gitignore" 2> /dev/null ; then
+		printf 'audit/**/*.log\n' >> "$untrackRoot/.gitignore"
+	fi
+	## A path list goes to git on stdin, never as its arguments: a store's whole audit family outgrows the system's argument limit.
+	while IFS= read -r untrackEntry ; do
+		[ -z "$untrackEntry" ] || untrackPending+=( "${MDAT_DATA_ROOT%/}/$untrackEntry" )
+	done <<< "$( git -C "$untrackRoot" status --porcelain -- audit 2> /dev/null | awk '$NF ~ /\.log$/ { print $NF ; }' || : )"
+	[ "${#untrackPending[@]}" -eq 0 ] || { type AgentsToolsTeamDataCommitPathsNow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommitPathsNow.decl.include" ; AgentsToolsTeamDataCommitPathsNow "the audit log lines a live session appended, kept in the branch before the family leaves the index" ${untrackPending[@]+"${untrackPending[@]}"} ; }
+	untrackOut="$( printf '%s\0' ${untrackPaths[@]+"${untrackPaths[@]}"} | git -C "$untrackRoot" rm -q --cached --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the audit log family could not leave the store's index, so a pull is still refused over it: $untrackOut" >&2
+		return 1
+	}
+	git -C "$untrackRoot" add -- .gitignore > /dev/null 2>&1 || return 1
+	untrackOut="$( git -C "$untrackRoot" commit -q -m "* audit: ${#untrackPaths[@]} live log(s) leave the tracked set, kept on disk, so no pull is refused by a session's own append" 2>&1 )" || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the audit log family left the store's index and could not be committed, so the removal waits: $untrackOut" >&2
+		return 1
+	}
+	echo "# $MDSC_CMD: $1: ${#untrackPaths[@]} live log(s) left the team-data index and stay on disk; a session's own append refuses no pull" >&2
+	return 0
+}

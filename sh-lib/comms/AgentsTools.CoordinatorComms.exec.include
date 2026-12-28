@@ -38,7 +38,7 @@ case "$1" in
 		return $?
 	;;
 	--slack-conversations-roster)
-		type AgentsToolsCoordinatorCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.decl.include"
+		type AgentsToolsCommsSlackConversationsRoster > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSlackConversationsRoster.decl.include"
 		AgentsToolsCommsSlackConversationsRoster "${@:2}"
 		return $?
 	;;

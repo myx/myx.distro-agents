@@ -28,6 +28,12 @@ for rigName in plain sub ; do
 	rigAssert "$rigName: one note heading" "$( grep -c -x '# Magic-Team duty note' "$rigTmp/$rigName.md" )" 1
 done
 
+## an outdated note with `##` sections of the file's own ahead of the next `# ` heading
+printf '# Magic-Team duty note\nold text\n\n## Own conventions\n- one OWN LINE\n\n# Real next heading\nkeep this tail\n' > "$rigTmp/old.md"
+rigAssert "outdated: the note is rewritten" "$( AgentsToolsDutyNote "$rigTmp/old.md" )" CHANGED
+rigAssert "outdated: the file's own section is kept" "$( grep -c -x -e '## Own conventions' -e '- one OWN LINE' -e '# Real next heading' -e 'keep this tail' "$rigTmp/old.md" )" 4
+rigAssert "outdated: the old text is gone" "$( grep -c -x 'old text' "$rigTmp/old.md" )" 0
+
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ DUTY NOTE KEEPS TEXT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  fix:  sh-lib/config/AgentsDutyNoteEnsure.awk -- never the assertion" >&2

@@ -242,6 +242,7 @@ case "$1" in
 				## A rename asked by the form: the preset is renamed and whoever names it (the presets that extend it, the tiers) follows, before
 				## anything is written to it under its new name.
 				if [ -n "$applyRename" ] && [ "$applyRename" != "$applyPreset" ] ; then
+					type AgentsToolsPresetRename > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetRename.decl.include"
 					AgentsToolsPresetRename "$applyRename" "$applyPreset" || { set +e ; return 1 ; }
 				fi
 				## the lines, checked whole before one is applied: a key the wizard writes, once, one line each

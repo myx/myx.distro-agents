@@ -654,7 +654,7 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 	localSessionId="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$itemTarget" )"
 	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
 	## The read-back pull is the store's one pull: it settles the writers, so another's uncommitted file never fails this write.
-	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	type AgentsToolsTeamDataSyncWithRemote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataSyncWithRemote.decl.include"
 	syncOut="$( AgentsToolsTeamDataSyncWithRemote "item-upsert: the read-back sync" "$repoRoot" "$originUrl" "$lockBranch" --no-push 2>&1 )" || syncRc=$?
 	## A pushed write stands: only the read-back failed, so the commit is kept and reported as landed, never resent.
 	if [ "$syncRc" -ne 0 ] && [ "${pushRc:-1}" -eq 0 ] ; then

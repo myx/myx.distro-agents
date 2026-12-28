@@ -98,6 +98,7 @@ AgentsToolsMemberWaitSlackRefusedSay(){ ## the source's rendering file, the read
 	[ -n "$saySource" ] || return 0
 	if grep -q 'channel_not_found' "$@" 2> /dev/null ; then
 		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include" || return 1
+		type AgentsToolsCommsSlackWhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackWhere.decl.include"
 		sayCause="Slack answered channel_not_found: that conversation is of another Slack than the one read ($( AgentsToolsCommsSlackWhere "$sayMember" )), or the identity it was read as is not in it"
 	fi
 	printf '# not visible: thread %s could not be read as %s: %s; it was read for %s, and %s\n' "$sayThread" "$sayIdentity" "$sayCause" "$sayWhy" "$sayNext" >> "$saySource.unseen"
@@ -160,6 +161,7 @@ AgentsToolsMemberWaitSlack(){
 		case "$probeTarget" in
 			client:*) ;;
 			*)
+				type AgentsToolsMemberWaitSlackThreadCached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackThreadCached.decl.include"
 				AgentsToolsMemberWaitSlackThreadCached "$probeMember" "$probeTarget" "$probeOut.rendered" "${probeAsBot:-false}" && probeCached=0 || probeCached=$?
 				## An unchanged thread keeps the last output, except for an ask, whose caller builds on a fresh one.
 				[ "$probeCached" != "0" ] || [ -z "${agentsWaitThreadUnchanged:-}" ] || [ ! -f "$probeOut" ] || [ -n "$probeAsking$probeAlso" ] || return 0
@@ -304,129 +306,6 @@ AgentsToolsMemberWaitSlack(){
 	if [ "$probeRc" != "0" ] ; then
 		[ ! -s "$probeOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$probeOut.err" >&2
 		return 2
-	fi
-	return 0
-}
-
-## A thread through the comms cache, pulled once per TTL. rc 0 written, 1 the cache cannot serve, 2 the read failed.
-AgentsToolsMemberWaitSlackThreadCached(){ ## member, <channel>:<thread ts>, the rendering file, as bot (true|false)
-	local tcNow="${roundNow:-}" tcDir="" tcTtl="${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}" tcRc=0
-	type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include" || return 1
-	case "$tcNow" in ''|*[!0-9]*) tcNow="$( date +%s )" ;; esac
-	case "$tcTtl" in ''|*[!0-9]*) tcTtl=15 ;; esac
-	## Says to the caller that the file is as it left it, so it keeps what it made of it (agentsWaitThreadUnchanged).
-	agentsWaitThreadUnchanged=""
-	case "$2" in
-		*[!A-Za-z0-9.:]*|:*|*:) ;;
-		*:*)
-			if AgentsToolsCommsCacheSlackDirInto tcDir "$1" "${4:-false}" "${2%%:*}" "${2#*:}" ; then
-				AgentsToolsCommsCacheInterest "$tcDir" "$tcNow" "$tcTtl"
-				## Served into this file already, from a pull still inside its TTL: the file holds it, and is not written again.
-				if [ -f "$3" ] && AgentsToolsCommsCacheState "$tcDir" && [ $(( tcNow - agentsCommsCacheAt )) -lt "$tcTtl" ] ; then
-					case " ${agentsWaitThreadServed:-} " in *" $3=$agentsCommsCacheAt "*) agentsWaitThreadUnchanged="yes" ; return 0 ;; esac
-				fi
-			fi
-		;;
-	esac
-	AgentsToolsCommsCacheSlackThread "$1" "$2" "$3" "$4" "$tcNow" || tcRc=$?
-	## What this file now holds, by the pull it came from.
-	if [ "$tcRc" = 0 ] && [ -n "$tcDir" ] && AgentsToolsCommsCacheState "$tcDir" ; then
-		agentsWaitThreadServed="${agentsWaitThreadServed:-} $3=$agentsCommsCacheAt"
-	fi
-	return "$tcRc"
-}
-
-## One read of a thread or conversation, rendered; errors pass on without the client's per-call lines.
-AgentsToolsMemberWaitSlackReadRendered(){ ## member, read target, thread|conversation, oldest (a conversation only; may be empty), the rendering file
-	local readMember="$1" readTarget="$2" readKind="$3" readOldest="$4" readOut="$5" readArgs readRc=0 sameNew="" sameOld=""
-	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
-	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
-	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
-	if [ "$readKind" = "thread" ] ; then
-		AgentsToolsMemberWaitSlackThreadCached "$readMember" "$readTarget" "$readOut" "${MDAT_WAIT_READ_AS_BOT:-false}" || readRc=$?
-		case "$readRc" in
-			0) [ -n "${agentsWaitThreadUnchanged:-}" ] || { type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include" ; AgentsToolsMemberWaitCoreTrackingDropFile "$readMember" "$readOut" ; } ; return 0 ;;
-			2) [ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2 ; return 2 ;;
-		esac
-		## A cache-only wait never reads Slack itself (AgentsToolsCommsCacheSlackThread): a thread the cache does not hold, its file absent or not, is unread and the caller keeps what it had.
-		if [ "${MDAT_COMMS_CACHE_ONLY:-}" = "true" ] && [ "${MDAT_COMMS_CACHE_PULLER:-}" != "true" ] ; then agentsWaitThreadUnchanged="yes" ; return 0 ; fi
-		readRc=0
-	fi
-	readArgs=( "$readMember" "$readTarget" )
-	[ "${MDAT_WAIT_READ_AS_BOT:-}" != "true" ] || readArgs=( ${readArgs[@]+"${readArgs[@]}"} --identity-bot )
-	if [ "$readKind" = "thread" ] ; then
-		readArgs=( ${readArgs[@]+"${readArgs[@]}"} --thread )
-	elif [ -n "$readOldest" ] ; then
-		readArgs=( ${readArgs[@]+"${readArgs[@]}"} --oldest "$readOldest" )
-	fi
-	AgentsToolsMemberCommsSlack --intern-op-comms-slack-read ${readArgs[@]+"${readArgs[@]}"} > "$readOut.read" 2> "$readOut.err" || readRc=$?
-	## A conversation the user identity cannot see is read as the bot, never on a client: target.
-	if [ "$readRc" != "0" ] && [ "${MDAT_WAIT_READ_AS_BOT:-}" != "true" ] && [ "${readTarget#client:}" = "$readTarget" ] && grep -q 'channel_not_found' "$readOut.err" 2> /dev/null ; then
-		readRc=0
-		AgentsToolsMemberCommsSlack --intern-op-comms-slack-read ${readArgs[@]+"${readArgs[@]}"} --identity-bot > "$readOut.read" 2> "$readOut.err" || readRc=$?
-	fi
-	if [ "$readRc" != "0" ] ; then
-		[ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2
-		return 2
-	fi
-	AgentsToolsMemberWaitCoreOwnFile "$readOut.read" || return 2
-	if [ "$readKind" = "thread" ] ; then
-		## The one rendering: the function the read operation and the comms cache render through.
-		AgentsToolsCommsSlackFormatPagedConversation "$readMember" "$( < "$readOut.read" )" > "$readOut" 2>> "$readOut.err" || readRc=$?
-	else
-		## A conversation comes formatted, less its `## target=` mark.
-		awk 'NR == 1 && /^## target=/ { next ; } { print ; }' < "$readOut.read" > "$readOut.new" 2>> "$readOut.err" || readRc=$?
-		## A conversation read again with nothing new is the same rendering: the file stands as it is, unwritten.
-		if [ "$readRc" = "0" ] ; then
-			IFS= read -r -d '' sameNew < "$readOut.new" || :
-			{ IFS= read -r -d '' sameOld < "$readOut" ; } 2> /dev/null || :
-			if [ -f "$readOut" ] && [ "$sameNew" = "$sameOld" ] ; then rm -f "$readOut.new" ; else mv -f "$readOut.new" "$readOut" ; fi
-		fi
-	fi
-	AgentsToolsMemberWaitCoreOwnFile "$readOut" || return 2
-	if [ "$readRc" != "0" ] ; then
-		[ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2
-		return 2
-	fi
-	type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
-	AgentsToolsMemberWaitCoreTrackingDropFile "$readMember" "$readOut"
-	return 0
-}
-
-## Prints the member's rows after the floor: <what> mentions|dm-mentions|account; 7th shown elsewhere, 8th an fyi note.
-AgentsToolsMemberWaitSlackTaggedPart(){ ## member, where, what, floor, the rendering, the tags rendering, [shown elsewhere], [the FYI note]
-	local partOut="$6.part" partText="" partAddressees="$3" partMentionsOnly=0
-	case "$3" in mentions|dm-mentions) partAddressees="" ; partMentionsOnly=1 ;; esac
-	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
-	partText="$( LC_ALL=C awk -v readMode=channel -v postTs=0 -v floorTs="${4:-0}" -v callerName="$1" -v callerId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$1" )" -v addresseeList="$partAddressees" \
-		-v siblingCount=0 -v siblingsMax=1000000 -v mentionsOnly="$partMentionsOnly" \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
-		< "$5" 2> /dev/null )" || return 1
-	## A mention already received through a session thread is left out; a DM part never is.
-	if [ "$3" = mentions ] && [ -n "$partText" ] && [ -s "${MMDAPP:-/nonexistent}/.local/agents/schedule/seen/$1.session" ] ; then
-		partText="$( SEEN_SESSION_FILE="$MMDAPP/.local/agents/schedule/seen/$1.session" awk \
-			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSessionReceivedDrop.awk" <<< "$partText" )" || return 1
-	fi
-	## Written only where it differs, so the watch on the file stays quiet.
-	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
-	AgentsToolsMemberWaitCorePut "$partOut" "$partText" || return 1
-	AgentsToolsMemberWaitCoreOwnFile "$partOut" || return 1
-	if [ -s "$partOut" ] && [ -n "${8:-}" ] ; then
-		LC_ALL=C awk -v fyiMark="[fyi: ${8}]" '
-			match( $0, /^[0-9]+\.[0-9]+ \| [^|]*\|/ ) { $0 = substr( $0, 1, RSTART + RLENGTH - 1 ) fyiMark substr( $0, RSTART + RLENGTH ) ; }
-			{ print ; }' "$partOut" > "$partOut.fyi" && mv -f "$partOut.fyi" "$partOut" || return 1
-	fi
-	if [ -s "$partOut" ] ; then
-		if [ -n "${8:-}" ] ; then
-			printf '# fyi: %s -- for your knowledge, not yours to answer\n' "${8}" || return 1
-		fi
-		if [ "${7:-0}" = "1" ] ; then
-			## Shown by the source that reads the conversation. The ts of the newest is kept, for the pointer, as a head line would be.
-			printf '# in %s: tagged there, and shown among its messages under the source that reads it\n' "$2" || return 1
-			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitLastTs.awk" "$partOut" || return 1
-		else
-			{ printf '# in %s\n' "$2" ; cat "$partOut" ; } || return 1
-		fi
 	fi
 	return 0
 }

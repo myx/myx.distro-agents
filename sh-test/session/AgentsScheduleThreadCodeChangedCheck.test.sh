@@ -100,7 +100,7 @@ rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none)
 	done
 	( cd "$rigWs" && env -i PATH="$PATH" HOME="$rigHome" MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FAKE="$rigFake" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
 			## What the ask loads at its call is loaded from the real tree first: the stand-in origin holds only the three files whose times it compares.
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include" || exit 90
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include" || exit 90
@@ -134,7 +134,7 @@ echo "-- 3. the next ask starts one on the current code --"
 rigAskReal(){ ## -- the ask of the real origin, in the rig workspace; its answer is in ask.out
 	( cd "$rigWs" && env -i PATH="$PATH" HOME="$rigHome" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_WORKSPACE_MODE=team-rig MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
 			AgentsToolsScheduleThreadAsk
 		' ) > "$rigTmp/ask.out" 2> "$rigTmp/ask.err" < /dev/null
 }

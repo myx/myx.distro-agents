@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.PresetListRows.decl.include -- the rows of the presets on offer.
+## Sourced, never run. Functions only.
+##
+
+## One TAB row a preset: name, service, model, tier, routes, order, context; `-` unset. No credential, no endpoint.
+AgentsToolsPresetListRows(){
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+	local listRoot listScope listName listKey listRow listValue
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	listRoot="$( AgentsToolsPresetPayRoot )" || return 1
+	for listScope in $( AgentsToolsSettingsScopes "$listRoot" ) ; do
+		case "$listScope" in preset-*) ;; *) continue ;; esac
+		listName="${listScope#preset-}" ; listRow="$listName"
+		for listKey in PRESET_CLI_SERVICE PRESET_MODEL_OR_MACRO PRESET_MODEL_TIER PRESET_ROUTES PRESET_ORDER PRESET_CONTEXT_MAX_SIZE ; do
+			listValue="$( AgentsToolsPresetEffective "$listRoot" "$listName" "$listKey" 2> /dev/null )" || :
+			listRow="$listRow"$'\t'"${listValue:--}"
+		done
+		printf '%s\n' "$listRow"
+	done
+}

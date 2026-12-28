@@ -154,6 +154,7 @@ case "$1" in
 			## A store with content and no clone is adopted by cloneSync into an empty remote; init.defaultBranch puts its first commit on the tracked branch.
 			## the remote is set first: cloneSync's `remote set-url` fails on a repository with none
 			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+			[ ! -e "$MDAT_DATA_ROOT/.git" ] || type AgentsToolsTeamDataRemoteAlign > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRemoteAlign.decl.include"
 			[ ! -e "$MDAT_DATA_ROOT/.git" ] || AgentsToolsTeamDataRemoteAlign "main-loop iteration" "$mainLoopDataRemote" || :
 			## The store holds content: read by a glob, never by an `ls` process at every loop (call-path audit row 44).
 			mainLoopStoreHeld=""
@@ -170,6 +171,7 @@ case "$1" in
 				if [ "$mainLoopMergeRc" -ne 0 ] ; then
 					[ ! -e "$MDAT_DATA_ROOT/.git/MERGE_HEAD" ] || git -C "$MDAT_DATA_ROOT" merge --abort > /dev/null 2>&1 || :
 					mainLoopMergeRc=0
+					type AgentsToolsTeamDataMergeSettle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataMergeSettle.decl.include"
 					AgentsToolsTeamDataMergeAgain "main-loop iteration" "$MDAT_DATA_ROOT" "$mainLoopDataBranch" || mainLoopMergeRc=$?
 				fi
 				if [ "$mainLoopMergeRc" -eq 0 ] ; then
@@ -307,7 +309,7 @@ case "$1" in
 			[ "$mainLoopInterrupted" = "false" ] || return 0
 			if [ -n "$mainLoopConfigOk" ] ; then
 				if [ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] ; then
-					type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
+					type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include"
 					mainLoopScheduleAsk="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
 					case "$mainLoopScheduleAsk" in
 						started*|failed*) echo "# $MDSC_CMD --intern-main-loop: the schedule's service thread: $mainLoopScheduleAsk" >&2 ;;

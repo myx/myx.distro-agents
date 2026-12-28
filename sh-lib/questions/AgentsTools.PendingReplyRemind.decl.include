@@ -43,6 +43,7 @@ AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma 
 			&& stampBody="$( LC_ALL=C awk -v opsFile="$stampOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$2" )" \
 			&& [ -n "$stampBody" ] && printf '%s\n' "$stampBody" > "$2.$$" && mv -f "$2.$$" "$2" \
 			|| { rm -f "$2.$$" "$stampOps" ; AgentsToolsLocalLockGive "$stampLock" ; return 1 ; }
+		case "$2" in "$MMDAPP"/.local/agents/pending/*) printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 		rm -f "$stampOps"
 	fi
 	AgentsToolsLocalLockGive "$stampLock"

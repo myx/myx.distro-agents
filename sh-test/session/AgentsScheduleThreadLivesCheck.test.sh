@@ -60,7 +60,7 @@ rigAskSaid="$( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigDir/
 	MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigScn" RIG_TMP="$rigTmp" PKG="$rigPackage" bash -c '
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree: $MMDAPP" >&2 ; exit 99 ;; esac
 		! command -v claude > /dev/null 2>&1 || { echo "RIG-GUARD: an agent CLI is on PATH" >&2 ; exit 99 ; }
-		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
+		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
 		cd "$MMDAPP" && AgentsToolsScheduleThreadAsk
 	' rig < /dev/null 2>&1 )"
 case "$rigAskSaid" in

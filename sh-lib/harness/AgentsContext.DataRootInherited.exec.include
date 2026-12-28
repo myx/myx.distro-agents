@@ -27,12 +27,10 @@ case "${MDAT_DATA_ROOT:-}" in
 	?*)
 		## THE READ IS MADE ONCE PER WORKSPACE, NOT ONCE PER CALL: whoever resolved the root exported MDAT_DATA_ROOT_OF, the workspace it
 		## is for, beside it. A call under that same workspace keeps the root on one string compare and reads no settings file; a call
-		## under another workspace, the cross-rig case, resolves its own and marks it for its children. A root this call resolved
-		## itself is its own too.
+		## under another workspace, the cross-rig case, resolves its own and marks it for its children.
 		if [ "${MDAT_DATA_ROOT_OF:-}" != "${MMDAPP%/}" ] ; then
-			[ -z "${agentsContextRootOwn:-}" ] || agentsContextOwnRoot="$MDAT_DATA_ROOT"
 			type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
-			[ -n "${agentsContextRootOwn:-}" ] || agentsContextOwnRoot="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" )" || :
+			agentsContextOwnRoot="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" )" || :
 			case "$agentsContextOwnRoot" in
 				''|*/.local/agents/team-data-root) ;;
 				*)

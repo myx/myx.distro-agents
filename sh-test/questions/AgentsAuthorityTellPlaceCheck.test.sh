@@ -2,12 +2,12 @@
 ## Behavioural check on where the authority sweep tells a person what to reply (AgentsToolsAuthorityRequestTell): an ask of
 ## the human-owner is answered in his own direct conversation, so a tell for it is posted there and nowhere else; an ask
 ## that stands in any other conversation, a client's channel among them, gets no tell posted into that conversation.
-## Held, with the send replaced by a recorder:
+## Held, with the member Slack operation replaced by a recorder function:
 ##   1. an ask of the human-owner in a channel conversation: nothing is sent, and the record keeps no told stamp
 ##   2. an ask of the human-owner in his direct conversation, named by its D id or by his U id: the tell is sent there, once
 ##   3. control: an ask of a member in a team channel is told as before
 ##   and the tell's words name no permission answer, so a readback is not told to reply allow-once
-## Offline: the send is a recorder script given as BASH; no network is reached.
+## Offline: the send is a recorder function inside this check; no network is reached.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
@@ -21,10 +21,6 @@ rigTmp="$( rigTempDir AgentsAuthorityTellPlaceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/ws/.local" || rigRefuse "could not create the rig workspace"
-## The recorder: every send the tell makes lands as one line naming its target.
-printf '#!/bin/sh\nprintf "%%s\\n" "$4" >> "%s/sends"\ncat >> "%s/sent-text"\n' "$rigTmp" "$rigTmp" > "$rigTmp/recorder"
-chmod +x "$rigTmp/recorder"
-
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ ## what is asserted, got, want
@@ -39,7 +35,16 @@ rigRecord(){ ## file, channel, address-to
 }
 rigTell(){ ## record file -- one tell, with the recorder as the send
 	: > "$rigTmp/sends" ; : > "$rigTmp/sent-text"
-	( cd "$rigTmp/ws" && MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" || exit 1 ; BASH="$2" ; AgentsToolsAuthorityRequestTell "$3" unclear 1796294586.108349' rig "$rigInclude" "$rigTmp/recorder" "$1" ) > "$rigTmp/tell.out" 2>&1
+	## The recorder is the member Slack operation itself: every send lands as its target and text.
+	( cd "$rigTmp/ws" && MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
+		. "$1" || exit 1
+		tellDir="$2"
+		AgentsToolsMemberCommsSlack(){
+			printf "%s\n" "$3" >> "$tellDir/sends"
+			cat >> "$tellDir/sent-text"
+		}
+		AgentsToolsAuthorityRequestTell "$3" unclear 1796294586.108349
+	' rig "$rigInclude" "$rigTmp" "$1" ) > "$rigTmp/tell.out" 2>&1
 }
 rigSends(){ LC_ALL=C grep -c . "$rigTmp/sends" 2> /dev/null || : ; }
 rigTold(){ sed -n 's/^told-unclear: //p' "$1" ; }

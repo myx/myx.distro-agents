@@ -242,6 +242,7 @@ case "$1" in
 			## Scope-pinned: the value is about to be persisted INTO this scope, so the
 			## resolver never falls back to magic-team's token.
 			wsUrl="" ; wsRc=0
+			type AgentsToolsCommsSlackResolveWorkspaceForScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackResolveWorkspaceForScope.decl.include"
 			wsUrl="$( AgentsToolsCommsSlackResolveWorkspaceForScope "$callingMember" )" || wsRc=$?
 			case "$wsRc" in
 				0)

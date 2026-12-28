@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsRigPortalPersonAccess.exec.include -- the command `person-access` {id} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: what a contact has, and the way each came. Without an id it is the own.
+## AgentsRigPortalPersonAccess.exec.include -- the command `person-access` {id} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: what a contact has, and the way each came. Without an id it is the own, and with `role:<id>` it is what the role brings.
 ## AgentsRigPortalPersonAccess.awk says the frame. That of another is for tier-admin of the team and above. Anyone else reads the own, without what is hidden, what was taken away and what may be given.
-local accessId accessRows accessAll=false accessMay=false accessAsks=false
+local accessId accessRows accessStatus=0 accessAll=false accessMay=false accessAsks=false
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 accessId="$( AgentsToolsRigPortalField arguments.id )"
 ## the source tooling reads names that may be unset
@@ -16,18 +16,23 @@ AgentsToolsContactsRecord "$1" || return 2
 AgentsToolsContactsRecordSlug "$contactsTiersGiver" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$contactsTiersGiver.md" || { echo "no such person" >&2 ; return 1 ; }
 ## the tier on record counts, and not the one in the frame
 case "$( AgentsToolsContactsTiersTierFor "" )" in tier-admin|tier-owner) accessAll=true ;; esac
-if [ "${accessId:=$contactsTiersGiver}" = "$contactsTiersGiver" ] ; then
-	[ "$crOwner" != yes ] || accessMay=true
-else
-	[ "$accessAll" = true ] && AgentsToolsContactsRecordSlug "$accessId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$accessId.md" || { echo "no such person" >&2 ; return 1 ; }
-	if AgentsToolsContactsTiersGiverMay "$accessId" ; then
-		accessMay=true
-	else
-		contactsTiersQuorum="$accessId"
-		! AgentsToolsContactsTiersGiverMay "$accessId" || { accessMay=true ; accessAsks=true ; }
-	fi
-fi
+case "${accessId:=$contactsTiersGiver}" in
+	"$contactsTiersGiver") ;;
+	role:*) [ "$accessAll" = true ] && [[ "$accessId" =~ ^role:[A-Za-z0-9._@/-]+$ ]] || { echo "no such role" >&2 ; return 1 ; } ;;
+	*) [ "$accessAll" = true ] && AgentsToolsContactsRecordSlug "$accessId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$accessId.md" || { echo "no such person" >&2 ; return 1 ; } ;;
+esac
+type AgentsToolsContactsKeywordMay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordMay.decl.include"
+AgentsToolsContactsKeywordMay "$accessId" || accessStatus=$?
+case "$accessStatus" in
+	0) accessMay=true ;;
+	1) contactsTiersQuorum="$accessId" ; ! AgentsToolsContactsTiersGiverMay "$accessId" || { accessMay=true ; accessAsks=true ; } ;;
+	2) return 2 ;;
+esac
 type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
 accessRows="$( AgentsToolsContactsKeywordAccess --access-card "$accessId" )" || return 2
+if [[ "$accessId" = role:* ]] ; then
+	type AgentsToolsContactsRole > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRole.decl.include"
+	AgentsToolsContactsRole "$accessId" "$accessRows" || { echo "no such role" >&2 ; return 1 ; }
+fi
 printf '%s\n' "$accessId" "$crName" "$crKeywords" "$accessRows" \
 	| PERSON_ALL="$accessAll" PERSON_MAY="$accessMay" PERSON_ASKS="$accessAsks" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPersonAccess.awk"

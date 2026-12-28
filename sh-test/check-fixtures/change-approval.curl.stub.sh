@@ -84,6 +84,7 @@ case "$rigMethod" in
 		printf '{"ok":true,"channel":"CRIG00001","ts":"%s"}\n' "$rigTs"
 	;;
 	*)
+		printf 'method=<%s> args=<%s> header=<%s>\n' "$rigMethod" "$*" "$rigHeader" >> /private/tmp/claude-501/-Users-myx-Workspaces-ws-myx-devops/e58a8df0-cf72-4c9f-a34d-601af50e9aae/scratchpad/stub.dbg
 		printf '{"ok":false,"error":"rig_unhandled"}\n'
 	;;
 esac

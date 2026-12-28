@@ -48,8 +48,9 @@ AgentsToolsMemberWaitDms(){
 			probeClientConvs="$( AgentsToolsConfigOption "$probeMember" --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
 			for probeClientConv in ${probeClientConvs//,/ } ; do
 				probeParts=$(( probeParts + 1 ))
-				type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
+				type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
 				if AgentsToolsMemberWaitSlackReadRendered "$probeMember" "client:$probeClientConv" conversation "$probePointer" "$probeOut.client" ; then
+					type AgentsToolsMemberWaitSlackTaggedPart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackTaggedPart.decl.include"
 					probeText="$probeText$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "client:$probeClientConv" "" "$probePointer" "$probeOut.client" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
 				else
 					probeFailed=$(( probeFailed + 1 ))
@@ -64,7 +65,6 @@ AgentsToolsMemberWaitDms(){
 				probeRoster="" ; IFS= read -r -d '' probeRoster < "$probeRosterFile" 2> /dev/null || :
 				while [ "${probeRoster%$'\n'}" != "$probeRoster" ] ; do probeRoster="${probeRoster%$'\n'}" ; done
 			else
-				type AgentsToolsCoordinatorCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.decl.include"
 			## The roster and the round's later reads call the sender and the settings in subshells: loaded here, each is parsed once a process.
 			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 			type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
@@ -72,6 +72,7 @@ AgentsToolsMemberWaitDms(){
 				## A roster one identity could not list is a partial one, used for what it names. A roster that lists nothing is a member
 				## with no DM; only a roster that could not be listed at all is a failure.
 				probeRosterRc=0
+				type AgentsToolsCommsSlackConversationsRoster > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSlackConversationsRoster.decl.include"
 				probeRoster="$( AgentsToolsCommsSlackConversationsRoster "$probeMember" --types im,mpim 2> /dev/null )" || probeRosterRc=$?
 				[ -z "$probeRoster" ] || [ -z "$probeRosterFile" ] || printf '%s\n' "$probeRoster" > "$probeRosterFile" 2> /dev/null || :
 			fi
@@ -142,9 +143,11 @@ AgentsToolsMemberWaitDms(){
 						{ type AgentsToolsMemberWaitCoreRosterListsUser > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreRosterListsUser.decl.include" ; AgentsToolsMemberWaitCoreRosterListsUser "$probeRoster" "$probeConv" ; } || probeWhat="dm-mentions"
 					fi
 					probeAsBot="" ; [ "$probeIdentity" != "bot" ] || probeAsBot=true
-					type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
+					type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
 					if MDAT_WAIT_READ_AS_BOT="$probeAsBot" AgentsToolsMemberWaitSlackReadRendered "$probeMember" "$probeConv" conversation "$probePointer" "$probeOut.dm" ; then
+						type AgentsToolsMemberWaitSlackTaggedPart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackTaggedPart.decl.include"
 						probeText="$probeText$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "$probeConv" "$probeWhat" "$probePointer" "$probeOut.dm" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
+						type AgentsToolsMemberWaitDmsEnterChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDmsEnterChat.decl.include"
 						AgentsToolsMemberWaitDmsEnterChat "$probeMember" "$probeConv" "$probeOut.dm"
 					else
 						probeFailed=$(( probeFailed + 1 ))
@@ -186,46 +189,3 @@ AgentsToolsMemberWaitDmsCachedNewestInto(){ ## variable, member, conversation, i
 	case "$cachedNewest" in [[:digit:]]*.[[:digit:]]*) printf -v "$1" '%s' "$cachedNewest" ;; esac
 	return 0
 }
-
-## A DM A PROBE READ ENTERS THE CHAT FILE of the session its member's messages enter, so the one file the immediate sources
-## share carries it and the run's next tool call has it in its digest. That session is the one the member's `wake:` marker names, else
-## its oldest live one (AgentsToolsWakeMarkerSession); no other session is guessed. The block's origin is `dm`, which the floor delivers to the
-## member it is addressed to (AgentsSessionChatRead.awk). Quiet and best effort: the probe's own return is unchanged by it.
-AgentsToolsMemberWaitDmsEnterChat(){ ## member, the conversation read, the rendering file
-	local enterMember="$1" enterConv="$2" enterRender="$3" enterSession="" enterSeen=""
-	[ -f "$enterRender" ] && [ -s "$enterRender" ] || return 0
-	## The waiting session itself while its own sources carry the member's marker: no process, and the common case.
-	case " ${waitSources:-} " in
-		*" wake:$enterMember "*)
-			enterSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-			## This probe's own return carries the message, so the file's block is marked delivered and never comes twice.
-			enterSeen="$enterMember"
-		;;
-	esac
-	if [ -z "$enterSession" ] ; then
-		type AgentsToolsWakeMarker > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.decl.include"
-		enterSession="$( AgentsToolsWakeMarkerSession "$enterMember" 2> /dev/null )" || return 0
-	fi
-	[ -n "$enterSession" ] || return 0
-	## The origin names the member the DM was read for, as a reply names its member: its floor delivers it to that member alone.
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
-	AgentsToolsSessionChatImport "$enterSession" "$enterConv" "$enterRender" "dm:$enterMember" "${enterSeen:--}"
-	return 0
-}
-
-## Keeps the newest DM a wait has returned as the session's pointer of the source (else the call's own, with no session).
-AgentsToolsMemberWaitDmsCommit(){ ## member, the file holding the newest ts
-	local commitTs="" commitKey
-	[ -f "$2" ] && IFS= read -r commitTs < "$2" || return 0
-	[ -n "$commitTs" ] || return 0
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
-	commitKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	if AgentsToolsSessionStoreSessionKnown "$commitKey" ; then
-		AgentsToolsSessionChatPointerSet "$commitKey" "dms:$1" "$commitTs"
-	else
-		printf '%s\n' "$commitTs" > "${2%.newest}.pointer" 2> /dev/null || :
-	fi
-	return 0
-}
-

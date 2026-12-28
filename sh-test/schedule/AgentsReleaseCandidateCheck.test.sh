@@ -31,7 +31,7 @@ IFS= read -r -d '' rigStubs <<'EOF' || :
 . "$rigPkg/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
 . "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
-. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 1
+. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThreadReleaseKeep.decl.include" ; . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 1
 . "$rigPkg/sh-lib/schedule/AgentsTools.ReleaseCandidate.decl.include" || exit 1
 AgentsToolsScheduleMemberFlags(){ return 0 ; }
 AgentsToolsScheduleThreadReleaseSpawn(){ printf 'spawn\n' >> "$rigLog" ; }

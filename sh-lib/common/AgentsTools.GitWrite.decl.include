@@ -56,7 +56,7 @@
 ## the guard parses them only where it needs them: GitCloneLands, GitPushLands, GitWriteStop (with GitWriteSeek),
 ## GitWriteRefused (with its message and grant) and GitGuardMake (with the PATH and BASH_ENV makers).
 ##
-## Sourced, never run. Functions only. Every part fails open: a fault in this file refuses a write it cannot judge, and
+## Sourced, never run. Functions only. Every part fails closed: a fault in this file refuses a write it cannot judge, and
 ## never lets one through, because an unjudged git command is exactly the case that cost a working day.
 ##
 

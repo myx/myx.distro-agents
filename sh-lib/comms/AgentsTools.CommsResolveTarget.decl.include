@@ -124,13 +124,13 @@ AgentsToolsCommsResolveTargetAddressFresh(){ ## address, acting member (optional
 	if [ -n "$freshClientMark" ] ; then
 		case "${2:-client-}" in
 			client-*) ;;
-			*) AgentsToolsCommsSlackOneWayLine "$1" "$2" ; return 3 ;;
+			*) type AgentsToolsCommsSlackOneWayLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackOneWayLine.decl.include" ; AgentsToolsCommsSlackOneWayLine "$1" "$2" ; return 3 ;;
 		esac
 	fi
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	if [ -n "$freshClientMark" ] || AgentsToolsCommsClientSide "${2:-}" ; then
 		case "${freshTarget%%:*}" in
-			event-track|event-alert|magic-team|human-owner|session-current|session-parent) AgentsToolsCommsSlackOneWayLine "$1" "${2:-}" ; return 3 ;;
+			event-track|event-alert|magic-team|human-owner|session-current|session-parent) type AgentsToolsCommsSlackOneWayLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackOneWayLine.decl.include" ; AgentsToolsCommsSlackOneWayLine "$1" "${2:-}" ; return 3 ;;
 		esac
 	fi
 	case "$freshTarget" in

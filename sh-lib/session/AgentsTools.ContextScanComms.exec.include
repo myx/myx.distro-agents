@@ -126,6 +126,7 @@
 				## Every DM is enumerated from Slack each pass; presence addresses it, and the vaneId test of thread targets only widens.
 				local dmRosterOutput="" dmRosterRc=0
 				if [ "$slackOwnCredentials" = "true" ] ; then
+					type AgentsToolsCommsSlackConversationsRoster > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSlackConversationsRoster.decl.include"
 					dmRosterOutput="$( export ENV_MAGIC_SWEEP_SLACK_LEG_DEADLINE="$slackLegDeadline" ; AgentsToolsCommsSlackConversationsRoster "$actingMember" $slackRosterIdentityArg \
 						"${slackRosterTypesArg[@]+"${slackRosterTypesArg[@]}"}" )" || dmRosterRc=$?
 				else
@@ -852,6 +853,7 @@
 				if AgentsToolsCommsSide "$actingMember" ; then
 					printf '**NOTE:** no scan was made -- EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD are not all set in this member’s own scope; this source is optional, is counted in no source total, and does not make the scan partial\n\n'
 				else
+					type AgentsToolsCommsOwnSideLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsOwnSideLine.decl.include"
 					printf '**NOTE:** no scan was made -- %s This source is optional, is counted in no source total, and does not make the scan partial\n\n' "$( AgentsToolsCommsOwnSideLine "$actingMember" mail --intern-op-client-sweep-input-scan )"
 				fi
 			elif [ "$emailFailed" = "true" ] ; then
@@ -896,6 +898,7 @@
 				if AgentsToolsCommsSide "$actingMember" ; then
 					printf '**NOTE:** no scan was made -- TRELLO_KEY/TRELLO_TOKEN are not both set in this member’s own scope; this source is optional, is counted in no source total, and does not make the scan partial\n\n'
 				else
+					type AgentsToolsCommsOwnSideLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsOwnSideLine.decl.include"
 					printf '**NOTE:** no scan was made -- %s This source is optional, is counted in no source total, and does not make the scan partial\n\n' "$( AgentsToolsCommsOwnSideLine "$actingMember" Trello --intern-op-client-sweep-input-scan )"
 				fi
 			elif [ "$trelloFailed" = "true" ] ; then

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ScheduleThreadControlKeep.decl.include -- the control session's keep-up.
+## Sourced, never run. Functions only.
+##
+
+## The control threads of a rig with no main loop: the pass starts the thread of each unfinished session with none alive, and says what it started. Never fails the pass.
+AgentsToolsScheduleThreadControlKeep(){
+	local keepLines="" keepSession keepWord keepPid keepWhy
+	keepLines="$(
+		set +e
+		type AgentsToolsSessionControlStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.decl.include" || exit 1
+		AgentsToolsSessionControlStartCheckWorkspace 2> /dev/null
+	)" || return 0
+	while read -r keepSession keepWord keepPid keepWhy ; do
+		case "$keepWord" in
+			started) printf 'control: started the thread of session %s\n' "$keepSession" ;;
+			failed) printf 'control: the thread of session %s could not be started: %s\n' "$keepSession" "$keepWhy" ;;
+		esac
+	done <<< "$keepLines"
+	return 0
+}

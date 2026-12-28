@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.EventTrackFeedPoll.decl.include -- the loop of one participant's own feed poster.
+## Sourced, never run. Functions only.
+##
+
+## Removes the feed the poster took once nothing in it is left unread; rc 0 when it went.
+AgentsToolsEventTrackFeedDrop(){ ## taken feed, bytes read from it
+	local dropSize
+	[ -f "$1" ] || return 1
+	dropSize="$(( $( wc -c < "$1" ) ))"
+	[ "${dropSize:-0}" -le "${2:-0}" ] || return 1
+	rm -f "$1"
+}
+
+## The loop AgentsToolsEventTrackFeedRun hands over to once a poster of its own is asked for; its arguments are that function's.
+AgentsToolsEventTrackFeedPoll(){ ## the participant's own session id, member, the session's thread, workspace (optional)
+	local LC_ALL=C
+	local runDir runFeed runTaken runOffset=0 runSize runNew runOpen="" runWas runSince=0 runPoll=4 runNow runCut runNap
+	local runWorkspace="${4:-}"
+	[ -n "$3" ] || return 0
+	[ -n "${MMDAPP:-}" ] || return 0
+	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include"
+	AgentsToolsEventTrackThread runDir "${1:-}" "$runWorkspace" || return 0
+	runFeed="$runDir/feed"
+	runTaken="$runDir/feed.posting"
+	## A hangup ends the poster only where it ends its run. A detached run ignores it (the
+	## spawn proxy's trap '' HUP, which the poster starts under), and its poster goes on with
+	## it: it is ended as its run ends, by the TERM its proxy sends. Where the hangup is not
+	## ignored, the run dies of it, and the poster posts what is open and ends, as on TERM.
+	local runHangup="HUP"
+	case "$( trap -p HUP )" in "trap -- '' "*) runHangup="" ;; esac
+	## THE SIGNAL ONLY ASKS: the trap notes it, and the loop posts what is open and ends between two of its steps, with the poster's
+	## own arguments. A window being posted when the signal lands is posted once, and never again by the end.
+	local runStop=""
+	trap 'runStop=yes' TERM INT $runHangup
+	## Its starter, the shell whose TERM ends it, read once. Once its parent is no longer that shell (a proxy ended by KILL),
+	## nothing would end it: it posts what is open and ends by itself.
+	local runSelf runStarter runEpoch0 runSecs0 runRound=0 runPipe runPipeOpen=""
+	runSelf="$( exec sh -c 'echo "$PPID"' )"
+	runStarter="$( ps -o ppid= -p "$runSelf" 2> /dev/null | tr -d ' ' )"
+	## A pipe of its own, nothing writing it: the wait between two polls is the shell's own timed read on
+	## it, no process. Without one, a sleep is started and waited for, as before.
+	{ runPipe="$( mktemp "$MMDAPP/.local/temp/mdat-etfeed.XXXXXX" )" ; rm -f "$runPipe" ; mkfifo "$runPipe" && exec 9<> "$runPipe" && runPipeOpen="yes" ; rm -f "$runPipe" ; } 2> /dev/null || :
+	## The clock is read once and counted on by the shell: an idle poll starts no process at all.
+	runEpoch0="$( date +%s )" ; runSecs0="$SECONDS"
+	type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
+	while : ; do
+		[ -z "$runStop" ] || { AgentsToolsEventTrackFeedPost "$2" "$3" "$runOpen" "$1" 1 "$runWorkspace" > /dev/null ; AgentsToolsEventTrackFeedDrop "$runTaken" "$runOffset" ; exit 0 ; }
+		## The starter gone is asked of the shell itself (kill -0) each poll; whether its parent is still that shell (a reused pid)
+		## is asked of ps once a minute.
+		runRound=$(( runRound + 1 ))
+		if [ "${runStarter:-1}" = 1 ] || ! kill -0 "$runStarter" 2> /dev/null \
+			|| { [ $(( runRound % 15 )) = 0 ] && [ "$( ps -o ppid= -p "$runSelf" 2> /dev/null | tr -d ' ' )" != "$runStarter" ] ; } ; then
+			AgentsToolsEventTrackFeedPost "$2" "$3" "$runOpen" "$1" 1 "$runWorkspace" > /dev/null ; AgentsToolsEventTrackFeedDrop "$runTaken" "$runOffset" ; exit 0
+		fi
+		## The feed taken at the last poll goes once all of it is read. A poll later, never at
+		## once: a write that opened the feed just before it was taken has landed by then.
+		! AgentsToolsEventTrackFeedDrop "$runTaken" "$runOffset" || runOffset=0
+		## One taken at a time, so no line is read twice. Its writers open the feed for each
+		## write, so the next write starts a new one.
+		[ -f "$runTaken" ] || [ ! -s "$runFeed" ] || { mv -f "$runFeed" "$runTaken" 2> /dev/null && runOffset=0 ; }
+		if [ -f "$runTaken" ] ; then
+			runSize="$( wc -c < "$runTaken" )"
+			if [ "${runSize:-0}" -gt "$runOffset" ] ; then
+				## Up to the last newline: a block being written is taken next time.
+				runNew="$( tail -c +"$(( runOffset + 1 ))" "$runTaken" | head -c "$(( runSize - runOffset ))" ; printf X )"
+				runNew="${runNew%X}"
+				runCut="${runNew%$'\n'*}"
+				if [ "$runCut" != "$runNew" ] ; then
+					runOffset=$(( runOffset + ${#runCut} + 1 ))
+					runWas="$runOpen"
+					## Into the open post; no line sends it early.
+					runOpen="$( AgentsToolsEventTrackFeedPost "$2" "$3" "${runOpen:+$runOpen$'\n'}$runCut" "$1" 0 "$runWorkspace" )"
+					## The 7 seconds count from the open post's first line: anew once that post went.
+					[ -n "$runWas" ] && [ "${runOpen%%$'\n'*}" = "${runWas%%$'\n'*}" ] || runSince=$(( runEpoch0 + SECONDS - runSecs0 ))
+				fi
+			fi
+		fi
+		runNow=$(( runEpoch0 + SECONDS - runSecs0 ))
+		## Fixed, never configured: the open post goes 7 seconds after its first line.
+		if [ -n "$runOpen" ] && [ $(( runNow - runSince )) -ge 7 ] ; then
+			AgentsToolsEventTrackFeedPost "$2" "$3" "$runOpen" "$1" 1 "$runWorkspace" > /dev/null
+			runOpen=""
+		fi
+		[ -z "$runStop" ] || continue
+		## Asleep no longer than the open post has left.
+		runNap="$runPoll"
+		[ -z "$runOpen" ] || [ $(( runSince + 7 - runNow )) -ge "$runNap" ] || runNap=$(( runSince + 7 - runNow ))
+		[ "$runNap" -ge 1 ] || runNap=1
+		if [ -n "$runPipeOpen" ] ; then read -t "$runNap" -u 9 2> /dev/null || : ; else sleep "$runNap" 2> /dev/null || : ; fi
+	done
+}

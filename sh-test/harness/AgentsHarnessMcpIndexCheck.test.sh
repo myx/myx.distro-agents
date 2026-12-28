@@ -78,7 +78,10 @@ rigAll(){
 rigInstall(){ ## workspace, executable for both server scripts (or empty for none)
 	local installCommon="$1/.local/myx/myx.common/os-myx.common/host/tarball/share/myx.common/bin/lib"
 	local installDistro="$1/.local/myx/myx.distro-agents/sh-scripts"
-	mkdir -p "$1/.local/agents" "$installCommon" "$installDistro"
+	mkdir -p "$1/.local/agents" "$installCommon" "$installDistro" "$1/.local/myx/myx.distro-.local/sh-lib" "$1/.local/myx/myx.distro-agents/sh-lib/harness"
+	## the servers' PATH is composed by the console's own include, and the index is summed over the reader's own file, both at the origin the scene runs
+	cp "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.decl.include" "$1/.local/myx/myx.distro-agents/sh-lib/harness/" || rigRefuse "the reader could not be installed"
+	cp "$rigOrigin/myx/myx.distro-.local/sh-lib/console-.local-path.include" "$1/.local/myx/myx.distro-.local/sh-lib/" || rigRefuse "the console's path include could not be installed"
 	[ -n "$2" ] || return 0
 	cp "$2" "$installCommon/agentMcpServer.Common" && cp "$2" "$installDistro/DistroAgentsTools.fn.sh" || rigRefuse "the rig's server stand-ins could not be installed"
 	chmod +x "$installCommon/agentMcpServer.Common" "$installDistro/DistroAgentsTools.fn.sh"
@@ -87,6 +90,13 @@ rigInstall(){ ## workspace, executable for both server scripts (or empty for non
 ## The servers run from $MDLT_ORIGIN (AgentsHarnessMcpConfig.decl.include, AgentsHarnessMcpConfigServersPrimary), and carry both MMDAPP and
 ## MDLT_ORIGIN: each scene below points the origin at its own workspace's .local, where rigInstall puts the stand-ins.
 rigOrigin="$MDLT_ORIGIN"
+## The composition takes a myx.common from PATH or $MYXROOT before the workspace's own: the scenes see the rig's installs only.
+rigPath=""
+while IFS= read -r -d : rigPathDir ; do
+	[ -x "$rigPathDir/myx.common" ] || rigPath="${rigPath:+$rigPath:}$rigPathDir"
+done <<< "$PATH:"
+PATH="$rigPath"
+unset MYXROOT
 echo "-- the primary composition, and the index the installer writes from it --"
 rigWs="$rigTmp/unit ws"
 printf '#!/bin/sh\nexit 0\n' > "$rigTmp/stand-in"
@@ -95,9 +105,15 @@ MMDAPP="$rigWs" ; MDLT_ORIGIN="$rigWs/.local" ; harnessMcpLoadedFor=""
 rigComputed="$( rigAll )"
 AgentsHarnessMcpConfigKeys
 rigAssert "with nothing indexed, the servers are computed" "$harnessMcpFrom" "the servers this workspace's installer registers, computed"
+## The declared PATH is composed from the host's login PATH, so its two fixed places are asserted and the rest is taken as read.
+AgentsHarnessMcpConfigResolve myx.distro
+rigServerPath="${harnessMcpResEnvVals[2]:-}"
+rigGuard="$rigWs/.local/agents/guard-bin"
+rigAssert "the servers' PATH leads with the git guard and holds the origin's sh-scripts" \
+	"$( case "$rigServerPath" in ("$rigGuard:"*":$rigWs/.local/myx/myx.distro-agents/sh-scripts:"*) printf yes ;; (*) printf '%s' "$rigServerPath" ;; esac )" yes
 rigAssert "both servers, as the installer registers them" "$rigComputed" \
 	"keys[0]=<myx.distro
-myx.common>|myx.distro:cmd[0]=<$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh> args[0] <--intern-mcp-server> <--run> env[0] <MMDAPP>=<$rigWs> <MDLT_ORIGIN>=<$rigWs/.local>X|myx.common:cmd[0]=<$rigWs/.local/myx/myx.common/os-myx.common/host/tarball/share/myx.common/bin/lib/agentMcpServer.Common> args[0] <--run> env[0] <MMDAPP>=<$rigWs> <MDLT_ORIGIN>=<$rigWs/.local>X|not-registered:cmd[3]=<> args[0] env[0]X"
+myx.common>|myx.distro:cmd[0]=<$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh> args[0] <--intern-mcp-server> <--run> env[0] <MMDAPP>=<$rigWs> <MDLT_ORIGIN>=<$rigWs/.local> <PATH>=<$rigServerPath> <BASH_ENV>=<$rigGuard/bash-env.sh>X|myx.common:cmd[0]=<$rigWs/.local/myx/myx.common/os-myx.common/host/tarball/share/myx.common/bin/lib/agentMcpServer.Common> args[0] <--run> env[0] <MMDAPP>=<$rigWs> <MDLT_ORIGIN>=<$rigWs/.local> <PATH>=<$rigServerPath> <BASH_ENV>=<$rigGuard/bash-env.sh>X|not-registered:cmd[3]=<> args[0] env[0]X"
 AgentsHarnessMcpConfigIndexWrite "$rigWs" || rigRefuse "the index writer failed outright"
 rigAssert "an index is written" "$( [ -f "$rigWs/.local/agents/mcp.servers.index" ] && printf yes || printf no )" yes
 rigAssert "it carries mode 0644" "$( LC_ALL=C ls -l "$rigWs/.local/agents/mcp.servers.index" | LC_ALL=C cut -c1-10 )" "-rw-r--r--"

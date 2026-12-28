@@ -4,9 +4,11 @@
 ## A frame, both ways, is one JSON object: {"sequence": n, "command": "...", "arguments": {...}}. A reply has the sequence of its request, a notification has 0, and a failure is `notify-error` with `message` and `detail`.
 ## What a rig knows and does comes from programs, each run with bash and answering one JSON object on its standard output. Exit 1 is a refusal, its last error line the reason; any other failure is a fault:
 ##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": [], "notices": [], "addresses": []}. `addresses` has each address a contact holds, and goes to nobody
-##   the tool program      `<program> <command>`, with {"person", "role", "keywordRole", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`. `role` is a group, `keywordRole` a role of `roles` below
+##   the tool program      `<program> <command>`, with {"person", "role", "keywordRole", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`. `role` is the product the window acts for, `keywordRole` a role of `roles` below, and both are empty for the whole rig
 ##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", "tiers": {<product>: <tier>}, "roles": {<role:id>: <title>}, "hidden": {<role>: [<feature>]}, ...}
-##                         `hidden` has the features of the Hub that are not there in a role: under an empty name for the whole rig, under `product` for the role of any product. A command of such a feature is not served in that role
+##                         `hidden` has the features of the Hub that are not there in a role: under an empty name for the whole rig, under `product` for the role of any product. It decides what is offered and sent, and goes to nobody
+## A window acts in one role: the whole rig (empty), a product the person stands in, or a role by keyword. It is named as `role` in `restore-session`, `sign-in-verify` and `act-as`, and one that is not held gives the first. All three answer `session-data`, all that the role shows.
+## `user` in it says what the page may draw: `role` with its tier as `type`, the `roles` {id, tier, title}, the `lists` of rig-portal-lists.list and the commands the role `offers`. A change goes to each window apart, for its role, and a command that is not offered is refused.
 ## A peer that read the tasks (`tasks-read`) gets `notify-tasks` with the lines, the changed `tasks` and the `gone` ones. One that read an output (`task-output`) gets each next piece as `notify-task-text`, to its end.
 ## It follows one output, that of its last ask. After a new connection it asks from the `next` it had, and misses nothing.
 ## `setup-read` answers `setup-data` before any sign-in: the look of the Hub for everyone, out of `setup.json` in the state folder, and its `stamp`. Who names the stamp it has, or got that setup on this connection, gets the stamp alone.
@@ -100,9 +102,12 @@ class ApiPeer:
         self.sendText = sendText
         self.keptToken = keptToken
         self.peerId = secrets.token_hex(16)
-        self.sessionHash = None
+        self.sessionHash = self.sessionToken = None
         self.personData = None
-        self.sentModel = None
+        ## what the page was told of the person, the role it acts in among it, and the rows it has
+        self.sentUser = self.sentModel = None
+        ## the role to go back to after a look
+        self.ownRole = ""
         self.sentTasks = None
         ## the output it follows, a task and a position, and the ask that named it
         self.followedOutput = None
@@ -124,9 +129,18 @@ class PortalApi:
             for listLine in listFile:
                 if listLine.strip() and not listLine.startswith("#"):
                     commandName, commandKind, minimumTier, concernWord, windowWord, featureWord = listLine.rstrip("\n").split("\t")
-                    if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS or concernWord not in ("device", "group", "role", "rig") or windowWord not in ("look", "own") or not re.fullmatch(r"-|hub-[a-z0-9-]+", featureWord):
+                    if commandKind not in ("api", "tool", "later") or minimumTier not in TIER_RANKS or concernWord not in ("device", "group", "role", "rig") or windowWord not in ("look", "own") or not re.fullmatch(r"-|hub-[a-z0-9-]+", featureWord):
                         raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
-                    self.commandRows[commandName] = (commandKind, minimumTier, concernWord, windowWord, featureWord)
+                    if commandKind != "later":
+                        self.commandRows[commandName] = (commandKind, minimumTier, concernWord, windowWord, featureWord)
+        self.listRows = []
+        with open(os.path.join(os.path.dirname(listPath), "rig-portal-lists.list"), encoding="utf-8") as listFile:
+            for listLine in listFile:
+                if listLine.strip() and not listLine.startswith("#"):
+                    listName, minimumTier, concernWord, featureWord = listLine.rstrip("\n").split("\t")
+                    if minimumTier not in TIER_RANKS or concernWord not in ("role", "rig") or not re.fullmatch(r"-|hub-[a-z0-9-]+", featureWord):
+                        raise ValueError("a wrong row in rig-portal-lists.list: %s" % listName)
+                    self.listRows.append((listName, minimumTier, concernWord, featureWord))
         self.sessionFile = os.path.join(stateRoot, "sessions.json")
         self.setupFile = os.path.join(stateRoot, "setup.json")
         self.modelProgram = modelProgram
@@ -185,7 +199,7 @@ class PortalApi:
             self.peerSet.difference_update(endedPeers)
         for apiPeer in endedPeers:
             with apiPeer.peerLock:
-                apiPeer.sessionHash = apiPeer.personData = apiPeer.sentModel = None
+                apiPeer.sessionHash = apiPeer.sessionToken = apiPeer.personData = apiPeer.sentUser = apiPeer.sentModel = None
                 self.expectAccount(apiPeer, reasonText)
 
     def expectAccount(self, apiPeer, reasonText, sequenceNumber=0):
@@ -217,10 +231,14 @@ class PortalApi:
         return dict(runProgram([self.toolProgram, commandName], inputData, TOOL_SECONDS)["arguments"], looker={"account": lookerData["account"], "name": lookerData.get("name", ""), "tier": lookerData["tier"]})
 
     def showPerson(self, apiPeer, personData):
-        ## the caller holds the lock of the peer. The page reads the roles of the person from the lists, so these go first
+        ## the caller holds the lock of the peer. A look begins in the first role of the person, and its end gives the own role back
+        roleName = apiPeer.sentUser["role"]
+        if "looker" in personData and "looker" not in apiPeer.personData:
+            apiPeer.ownRole, roleName = roleName, ""
+        elif "looker" in apiPeer.personData and "looker" not in personData:
+            roleName = apiPeer.ownRole
         apiPeer.personData = personData
-        self.sendChanges(apiPeer)
-        apiPeer.sendFrame("notify-user", {"user": self.userData(personData)})
+        self.sendChanges(apiPeer, roleName)
 
     def renewPerson(self, sessionHash):
         ## tells every window of the session what changed about the person it shows. The session of one whom the rig knows no more ends
@@ -246,7 +264,18 @@ class PortalApi:
                 if apiPeer.sessionHash == sessionHash and apiPeer.personData is shownData and newData != shownData:
                     self.showPerson(apiPeer, newData)
 
-    def startSession(self, apiPeer, sessionToken, personData, sequenceNumber):
+    def openRole(self, apiPeer, roleName, sequenceNumber):
+        ## the caller holds the lock of the peer. All that the role shows, in place of all that was there, so the tasks are asked for again
+        apiPeer.sentUser = self.userData(apiPeer.personData, roleName)
+        apiPeer.sentModel = self.visibleModel(apiPeer.personData, apiPeer.sentUser)
+        apiPeer.sentTasks = apiPeer.followedOutput = apiPeer.outputSequence = None
+        with self.apiLock:
+            expireMoment = self.sessionMap.get(apiPeer.sessionHash, {}).get("expires", 0)
+        apiPeer.sendFrame("session-data", dict(apiPeer.sentModel, session=apiPeer.sessionToken, expire=int(expireMoment), user=apiPeer.sentUser), sequenceNumber)
+        if self.modelFault:
+            apiPeer.sendFrame("notify-error", {"message": "model", "detail": self.modelFault})
+
+    def startSession(self, apiPeer, sessionToken, personData, roleName, sequenceNumber):
         if time.time() - self.modelMoment > 2 * READ_SECONDS:
             self.readModel()
         with apiPeer.peerLock:
@@ -257,15 +286,33 @@ class PortalApi:
                 sessionData["expires"] = time.time() + SESSION_SECONDS
                 self.writeSessions()
                 self.peerSet.add(apiPeer)
-            apiPeer.sessionHash = hashToken(sessionToken)
-            apiPeer.personData = personData
-            apiPeer.sentModel = self.visibleModel(personData)
-            apiPeer.sendFrame("session-data", dict(apiPeer.sentModel, session=sessionToken, expire=int(sessionData["expires"]), user=self.userData(personData)), sequenceNumber)
-            if self.modelFault:
-                apiPeer.sendFrame("notify-error", {"message": "model", "detail": self.modelFault})
+            apiPeer.sessionHash, apiPeer.sessionToken, apiPeer.personData = hashToken(sessionToken), sessionToken, personData
+            self.openRole(apiPeer, roleName, sequenceNumber)
 
-    def userData(self, personData):
-        userAnswer = {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": personData["tier"], "roles": personData.get("roles", {}), "hidden": personData.get("hidden", {})}
+    def userData(self, personData, roleName):
+        ## a role that is not held gives the first. Who has no tier in the team, but another role, has none for the whole rig
+        productNames = {groupData.get("id"): groupData.get("name", "") for groupData in self.modelData["groups"] if groupData.get("kind") == "product"}
+        roleList = [{"id": memberData["group"], "tier": personData.get("tiers", {}).get(memberData["group"].partition(":")[2], personData["tier"]), "title": productNames[memberData["group"]]}
+                    for memberData in self.modelData["members"] if memberData.get("account") == personData["account"] and memberData.get("group") in productNames]
+        roleList += [{"id": roleId, "tier": personData["tier"], "title": roleTitle} for roleId, roleTitle in personData.get("roles", {}).items()]
+        if personData["tier"] != "tier-moot" or not roleList:
+            roleList.insert(0, {"id": "", "tier": personData["tier"], "title": ""})
+        actingRole = next((roleData for roleData in roleList if roleData["id"] == roleName), roleList[0])
+        isProduct = actingRole["id"] in productNames
+        hiddenFeatures = set(personData.get("hidden", {}).get("product" if isProduct else actingRole["id"], ()))
+        if not isProduct and personData["tier"] in ("tier-owner", "tier-admin"):
+            ## who manages the people always has their list
+            hiddenFeatures.discard("hub-people")
+
+        def isOpen(minimumTier, concernWord, featureWord):
+            ## a tier held for a product opens nothing of the whole rig, and in its role nothing of the rig is there that needs an admin
+            return (featureWord not in hiddenFeatures and TIER_RANKS.get(personData["tier"] if concernWord == "rig" else actingRole["tier"], -1) >= TIER_RANKS[minimumTier]
+                    and not (isProduct and concernWord == "rig" and TIER_RANKS[minimumTier] >= TIER_RANKS["tier-admin"]))
+
+        userAnswer = {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": actingRole["tier"], "role": actingRole["id"], "roles": roleList,
+                      "lists": [listName for listName, minimumTier, concernWord, featureWord in self.listRows if isOpen(minimumTier, concernWord, featureWord)],
+                      "offers": [commandWord for commandWord, (commandKind, minimumTier, concernWord, windowWord, featureWord) in self.commandRows.items()
+                                 if minimumTier != "-" and (windowWord == "look" or "looker" not in personData) and isOpen(minimumTier, concernWord, featureWord)]}
         if "looker" in personData:
             userAnswer["looker"] = {"account": personData["looker"]["account"], "name": personData["looker"]["name"]}
         return userAnswer
@@ -293,10 +340,19 @@ class PortalApi:
                 self.modelFault = str(refusalError)
             self.modelMoment = startMoment
 
-    def visibleModel(self, personData):
-        modelData, accessRows = self.modelData, []
+    def shownGroups(self, personData, shownUser):
+        ## the groups whose rows the role shows: a product itself alone, for an admin all of them, else those the person stands in
+        if shownUser["role"] != "" and not shownUser["role"].startswith("role:"):
+            return {shownUser["role"]}
         if personData["tier"] in ("tier-owner", "tier-admin"):
-            groupIds = {groupData.get("id") for groupData in modelData["groups"]}
+            return {groupData.get("id") for groupData in self.modelData["groups"]}
+        return {memberData.get("group") for memberData in self.modelData["members"] if memberData.get("account") == personData["account"]}
+
+    def visibleModel(self, personData, shownUser):
+        ## what the role shows. A list it does not have gives no rows, and the rows of the others carry no ID of one
+        modelData, accessRows, shownLists, groupIds = self.modelData, [], shownUser["lists"], self.shownGroups(personData, shownUser)
+        isProduct = shownUser["role"] != "" and not shownUser["role"].startswith("role:")
+        if not isProduct and personData["tier"] in ("tier-owner", "tier-admin"):
             with self.apiLock:
                 accessRows = [{"id": "access:" + hashToken(requestAddress)[:16], "account": personData["account"], "kind": "access", "name": requestAddress, "note": requestData["provider"], "text": requestData["note"], "device": "", "since": requestData["since"], "item": ""}
                               for requestAddress, requestData in self.accessMap.items() if "dropped" not in requestData]
@@ -305,25 +361,31 @@ class PortalApi:
                                for requestId, requestData in self.requestMap.items() if requestData["state"] in ("open", "stuck") or requestData["by"] == personData["account"]]
                 accessRows += [{"id": requestId, "account": personData["account"], "kind": "feature-request", "name": requestData["name"], "note": requestData["title"], "text": requestData["note"], "device": "", "since": requestData["since"], "item": "", "person": requestData["person"], "keyword": requestData["keyword"]}
                                for requestId, requestData in self.featureMap.items() if "dropped" not in requestData]
-        else:
-            groupIds = {memberData.get("group") for memberData in modelData["members"] if memberData.get("account") == personData["account"]}
         linkRows = [linkData for linkData in modelData["links"] if linkData.get("group") in groupIds]
+        memberRows = [memberData for memberData in modelData["members"] if memberData.get("group") in groupIds]
         deviceIds = {linkData.get("device") for linkData in linkRows}
+        if "groups" not in shownLists:
+            ## nothing tells the rows of one person or session apart then, so each stands once. The tier in a row is the one held in its group
+            linkRows = list({linkData.get("device"): dict(linkData, group="") for linkData in linkRows}.values())
+            memberRows = list({memberData.get("account"): dict(memberData, group="", tier="") for memberData in memberRows}.values())
+        blankFields = {fieldName: "" for fieldName, listName in (("device", "sessions"), ("item", "dispatch")) if listName not in shownLists}
         return {
-            "groups": [groupData for groupData in modelData["groups"] if groupData.get("id") in groupIds],
-            "members": [memberData for memberData in modelData["members"] if memberData.get("group") in groupIds],
-            "links": linkRows,
-            "status": [statusData for statusData in modelData["status"] if statusData.get("device") in deviceIds],
-            "inbox": [actionData for actionData in modelData["inbox"] if actionData.get("account") == personData["account"]] + accessRows,
-            "notices": modelData["notices"] if personData["tier"] != "tier-moot" else [],
+            "groups": [groupData for groupData in modelData["groups"] if groupData.get("id") in groupIds] if "groups" in shownLists else [],
+            "members": memberRows if "people" in shownLists else [],
+            "links": linkRows if "sessions" in shownLists else [],
+            "status": [statusData for statusData in modelData["status"] if statusData.get("device") in deviceIds] if "sessions" in shownLists else [],
+            "inbox": [dict(actionData, **blankFields) for actionData in modelData["inbox"] if actionData.get("account") == personData["account"] and (not isProduct or not actionData.get("device") or actionData["device"] in deviceIds)] + accessRows,
+            "notices": modelData["notices"] if shownUser["type"] != "tier-moot" else [],
         }
 
-    def sendChanges(self, apiPeer):
+    def sendChanges(self, apiPeer, roleName=None):
+        ## with no role named the one it has stays, and the person is told only where something about them changed
         with apiPeer.peerLock:
             if apiPeer.personData is None:
                 return
-            oldModel, newModel = apiPeer.sentModel, self.visibleModel(apiPeer.personData)
-            apiPeer.sentModel = newModel
+            oldUser, newUser = apiPeer.sentUser, self.userData(apiPeer.personData, apiPeer.sentUser["role"] if roleName is None else roleName)
+            oldModel, newModel = apiPeer.sentModel, self.visibleModel(apiPeer.personData, newUser)
+            apiPeer.sentUser, apiPeer.sentModel = newUser, newModel
             if oldModel["groups"] != newModel["groups"]:
                 apiPeer.sendFrame("notify-groups", {"groups": newModel["groups"]})
             for listName, rowName, keyName in (("members", "member", "account"), ("links", "link", "device")):
@@ -342,6 +404,9 @@ class PortalApi:
             for listName in ("inbox", "notices"):
                 if oldModel[listName] != newModel[listName]:
                     apiPeer.sendFrame("notify-%s" % listName, {listName: newModel[listName]})
+            ## the page draws by it, so the rows are there first
+            if roleName is not None or oldUser != newUser:
+                apiPeer.sendFrame("notify-user", {"user": newUser})
 
     def watchLoop(self):
         checkMoment = time.time()
@@ -380,12 +445,12 @@ class PortalApi:
                 peerList = list(self.peerSet)
             for apiPeer in peerList:
                 with apiPeer.peerLock:
-                    personRank = TIER_RANKS[apiPeer.personData["tier"]] if apiPeer.personData else -1
-                    if apiPeer.sentTasks is not None and personRank >= TIER_RANKS[self.commandRows["tasks-read"][1]]:
+                    offeredCommands = apiPeer.sentUser["offers"] if apiPeer.sentUser else ()
+                    if apiPeer.sentTasks is not None and "tasks-read" in offeredCommands:
                         taskPeers.append(apiPeer)
                         ## named in the ask, so the end of one that is no longer among the newest is seen too
                         openTasks.update(taskData["id"] for taskData in apiPeer.sentTasks["tasks"] if taskData["state"] in ("running", "waiting"))
-                    if apiPeer.followedOutput is not None and personRank >= TIER_RANKS[self.commandRows["task-output"][1]]:
+                    if apiPeer.followedOutput is not None and "task-output" in offeredCommands:
                         outputPeers.setdefault(apiPeer.followedOutput, []).append(apiPeer)
             if taskPeers:
                 try:
@@ -437,7 +502,8 @@ class PortalApi:
                 raise ApiRefusal("a frame is an object with a whole number `sequence`, a text `command` and an object `arguments`")
             sequenceNumber, commandName, argumentData = frameData["sequence"], frameData["command"], frameData.get("arguments", {})
             actionName = argumentData.get("action")
-            commandRow = self.commandRows.get("%s:%s" % (commandName, actionName) if isinstance(actionName, str) else commandName)
+            commandWord = "%s:%s" % (commandName, actionName) if isinstance(actionName, str) else commandName
+            commandRow = self.commandRows.get(commandWord)
             if commandRow is None:
                 raise ApiRefusal("the command is not served")
             commandKind, minimumTier, concernWord, windowWord, featureWord = commandRow
@@ -449,7 +515,7 @@ class PortalApi:
                 if personStamp != self.contactStamp():
                     self.renewPerson(sessionHash)
             with apiPeer.peerLock:
-                personData, sentModel = apiPeer.personData, apiPeer.sentModel
+                personData, shownUser, sentModel = apiPeer.personData, apiPeer.sentUser, apiPeer.sentModel
             if windowWord == "own" and personData is not None and "looker" in personData:
                 raise ApiRefusal("you only look here")
             if minimumTier != "-":
@@ -457,21 +523,17 @@ class PortalApi:
                 if personData is None or sentModel is None:
                     self.expectAccount(apiPeer, "sign in", sequenceNumber)
                     return
-                highestTier = personData["tier"]
-                if concernWord != "rig":
-                    ## the tier held for a project counts for what is of that project, a lower one too. With no project named any may count, and the tool shows only what is of such a one
-                    concernedValue = argumentData.get(concernWord)
-                    isNamed = bool(concernedValue) and not (concernWord == "role" and str(concernedValue).startswith("role:"))
-                    projectTiers = [personData.get("tiers", {}).get(groupData["id"].partition(":")[2], highestTier) for groupData in sentModel["groups"] if groupData.get("kind") == "product" and (
-                        any(linkData.get("group") == groupData["id"] and linkData.get("device") == concernedValue for linkData in sentModel["links"]) if concernWord == "device"
-                        else groupData["id"] == concernedValue or (concernWord == "role" and not isNamed))]
-                    if not isNamed or not projectTiers:
-                        projectTiers.append(highestTier)
-                    highestTier = max(projectTiers, key=lambda tierName: TIER_RANKS.get(tierName, -1))
-                    if isNamed:
-                        personData = dict(personData, tier=highestTier)
-                if TIER_RANKS.get(highestTier, -1) < TIER_RANKS[minimumTier]:
+                countedTier = personData["tier"] if concernWord == "rig" else shownUser["type"]
+                ## the tier held for a product can only lower what is done to what is of that product
+                groupIds = ({str(argumentData.get("group"))} if concernWord == "group" else {linkData["group"] for linkData in self.modelData["links"] if linkData.get("device") == argumentData.get("device")} & self.shownGroups(personData, shownUser)
+                            if concernWord == "device" else ())
+                heldRanks = [TIER_RANKS.get(personData.get("tiers", {}).get(groupId.partition(":")[2], countedTier), -1) for groupId in groupIds if groupId.startswith("product:")]
+                if heldRanks and max(heldRanks) < TIER_RANKS.get(countedTier, -1):
+                    countedTier = next(tierName for tierName, tierNumber in TIER_RANKS.items() if tierNumber == max(heldRanks))
+                if TIER_RANKS.get(countedTier, -1) < TIER_RANKS[minimumTier]:
                     raise ApiRefusal("this needs %s" % minimumTier)
+                if commandWord not in shownUser["offers"]:
+                    raise ApiRefusal("the command is not served")
             if commandKind == "tool":
                 ## a group or a device the person cannot see is answered as one that does not exist
                 for argumentName, listName, keyName in (("group", "groups", "id"), ("device", "links", "device")):
@@ -479,18 +541,12 @@ class PortalApi:
                     if argumentValue is not None and not any(rowData.get(keyName) == argumentValue for rowData in sentModel[listName]):
                         raise ApiRefusal("no such %s" % argumentName)
                 argumentData.pop("session", None)
-                ## the role the person acts in, the group it holds for, or empty for the whole rig: what they look at, what the record says, and whose tier counts. A role by keyword opens features and changes no tier
-                roleName, keywordRole = argumentData.pop("role", ""), ""
-                if isinstance(roleName, str) and roleName.startswith("role:"):
-                    roleName, keywordRole = "", roleName
-                if keywordRole and keywordRole not in personData.get("roles", {}) or roleName != "" and not any(memberData.get("group") == roleName and memberData.get("account") == personData["account"] for memberData in sentModel["members"]):
-                    raise ApiRefusal("no such role")
-                if featureWord in personData.get("hidden", {}).get(keywordRole or ("product" if roleName else ""), []):
-                    raise ApiRefusal("the command is not served")
                 if commandName == "task-output":
                     with apiPeer.peerLock:
                         apiPeer.followedOutput, apiPeer.outputSequence = None, sequenceNumber
-                threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": personData, "role": roleName, "keywordRole": keywordRole, "arguments": argumentData}), daemon=True).start()
+                isKeyword = shownUser["role"].startswith("role:")
+                threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": dict(personData, tier=countedTier), "role": "" if isKeyword else shownUser["role"], "keywordRole": shownUser["role"] if isKeyword else "", "arguments": argumentData},
+                                                            None if windowWord == "own" else (shownUser["account"], shownUser["role"])), daemon=True).start()
             elif commandName == "setup-read":
                 try:
                     fileStat = os.stat(self.setupFile)
@@ -524,11 +580,16 @@ class PortalApi:
                     self.endSession(hashToken(sessionToken), str(refusalError))
                     self.expectAccount(apiPeer, str(refusalError), sequenceNumber)
                     return
-                self.startSession(apiPeer, sessionToken, personData, sequenceNumber)
+                self.startSession(apiPeer, sessionToken, personData, argumentData.get("role"), sequenceNumber)
+            elif commandName == "act-as":
+                with apiPeer.peerLock:
+                    ## unless it signed out meanwhile, and was told
+                    if apiPeer.personData is not None:
+                        self.openRole(apiPeer, argumentData.get("role"), sequenceNumber)
             elif commandName == "invalidate-session":
                 with apiPeer.peerLock:
                     endedHash = apiPeer.sessionHash
-                    apiPeer.sessionHash = apiPeer.personData = apiPeer.sentModel = None
+                    apiPeer.sessionHash = apiPeer.sessionToken = apiPeer.personData = apiPeer.sentUser = apiPeer.sentModel = None
                 self.dropPeer(apiPeer)
                 self.expectAccount(apiPeer, "signed out", sequenceNumber)
                 self.endSession(endedHash, "signed out")
@@ -568,7 +629,7 @@ class PortalApi:
         apiPeer.signInCount += 1
         if apiPeer.signInCount > SIGN_IN_TRIES:
             raise ApiRefusal("too many tries on this connection")
-        checkStamp = self.contactStamp()
+        checkStamp, roleName = self.contactStamp(), argumentData.pop("role", None)
         try:
             answerData = runProgram([self.signInPrograms[providerName], commandName.rpartition("-")[2], apiPeer.peerId, providerName], argumentData, 20)
         except ApiFault:
@@ -590,7 +651,7 @@ class PortalApi:
         sessionToken = secrets.token_urlsafe(32)
         with self.apiLock:
             self.sessionMap[hashToken(sessionToken)] = {"provider": providerName, "person": answerData, "stamp": checkStamp, "expires": time.time() + SESSION_SECONDS}
-        self.startSession(apiPeer, sessionToken, answerData, sequenceNumber)
+        self.startSession(apiPeer, sessionToken, answerData, roleName, sequenceNumber)
 
     def writeRequest(self, requestId, requestData):
         ## None drops it
@@ -663,8 +724,8 @@ class PortalApi:
                 if len(featureMap) != len(self.featureMap):
                     self.featureMap = featureMap
                     self.writeState(self.featureFile, featureMap)
-                openSessions = {apiPeer.sessionHash for apiPeer in self.peerSet} & {sessionHash for sessionHash, sessionData in self.sessionMap.items() if sessionData["person"]["account"] == personId}
-            ## the windows of the person follow at once, and not at the next check
+                openSessions = {apiPeer.sessionHash for apiPeer in self.peerSet} & {sessionHash for sessionHash, sessionData in self.sessionMap.items() if personId in (sessionData["person"]["account"], *sessionData["person"].get("roles", ()))}
+            ## the windows of the person, or of who has the role, follow at once, and not at the next check
             for sessionHash in openSessions:
                 try:
                     self.renewPerson(sessionHash)
@@ -702,7 +763,8 @@ class PortalApi:
             runProgram([self.toolProgram, commandName], inputData, TOOL_SECONDS)
         return {} if commandName == "feature-request" else partsFrame
 
-    def runTool(self, apiPeer, sequenceNumber, commandName, inputData):
+    def runTool(self, apiPeer, sequenceNumber, commandName, inputData, askedAs):
+        ## `askedAs` is the account and the role of a read. Its answer is for them alone
         try:
             if commandName in ("person-save", "person-drop", "person-suspend", "person-keyword", "person-request-answer", "person-request-drop"):
                 answerData = self.runRequest(commandName, inputData)
@@ -722,6 +784,8 @@ class PortalApi:
             if not isinstance(answerData.get("command"), str) or not isinstance(answerData.get("arguments"), dict):
                 raise ApiFault("the answer of the rig is no frame")
             with apiPeer.peerLock:
+                if askedAs is not None and (apiPeer.sentUser is None or askedAs != (apiPeer.sentUser["account"], apiPeer.sentUser["role"])):
+                    raise ApiRefusal("the role was changed")
                 apiPeer.sendFrame(answerData["command"], answerData["arguments"], sequenceNumber)
                 if commandName == "tasks-read" and not inputData["arguments"].get("before"):
                     apiPeer.sentTasks = answerData["arguments"]

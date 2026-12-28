@@ -286,14 +286,14 @@ rigAssert "the record closes with the verdict, who gave it and what was done" "$
 	"reply-received:approve:URIGOWNER:applied -- OK: replaced one occurrence in $rigWs/held/notes.md"
 rigAssert "one confirmation reply under the prompt, by the team bot: what was read and what was done" \
 	"$( rigPosts ):$( < "$rigDir/post.3.token" ):$( grep -c -F 'Read: `approve` by human-owner. The change is applied to `rig-ws:held/notes.md`, exactly as shown.' "$rigDir/post.3" 2> /dev/null ):$( rigHas "$rigDir/post.3" "\"thread_ts\":\"$( rigField question-ts )\"" )" "3:rig-bot-token-TEAM:1:yes"
-rigAssert "with the answered mark the tooling takes its own click answers off the prompt, and puts no cancelled mark on it" \
-	"$( rigReacted reactions.removed ):$( rigReacted reactions )" "+1 x:+1 x white_check_mark"
+rigAssert "with the answered mark the tooling takes its own click answers but the chosen one off the prompt, and puts no cancelled mark on it" \
+	"$( rigReacted reactions.removed ):$( rigReacted reactions )" "x:+1 x white_check_mark"
 rigAssert "and the prompt is edited to its first post's text without How to answer, the reply under it left as it is" \
 	"$( LC_ALL=C tr '\n' ' ' < "$rigDir/edited" ):$( rigHas "$rigDir/edit.$( rigField question-ts )" 'wants to change' ):$( rigHas "$rigDir/edit.$( rigField question-ts )" 'Raise the second word' ):$( rigHas "$rigDir/edit.$( rigField question-ts )" 'How to answer' ):$( rigHas "$rigDir/edit.$( rigField question-ts )" '@@ -1,4 +1,4 @@' )" "$( rigField question-ts ) :yes:yes:no:no"
 rigAssert "the item's Decisions hold the verdict" "$( grep -c -F -- "-> approve" "$rigData/board/running/$rigItem.md" )" 1
 rigRead
 rigAssert "a second read reports the same, and applies, says, takes off and edits nothing again" "$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' ):$( rigPosts ):$( rigBytes "$rigWs/held/notes.md" ):$( rigReacted reactions.removed ):$( awk 'END { print NR + 0 ; }' "$rigDir/edited" )" \
-	"VERDICT: approve:CHANGE: applied -- OK: replaced one occurrence in $rigWs/held/notes.md:3:alpha\\nBETA\\ngamma\\ndelta\\n:+1 x:1"
+	"VERDICT: approve:CHANGE: applied -- OK: replaced one occurrence in $rigWs/held/notes.md:3:alpha\\nBETA\\ngamma\\ndelta\\n:x:1"
 
 echo "-- 4. rejected: dropped, nothing applied, the prompt closed as the post of a discarded permission set is --"
 rigStart rejected
@@ -303,7 +303,7 @@ rigRead
 rigAssert "his ❌ is read as reject, and the change is dropped" "$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' )" "VERDICT: reject:CHANGE: dropped -- rejected, so nothing is applied to rig-ws:held/notes.md"
 rigAssert "what he wrote beside the click comes with it" "$( grep -c -F 'not this word' "$rigDir/read" )" 1
 rigAssert "nothing is applied" "$( rigBytes "$rigWs/held/notes.md" ):$( rigField status ):$( rigField verdict )" 'alpha\nbeta\ngamma\ndelta\n:reply-received:reject'
-rigAssert "its click answers are taken off, with the answered mark and as the prompt is closed, and it is marked" "$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" "+1 x +1 x:no_entry_sign"
+rigAssert "its click answers are taken off, with the answered mark and as the prompt is closed, and it is marked" "$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" "+1 +1:no_entry_sign"
 rigAssert "its post is edited to the same text without How to answer" \
 	"$( grep -c -F 'wants to change' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null )" "1:0"
 rigAssert "the reply under it, the change, is left as it is: the first post alone is edited, and nothing is deleted" \
@@ -345,7 +345,7 @@ rigRead
 rigAssert "the kept edit no longer fits exactly: nothing is applied, and the member is told to make the change again" "$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' )" \
 	"VERDICT: approve:CHANGE: not-applied -- $rigWs/held/notes.md has changed since this change was shown: its old_string matched 1 place(s) then and matches 2 now, so nothing was written. Make the change again: it is held and shown to him anew."
 rigAssert "the file is as the other change left it" "$( rigBytes "$rigWs/held/notes.md" )" 'alpha\nbetatwo\ngamma\nbeta\n'
-rigAssert "the change is dropped: its record closed, its prompt closed and marked" "$( rigField status ):$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" "reply-received:+1 x +1 x:no_entry_sign"
+rigAssert "the change is dropped: its record closed, its prompt closed and marked" "$( rigField status ):$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" "reply-received:x x:no_entry_sign"
 rigAssert "and he is told his approve was not applied, why, and that the member makes the change again" "$( LC_ALL=C awk -v wantedText="Read: \`approve\` by human-owner, and the change is not applied to \`rig-ws:held/notes.md\`: $rigWs/held/notes.md has changed since this change was shown: its old_string matched 1 place(s) then and matches 2 now, so nothing was written. It is dropped, and keeper-myx is told to make it again: it is then shown to you anew." -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalPostsHolding.awk" "$rigDir"/post.[0-9] 2> /dev/null )" 1
 rigStart later
 rigEdit edit "$rigWs/held/notes.md" beta BETA
@@ -460,6 +460,7 @@ rigAssert "a click and a reply by somebody else are no answer" "$( rigReadLine '
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-other-session )
 rigOp "$rigDir/answer" --answer-escalation --team-member magic-coordinator "$( rigId )" approve
 rigEnv=()
+{ echo DBG-answer ; cat "$rigDir/answer" ; } | cut -c1-600
 rigAssert "no member answers it through the team operation, the coordinator neither" "$( < "$rigDir/answer.rc" ):$( grep -c -F 'approve is not a verdict of this change, so nothing is applied' "$rigDir/answer" ):$( rigField status ):$( rigBytes "$rigWs/held/notes.md" )" '1:1:reply-pending:alpha\nbeta\ngamma\ndelta\n'
 rigThread "" "$( rigReply 000250 URIGOWNER 'ok, looks fine' )"
 rigRead
@@ -633,8 +634,8 @@ rigRead
 rigAssert "his 👍 approves it: the kept change is applied as it was shown, and the record closes" "$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' ):$( rigBytes "$rigWs/held/notes.md" ):$( rigField status )" \
 	"VERDICT: approve:CHANGE: applied -- OK: replaced one occurrence in $rigWs/held/notes.md:alpha\\nBETA\\ngamma\\ndelta\\n:reply-received"
 rigBeforeEdit="$rigDir/edit.$( rigField question-ts )"
-rigAssert "with the answered mark its click answers leave it, and it is edited to the one post it was without How to answer, its change still in it" \
-	"$( rigReacted reactions.removed ):$( rigReacted reactions ):$( rigHas "$rigBeforeEdit" 'wants to change' ):$( rigHas "$rigBeforeEdit" 'How to answer' ):$( rigHas "$rigBeforeEdit" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigBeforeEdit" 'Rework the rig widget' )" "+1 x:+1 x white_check_mark:yes:no:yes:yes"
+rigAssert "with the answered mark its click answers but the chosen one leave it, and it is edited to the one post it was without How to answer, its change still in it" \
+	"$( rigReacted reactions.removed ):$( rigReacted reactions ):$( rigHas "$rigBeforeEdit" 'wants to change' ):$( rigHas "$rigBeforeEdit" 'How to answer' ):$( rigHas "$rigBeforeEdit" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigBeforeEdit" 'Rework the rig widget' )" "x:+1 x white_check_mark:yes:no:yes:yes"
 rigAssert "and it is confirmed with one reply in its thread" \
 	"$(( $( rigPosts ) - rigBeforePosts )):$( grep -c -F 'Read: `approve` by human-owner. The change is applied to `rig-ws:held/notes.md`, exactly as shown.' "$rigDir/post.$( rigPosts )" 2> /dev/null ):$( rigHas "$rigDir/post.$( rigPosts )" "\"thread_ts\":\"$( rigField question-ts )\"" )" "1:1:yes"
 rigStart before-rejected
@@ -642,9 +643,9 @@ rigEdit edit "$rigWs/held/notes.md" beta BETA "Raise the second word"
 rigBefore
 rigThread "$( rigClick x URIGOWNER )" ""
 rigRead
-rigAssert "rejected: dropped, nothing applied, its click answers taken off, and it is marked" \
+rigAssert "rejected: dropped, nothing applied, its click answers but the chosen one taken off, and it is marked" \
 	"$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' ):$( rigBytes "$rigWs/held/notes.md" ):$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" \
-	'VERDICT: reject:CHANGE: dropped -- rejected, so nothing is applied to rig-ws:held/notes.md:alpha\nbeta\ngamma\ndelta\n:+1 x +1 x:no_entry_sign'
+	'VERDICT: reject:CHANGE: dropped -- rejected, so nothing is applied to rig-ws:held/notes.md:alpha\nbeta\ngamma\ndelta\n:+1 +1:no_entry_sign'
 rigBeforeEdit="$rigDir/edit.$( rigField question-ts )"
 rigAssert "its post is edited to the one post it was, without How to answer: the change, the task, the session and who asked stay in it" \
 	"$( rigHas "$rigBeforeEdit" 'wants to change' ):$( rigHas "$rigBeforeEdit" 'How to answer' ):$( rigHas "$rigBeforeEdit" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigBeforeEdit" '+BETA' ):$( rigHas "$rigBeforeEdit" 'Rework the rig widget' ):$( rigHas "$rigBeforeEdit" '5e55104a' ):$( rigHas "$rigBeforeEdit" 'Asked by' )" "yes:no:yes:yes:yes:yes:yes"

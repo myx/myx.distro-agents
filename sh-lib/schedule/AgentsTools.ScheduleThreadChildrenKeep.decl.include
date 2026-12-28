@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ScheduleThreadChildrenKeep.decl.include -- the children index keep-up.
+## Sourced, never run. Functions only.
+##
+
+## The children lists of a rig with no main loop: the pass repairs them when the mark's age passes MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS (0 for never). Never fails the pass.
+AgentsToolsScheduleThreadChildrenKeep(){
+	local keepEvery="${MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS:-300}" keepAt=""
+	case "$keepEvery" in ''|*[!0-9]*) keepEvery=300 ;; esac
+	[ "$keepEvery" -gt 0 ] || return 0
+	[ -d "$MMDAPP/.local/agents/spawned" ] || return 0
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	AgentsToolsFileMtime keepAt "$MMDAPP/.local/agents/children/.indexed" || keepAt=""
+	case "$keepAt" in ''|*[!0-9]*) keepAt=0 ;; esac
+	[ $(( ${agentsSchedulePassNow:-$( date +%s )} - keepAt )) -ge "$keepEvery" ] || return 0
+	type AgentsToolsChildrenIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ChildrenIndex.decl.include"
+	AgentsToolsChildrenIndex "$MMDAPP" > /dev/null 2>&1 || :
+	return 0
+}

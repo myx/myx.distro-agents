@@ -284,23 +284,76 @@ AgentsToolsRigFlowClientStart(){ ## no arguments
 
 ## With the setting MDAT_RIG_REPORT_SESSIONS=yes: the spawn records of this workspace that changed since the last report are kept as one `session` message each (`sessionId`, `status` running, ended or failed, `member`,
 ## `startedAt`), for the next round to send. Nothing of a record’s description or comment goes, and a one-off plain agent is never announced. The first report has no earlier one, and announces the sessions that run now
-## and none of the history. Without the setting nothing is read and nothing kept. The stamp of the report is made before the records are read, so a record that changes meanwhile is read again next time.
+## and none of the history. Without the setting nothing is read and nothing kept. The report's stamp is made before the records are read, so a record that changes meanwhile is read again next time. The store's stamp
+## (AgentsSpawnedStoreStampInto), read before the walk and kept beside the report state, returns before the walk while the store is unchanged.
 AgentsToolsRigFlowClientReport(){ ## no arguments
 	local reportDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow" reportStamp reportFiles=() reportFile reportRow reportId reportState reportMember reportStarted reportFirst=""
+	local reportNow="" reportStoreStamp="" reportStoredStamp="" reportKnownFile reportRowsFile="" reportOldFind=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	[ "$( AgentsToolsConfigOption magic-team --select MDAT_RIG_REPORT_SESSIONS 2> /dev/null || : )" = yes ] || return 0
 	mkdir -p "$reportDir" || return 1
+	type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	reportNow="$( date +%s )" || :
+	AgentsSpawnedStoreStampInto reportStoreStamp "$MMDAPP"
+	case "$reportStoreStamp" in ''|*[!0-9]*) reportStoreStamp="" ;; esac
+	[ -z "$reportStoreStamp" ] || [ "$reportStoreStamp" -lt "$reportNow" ] || reportStoreStamp=""
+	reportStoredStamp=""
+	{ IFS= read -r reportStoredStamp < "$reportDir/reported.spawn-stamp" ; } 2> /dev/null || :
+	case "$reportStoredStamp" in ''|*[!0-9]*) reportStoredStamp="" ;; esac
+	if [ -f "$reportDir/reported.stamp" ] && [ -n "$reportStoreStamp" ] && [ "$reportStoreStamp" = "$reportStoredStamp" ] ; then return 0 ; fi
 	reportStamp="$( mktemp "$reportDir/reported.XXXXXX" )" || return 1
+	reportNow="$( date +%s )" || :
+	AgentsSpawnedStoreStampInto reportStoreStamp "$MMDAPP"
+	case "$reportStoreStamp" in ''|*[!0-9]*) reportStoreStamp="" ;; esac
+	[ -z "$reportStoreStamp" ] || [ "$reportStoreStamp" -lt "$reportNow" ] || reportStoreStamp=""
+	reportKnownFile="$reportDir/reported.rows"
 	[ -f "$reportDir/reported.stamp" ] || reportFirst=yes
-	while IFS= read -r reportFile ; do
-		[ -z "$reportFile" ] || reportFiles+=( "$reportFile" )
-	done < <( if [ -n "$reportFirst" ] ; then find "${MMDAPP:-/nonexistent}/.local/agents/spawned" -maxdepth 2 -name '*.spawn.md' 2> /dev/null ; else find "${MMDAPP:-/nonexistent}/.local/agents/spawned" -maxdepth 2 -name '*.spawn.md' -newer "$reportDir/reported.stamp" 2> /dev/null ; fi )
-	if [ "${#reportFiles[@]}" -gt 0 ] ; then
-		while IFS=$'\t' read -r reportId reportState reportMember reportStarted ; do
-			[ -n "$reportId" ] || continue
-			[ -z "$reportFirst" ] || [ "$reportState" = running ] || continue
-			AgentsToolsRigFlowClientSay session <<< "$( printf 'sessionId: %s\nstatus: %s\nmember: %s\nstartedAt: %s' "$reportId" "$reportState" "$reportMember" "$reportStarted" )" > /dev/null || { rm -f "$reportStamp" ; return 1 ; }
-		done < <( LC_ALL=C awk -F': ' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFlowClientSessionRows.awk" "${reportFiles[@]}" )
+	if [ -n "$reportFirst" ] || [ -n "$reportStoreStamp" ] ; then
+		reportRowsFile="$( mktemp "$reportDir/reported.rows.XXXXXX" )" || { rm -f "$reportStamp" ; return 1 ; }
+		while IFS= read -r reportFile ; do
+			[ -z "$reportFile" ] || reportFiles+=( "$reportFile" )
+		done < <( find "${MMDAPP:-/nonexistent}/.local/agents/spawned" -maxdepth 2 -name '*.spawn.md' 2> /dev/null )
+		if [ "${#reportFiles[@]}" -gt 0 ] ; then
+			LC_ALL=C awk -F': ' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFlowClientSessionRows.awk" "${reportFiles[@]}" > "$reportRowsFile"
+		fi
+		if [ -n "$reportFirst" ] ; then
+			while IFS=$'\t' read -r reportId reportState reportMember reportStarted ; do
+				[ -n "$reportId" ] || continue
+				[ "$reportState" = running ] || continue
+				AgentsToolsRigFlowClientSay session <<< "$( printf 'sessionId: %s\nstatus: %s\nmember: %s\nstartedAt: %s' "$reportId" "$reportState" "$reportMember" "$reportStarted" )" > /dev/null || { rm -f "$reportStamp" ${reportRowsFile:+"$reportRowsFile"} ; return 1 ; }
+			done < "$reportRowsFile"
+		elif [ -f "$reportKnownFile" ] ; then
+			while IFS=$'\t' read -r reportId reportState reportMember reportStarted ; do
+				[ -n "$reportId" ] || continue
+				AgentsToolsRigFlowClientSay session <<< "$( printf 'sessionId: %s\nstatus: %s\nmember: %s\nstartedAt: %s' "$reportId" "$reportState" "$reportMember" "$reportStarted" )" > /dev/null || { rm -f "$reportStamp" ${reportRowsFile:+"$reportRowsFile"} ; return 1 ; }
+			done < <( LC_ALL=C awk 'FILENAME == ARGV[1] { seenRow[$0] = 1 ; next ; } ! ($0 in seenRow) { print ; }' "$reportKnownFile" "$reportRowsFile" )
+		else
+			reportOldFind=yes
+		fi
+	else
+		reportOldFind=yes
 	fi
-	mv -f "$reportStamp" "$reportDir/reported.stamp"
+	if [ -n "$reportOldFind" ] ; then
+		reportFiles=()
+		while IFS= read -r reportFile ; do
+			[ -z "$reportFile" ] || reportFiles+=( "$reportFile" )
+		done < <( find "${MMDAPP:-/nonexistent}/.local/agents/spawned" -maxdepth 2 -name '*.spawn.md' -newer "$reportDir/reported.stamp" 2> /dev/null )
+		if [ "${#reportFiles[@]}" -gt 0 ] ; then
+			while IFS=$'\t' read -r reportId reportState reportMember reportStarted ; do
+				[ -n "$reportId" ] || continue
+				AgentsToolsRigFlowClientSay session <<< "$( printf 'sessionId: %s\nstatus: %s\nmember: %s\nstartedAt: %s' "$reportId" "$reportState" "$reportMember" "$reportStarted" )" > /dev/null || { rm -f "$reportStamp" ${reportRowsFile:+"$reportRowsFile"} ; return 1 ; }
+			done < <( LC_ALL=C awk -F': ' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFlowClientSessionRows.awk" "${reportFiles[@]}" )
+		fi
+	fi
+	mv -f "$reportStamp" "$reportDir/reported.stamp" || { rm -f "$reportStamp" ${reportRowsFile:+"$reportRowsFile"} ; return 1 ; }
+	if [ -n "$reportRowsFile" ] ; then
+		mv -f "$reportRowsFile" "$reportKnownFile" || rm -f "$reportRowsFile"
+	else
+		rm -f -- "$reportKnownFile"
+	fi
+	if [ -n "$reportStoreStamp" ] ; then
+		printf '%s\n' "$reportStoreStamp" > "$reportDir/reported.spawn-stamp" 2> /dev/null || :
+	else
+		rm -f -- "$reportDir/reported.spawn-stamp" 2> /dev/null || :
+	fi
 }

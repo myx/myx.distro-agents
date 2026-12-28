@@ -187,6 +187,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 8. Installation and integrations
 
+
 - `install-integrations-order`: `--make-workspace-integrations` runs `--intern-directory-register`, `--make-console-command`, part one of `--install-workspace-integrations`, `--intern-member-home-register`, `--make-harness-indices`, part two, then `--install-workspace-restrictions` only where the reroute hook exists.
 - `install-mcp-registration`: MCP registration targets this workspace only and writes no `env`: a host starts the server with workspace variables unset. A command path with a `myx.common` component is pruned by the myx.common writers.
 - `install-mcp-json-upsert`: `sh-lib/mcp/AgentsMcpServerJsonUpsert.awk` takes `MYX_MCPUPSERT_TOPKEY`, `_ENTRYKEY`, `_COMMAND`, optional `_ARGS` and `_ENV` through `ENVIRON`. It prints the spliced document, and fails closed with exit 1 and empty stdout.
@@ -201,6 +202,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `install-member-discovery`: `AgentsToolsInstall` runs `ListDistroProjects` and `ListDistroDeclares` in-process with the index tier set to source. A scan that selects no project removes nothing, and an empty member set is never read as every member gone.
 - `install-vscode-folder-links`: `AgentsToolsVscodeFolderLinks <workspace> <authoritative path> <slot> <context> [also-root]` links a slot into every folder the generated `.code-workspace` lists, because the workspace root is never a VS Code folder.
 - `install-deepseek-plugin`: The DeepSeek Harness row names a plugin, so the desktop profile must carry `@deepseek-ai/dsh-mcp-client`, installed before the row. A hand-installed row with the id `myx-distro-mcp` is adopted.
+- `duty-note-chapter`: `AgentsToolsDutyNote <file>` is the one writer of the `# Magic-Team duty note` section, filled from `sh-lib/templates/claude-md.duty-note.section.format.md`. The note goes first. A current note ends where its own text ends. An outdated one runs to the next `# ` heading, or takes only its own paragraphs where none follows. Outdated text with a later heading still takes the lines before it.
 
 ## 9. Hooks and workspace restrictions
 
@@ -249,6 +251,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `console-contact-holders`: The Contacts root shows a level `Holders by scope`, with one table of holders for each scope with an entry, read from `--manager-team-data-holders [<scope>]` by the one holds rule, and a contact page with its tier and scope tiers.
 
 ## 11. Spawning and sessions
+
 
 
 
@@ -353,6 +356,10 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `idle-wait-going-idle`: A duty's `--idle-wait` writes the `wait going idle` milestone as the Wait tool's start does (`AgentsHarnessCheckpointIdleWait`), so the schedule's dismissal reads an idle duty as `waiting`.
 - `session-projects-ifs`: `AgentsToolsSessionProjectsAppend` writes the registered words space-joined, whatever IFS its caller set. `AgentsToolsSessionProjectsRebuilt` reads the record by lines under the default IFS, so the words reach `ListDistroProjects` as separate arguments. The read keeps an unterminated last line and returns rc 1 on an empty record file.
 - `session-get-projects`: `DistroAgentsSession.fn.sh --get-session-projects` prints the project ids the call's session registered, one a line, and returns 0 with nothing for a session with no registration. It reads the session through `AgentsToolsThisSessionNeedSession`, the chain the operations of ThisSession keep (`MDAT_SESSION_ID` first).
+- `session-add-projects`: `--add-session-projects` registers only where the member's session holds Read on every selected project folder. Otherwise it records one refusal, hands back its REFUSAL-ID with the request that lifts it, and registers nothing. Words that select no project are registered as given.
+- `session-project-info`: `--get-session-project-info <lookup>` prints what the distro answers for the registered projects: names, declares, provides, merged-provides, keywords, merged-keywords, required, affected or sequence. No lookup changes the registration.
+- `spawn-project-keys`: a start takes the `ListDistroProjects` selector words. The dispatch document keeps them as `mdsc-project-selector` and the selected ids as `mdsc-select-projects`. Words that select no project refuse the start before anything is made.
+- `spawn-project-chapter`: a start with selector words puts the duty note chapter in each selected project. Where the new member does not hold Read there, a call acting as `magic-coordinator` with a dispatch document asks one Permission set for the whole words and does not wait. Any other start warns. The acting identity decides this, never a member name the call passes.
 
 ## 12. The main loop, schedule and duties
 
@@ -466,6 +473,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 15. Harness tools
 
+
 - `harness-tool-four-sites`: Each tool has four sites: the declaration in `AgentsHarnessTools.json` (loaded into `harnessToolsJson`), and in the core the announce arm, the dispatch arm and the function. `AgentsHarnessRunTool` refuses any top-level key the declaration does not name.
 - `harness-tools-literal-gotchas`: The tools literal is one single-quoted bash string: an English possessive closes it (`HARNESS_PARSES`). A missing comma passes `bash -n` and fails only at the endpoint as a 400 (`HARNESS_TOOLS_JSON`).
 - `harness-bash-tool-watchdog`: The `Bash` watchdog `sleep` must redirect `>/dev/null`, or it holds the capture pipe for the whole timeout. Darwin has no `timeout` binary, so the shell watchdog is the live path.
@@ -502,6 +510,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `wait-mentions-probe`: `mentions:<member>` is one `search.messages` call from the source's pointer, under the member's own user token, else the identity `WAIT_MENTIONS_SEARCHER` names. Where neither may search it is rc 4 and an error, never an empty result. On a team rig the comms thread searches and the Wait reads the cache; an unserved folder is rc 5.
 - `wait-result-steps`: A RECEIVED result is committed once before its first line is printed. The seen reaction goes on every message handed over, and a failed reaction never stops the wait. `WAIT-NEVER-READ` is built by subtracting one list from another, so a skip the wait takes prints like a source that could not be read.
 - `report-route-team-channel`: A report its run record routes to `magic-team` is sent with `--told` (`routeTold`, `AgentsHarnessReportRoute`), so the send keeps the channel and never reroutes it into a direct conversation.
+- `this-session-project-operations`: ThisSession takes `get-session-projects` with no parameter, `add-session-projects` with the selector words in `message`, and `get-session-project-info` with the lookup in `message`.
 
 ## 16. Team data, board and inbox
 
@@ -588,7 +597,6 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 18. Slack
 
-
 - `slack-library-include`: Non-member Slack code is in `sh-lib/slack/AgentsTools.CommsSlack.decl.include`, a library run through `AgentsToolsCommsSlackRun`. `--intern-op-slack-call` installs and clears its own `EXIT` trap, so its callers install none.
 - `slack-event-track-member-send`: A member's send into the event-track channel drains the channel's queue and waits out the 7 s window first; `AgentsEventTrackMemberSendCheck` guards it.
 - `slack-target-resolver`: `AgentsToolsCommsResolveTargetAddress` is the one resolver of target grammar. A bare conversation id (9 or more uppercase letters and digits, first a letter) posts at top level and is never repaired. Any other unknown word fails the send.
@@ -666,7 +674,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `slack-unreachable-members`: A send prints `SENT_MESSAGE_UNREACHABLE_MEMBERS` for addressees with no live run, from one read of the spawned-sessions registry (`AgentsToolsSpawnedOpenRecordsOf`). The post itself is unchanged.
 - `slack-delete-limits`: `--slack-delete-message` deletes at most five targets a call; more needs `--bulk-confirmed`. It refuses the question of an open ask and any message with replies, because Slack cannot restore a deletion. Stdout is `DELETE_TARGET`, `DELETE_STATE`, then the raw response.
 - `slack-file-fetch-cache`: `--slack-file-fetch` with `--channel` and the message ts goes through the comms cache (`AgentsToolsCommsCacheSlackFile`); a miss falls to the direct fetch. The partial download lives in one subshell so its trap cannot replace the caller's.
-- `slack-identities-store`: `AgentsTools.SlackIdentities.decl.include` alone owns `<workspace>/.local/agents/cache/slack-identities.cache`: a generation line, then rows `member=user id=handle=real name=display name=workspace domain`, `-` for a missing value. A mention renders only for a `U` or `W` account id, re-resolved once per lock cycle.
+- `slack-identities-store`: `AgentsTools.SlackIdentities.decl.include` and `AgentsTools.SlackIdentitiesCommsSlackMentionUserId.decl.include` alone own `<workspace>/.local/agents/cache/slack-identities.cache`: a generation line, then rows `member=user id=handle=real name=display name=workspace domain`, `-` for a missing value. A mention renders only for a `U` or `W` account id, re-resolved once per lock cycle.
 - `slack-sender-mark`: `--intern-op-slack-call` marks each person in a response from the contact store: `user_record` in raw JSON, `[sender: ...]` in line form. An unknown account is recorded on contact from its profile; team accounts are never marked.
 - `slack-reaction-signals`: A reaction on a team post by a person of sufficient tier marks the posting session for the retro (`AgentsSessionLearnAdd`), and a negative, accepted or unclassed one is told to the posting run at once. A reaction on an open ask's question is its answer, and a number emoji names the option.
 - `slack-scan-floors`: `--intern-op-session-context-scan` keeps no position; each source reads from the caller's floor, else the pass cut-off. It pages with `--page-until`, not `--oldest`, so thread parents older than the cut-off are seen. `ENV_MAGIC_SWEEP_<LEG>_LEG_SECONDS` bounds each leg's launch.
@@ -752,6 +760,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 21. Permission refusals and grants
 
+
 - `permission-refusal-record`: A refused harness call writes `.local/agents/sessions/<id>/refusal-<uuid>.md` through `--intern-op-permission-refusal-log`, and its result carries `REFUSAL-ID:`.
 - `permission-shown-target`: A permission post shows its target as `<place>:<relative path>`, never the absolute path beside it. A place name is never guessed back from a path.
 - `permission-grant-keys`: Grants are keyed by session, member, tool and target, taken from the record, never the ask's text. Allow-once is spent by `mkdir consumed/<id>` and lapses after `MDAT_PERMISSION_ONCE_TTL`.
@@ -783,6 +792,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `batchtools-never-denied`: `BatchTools` and `CheckList` have no permission gate: a deny row for either never refuses the tool. Each call inside a batch is its own request, so a tool the session denies is still refused as a batch entry. A batch's inner request is handed `MDAT_MCP_SCRATCH_ROOT` and unsets it at once; a minted root-harness session's `BatchTools` call gets no reply without it.
 
 - `contact-grant-end-writers`: `--extend-contact-grant` is for the console and `magic-coordinator` only, and sets the end n seconds from now.
+- `permission-set-project-entry`: an approved set with `project:` lines also registers each line's words in the session, once each, and puts the duty note chapter in the selected projects. It adds no grant row for a project: the path rows of the set are the grant.
 
 ## 22. Test instruments
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the two store classes' retention (sh-lib/session/AgentsTools.SessionStore.Write.decl.include): one function owns the
+## Behavioural check on the two store classes' retention (sh-lib/session/AgentsTools.SpawnedRetentionRun.decl.include): one function owns the
 ## fallback of 30 and reads each class's own key, neither prune reads a setting or invents a number, and the keys never cross.
 ## Held here, on a rig store of its own:
 ##   1. the resolver answers 30 for each class with neither key set
@@ -14,7 +14,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigHere="$rigPackage/sh-lib"
-rigWrite="$rigPackage/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+rigWrite="$rigPackage/sh-lib/session/AgentsTools.SpawnedRetentionRun.decl.include"
 rigHouse="$rigPackage/sh-lib/board/AgentsTools.BoardHousekeeping.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

@@ -88,8 +88,8 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 	## All three registries ride in the scan's output because the round that reads the board also needs to know who can be spawned, what is
 	## actually running and what is waiting on an answer. The rescan is what keeps each one a cache rather than a record anyone maintains by
 	## hand. The instruction to poll these and compare them with the board's own running items lives in magic-team.advance.routine.
-	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 	printf '\n'
+	type AgentsToolsRegistriesRenderPlain > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistriesRenderPlain.decl.include"
 	AgentsToolsRegistriesRenderPlain "team members" team-members "member workspace link-kind skillset-path" || :
 	## THE TABLE OF SESSIONS shows every live session and each session a running, review, blocked or parked item names (by its blocked-on, for the last two), newest first; the ended ones nothing names are one counted line.
 	printf '%s\n' "$roundSessions" | awk -v namedText="$roundNamed " -v registryPath="$MMDAPP/.local/agents/spawned-sessions.registry" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardRoundSessions.awk" || :

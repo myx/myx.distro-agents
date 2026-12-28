@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CommsSlackOneWayLine.decl.include -- the refusal line of a one-way address. Sourced, never run.
+##
+
+## The line that refuses an address on the side it does not work on.
+AgentsToolsCommsSlackOneWayLine(){ ## address as given, acting member (optional)
+	local wayAlias="${1#client:}" wayRan="" wayOp="a DistroAgentsSlack.fn.sh operation"
+	wayAlias="${wayAlias%%:*}"
+	case "${2:-}:$1" in
+		client-*:*|:*) ;;
+		*:client:*)
+			printf "'%s' is refused: a client: address connects to the other organisation of a client-* member, and %s is not one, so there is no other organisation for it to reach.\n" "$1" "$2"
+			return 0
+		;;
+	esac
+	case "${MDAT_COMMS_OP:-}" in
+		--client-comms-slack-*) wayRan=" in $MDAT_COMMS_OP" ; wayOp="--${MDAT_COMMS_OP#--client-comms-} operation" ;;
+	esac
+	case "$1" in
+		client:*) wayOp="$wayOp, with no client: marker," ;;
+	esac
+	printf "'%s' is refused%s: for '%s', this addressee alias is only usable in %s and connects to our own organisation. A --client-* operation and a client: address reach the other organisation, where a conversation or a person is named by its id.\n" "$1" "$wayRan" "$wayAlias" "$wayOp"
+}

@@ -55,6 +55,12 @@
 			The task is read from standard input. With no task there, the whole
 			`--description` is the task. `--handed-over-by` names the run whose
 			handback started this session, kept on its records as `handed-over-by`.
+			Project selector words, those of ListDistroProjects (`--select-*`,
+			`--filter-*`, `--remove-*`), register the selected projects in the session.
+			Words that select no project start nothing. The duty note chapter goes first in
+			`CLAUDE.md` and `AGENTS.md` of each selected project. Where the new member does
+			not hold Read on one, a start by `magic-coordinator` asks for it once and does
+			not wait. Any other start warns and names the projects.
 			`--session-thread:event-track` starts the session alone: its tracking
 			thread only, no session thread, and no header in the team channel.
 			`--session-thread:magic-team` is the ordinary start with a session

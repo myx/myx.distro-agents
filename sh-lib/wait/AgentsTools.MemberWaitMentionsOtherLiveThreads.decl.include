@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.MemberWaitMentionsOtherLiveThreads.decl.include -- the threads other live sessions hold. Sourced, never run.
+##
+
+## The member's other live sessions' threads, one a line: a mention there is that session's own chat to deliver.
+AgentsToolsMemberWaitMentionsOtherLiveThreads(){ ## member, session to exclude
+	local otherMember="${1:-}" otherExclude="${2:-}" otherStore="${MMDAPP:-}/.local/agents/spawned" otherNames otherFile otherOut otherHost otherTracking otherOwnThread=""
+	local rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest
+	local measuredRows="" measuredDated="" measuredAny="" otherLine otherFence otherOwnerIs
+	[ -n "$otherMember" ] && [ -d "$otherStore" ] || return 0
+	## The excluded session's own thread counts too, whatever session-id names it.
+	[ -z "$otherExclude" ] || { type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" ; otherOwnThread="$( AgentsToolsSessionChatThread "$otherExclude" 2> /dev/null )" || : ; }
+	## Records still spawn-started are every live run: their headers are read by the shell, with no grep over the store.
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
+	otherNames=""
+	while IFS= read -r otherFile ; do
+		[ -n "$otherFile" ] && [ -f "$otherFile" ] || continue
+		otherFence=0 ; otherOwnerIs=""
+		while IFS= read -r otherLine ; do
+			case "$otherLine" in
+				---) otherFence=$(( otherFence + 1 )) ; [ "$otherFence" -lt 2 ] || break ;;
+				"owner: "*) otherOwnerIs="${otherLine#owner: }" ; break ;;
+			esac
+		done < "$otherFile"
+		[ "$otherOwnerIs" != "$otherMember" ] || otherNames="$otherNames$otherFile"$'\n'
+	done <<< "$( AgentsToolsStartedRecordsSpawned 2> /dev/null )"
+	otherNames="${otherNames%$'\n'}"
+	[ -n "$otherNames" ] || return 0
+	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
+	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
+	otherOut="$( mktemp "${MMDAPP:-}/.local/temp/mdat-mentions-other-live.XXXXXX" 2> /dev/null )" || return 0
+	{
+		while IFS= read -r otherFile ; do
+			[ -f "$otherFile" ] || continue
+			otherTracking="${otherFile%/*}"
+			AgentsToolsRegistriesRowsEntry D "${otherTracking##*/}"
+			AgentsToolsRegistriesRowsEntry S "$otherFile"
+		done <<< "$otherNames" \
+			| LC_ALL=C awk -v registryRows=spawned -v registryColumns=14 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" > "$otherOut"
+	} 2> /dev/null || { rm -f "$otherOut" ; return 0 ; }
+	otherHost="$( hostname -s 2> /dev/null )" || :
+	AgentsToolsRegistryMeasureRows "$otherOut" "$otherHost" "" || { rm -f "$otherOut" ; return 0 ; }
+	rm -f "$otherOut"
+	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest ; do
+		[ "$rowLive" = "running" ] || continue
+		[ "$rowOwner" = "$otherMember" ] || continue
+		[ "$rowSession" != "$otherExclude" ] || continue
+		case "$rowThread" in ''|-) continue ;; esac
+		[ -z "$otherOwnThread" ] || [ "$rowThread" != "$otherOwnThread" ] || continue
+		printf '%s\n' "$rowThread"
+	done <<< "$measuredDated"
+	return 0
+}

@@ -13,21 +13,21 @@ AgentsToolsServiceThreadTick(){
 AgentsToolsServiceThread(){ ## kind
 	case "$1" in
 		children)
-			type AgentsToolsScheduleThreadChildrenKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || return 1
+			type AgentsToolsScheduleThreadChildrenKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadChildrenKeep.decl.include" || return 1
 			AgentsToolsScheduleThreadChildrenKeep
 		;;
 		knowledge)
-			type AgentsToolsScheduleThreadKnowledgeKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || return 1
+			type AgentsToolsScheduleThreadKnowledgeKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadKnowledgeKeep.decl.include" || return 1
 			AgentsToolsScheduleThreadKnowledgeKeep
 		;;
 		control)
-			type AgentsToolsScheduleThreadControlKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || return 1
+			type AgentsToolsScheduleThreadControlKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadControlKeep.decl.include" || return 1
 			AgentsToolsScheduleThreadControlKeep > /dev/null
 		;;
 		sweeps)
 			type AgentsToolsCleanupSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.decl.include" || return 1
 			AgentsToolsCleanupSweepDetached
-			type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || return 1
+			type AgentsToolsSpawnedRetentionRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRetentionRun.decl.include" || return 1
 			AgentsToolsSpawnedRetentionRunDetached
 		;;
 		*) return 1 ;;

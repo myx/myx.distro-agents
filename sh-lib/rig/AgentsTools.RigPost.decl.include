@@ -24,6 +24,7 @@ AgentsToolsRigPost(){ ## contact id, client id, session id, workspace, frame lin
 	local postEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" postRoot="${MMDAPP:-/nonexistent}/.local/temp"
 	postKind="$( AgentsToolsRigPostField "$postFrame" postKind )"
 	case "$postKind" in inquiry) postGateOp="command:post" ;; task) postGateOp="command:task" ;; *) AgentsToolsRigPostDeny not-listed ; return 0 ;; esac
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
 	postGate="$( AgentsToolsRigApiGate "$postContact" "$postGateOp" "$postWorkspace" "" )" || { AgentsToolsRigApiGateDeniedFrame "$postGate" ; return 0 ; }
 	postTo="$( AgentsToolsRigPostField "$postFrame" toMember )" postName="$( AgentsToolsRigPostField "$postFrame" itemName )"
 	postMatter="$( AgentsToolsRigPostField "$postFrame" itemTitle )" postBody="$( AgentsToolsRigPostField "$postFrame" bodyText )"

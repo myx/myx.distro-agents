@@ -81,6 +81,11 @@ AgentsToolsPendingReplyThreadHasOpen(){ ## channel, thread ts
 
 case "$1" in
 
+	## first, as the arm the main loop, a session’s end and a waited start run: each arm tried above the taken one is a line run
+	--intern-op-pending-reply-collect)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReplyCollect.exec.include"
+	;;
+
 	--intern-op-pending-reply-open)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReplyOpen.exec.include"
 	;;
@@ -95,10 +100,6 @@ case "$1" in
 
 	--intern-op-pending-reply-revise)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReplyRevise.exec.include"
-	;;
-
-	--intern-op-pending-reply-collect)
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReplyCollect.exec.include"
 	;;
 
 	--intern-op-pending-reply-earlier)

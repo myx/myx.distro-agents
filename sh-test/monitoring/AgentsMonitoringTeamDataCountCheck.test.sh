@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 ## Behavioural check on the team-data line of the health reading (`AgentsToolsMonitoringHealth`, sh-lib/monitoring/
-## AgentsTools.Monitoring.decl.include): a clean tree reads `0 uncommitted`, a changed one its count, and `?` is for a git that failed.
+## AgentsTools.MonitoringHealth.decl.include): a clean tree reads `0 uncommitted`, a changed one its count, and `?` is for a git that failed.
 ## Offline: a workspace and a team-data store of the rig's own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}/sh-lib/monitoring/AgentsTools.Monitoring.decl.include"
+rigInclude="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}/sh-lib/monitoring/AgentsTools.MonitoringHealth.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

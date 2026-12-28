@@ -161,7 +161,7 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 			[ "$reactAs" != "bot" ] || reactArgs=( ${reactArgs[@]+"${reactArgs[@]}"} --identity-bot )
 			[ "$reactDo" != "remove" ] || reactArgs=( ${reactArgs[@]+"${reactArgs[@]}"} --remove )
 			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
-			AgentsToolsMemberCommsSlack --intern-op-comms-slack-react ${reactArgs[@]+"${reactArgs[@]}"} > /dev/null 2>&1 \
+			{ echo "DBG $reactDo $reactName $reactAt" ; AgentsToolsMemberCommsSlack --intern-op-comms-slack-react ${reactArgs[@]+"${reactArgs[@]}"} ; echo "DBG rc=$?" ; } >> /private/tmp/claude-501/-Users-myx-Workspaces-ws-myx-devops/e58a8df0-cf72-4c9f-a34d-601af50e9aae/scratchpad/react.dbg 2>&1 \
 				|| echo "⚠️ WARNING: ${MDSC_CMD:-ask-post}: :$reactName: could not be $reactDone on $reactAt, which changes nothing else" >&2
 		done
 		return 0

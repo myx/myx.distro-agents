@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsRigPortalPersonKeyword.exec.include -- the command `person-keyword` {id, keyword, act} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: one keyword given to a contact, or taken away. `act` is give or take.
+## AgentsRigPortalPersonKeyword.exec.include -- the command `person-keyword` {id, keyword, act} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: one keyword given to a contact, or taken away. `act` is give or take. With `role:<id>` as the id it is a setting of the rig for that role.
 ## Who may give which keyword is AgentsToolsContactsKeywordMay. What is above one admin is decided by the admins together (AgentsToolsRigPortalQuorum), and the frame `person-request` says what it waits for. Nothing is printed for what is done.
-local wordId wordText wordArgs wordDone wordStatus=0 wordAgreed="" wordWhy
+local wordId wordText wordAct wordArgs wordRows wordDone wordStatus=0 wordAgreed="" wordWhy
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 wordId="$( AgentsToolsRigPortalField arguments.id )"
 wordText="$( AgentsToolsRigPortalField arguments.keyword )"
+wordAct="$( AgentsToolsRigPortalField arguments.act )"
 [[ "$wordText" =~ ^([A-Za-z0-9:._@/-]+|((show|hide):)?feature:[A-Za-z0-9:._@/-]*\*)$ ]] || { echo "a keyword is letters, digits and : . _ @ / -, and one of features may end with *" >&2 ; return 1 ; }
 ## the source tooling reads names that may be unset
 set +u
@@ -15,21 +16,43 @@ type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro
 contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
 type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 AgentsToolsContactsRecord "$1" || return 2
-AgentsToolsContactsRecordSlug "$wordId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$wordId.md" || { echo "no such person" >&2 ; return 1 ; }
-case "$( AgentsToolsRigPortalField arguments.act ):, $crKeywords," in
+case "$wordId" in
+	role:*)
+		[[ "$wordId" =~ ^role:[A-Za-z0-9._@/-]+$ ]] || { echo "no such role" >&2 ; return 1 ; }
+		type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+		wordRows="$( AgentsToolsContactsKeywordAccess --access-card "$wordId" )" || return 2
+		type AgentsToolsContactsRole > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRole.decl.include"
+		AgentsToolsContactsRole "$wordId" "$wordRows" || { echo "no such role" >&2 ; return 1 ; }
+	;;
+	*) AgentsToolsContactsRecordSlug "$wordId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$wordId.md" || { echo "no such person" >&2 ; return 1 ; } ;;
+esac
+case "$wordAct:, $crKeywords," in
 	give:*) wordDone=given ; wordArgs=( --keyword "$wordText" ) ;;
 	take:*", $wordText,"*) wordDone="taken away" ; wordArgs=( --drop-keyword "$wordText" ) ;;
-	take:*) echo "this keyword does not stand on the record of the person" >&2 ; return 1 ;;
+	take:*)
+		case "$wordId" in
+			role:*) echo "this keyword does not stand in the settings of the role" >&2 ;;
+			*) echo "this keyword does not stand on the record of the person" >&2 ;;
+		esac
+		return 1
+	;;
 	*) echo "a keyword is given or taken" >&2 ; return 1 ;;
 esac
-[ "$wordId" != "$contactsTiersGiver" ] || [ "$crOwner" = yes ] || { echo "your own access is given by another person" >&2 ; return 1 ; }
 type AgentsToolsContactsKeywordMay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordMay.decl.include"
 AgentsToolsContactsKeywordMay "$wordId" "$wordText" || wordStatus=$?
-[ "$wordStatus" -le 1 ] || return 2
-if [ "$wordStatus" = 1 ] ; then
-	type AgentsToolsRigPortalQuorum > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalQuorum.decl.include"
-	wordAgreed="$( AgentsToolsRigPortalQuorum "$wordId" tier-admin )" || return
-	case "$wordAgreed" in yes\ *) contactsTiersQuorum="$wordId" ;; *) printf '%s\n' "$wordAgreed" ; return 0 ;; esac
+case "$wordStatus" in
+	0) ;;
+	1)
+		type AgentsToolsRigPortalQuorum > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalQuorum.decl.include"
+		wordAgreed="$( AgentsToolsRigPortalQuorum "$wordId" tier-admin )" || return
+		case "$wordAgreed" in yes\ *) contactsTiersQuorum="$wordId" ;; *) printf '%s\n' "$wordAgreed" ; return 0 ;; esac
+	;;
+	3) echo "your own access is given by another person" >&2 ; return 1 ;;
+	*) return 2 ;;
+esac
+if [[ "$wordId" = role:* ]] ; then
+	wordWhy="$( AgentsToolsContactsRoleWrite "$1" "$wordId" "$wordText" "$wordAct" 2>&1 > /dev/null )" || { echo "${wordWhy##*ERROR: $1: }" >&2 ; return 1 ; }
+	return 0
 fi
 type AgentsToolsContactsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.decl.include"
 wordWhy="$( AgentsToolsContactsCollectContact --collect-contact --id "$wordId" "${wordArgs[@]}" --note "$wordText $wordDone by $contactsTiersGiver in the Hub${wordAgreed:+, the admins: ${wordAgreed#yes }}" --reached-by magic-coordinator 2>&1 > /dev/null )" || { echo "${wordWhy##*ERROR: --collect-contact: }" >&2 ; return 1 ; }

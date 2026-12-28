@@ -175,7 +175,7 @@ AgentsToolsReviewFlowReviewEndChild(){ ## sending member, item path, reason, dis
 	if [ "${4:-yes}" = no ] ; then
 		endOut="recorded only, the process is stopped by $endReason"
 	else
-		type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+		type AgentsToolsBoardAcceptDismissChild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.BoardAcceptDismissChild.decl.include"
 		endOut="$( AgentsToolsBoardAcceptDismissChild "$endBy" "$endPath" )"
 		endOut="${endOut#ACCEPT-DISMISS: }"
 	fi
@@ -774,7 +774,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 				echo "$MDSC_CMD: ⛔ ERROR: the move of ${opItem%.md} to pending failed, so nothing was rejected" >&2
 				return 1
 			}
-			type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+			type AgentsToolsBoardAcceptDismissChild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.BoardAcceptDismissChild.decl.include"
 			opWhy="$( AgentsToolsBoardAcceptDismissChild "$opWho" "$MDAT_DATA_ROOT/board/pending/$opItem" )"
 			opWhy="${opWhy#ACCEPT-DISMISS: }"
 			printf 'REJECT-DISMISS: %s\n' "$opWhy"

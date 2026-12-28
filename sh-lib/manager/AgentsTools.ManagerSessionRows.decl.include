@@ -54,7 +54,7 @@ AgentsToolsManagerSessionRowsControls(){ ## session id (every session of the wor
 
 ## The --manager-session-list rows, also the console's active list: fails, printing nothing, on a failed rebuild.
 AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for the active sessions only (may be empty)
-	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh="" rowsKept rowsKeptAt rowsKeptNow rowsStamp rowsStampSaved rowsStampNow rowsRenderRc=0
+	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh="" rowsKept rowsKeptAt rowsKeptNow rowsStamp rowsStampSaved rowsStampNow rowsStateStamp rowsStateSaved rowsPendingStamp rowsPendingSaved rowsStampsSaved rowsRenderRc=0
 	local rowsDated=()
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	[ "$rowsOp" != --schedule-learning ] || rowsLearn=1
@@ -75,21 +75,50 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 					rowsTtl=300
 				fi
 				if [ "$(( rowsKeptNow - rowsKeptAt ))" -lt "$rowsTtl" ] ; then
+					## The kept stamp is `<spawn store> <session state> <pending store>`; a missing or unusable one uses the find.
+					rowsStampNow="$( date +%s )" || :
+					AgentsSpawnedStoreStampInto rowsStamp "$MMDAPP"
+					case "$rowsStamp" in ''|*[!0-9]*) rowsStamp="" ;; esac
+					AgentsToolsFileMtime rowsStateStamp "$MMDAPP/.local/agents/sessions-state.stamp" || :
+					AgentsToolsFileMtime rowsPendingStamp "$MMDAPP/.local/agents/pending-store.stamp" || :
+					rowsStampSaved="" rowsStateSaved="" rowsPendingSaved=""
+					{ IFS= read -r rowsStampsSaved < "$rowsKept.stamp" ; } 2> /dev/null || :
+					read -r rowsStampSaved rowsStateSaved rowsPendingSaved <<< "$rowsStampsSaved" 2> /dev/null || :
+					case "$rowsStampSaved" in ''|*[!0-9]*) rowsStampSaved="" ;; esac
+					case "$rowsStateSaved" in ''|*[!0-9]*) rowsStateSaved="" ;; esac
+					case "$rowsPendingSaved" in ''|*[!0-9]*) rowsPendingSaved="" ;; esac
 					if [ "$rowsOp" = "--waiting-sessions" ] ; then
-						rowsFresh="$( find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" -print -quit 2> /dev/null )"
-					else
-						rowsStampNow="$( date +%s )" || :
-						AgentsSpawnedStoreStampInto rowsStamp "$MMDAPP"
-						case "$rowsStamp" in ''|*[!0-9]*) rowsStamp="" ;; esac
-						rowsStampSaved=""
-						{ IFS= read -r rowsStampSaved < "$rowsKept.stamp" ; } 2> /dev/null || :
-						if [ -n "$rowsStamp" ] && [ "$rowsStamp" = "$rowsStampSaved" ] && [ "$rowsStamp" -lt "$rowsStampNow" ] ; then
-							rowsFresh="$( { find "${MMDAPP%/}/.local/agents/sessions" -mindepth 3 -maxdepth 3 -name state -path '*/control/*' -newer "$rowsKept" -print -quit 2> /dev/null ; find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" -print -quit 2> /dev/null ; } | sed -n 1p )"
+						if [ -n "$rowsPendingStamp" ] && [ "$rowsPendingStamp" -lt "$rowsStampNow" ] && [ -n "$rowsPendingSaved" ] ; then
+							if [ "$rowsPendingStamp" = "$rowsPendingSaved" ] ; then
+								rowsFresh=""
+							else
+								rowsFresh="stale"
+							fi
 						else
-							rowsFresh="stale"
+							rowsFresh="$( find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" -print -quit 2> /dev/null )"
 						fi
+					elif [ -n "$rowsStamp" ] && [ "$rowsStamp" = "$rowsStampSaved" ] && [ "$rowsStamp" -lt "$rowsStampNow" ] ; then
+						if [ -n "$rowsStateStamp" ] && [ -n "$rowsPendingStamp" ] && [ -n "$rowsStateSaved" ] && [ -n "$rowsPendingSaved" ] && [ "$rowsStateStamp" -lt "$rowsStampNow" ] && [ "$rowsPendingStamp" -lt "$rowsStampNow" ] ; then
+							if [ "$rowsStateStamp" = "$rowsStateSaved" ] && [ "$rowsPendingStamp" = "$rowsPendingSaved" ] ; then
+								rowsFresh=""
+							else
+								rowsFresh="stale"
+							fi
+						else
+							rowsFresh="$( { find "${MMDAPP%/}/.local/agents/sessions" -mindepth 3 -maxdepth 3 -name state -path '*/control/*' -newer "$rowsKept" -print -quit 2> /dev/null ; find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" -print -quit 2> /dev/null ; } | sed -n 1p )"
+						fi
+					else
+						rowsFresh="stale"
 					fi
 					if [ -z "$rowsFresh" ] ; then
+						if [ "$rowsOp" = "--waiting-sessions" ] ; then
+							if [ -n "$rowsPendingStamp" ] && [ "$rowsPendingStamp" -lt "$rowsStampNow" ] && [ "$rowsPendingStamp" != "$rowsPendingSaved" ] ; then
+								printf '%s %s %s\n' "${rowsStamp:--}" "${rowsStateStamp:--}" "$rowsPendingStamp" > "$rowsKept.stamp" 2> /dev/null || :
+							fi
+						elif [ -n "$rowsStamp" ] && [ -n "$rowsStateStamp" ] && [ -n "$rowsPendingStamp" ] && [ "$rowsStamp" -lt "$rowsStampNow" ] && [ "$rowsStateStamp" -lt "$rowsStampNow" ] && [ "$rowsPendingStamp" -lt "$rowsStampNow" ] \
+							&& { [ "$rowsStamp" != "$rowsStampSaved" ] || [ "$rowsStateStamp" != "$rowsStateSaved" ] || [ "$rowsPendingStamp" != "$rowsPendingSaved" ] ; } ; then
+							printf '%s %s %s\n' "$rowsStamp" "$rowsStateStamp" "$rowsPendingStamp" > "$rowsKept.stamp" 2> /dev/null || :
+						fi
 						cat "$rowsKept" 2> /dev/null
 						return 0
 					fi
@@ -100,6 +129,8 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 	rowsStampNow="$( date +%s )" || :
 	AgentsSpawnedStoreStampInto rowsStamp "$MMDAPP"
 	case "$rowsStamp" in ''|*[!0-9]*) rowsStamp="" ;; esac
+	AgentsToolsFileMtime rowsStateStamp "$MMDAPP/.local/agents/sessions-state.stamp" || :
+	AgentsToolsFileMtime rowsPendingStamp "$MMDAPP/.local/agents/pending-store.stamp" || :
 	rowsFile="$MMDAPP/.local/agents/spawned-sessions.registry"
 	rowsPending="$MMDAPP/.local/agents/pending-replies.registry"
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
@@ -115,8 +146,18 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 	done
 	AgentsToolsManagerSessionRowsRender "$measuredDated" "$rowsPending" "$rowsActive" "$rowsLearn" "$rowsKept" "" ; rowsRenderRc=$?
 	if [ "$rowsRenderRc" -eq 0 ] && [ -n "$rowsKept" ] && [ -s "$rowsKept" ] ; then
-		if [ -n "$rowsStamp" ] && [ "$rowsStamp" -lt "$rowsStampNow" ] ; then
-			printf '%s\n' "$rowsStamp" > "$rowsKept.stamp" 2> /dev/null || :
+		if [ "$rowsOp" = "--waiting-sessions" ] ; then
+			if [ -n "$rowsPendingStamp" ] && [ "$rowsPendingStamp" -lt "$rowsStampNow" ] ; then
+				printf '%s %s %s\n' "${rowsStamp:--}" "${rowsStateStamp:--}" "$rowsPendingStamp" > "$rowsKept.stamp" 2> /dev/null || :
+			else
+				rm -f -- "$rowsKept.stamp" 2> /dev/null || :
+			fi
+		elif [ -n "$rowsStamp" ] && [ "$rowsStamp" -lt "$rowsStampNow" ] ; then
+			case "$rowsStateStamp" in ''|*[!0-9]*) rowsStateStamp="" ;; esac
+			[ -z "$rowsStateStamp" ] || [ "$rowsStateStamp" -lt "$rowsStampNow" ] || rowsStateStamp=""
+			case "$rowsPendingStamp" in ''|*[!0-9]*) rowsPendingStamp="" ;; esac
+			[ -z "$rowsPendingStamp" ] || [ "$rowsPendingStamp" -lt "$rowsStampNow" ] || rowsPendingStamp=""
+			printf '%s %s %s\n' "$rowsStamp" "${rowsStateStamp:--}" "${rowsPendingStamp:--}" > "$rowsKept.stamp" 2> /dev/null || :
 		else
 			rm -f -- "$rowsKept.stamp" 2> /dev/null || :
 		fi

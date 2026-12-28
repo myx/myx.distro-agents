@@ -27,6 +27,7 @@ AgentsToolsRigGatewayOp(){ ## op word, contact id, client id, session id, worksp
 		sync:board) ;;
 		*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;;
 	esac
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
 	opGate="$( AgentsToolsRigApiGate "$opContact" sync:board "$opWorkspace" "" )" || {
 		opCode="${opGate%% *}" ; opDetail="${opGate#* }" ; opDetail="${opDetail# }"
 		printf '{"frameOp":"denied","refuseCode":"%s","refuseDetail":"%s"}\n' "$opCode" "$opDetail"
@@ -51,6 +52,7 @@ AgentsToolsRigGatewayFrame(){ ## session id, contact id, client id, workspace, o
 	case "$frId" in *[!A-Za-z0-9._-]*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
 	[ "${#frId}" -le 64 ] || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ; }
 	## the denial of an ended session carries the request id too: a link with many requests at once gives the answer to the request that asked
+	type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
 	frGate="$( AgentsToolsRigSessionRequest "$frSession" )" || { printf '{"frameOp":"denied","refuseCode":"%s"%s}\n' "$frGate" "${frId:+,\"requestId\":\"$frId\"}" ; return 1 ; }
 	if [ -z "$frId" ] ; then
 		AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine"

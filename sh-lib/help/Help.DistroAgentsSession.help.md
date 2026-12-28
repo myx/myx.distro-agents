@@ -182,6 +182,10 @@
 			ListDistroProjects; a value-taking word takes its value as the next word.
 			A word or a value that holds a newline or a carriage return is refused.
 			The session's own registration is what `--get-session-projects` rebuilds.
+			The member must hold Read on every project folder the words select. Where one
+			is not held, nothing is registered. The error line carries a REFUSAL-ID and the
+			request that lifts it. A registration puts the duty note chapter first in
+			`CLAUDE.md` and `AGENTS.md` of each selected project.
 
 		--add-session-products <ids, comma list>
 			Adds the given product ids to the calling session's scope record, so

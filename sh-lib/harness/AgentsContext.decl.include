@@ -56,14 +56,7 @@ Agents(){
 
 AgentsContext(){
 	case "$1" in
-		--is-spec-option)
-			case "$2" in
-				--run-from-source|--run-from-.local|--run-from-detect|--init-variables|--run-from-path)
-					return 0
-				;;
-			esac
-			set +e ; return 1
-		;;
+		## the two a tool’s own entry runs stand first: each arm tried above the taken one is a line run
 		--init-variables|--run-from-detect|--run-from-*|--init-*)
 			case "$1" in
 				--init-variables|--run-from-detect)
@@ -90,6 +83,14 @@ AgentsContext(){
 			export MDSC_INMODE=".local"
 			export MDSC_OPTION="--run-from-.local"
 			return 0
+		;;
+		--is-spec-option)
+			case "$2" in
+				--run-from-source|--run-from-.local|--run-from-detect|--init-variables|--run-from-path)
+					return 0
+				;;
+			esac
+			set +e ; return 1
 		;;
 		## origin stays local: AgentsContext.SetInputSpec.exec.include probes for this
 		## package's own presence, and carries no tier cascade. The rest delegates.

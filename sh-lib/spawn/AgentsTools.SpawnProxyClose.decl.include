@@ -81,88 +81,6 @@ AgentsToolsSpawnProxyClose(){
 	return 0
 }
 
-## Dismisses a run by its `dismissed` mark and a chat block its Wait reads; kept once, rc 1 where it cannot be (MAGIC.md).
-AgentsToolsRunDismiss(){ ## spawn id, who dismissed it
-	local disSpawn="$1" disBy="$2" disFile disTemp disSession="" disMember="" disThread=""
-	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-	AgentsToolsBareName "$disSpawn" "the run" AgentsToolsRunDismiss 2> /dev/null || return 1
-	[ -n "${MMDAPP:-}" ] || return 1
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
-	AgentsToolsSessionStorePaths disFile "$disSpawn" dismissed || return 1
-	if [ ! -f "$disFile" ] ; then
-		mkdir -p "${disFile%/*}" 2> /dev/null || return 1
-		disTemp="$( mktemp "$disFile.tmp.XXXXXX" 2> /dev/null )" || return 1
-		type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
-		AgentsToolsTempFiles "$disTemp"
-		{ printf '%s\n' "$disBy" > "$disTemp" 2> /dev/null && chmod 644 "$disTemp" && mv -f "$disTemp" "$disFile" ; } 2> /dev/null \
-			|| { rm -f "$disTemp" ; return 1 ; }
-	fi
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	AgentsToolsSessionStoreSessionRunHeadersInto "$disSpawn" disSession=session-id disMember=owner || :
-	case "$disSession" in ''|-|.|..|*/*) disSession="" ;; esac
-	printf 'DISMISS: %s dismissed by %s\n' "$disSpawn" "$disBy"
-	[ -n "$disSession" ] || return 0
-	## The block is recorded under the session's own thread, never the run's: that is the thread its floor reads.
-	disThread="$( AgentsToolsSessionStore "$disSession" )"
-	[ -n "$disThread" ] || AgentsToolsSessionStoreSessionRunHeadersInto "$disSession" disThread=session-thread || :
-	case "$disThread" in ''|-) disThread="local" ;; esac
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
-	## The mark first: it answers every later Wait, and the block reaches a run already waiting.
-	if ! printf 'DISMISSED\n' | AgentsToolsSessionChatAppend "$disSession" "$disBy" "${disMember:-$disBy}" - "$disThread" own > /dev/null 2>&1 ; then
-		printf 'DISMISS: %s marked, and its chat trace was NOT written, so a run already waiting learns it at its next Wait\n' "$disSpawn"
-	fi
-	return 0
-}
-
-## An item moved to processed dismisses its own live run; never fails the move, prints one ACCEPT-DISMISS line.
-AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
-	local sendBy="$1" itemPath="$2" itemSpawn recordPath="" recordCandidate folderName childStatus childMember sendOut childOthers=""
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	itemSpawn="$( AgentsToolsFrontmatterKey "$itemPath" spawn-id )"
-	if [ -n "$itemSpawn" ] && [ "$itemSpawn" != "-" ] ; then
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-		AgentsToolsSessionStoreSessionRunRecordInto recordCandidate "$itemSpawn" || :
-		[ ! -f "$recordCandidate" ] || recordPath="$recordCandidate"
-	else
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-		type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
-		for folderName in $( AgentsToolsSpawnSandboxSweepFoldersOfItem "$itemPath" ) ; do
-			for recordCandidate in $( AgentsToolsSessionStoreSpawnedFolderRecords "$folderName" ) ; do
-				[ -f "$recordCandidate" ] || continue
-				[ "$( AgentsToolsFrontmatterKey "$recordCandidate" status )" = spawn-started ] || continue
-				[ -z "$recordPath" ] || { printf 'ACCEPT-DISMISS: not done: more than one live spawn links %s, so which child to dismiss is not decided here\n' "${itemPath##*/}" ; return 0 ; }
-				recordPath="$recordCandidate"
-			done
-		done
-	fi
-	[ -n "$recordPath" ] || { printf 'ACCEPT-DISMISS: not done: no spawn record found for %s (spawn-id %s)\n' "${itemPath##*/}" "${itemSpawn:--}" ; return 0 ; }
-	itemSpawn="${recordPath##*/}" ; itemSpawn="${itemSpawn%.spawn.md}"
-	childStatus="$( AgentsToolsFrontmatterKey "$recordPath" status )"
-	[ "$childStatus" = spawn-started ] || { printf 'ACCEPT-DISMISS: not done: spawn %s has already ended (status %s)\n' "$itemSpawn" "${childStatus:--}" ; return 0 ; }
-	if [ "$( AgentsToolsFrontmatterKey "$recordPath" host )" = "$( hostname -s 2> /dev/null || echo unknown )" ] ; then
-		## Running is a process that runs as the spawn, by the one rule of the spawned-sessions render.
-		type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
-		AgentsToolsSpawnRuns "$itemSpawn" "$recordPath" || { printf 'ACCEPT-DISMISS: not done: spawn %s is not running on this host, so its session has ended\n' "$itemSpawn" ; return 0 ; }
-	fi
-	childMember="$( AgentsToolsFrontmatterKey "$recordPath" owner )"
-	[ -n "$childMember" ] || { printf 'ACCEPT-DISMISS: not done: spawn %s names no owner member to dismiss\n' "$itemSpawn" ; return 0 ; }
-	[ "$childMember" != "$sendBy" ] || { printf 'ACCEPT-DISMISS: not done: the accepting member %s is the child member itself\n' "$sendBy" ; return 0 ; }
-	## Held while runs that need it still run, and given at its first Wait after.
-	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
-	if childOthers="$( AgentsToolsSessionDismissHeld "$recordPath" )" ; then
-		AgentsToolsSessionDismissHold "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})"
-		printf 'ACCEPT-DISMISS: held: work that needs spawn %s remains (%s): its DISMISSED is given at its first Wait once that work is done\n' \
-			"$itemSpawn" "${childOthers//$'\n'/ }"
-		return 0
-	fi
-	if sendOut="$( AgentsToolsRunDismiss "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})" )" ; then
-		printf 'ACCEPT-DISMISS: sent DISMISSED to spawn %s\n' "$itemSpawn"
-	else
-		printf 'ACCEPT-DISMISS: not done: the dismissal of spawn %s could not be kept: %s\n' "$itemSpawn" "${sendOut:-no reason given}"
-	fi
-	return 0
-}
-
 ## Keeps `run-process:` and `supervisor-process:` (`<pid> <start>`) on the record; never fails the launch (MAGIC.md).
 AgentsToolsSpawnProxyShellNote(){ ## -- keeps `<pid> <start>` of the shell it is called in, for that shell (agentsSpawnProxyShellIs)
 	local noteShell noteStart
@@ -346,21 +264,6 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	return 0
 }
 
-## One message into the reviewer's thread for a handback nobody read; never fails its caller.
-AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the reviewer told, the item, how long it waited
-	local staleBy="$1" staleTo="$2" staleItem="$3" staleWaited="${4:-}" staleArgs
-	[ -n "$staleBy" ] && [ -n "$staleTo" ] && [ -n "$staleItem" ] || return 0
-	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
-	## magic-coordinator's DM would mention the human-owner, so its notice goes to event-track.
-	if [ "$staleTo" = magic-coordinator ] ; then
-		staleArgs=( "$staleBy" event-track --identity-bot --from-stdin )
-	else
-		staleArgs=( "$staleBy" "$staleTo" --identity-bot --address-to "$staleTo" --from-stdin )
-	fi
-	printf '%s\n' "A handback nobody read: ${staleItem%.md} has waited ${staleWaited}s for a verdict. Its run ended and its record waits in review." | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message ${staleArgs[@]+"${staleArgs[@]}"} > /dev/null 2>&1 || :
-	return 0
-}
-
 ## Dismisses the runs a closing run still answers for.
 AgentsToolsSpawnProxyChildrenDismiss(){ ## tracking file of the closing run
 	local cdRecord="$1" cdBy
@@ -370,33 +273,6 @@ AgentsToolsSpawnProxyChildrenDismiss(){ ## tracking file of the closing run
 	[ -n "$cdBy" ] || return 0
 	type AgentsToolsReviewFlowReviewChildrenDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewChildrenDismiss.decl.include"
 	AgentsToolsReviewFlowReviewChildrenDismiss "$cdRecord" "$cdBy" 2> /dev/null || :
-	return 0
-}
-
-## Removes the park mark of a record an accept settled, which would hold its session in awaiting-review (MAGIC.md).
-AgentsToolsSpawnProxyStaleParkClear(){
-	local staleMark staleRun staleRecord staleCleared=0 staleStore=""
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
-	AgentsToolsSessionStorePathsSessionStoreDirInto staleStore "$MMDAPP" || return 0
-	[ -d "$staleStore" ] || return 0
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	type AgentsToolsSessionStoreSessionsMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionsMarked.decl.include"
-	for staleRun in $( AgentsToolsSessionStoreSessionsMarked parked ) ; do
-		staleMark=""
-		AgentsToolsSessionStorePaths staleMark "$staleRun" parked || continue
-		[ -f "$staleMark" ] || continue
-		staleRecord=""
-		AgentsToolsSessionStoreSessionRunRecordInto staleRecord "$staleRun" || :
-		[ -f "$staleRecord" ] || continue
-		case "$( AgentsToolsFrontmatterKey "$staleRecord" end-reason )" in
-			*"the accept of "*) ;;
-			*) continue ;;
-		esac
-		rm -f "$staleMark" 2> /dev/null || continue
-		staleCleared=$(( staleCleared + 1 ))
-	done
-	[ "$staleCleared" -eq 0 ] || printf 'housekeeping: cleared %s stale park mark(s), their records settled by an accept\n' "$staleCleared"
 	return 0
 }
 
@@ -490,7 +366,7 @@ AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end r
 		## The running registry changed: ask the schedule; a live thread costs a read and a kill -0.
 		[ "${MDAT_SCHEDULE_THREAD:-}" = off ] || { IFS= read -r viewLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$viewLock" ] ; } 2> /dev/null || viewLock=""
 		if [ "${MDAT_SCHEDULE_THREAD:-}" != off ] && { [ -z "$viewLock" ] || ! kill -0 "${viewLock%% *}" 2> /dev/null ; } ; then
-			type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
+			type AgentsToolsScheduleThreadAskDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include"
 			AgentsToolsScheduleThreadAskDue view > /dev/null 2>&1 || :
 		fi
 		return 0

@@ -81,6 +81,7 @@ AgentsToolsRigBoardCall(){ ## contact id, session id, workspace, frame line
 	## The gate. A read of one item is read at the products of the projects the item names, where the item is there. A listing, and an item that is not there, are read at the team.
 	callFile=""
 	[ "$callScope" != "item" ] || callFile="$( AgentsToolsRigBoardCallItemFile "$callWord" "$callItem" )"
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
 	if [ -n "$callFile" ] ; then
 		type AgentsToolsRigItemGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProducts.decl.include"
 		callGate="$( AgentsToolsRigItemGate "$callContact" "call:$callWord" "$callWorkspace" "$callFile" )" || {

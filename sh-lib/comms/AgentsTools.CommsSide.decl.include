@@ -58,39 +58,11 @@ AgentsToolsCommsScopeOf(){ ## acting member, the key prefix of the set -- the sc
 	printf '%s\n' "$1"
 }
 
-## The one plain line for a client-* member's operation on our own side, in a system where
-## our side holds no setting for it: says so, and names the --client-* operation that
-## reaches the other organisation. That operation is the --client-comms-* twin of the Slack, Atlassian, Google, mail or
-## Trello operation given, or the --client-* one a caller names outright; for any other
-## caller the family is named. Where the operation run is the coordinator's own
-## (its audience in the table of the tool files, MDAT_COMMS_OP), or run in magic-coordinator's own session, the line names the coordinator's way to that operation:
-## --client-operation-run, its caller, the operation, the member.
-AgentsToolsCommsOwnSideLine(){ ## member, the system in a word, the operation as it was run, with no leading --
-	local sideTwin="a --client-comms-* operation" sideCoordinator="" sideAudience
-	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
-	[ -z "${MDAT_COMMS_OP:-}" ] || { AgentsContextFrontTableAudienceInto sideAudience "$MDAT_COMMS_OP" ; [ "$sideAudience" != coordinator ] || sideCoordinator=yes ; }
-	## A name the members and the coordinator share is the coordinator's own when its session runs it: its way is the same.
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-	[ "$( AgentsToolsActingMember )" = magic-coordinator ] && sideCoordinator=yes
-	case "$3" in
-		--client-*|--intern-op-client-sweep-input-scan) sideTwin="$3" ;;
-		*)
-			case "$( AgentsContextFrontTableFile "--$3" )" in
-				DistroAgentsSlack|DistroAgentsAtlassian|DistroAgentsGoogle|DistroAgentsMail|DistroAgentsTrello) sideTwin="--client-comms-$3" ;;
-			esac
-		;;
-	esac
-	case "$sideCoordinator:$sideTwin" in
-		yes:--client-*) sideTwin="--client-operation-run magic-coordinator $sideTwin $1" ;;
-		yes:*) sideTwin="--client-operation-run magic-coordinator with $sideTwin" ;;
-	esac
-	printf '%s has no %s settings on our own organisation’s side: what it holds is the other organisation’s. For the other organisation use %s.\n' "$1" "$2" "$sideTwin"
-}
-
 ## rc 0 when the named member's own settings for a system are the ones this call reads.
 ## rc 1, with that one plain line said as the operation's error, when they are not.
 AgentsToolsCommsOwnSideCheck(){ ## member, the system in a word, the operation as it was run, with no leading --
 	AgentsToolsCommsSide "$1" && return 0
+	type AgentsToolsCommsOwnSideLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsOwnSideLine.decl.include"
 	echo "⛔ ERROR: $MDSC_CMD --$3: $( AgentsToolsCommsOwnSideLine "$1" "$2" "$3" )" >&2
 	return 1
 }

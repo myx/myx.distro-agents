@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ScheduleThreadKnowledgeKeep.decl.include -- the knowledge index keep-up.
+## Sourced, never run. Functions only.
+##
+
+## The knowledge index is rebuilt once a writer marked it (`wanted` newer than `built`) or the bound passed (MDAT_SCHEDULE_KNOWLEDGE_INDEX_SECONDS, 0 for never). Never fails the pass.
+AgentsToolsScheduleThreadKnowledgeKeep(){
+	local keepEvery="${MDAT_SCHEDULE_KNOWLEDGE_INDEX_SECONDS:-900}" keepMin="${MDAT_SCHEDULE_KNOWLEDGE_INDEX_MIN_SECONDS:-1800}" keepBuilt keepWanted keepGuard keepBuilder=""
+	case "$keepEvery" in ''|*[!0-9]*) keepEvery=900 ;; esac
+	[ "$keepEvery" -gt 0 ] || return 0
+	## The place include carries the stamps, and is loaded before either is read.
+	type AgentsToolsKnowledgeIndexPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.decl.include"
+	keepBuilt="$( AgentsToolsKnowledgeIndexStamp built )"
+	keepWanted="$( AgentsToolsKnowledgeIndexStamp wanted )"
+	## A build newer than anything wanted stands inside the bound: `built` newer than `wanted` is the test, since mtime cannot order a write and a build of one second.
+	## A build younger than MDAT_SCHEDULE_KNOWLEDGE_INDEX_MIN_SECONDS stands whatever was written.
+	case "$keepMin" in ''|*[!0-9]*) keepMin=1800 ;; esac
+	if [ -f "$keepBuilt" ] && [ "$keepMin" -gt 0 ] && [ -z "$( find "$keepBuilt" -mmin +$(( keepMin / 60 )) 2> /dev/null )" ] ; then
+		return 0
+	fi
+	if [ -f "$keepBuilt" ] \
+		&& { [ ! -f "$keepWanted" ] || [ "$keepBuilt" -nt "$keepWanted" ] ; } \
+		&& [ -z "$( find "$keepBuilt" -mmin +$(( keepEvery / 60 )) 2> /dev/null )" ] ; then
+		return 0
+	fi
+	## The build runs beside the pass, one at a time: `<index root>.building` holds its pid, a mark whose builder is gone is taken over, and one with no pid is stale after a minute.
+	keepGuard="$( AgentsToolsKnowledgeIndexPlace ).building"
+	{ read -r keepBuilder < "$keepGuard/pid" ; } 2> /dev/null || keepBuilder=""
+	case "$keepBuilder" in
+		''|*[!0-9]*) [ -z "$( find "$keepGuard" -maxdepth 0 -mmin +1 2> /dev/null )" ] || rm -rf "$keepGuard" ;;
+		*) kill -0 "$keepBuilder" 2> /dev/null && return 0 ; rm -rf "$keepGuard" ;;
+	esac
+	mkdir -p "${keepGuard%/*}" 2> /dev/null
+	mkdir "$keepGuard" 2> /dev/null || return 0
+	## The build owns every refusal it makes and leaves `built` as it was; its include is sourced for its function, never its command script re-entered.
+	( set +e
+		type AgentsToolsKnowledgeStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.decl.include" && AgentsToolsKnowledgeIndexBuild
+		rm -rf "$keepGuard" ) > /dev/null 2>&1 < /dev/null &
+	printf '%s\n' "$!" > "$keepGuard/pid" 2> /dev/null
+	return 0
+}

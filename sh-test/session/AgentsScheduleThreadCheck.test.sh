@@ -106,7 +106,7 @@ rigAsk(){ ## name, [assignments...]
 	rigIn "$askName" "$@" bash -c '
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac
 		! command -v claude > /dev/null 2>&1 || { echo "RIG-GUARD: an agent CLI is on PATH" >&2 ; exit 99 ; }
-		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
+		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$PKG/sh-lib/schedule/AgentsTools.ScheduleThreadPass.decl.include" ; . "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
 		cd "$MMDAPP" && AgentsToolsScheduleThreadAsk
 	' rig
 }
@@ -114,7 +114,7 @@ rigPass(){ ## name -- the thread's own pass, in a process of its own
 	rigIn "$1" bash -c '
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac
 		! command -v claude > /dev/null 2>&1 || { echo "RIG-GUARD: an agent CLI is on PATH" >&2 ; exit 99 ; }
-		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
+		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$PKG/sh-lib/schedule/AgentsTools.ScheduleThreadPass.decl.include" ; . "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
 		cd "$MMDAPP" && AgentsToolsScheduleThreadPass
 	' rig
 }
@@ -252,7 +252,7 @@ echo "-- 6. the passes are minutes apart --"
 rigRoutine ticks
 rigIn ticks bash -c '
 	case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD" >&2 ; exit 99 ;; esac
-	. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
+	. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" ; . "$PKG/sh-lib/schedule/AgentsTools.ScheduleThreadPass.decl.include" ; . "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
 	cd "$MMDAPP" && AgentsToolsScheduleThreadPass && AgentsToolsScheduleThreadPass
 ' rig
 rigAssert "two ticks a second apart make one pass between them: the routine made for this section is started once" "$( rigStartsSaid ticks ):$( rigSaidOut ticks 'autorun: started keeper-rig-02.ticks.routine.md' )" "1:1"

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnProxyStaleHandbackTell.decl.include -- a handback that stayed stale told.
+## Sourced, never run. Functions only.
+##
+
+## One message into the reviewer's thread for a handback nobody read; never fails its caller.
+AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the reviewer told, the item, how long it waited
+	local staleBy="$1" staleTo="$2" staleItem="$3" staleWaited="${4:-}" staleArgs
+	[ -n "$staleBy" ] && [ -n "$staleTo" ] && [ -n "$staleItem" ] || return 0
+	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+	## magic-coordinator's DM would mention the human-owner, so its notice goes to event-track.
+	if [ "$staleTo" = magic-coordinator ] ; then
+		staleArgs=( "$staleBy" event-track --identity-bot --from-stdin )
+	else
+		staleArgs=( "$staleBy" "$staleTo" --identity-bot --address-to "$staleTo" --from-stdin )
+	fi
+	printf '%s\n' "A handback nobody read: ${staleItem%.md} has waited ${staleWaited}s for a verdict. Its run ended and its record waits in review." | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message ${staleArgs[@]+"${staleArgs[@]}"} > /dev/null 2>&1 || :
+	return 0
+}

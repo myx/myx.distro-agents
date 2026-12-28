@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.Monitoring.decl.include -- the health reading of a workspace: one reading over the
+## AgentsTools.Monitoring.decl.include -- the health reading’s line, disk and lock readings, over the
 ## assets, machine, rig daemons, comms thread, Slack, the flags, the runs and their pace, the comms outbox and the team data,
 ## as pure tooling a human operator reads without the supervisor. Sourced, never run. Functions only.
 ##
@@ -70,110 +70,5 @@ AgentsToolsMonitoringLockState(){ ## lock file
 	type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
 	lockRc=0 ; AgentsToolsThreadLock "$lockLine" || lockRc=$?
 	case "$lockRc" in 0) agentsMonitoringState="alive" ;; 1) agentsMonitoringState="dead" ;; *) agentsMonitoringState="unknown" ;; esac
-	return 0
-}
-
-## The reading of one workspace, every line to stdout. rc 1 where the path is no workspace.
-AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
-	local healthWs="${1:-${MMDAPP:-}}" healthName healthNow healthState healthDetail healthMaint="" healthMaintLeft="" healthHold="" healthRoot=""
-	local -a healthControlRows=()
-	local healthCount healthFile healthLine healthAlarms="" healthLoad="" healthDisk="" healthPace="" healthMode="" healthModeSource=""
-	healthWs="${healthWs%/}"
-	[ -n "$healthWs" ] && [ -d "$healthWs/.local" ] || { echo "⛔ ERROR: not a workspace with a .local: ${1:-${MMDAPP:-}}" >&2 ; return 1 ; }
-	healthName="${healthWs##*/}"
-	healthNow="$( date +%s )"
-
-	## The flags first: planned maintenance decides how an alarm prints, holding says the schedule starts nothing.
-	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
-	healthMaintLeft="$( MMDAPP="$healthWs" AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_PLANNED_MAINTENANCE "$healthNow" 2> /dev/null )" || :
-	healthHold="$( MMDAPP="$healthWs" AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_HOLDING "$healthNow" 2> /dev/null )" || :
-	case "$healthMaintLeft" in '') healthMaint="" ;; on) healthMaint="on" ;; *) healthMaint="$healthMaintLeft" ;; esac
-	if [ -n "$healthMaint" ] ; then AgentsToolsMonitoring health "$healthName" planned-maintenance yes "$healthMaint seconds left" ; else AgentsToolsMonitoring health "$healthName" planned-maintenance no "" ; fi
-	if [ -n "$healthHold" ] ; then AgentsToolsMonitoring health "$healthName" holding yes "$healthHold" ; else AgentsToolsMonitoring health "$healthName" holding no "" ; fi
-
-	## The machine: load and the disk the workspace sits on.
-	if [ -r /proc/loadavg ] ; then
-		read -r healthLoad healthDisk healthFile healthLine < /proc/loadavg 2> /dev/null || :
-		healthLoad="$healthLoad $healthDisk $healthFile" ; healthDisk=""
-	else
-		healthLoad="$( sysctl -n vm.loadavg 2> /dev/null | LC_ALL=C tr -d '{}' | sed 's/^ *//;s/ *$//' )" || :
-	fi
-	AgentsToolsMonitoring health "$healthName" machine-load "${healthLoad:-unknown}" "1 5 15 minutes"
-	healthDisk="$( AgentsToolsMonitoringDiskFree "$healthWs" )" || :
-	AgentsToolsMonitoring health "$healthName" machine-disk "${healthDisk:-unknown}" "GiB free"
-
-	## The rig daemons: the schedule thread and the communications reader, by their locks; a lock whose holder is gone is an alarm.
-	AgentsToolsMonitoringLockState "$healthWs/.local/agents/schedule-thread/thread.lock" ; healthState="$agentsMonitoringState"
-	AgentsToolsMonitoring health "$healthName" schedule-thread "$healthState" "${agentsMonitoringHolder:+pid $agentsMonitoringHolder}"
-	[ "$healthState" != dead ] || healthAlarms="${healthAlarms}schedule-thread"$'\t'"the lock names pid ${agentsMonitoringHolder:--}, which is gone"$'\n'
-	AgentsToolsMonitoringLockState "$healthWs/.local/agents/comms/lock" ; healthState="$agentsMonitoringState"
-	AgentsToolsMonitoring health "$healthName" comms-reader "$healthState" "${agentsMonitoringHolder:+pid $agentsMonitoringHolder}"
-	[ "$healthState" != dead ] || healthAlarms="${healthAlarms}comms-reader"$'\t'"the lock names pid ${agentsMonitoringHolder:--}, which is gone"$'\n'
-	## The control threads of the sessions: how many live, how many left a dead lock, from the control thread's own reading of them.
-	healthCount=0 ; healthLine=0
-	type AgentsToolsSessionControlStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.decl.include"
-	AgentsToolsSessionControlStartSessionControlRowsInto healthControlRows "$healthWs"
-	for healthFile in ${healthControlRows[@]+"${healthControlRows[@]}"} ; do
-		case "${healthFile##*$'\t'}" in alive) healthCount=$(( healthCount + 1 )) ;; gone) healthLine=$(( healthLine + 1 )) ;; esac
-	done
-	AgentsToolsMonitoring health "$healthName" control-threads "$healthCount alive" "$healthLine dead"
-
-	## The runs: the started records kept by the tooling, and the pace of their tool calls.
-	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
-	healthCount=0
-	while IFS= read -r healthLine ; do [ -z "$healthLine" ] || healthCount=$(( healthCount + 1 )) ; done <<< "$( MMDAPP="$healthWs" AgentsToolsStartedRecordsSpawned 2> /dev/null )"
-	AgentsToolsMonitoring health "$healthName" runs-started "$healthCount" "records with status spawn-started"
-	type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
-	healthPace="$( MMDAPP="$healthWs" AgentsToolsScheduleFlagsPaceText 2> /dev/null )" || :
-	AgentsToolsMonitoring health "$healthName" tool-pace "${healthPace:-unknown}" ""
-
-	## The comms: the outbox of every channel, records a send queued and the reader has not posted.
-	healthCount=0
-	for healthFile in "$healthWs"/.local/cache/comms/*/*/outbox.messages.txt ; do
-		[ -f "$healthFile" ] || continue
-		while IFS= read -r healthLine || [ -n "$healthLine" ] ; do [ -z "$healthLine" ] || healthCount=$(( healthCount + 1 )) ; done < "$healthFile"
-	done
-	AgentsToolsMonitoring health "$healthName" comms-outbox "$healthCount" "records queued, alarm over $agentsMonitoringOutboxAlarm"
-	[ "$healthCount" -le "$agentsMonitoringOutboxAlarm" ] || healthAlarms="${healthAlarms}comms-outbox"$'\t'"$healthCount records queued, over $agentsMonitoringOutboxAlarm"$'\n'
-
-	## Slack: whether the team bot has a token here, never the token.
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	healthState="absent"
-	if [ -n "$( MMDAPP="$healthWs" AgentsToolsConfigOption magic-team --select SLACK_BOT_TOKEN 2> /dev/null )" ] ; then healthState="present" ; fi
-	AgentsToolsMonitoring health "$healthName" slack-bot-token "$healthState" "of the magic-team scope"
-
-	## The team data: the store the workspace runs on, its git state where it has one.
-	type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
-	read -r healthMode healthModeSource <<< "$( MMDAPP="$healthWs" AgentsToolsTeamDataGateMode 2> /dev/null )" || :
-	AgentsToolsMonitoring health "$healthName" workspace-mode "${healthMode:-unknown}" "${healthModeSource:-}"
-	healthRoot="$( AgentsToolsTeamDataRoot "$healthWs" 2> /dev/null )" || :
-	if [ -n "$healthRoot" ] && [ -d "$healthRoot/.git" ] ; then
-		## `?` is for a git that failed: a clean tree counts 0.
-		healthCount="?"
-		if healthDetail="$( git -C "$healthRoot" status --porcelain 2> /dev/null )" ; then
-			healthCount=0
-			while IFS= read -r healthLine ; do [ -z "$healthLine" ] || healthCount=$(( healthCount + 1 )) ; done <<< "$healthDetail"
-		fi
-		healthDetail="$healthCount uncommitted"
-		healthLine="$( git -C "$healthRoot" rev-list --count 'HEAD..@{u}' 2> /dev/null )" && healthDetail="$healthDetail, $healthLine behind upstream"
-		healthLine="$( git -C "$healthRoot" rev-list --count '@{u}..HEAD' 2> /dev/null )" && healthDetail="$healthDetail, $healthLine ahead"
-		AgentsToolsMonitoring health "$healthName" team-data "git" "$healthDetail"
-	elif [ -n "$healthRoot" ] && [ -d "$healthRoot" ] ; then
-		AgentsToolsMonitoring health "$healthName" team-data "no-git" "$healthRoot"
-	else
-		AgentsToolsMonitoring health "$healthName" team-data "none" ""
-	fi
-
-	## The alarms, last: muted while planned maintenance holds, said either way.
-	[ -n "$healthAlarms" ] || return 0
-	while IFS=$'\t' read -r healthState healthDetail ; do
-		[ -n "$healthState" ] || continue
-		if [ -n "$healthMaint" ] ; then
-			AgentsToolsMonitoring muted "$healthName" "$healthState" "planned-maintenance ${healthMaint}" "$healthDetail"
-		else
-			AgentsToolsMonitoring alarm "$healthName" "$healthState" "" "$healthDetail"
-		fi
-	done <<< "$healthAlarms"
 	return 0
 }

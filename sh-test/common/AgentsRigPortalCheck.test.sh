@@ -14,17 +14,18 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## the model stand-in: the file the check writes, or a fault where there is none
 printf 'cat "%s/model.json"\n' "$rigTmp" > "$rigTmp/model.sh"
-## the tool stand-in: each call is one line in tool.log; `create-group`, `person-keyword` and `person-suspend` answer nothing, `leave-group` refuses, `device-status` breaks, `knowledge-search` is ended by bash itself, `person-save` and `person-drop` wait for the answer of boss, `look-at` and `look-check` answer the file of the person unless look.refused is there, and the rest answer a frame
+## the tool stand-in: each call is one line in tool.log; `account-save`, `person-keyword` and `person-suspend` answer nothing, `account-key-drop` refuses, `account-keys` breaks, `knowledge-search` is ended by bash itself, `question-words` takes a second, `person-save` and `person-drop` wait for the answer of boss, `look-at` and `look-check` answer the file of the person unless look.refused is there, and the rest answer a frame
 cat > "$rigTmp/tool.sh" <<RIG_TOOL
 read -r toolInput
 printf '%s %s\n' "\$1" "\$toolInput" >> "$rigTmp/tool.log"
 case "\$1" in
-	create-group|person-keyword|person-suspend) ;;
+	account-save|person-keyword|person-suspend) ;;
 	person-save|person-drop) case "\$toolInput" in *broken-one*boss=yes*) echo "the address is taken" >&2 ; exit 1 ;; *boss=yes*) sleep 1 ;; *boss=no*) echo '{"command":"person-request","arguments":{"state":"refused","stamp":"7"}}' ;; *) echo '{"command":"person-request","arguments":{"state":"open","stamp":"7"}}' ;; esac ;;
 	look-at|look-check) toolLooked="\${toolInput#*\"arguments\": {\"person\": \"}" ; [ ! -e "$rigTmp/look.refused" ] || { echo "no such person" >&2 ; exit 1 ; } ; printf '{"command":"look-person","arguments":%s}\n' "\$( cat "$rigTmp/person-\${toolLooked%%\"*}.json" )" ;;
-	leave-group) echo "the last owner stays" >&2 ; exit 1 ;;
-	device-status) echo "secret inner path" >&2 ; exit 7 ;;
+	account-key-drop) echo "the last key stays" >&2 ; exit 1 ;;
+	account-keys) echo "secret inner path" >&2 ; exit 7 ;;
 	knowledge-search) set -u ; echo "\$notSet" ;;
+	question-words) sleep 1 ; echo '{"command":"words-found","arguments":{"words":["lamp"]}}' ;;
 	tasks-read) case "\$toolInput" in *'"before"'*) cat "$rigTmp/tasks-older.json" ;; *) cat "$rigTmp/tasks.json" ;; esac ;;
 	parts-read) cat "$rigTmp/parts.json" ;;
 	task-output) toolPosition="\${toolInput#*\"position\": }" ; cat "$rigTmp/output-\${toolPosition%%[!0-9]*}.json" 2> /dev/null || { echo "no such task" >&2 ; exit 1 ; } ;;

@@ -49,6 +49,7 @@ done <<< "$clarIn"
 if [ -n "$clarNew" ] ; then
 	{ grep -q -x -F '## Clarifications' "$clarFile" || printf '\n## Clarifications\n\n' ; printf '%s' "$clarNew" ; } >> "$clarFile" \
 		|| { AgentsToolsLocalLockGive "$clarLock" ; echo "$MDSC_CMD: ⛔ ERROR: the clarifications could not be written to $clarFile" >&2 ; set +e ; return 1 ; }
+	case "$clarFile" in "$MMDAPP"/.local/agents/pending/*) printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 fi
 if [ -n "$clarFloor" ] ; then
 	clarFloorNow="$( LC_ALL=C awk '$0 == "---" { if ( ++frontCount == 2 ) exit ; next ; } frontCount == 1 && index( $0, "follow-floor: " ) == 1 { print substr( $0, 15 ) ; exit ; }' "$clarFile" )"
@@ -61,6 +62,7 @@ if [ -n "$clarFloor" ] ; then
 		[ -z "$clarOps" ] || rm -f "$clarOps"
 		if [ -n "$clarBody" ] ; then
 			{ printf '%s\n' "$clarBody" > "$clarFile.$$" && mv -f "$clarFile.$$" "$clarFile" ; } || rm -f "$clarFile.$$"
+			case "$clarFile" in "$MMDAPP"/.local/agents/pending/*) printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 		else
 			echo "$MDSC_CMD: ⚠️ WARNING: the follow floor of $clarId was not moved" >&2
 		fi

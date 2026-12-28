@@ -95,6 +95,7 @@ rigControlThread "$rigAgents/sessions/rig-session-x/control/pid" began
 rigCtlPidB="$rigLastPid"
 ## A session's control pid file as the thread writes it: the pid and the moment its process began.
 rigProcBegan "$rigCtlPidB" > "$rigAgents/sessions/rig-session-x/control/pid"
+printf 'rig-session-x\n' >> "$rigAgents/live-sessions" ## and the live-list line the thread adds with it
 touch -t "$( date -v-2H '+%Y%m%d%H%M' 2> /dev/null || date -d '2 hours ago' '+%Y%m%d%H%M' )" "$rigAgents/sessions/rig-session-x/control/log" || exit 1
 rigOut="$( rigScan "$rigWs" )"
 rigAssert "the quiet control thread of a session with no record open is reported as stuck" \

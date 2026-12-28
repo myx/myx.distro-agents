@@ -24,7 +24,7 @@ AgentsToolsStoreChangedHook(){ ## kind, then that kind's own arguments
 			AgentsToolsMemberWaitCoreFloorAdvance "$1" "slack:$2:conversation" "$3"
 		;;
 		mentions)
-			type AgentsToolsMemberWaitMentions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include"
+			type AgentsToolsMemberWaitMentionsPull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentionsPull.decl.include"
 			AgentsToolsMemberWaitMentionsPull "$1" "$2" "$3"
 		;;
 		*) return 0 ;;

@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.TeamDataMergeSettle.decl.include -- a merge of the store finished or settled inside the conflicted files.
+## Sourced, never run. Functions only.
+##
+
+## The last-change stamp a document carries in its header: the greatest value of its updated, updated-at, last-updated, last-change, changed-at and
+## resolved-at keys, empty where it has none. The stamps are ISO forms, which compare as text.
+AgentsToolsTeamDataChangeStamp(){ ## file
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataChangeStamp.awk" "$1"
+}
+
+AgentsToolsTeamDataMergeAgain(){ ## where, repository root, branch
+	local againLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the merge taken again" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so origin's branch was not merged in" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataMergeAgainLocked "$@" || againLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$againLockRc"
+}
+
+AgentsToolsTeamDataMergeAgainLocked(){ ## where, repository root, branch
+	local againWhere="$1" againRoot="$2" againBranch="$3" againGit=""
+	againGit="$( git -C "$againRoot" rev-parse --absolute-git-dir 2> /dev/null )" || return 1
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	AgentsToolsTeamDataBound "the fetch of origin's branch for the merge" git -C "$againRoot" fetch -q origin "+refs/heads/$againBranch:refs/remotes/origin/$againBranch" > /dev/null || :
+	git -C "$againRoot" merge --no-commit --no-ff "refs/remotes/origin/$againBranch" > /dev/null 2>&1 || :
+	AgentsToolsTeamDataMergeSettle "$againWhere" || :
+	if [ -e "$againGit/MERGE_HEAD" ] && [ -z "$( git -C "$againRoot" diff --name-only --diff-filter=U 2> /dev/null )" ] ; then
+		git -C "$againRoot" commit -q -m "* team-data merge committed by the tooling, no conflict in it" > /dev/null 2>&1 || :
+	fi
+	if [ -e "$againGit/MERGE_HEAD" ] ; then
+		git -C "$againRoot" merge --abort > /dev/null 2>&1
+		return 1
+	fi
+	return 0
+}
+
+## The store's one lock held for the whole settle, which stages each settled file and commits the merge.
+AgentsToolsTeamDataMergeSettle(){ ## where
+	local settleLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the merge settle" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the merge was left as it was" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataMergeSettleLocked "$@" || settleLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$settleLockRc"
+}
+
+AgentsToolsTeamDataMergeSettleLocked(){ ## where
+	local settleRoot="" settleGit="" settlePath="" settleCount=0 settleOut="" settleWork="" settleOurs="" settleBase="" settleTheirs=""
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	settleRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || return 0
+	settleGit="$( git -C "$settleRoot" rev-parse --absolute-git-dir 2> /dev/null )" || return 0
+	[ -e "$settleGit/MERGE_HEAD" ] || return 0
+	mkdir -p "${MMDAPP:-$settleGit}/.local/temp" 2> /dev/null || :
+	settleWork="$( mktemp -d "${MMDAPP:-$settleGit}/.local/temp/mdat-merge-settle.XXXXXX" 2> /dev/null )" || settleWork="$( mktemp -d "$settleGit/mdat-merge-settle.XXXXXX" )" || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: no work folder for the merge settle could be made, so the merge is left as it was" >&2
+		return 1
+	}
+	settleOurs="$settleWork/ours" settleBase="$settleWork/base" settleTheirs="$settleWork/theirs"
+	while IFS= read -r -d '' settlePath ; do
+		[ -n "$settlePath" ] || continue
+		if git -C "$settleRoot" cat-file -e ":3:$settlePath" 2> /dev/null && git -C "$settleRoot" cat-file -e ":2:$settlePath" 2> /dev/null ; then
+			: > "$settleBase"
+			git -C "$settleRoot" cat-file -e ":1:$settlePath" 2> /dev/null && git -C "$settleRoot" show ":1:$settlePath" > "$settleBase" 2> /dev/null
+			git -C "$settleRoot" show ":2:$settlePath" > "$settleOurs" 2> /dev/null && git -C "$settleRoot" show ":3:$settlePath" > "$settleTheirs" 2> /dev/null || {
+				echo "⚠️ WARNING: $MDSC_CMD: $1: the versions of $settlePath could not be read, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			}
+			## The 3-way merge with its markers, and each conflicting block resolved in place.
+			git merge-file -p -L ours -L base -L theirs "$settleOurs" "$settleBase" "$settleTheirs" 2> /dev/null \
+				| LC_ALL=C awk -v oursStamp="$( AgentsToolsTeamDataChangeStamp "$settleOurs" )" -v theirsStamp="$( AgentsToolsTeamDataChangeStamp "$settleTheirs" )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataMergeSettle.awk" > "$settleWork/merged" 2> /dev/null
+			if [ "${PIPESTATUS[1]}" != 0 ] ; then
+				echo "⚠️ WARNING: $MDSC_CMD: $1: $settlePath could not be settled in place, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			fi
+			cp "$settleWork/merged" "$settleRoot/$settlePath" && git -C "$settleRoot" add -- "$settlePath" > /dev/null 2>&1 || {
+				echo "⚠️ WARNING: $MDSC_CMD: $1: $settlePath could not be written settled, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			}
+		elif git -C "$settleRoot" cat-file -e ":3:$settlePath" 2> /dev/null ; then
+			## Deleted here and changed by origin: origin's file.
+			git -C "$settleRoot" checkout --theirs -- "$settlePath" > /dev/null 2>&1 && git -C "$settleRoot" add -- "$settlePath" > /dev/null 2>&1 || {
+				echo "⚠️ WARNING: $MDSC_CMD: $1: origin's version of $settlePath could not be taken, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			}
+		else
+			## Deleted by origin and changed here: the changed file stays.
+			git -C "$settleRoot" add -- "$settlePath" > /dev/null 2>&1 || {
+				echo "⚠️ WARNING: $MDSC_CMD: $1: $settlePath could not be settled, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			}
+		fi
+		settleCount=$(( settleCount + 1 ))
+	done < <( git -C "$settleRoot" diff --name-only -z --diff-filter=U 2> /dev/null )
+	rm -rf "$settleWork"
+	if [ -n "$( git -C "$settleRoot" diff --name-only --diff-filter=U 2> /dev/null )" ] ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the merge still holds conflicted paths after the settle, so it is left as it was" >&2
+		return 1
+	fi
+	settleOut="$( git -C "$settleRoot" commit -q -m "* team-data merge settled by the tooling, $settleCount conflicted file(s) settled inside the file, no line of either side lost" 2>&1 )" || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the settled merge could not be committed, so it is left as it was: $settleOut" >&2
+		return 1
+	}
+	echo "# $MDSC_CMD: $1: a merge left unfinished was settled, $settleCount conflicted file(s) settled inside the file with no line lost, and committed" >&2
+	return 0
+}
+
+AgentsToolsTeamDataConflictCall(){ ## repository root, its git directory, branch
+	local dutySession="" conflictTip="" conflictTold=""
+	[ ! -f "$MMDAPP/.local/agents/schedule/duty-session/magic-coordinator" ] \
+		|| IFS= read -r dutySession < "$MMDAPP/.local/agents/schedule/duty-session/magic-coordinator" || :
+	[ -n "$dutySession" ] || return 0
+	conflictTip="$( git -C "$1" rev-parse "refs/remotes/origin/$3" 2> /dev/null )" || :
+	[ ! -f "$2/team-data-conflict.told" ] || IFS= read -r conflictTold < "$2/team-data-conflict.told" || :
+	[ "$conflictTold" != "$conflictTip" ] || return 0
+	type AgentsToolsSessionCommsInject > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+	printf 'Emergency: team-data conflict the tooling cannot settle, in %s on branch %s.\nJudge both sides of every conflicting file, keep what each side meant, commit the merge and push.\n' "$1" "$3" \
+		| AgentsToolsSessionCommsInject "$dutySession" magic-team magic-coordinator > /dev/null \
+		&& printf '%s\n' "$conflictTip" > "$2/team-data-conflict.told"
+	return 0
+}

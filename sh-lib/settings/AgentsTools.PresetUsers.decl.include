@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.PresetUsers.decl.include -- who names one preset.
+## Sourced, never run. Functions only.
+##
+
+## Who uses a preset: the presets that extend it and the scopes whose tiers name it (`<preset>` or `<preset>:<effort>`), as scope names, blank separated; nothing where none does.
+AgentsToolsPresetUsers(){ ## the name of the preset, without `preset-`
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+	local usersName usersKey usersValue usersOut=""
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	for usersName in $( AgentsToolsSettingsScopes "${MMDAPP%/}" ) ; do
+		[ "$usersName" != "preset-$1" ] || continue
+		for usersKey in PRESET_EXTEND SPAWN_TIER_LOW SPAWN_TIER_NORMAL SPAWN_TIER_HIGH ; do
+			usersValue="$( AgentsToolsSettings "${MMDAPP%/}" "$usersName" --select "$usersKey" )"
+			usersValue="${usersValue#[\"\']}" ; usersValue="${usersValue%[\"\']}"
+			[ "${usersValue%%:*}" = "$1" ] || continue
+			usersOut="$usersOut${usersOut:+ }$usersName"
+			break
+		done
+	done
+	printf '%s' "$usersOut"
+}

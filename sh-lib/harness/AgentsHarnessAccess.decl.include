@@ -174,7 +174,7 @@ AgentsHarnessGranted(){ ## tool, resolved target
 	harnessGrantOpen="" ; harnessGrantOpenFor="" ; harnessGrantLayer=""
 	grantSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	[ -n "$2" ] && [ -n "$grantSession" ] && [ -n "$harnessAgent" ] && [ -x "$grantTools" ] || return 1
-	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$grantTools"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	if ! DistroAgentsTools --intern-op-permission-grant-read "$harnessAgent" --session-id "$grantSession" --tool "$1" --target "$2" \
 		> "$harnessScratch/grant.out" 2> /dev/null ; then
 		harnessGrantOpen="$( awk '$1 == "OPEN-ASK:" && $2 != "" { print $2, $3, $4 ; }' "$harnessScratch/grant.out" 2> /dev/null )" || :

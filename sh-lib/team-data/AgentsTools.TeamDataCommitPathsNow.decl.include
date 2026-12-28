@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.TeamDataCommitPathsNow.decl.include -- one commit of named store paths made here, and the record of what could not be committed.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsTeamDataCommitOwedAdd(){ ## the paths that could not be committed
+	[ "$#" -gt 0 ] && [ -n "${MMDAPP:-}" ] || return 0
+	mkdir -p "${MMDAPP%/}/.local/agents" 2> /dev/null && { : >> "${MMDAPP%/}/.local/agents/team-data-commit.owed" ; } 2> /dev/null || return 0
+	## One pass over what is owed and what is added, so a large list costs one read.
+	printf '%s\n' "$@" | awk 'FILENAME != "-" { owedHeld[$0] = 1 ; next ; } ! ( $0 in owedHeld ) { owedHeld[$0] = 1 ; print ; }' "${MMDAPP%/}/.local/agents/team-data-commit.owed" - >> "${MMDAPP%/}/.local/agents/team-data-commit.owed" 2> /dev/null || :
+	return 0
+}
+
+## What the thread does with one entry: commits exactly the given paths, which must lie under $MDAT_DATA_ROOT.
+## The store's one lock held for the whole commit, and a lock that cannot be had leaves the paths OWED, never a write that silently dropped.
+AgentsToolsTeamDataCommitPathsNow(){ ## context, path...
+	local nowContext="${1:-}" nowRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the team-data commit" ; then
+		AgentsToolsTeamDataCommitOwedAdd "${@:2}"
+		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: the store lock stayed held, so the commit is OWED and the next run carries it: $nowContext" >&2
+		return 0
+	fi
+	AgentsToolsTeamDataCommitPathsNowLocked "$@" || nowRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$nowRc"
+}
+
+AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
+	local commitContext="$1" repoRoot="" gitOut="" gitRc=0 gitDir="" commitPath commitPaths=() commitSubject="" owedPath="" knownPaths=() addPaths=() commitKind="" commitDir="" commitDirList=() commitChanged=()
+	shift
+	[ "$#" -gt 0 ] || return 0
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	case "$commitContext" in '+ '*|'- '*|'* '*) commitSubject="$commitContext" ;; *) commitSubject="* $commitContext" ;; esac
+	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
+	[ -n "$repoRoot" ] || return 0
+	## A store that is no repository root commits nothing: its files would become the outer repository's history.
+	if [ "$( cd "$MDAT_DATA_ROOT" 2> /dev/null && pwd -P )" != "$( cd "$repoRoot" 2> /dev/null && pwd -P )" ] ; then
+		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: the store $MDAT_DATA_ROOT is no repository of its own, inside $repoRoot, so nothing is committed into that one: $commitContext" >&2
+		return 0
+	fi
+	for commitPath in "$@" ; do
+		case "$commitPath" in
+			*/../*|*/..) echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a path with .. is never committed: $commitPath" >&2 ;;
+			## The store's .local is local state: let through only where already tracked, so its removal commits.
+			"$MDAT_DATA_ROOT"/.local/*)
+				if git -C "$repoRoot" ls-files --error-unmatch -- "$commitPath" > /dev/null 2>&1 ; then
+					commitPaths+=( "$commitPath" )
+				else
+					echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: local state is never committed into the store: $commitPath" >&2
+				fi
+			;;
+			"$MDAT_DATA_ROOT"/*) commitPaths+=( "$commitPath" ) ;;
+			*) echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: not under the team-data store, not committed: $commitPath" >&2 ;;
+		esac
+	done
+	## What an earlier run could not commit is carried first; a path named twice is classed once below.
+	if [ -n "${MMDAPP:-}" ] && [ -f "${MMDAPP%/}/.local/agents/team-data-commit.owed" ] ; then
+		while IFS= read -r owedPath ; do
+			[ -z "$owedPath" ] || commitPaths+=( "$owedPath" )
+		done < "${MMDAPP%/}/.local/agents/team-data-commit.owed"
+		rm -f "${MMDAPP%/}/.local/agents/team-data-commit.owed" 2> /dev/null || :
+	fi
+	## Git is asked once per folder and one awk pass classes every path: a path git never knew would fail the add.
+	for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do
+		commitDir="${commitPath#"${MDAT_DATA_ROOT%/}/"}" ; commitDir="${commitDir#"$repoRoot/"}"
+		case "$commitDir" in */*) commitDir="${commitDir%/*}" ;; *) commitDir="." ;; esac
+		case " ${commitDirList[@]+${commitDirList[*]}} " in *" $commitDir "*) ;; *) commitDirList+=( "$commitDir" ) ;; esac
+	done
+	while IFS=$'\t' read -r commitKind commitPath ; do
+		case "$commitKind" in
+			add) addPaths+=( "$commitPath" ) ; knownPaths+=( "$commitPath" ) ;;
+			known) knownPaths+=( "$commitPath" ) ;;
+			ignored) echo "# $MDSC_CMD: team-data commit: the store ignores this path, so nothing of it is committed and it stays on disk: $commitPath" >&2 ;;
+		esac
+	done <<< "$( {
+		git -C "$repoRoot" -c core.quotePath=false ls-files -- ${commitDirList[@]+"${commitDirList[@]}"} 2> /dev/null
+		printf '=\n'
+		git -C "$repoRoot" -c core.quotePath=false ls-tree -r --name-only HEAD -- ${commitDirList[@]+"${commitDirList[@]}"} 2> /dev/null
+		printf '=\n'
+		for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do [ ! -e "$commitPath" ] || printf '%s\n' "$commitPath" ; done \
+			| { git -C "$repoRoot" check-ignore --stdin 2> /dev/null || : ; }
+		printf '=\n'
+		for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do
+			if [ -e "$commitPath" ] ; then printf 'present\t%s\n' "$commitPath" ; else printf 'gone\t%s\n' "$commitPath" ; fi
+		done
+	} | commitStoreRoot="${MDAT_DATA_ROOT%/}/" commitRepoRoot="$repoRoot/" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataCommitClass.awk" )"
+	commitPaths=( ${knownPaths[@]+"${knownPaths[@]}"} )
+	[ "${#commitPaths[@]}" -gt 0 ] || return 0
+	## Every path list goes to git on stdin, never as its arguments: a GC's deletions outgrow the system's argument limit.
+	[ "${#addPaths[@]}" -eq 0 ] || gitOut="$( printf '%s\0' ${addPaths[@]+"${addPaths[@]}"} | git -C "$repoRoot" add -A --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
+	if [ "$gitRc" -ne 0 ] ; then
+		gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2> /dev/null )" || :
+		## A store's index.lock that no git process of that repository holds is stale: removed, said, and the add is made again.
+		if [ -n "$gitDir" ] && [ -e "$gitDir/index.lock" ] && [ -z "$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null )" ] \
+			&& echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a stale index.lock was found with no git holding it, removed: $gitDir/index.lock" >&2 \
+			&& rm -f "$gitDir/index.lock" 2> /dev/null ; then
+			gitRc=0
+			gitOut="$( printf '%s\0' ${addPaths[@]+"${addPaths[@]}"} | git -C "$repoRoot" add -A --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
+		fi
+	fi
+	if [ "$gitRc" -ne 0 ] ; then
+		AgentsToolsTeamDataCommitOwedAdd ${commitPaths[@]+"${commitPaths[@]}"}
+		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: git add failed, so the commit is OWED and the next run carries it (${commitPaths[*]}): $gitOut" >&2
+		return 0
+	fi
+	## Only staged paths are committed: a pathspec git knows no path for fails the whole commit.
+	while IFS= read -r commitPath ; do
+		[ -z "$commitPath" ] || commitChanged+=( "$commitPath" )
+	done <<< "$( { git -C "$repoRoot" diff --cached --no-renames --name-only 2> /dev/null ; printf '=\n' ; printf '%s\n' ${commitPaths[@]+"${commitPaths[@]}"} ; } \
+		| commitStoreRoot="${MDAT_DATA_ROOT%/}/" commitRepoRoot="$repoRoot/" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataCommitStaged.awk" )"
+	[ "${#commitChanged[@]}" -gt 0 ] || return 0
+	gitOut="$( printf '%s\0' ${commitChanged[@]+"${commitChanged[@]}"} | git -C "$repoRoot" commit -m "$commitSubject" --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
+	if [ "$gitRc" -ne 0 ] ; then
+		AgentsToolsTeamDataCommitOwedAdd ${commitPaths[@]+"${commitPaths[@]}"}
+		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: git commit failed, so the commit is OWED and the next run carries it (${commitPaths[*]}): $gitOut" >&2
+		return 0
+	fi
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	AgentsToolsTeamDataPushOwedMark
+	echo "# $MDSC_CMD: team-data commit: committed ${#commitPaths[@]} path(s), $commitContext" >&2
+	return 0
+}

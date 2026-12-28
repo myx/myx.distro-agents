@@ -35,6 +35,7 @@ AgentsToolsRigSessionRead(){ ## session id -- rc 1 for none
 ## The record written whole from the variables above, beside itself and renamed over it.
 AgentsToolsRigSessionWrite(){ ## session id
 	local writePath writeTemp
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionPartInto writePath "${MMDAPP:-}" "$1" rig-client.session || return 1
 	writeTemp="$( mktemp "$writePath.XXXXXX" 2> /dev/null )" || return 1
 	{
@@ -64,6 +65,7 @@ AgentsToolsRigSessionClose(){ ## session id, reason
 	closeStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	rssState="closed" rssIdentity="rig-client-closed" rssClosedAt="$closeStamp" rssClosedWhy="$2"
 	AgentsToolsRigSessionWrite "$1" || return 1
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionFolderInto closeFolder "${MMDAPP:-}" "$1" || return 1
 	printf 'ended-at: %s\nreason: %s\n' "$closeStamp" "$2" > "$closeFolder/ended" || return 1
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
@@ -104,6 +106,7 @@ AgentsToolsRigSessionRequest(){ ## session id
 	esac
 	[ ! -f "${MMDAPP:-/nonexistent}/.local/agents/rig-clients/$rssClient.live" ] || IFS= read -r reqLive < "$MMDAPP/.local/agents/rig-clients/$rssClient.live" || :
 	[ "$reqLive" = "$1" ] || { AgentsToolsRigSessionClose "$1" superseded || : ; echo "superseded" ; return 1 ; }
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionPartInto reqPath "${MMDAPP:-}" "$1" rig-client.session || return 1
 	if [ -f "$reqWanted" ] && [ ! "$reqPath" -nt "$reqWanted" ] ; then
 		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"

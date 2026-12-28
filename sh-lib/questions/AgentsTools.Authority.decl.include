@@ -30,6 +30,7 @@ AgentsToolsAuthorityFieldSet(){ ## file, name, value, ...
 	done
 	setTemp="$( mktemp "$setFile.XXXXXX" 2> /dev/null )" || return 1
 	agentsAuthoritySetPairs="$setPairs" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAuthorityFieldSet.awk" "$setFile" > "$setTemp" && mv -f "$setTemp" "$setFile" || { rm -f "$setTemp" ; return 1 ; }
+	case "$setFile" in "${MMDAPP%/}"/.local/agents/pending/*) printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 }
 
 ## Sets who calls: agentsAuthorityCaller{Kind,Id,Run,Session,Record}.
@@ -917,6 +918,7 @@ AgentsToolsAuthorityTierAskRead(){ ## request record
 				printf '%s\n' "$tierLine"
 			done < "$tierFile"
 		} > "$tierTemp" && mv -f "$tierTemp" "$tierFile" || { rm -f "$tierTemp" ; echo "⛔ ERROR: the answers of the scoped tier ask $tierAskId could not be kept in its record" >&2 ; return 1 ; }
+		case "$tierFile" in "${MMDAPP%/}"/.local/agents/pending/*) printf x > "${MMDAPP%/}/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 	fi
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	tierDecide="$( AgentsToolsContactsTiersTierAskDecide "$tierScope" $tierAnswers )" || { echo "⛔ ERROR: the scoped tier ask $tierAskId could not be decided for $tierScope" >&2 ; return 1 ; }

@@ -199,7 +199,7 @@ AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empt
 		printf 'ERROR: %s: the change to %s could not be kept to hold it, so nothing is held and nothing was written\n' "$1" "$2"
 		return 0
 	fi
-	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$holdTools"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	holdOut="$( DistroAgentsTools --intern-op-change-hold "$harnessAgent" --session-id "$holdSession" --tool "$1" --file "$2" ${3:+--base "$3"} --result "$4" \
 		--call "$harnessScratch/change.call" ${6:+--matched "$6"} 2> "$harnessScratch/change.err" )" || holdRc=$?
 	if [ "$holdRc" = "0" ] && [ "$holdOut" = "NOCHANGE" ] ; then
@@ -293,6 +293,7 @@ AgentsHarnessToolWriteRun(){
 	if ! AgentsHarnessLockTakeInto toolLock "$toolPath" ; then
 		printf 'ERROR: could not take the write lock for %s -- another call is writing it, or the lock area is unusable -- so nothing was written. Retry.\n' "$toolPath" ; return 0
 	fi
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	## A kept Write replaces the whole file: applied only over the one it was shown against, or still none.
 	if [ -n "$harnessChangeApply" ] && ! { if [ -f "$harnessChangeApply/base" ] ; then cmp -s "$harnessChangeApply/base" "$toolPath" ; else [ ! -e "$toolPath" ] ; fi ; } ; then
 		AgentsToolsLocalLockGive "$toolLock"
@@ -392,6 +393,7 @@ AgentsHarnessToolEditRun(){
 	if ! AgentsHarnessLockTakeInto toolLock "$toolPath" ; then
 		printf 'ERROR: could not take the write lock for %s -- another call is writing it, or the lock area is unusable -- so nothing was written. Retry.\n' "$toolPath" ; return 0
 	fi
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	## Two scratch texts take turns, so nothing reaches the file before the last edit has applied.
 	editsSource="$toolPath" ; editsOut="$harnessScratch/edit.out" ; editsSpare="$harnessScratch/edit.in"
 	editsIndex=0

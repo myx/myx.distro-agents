@@ -114,6 +114,7 @@ case "$1" in
 		## and the reader that decides that knows only the accounts this workspace keeps. Written here, on the path that just
 		## used the bot, and kept a day by the helper, so a wait's own read starts no request of its own. Quiet either way.
 		if [ "$callRc" = "0" ] && [ "$reactedAsBot" = "true" ] ; then
+			type AgentsToolsCommsSlackBotAccountId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackBotAccountId.decl.include"
 			AgentsToolsCommsSlackBotAccountId "$memberName" > /dev/null 2>&1 || :
 		fi
 		if [ "$callRc" != "0" ] ; then

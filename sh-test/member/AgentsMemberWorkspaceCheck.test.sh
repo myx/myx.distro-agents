@@ -508,6 +508,10 @@ rigAssert "a send, whose stub reaches its implementation and the Slack call unde
 
 echo "-- 7. an invited member talks in the Slack of the workspace it was called from, under its own identity --"
 ## The channel and bot are the calling workspace's; the member's own identity and name row come from its workspace.
+rigBotOnce(){ ## method, args... -- one Slack operation from ws-here; how many calls of that method it made, and by which token
+	rigRunIn ws-here "${@:2}"
+	awk -v methodName="$1" '$1 == methodName { callCount++ ; callTokens = callTokens " " $2 ; } END { print callCount + 0 callTokens ; }' "$rigTmp/calls"
+}
 rigWorld
 rigRunIn ws-here --slack-send-message --team-member keeper-there magic-team RIG-BODY ; rigRc=$?
 rigAssert "its send goes to the team's channel of the workspace it was called from, under its own identity, which that workspace holds none of and its own does" "$rigRc $( rigTokens )$( rigChannel )" "0 rig-user-token-KTHERE CHERE0001"
@@ -526,6 +530,11 @@ rigAssert "control: for a member set up here the same error names this workspace
 ## The team's bot reacts in its own channel, so only a conversation of another Slack still ends in the error this row reads.
 rigRunIn ws-here --slack-react --team-member client-nrt COTHER001:1.000001 eyes
 rigAssert "nor for a client on our own organisation's side, where its own Slack settings are not read at all, wherever it is set up" "$( rigHolding "$rigTmp/err" "by the settings of the workspace $rigTmp/work/ws-here (the workspace this operation runs in)" ) $( rigHolding "$rigTmp/err" "the member's own Slack settings read from" )" "1 0"
+## keeper-multi holds no identity of its own, so its calls are the bot's from the first one: a refusal is not tried again under it.
+rigAssert "a member whose identity is the bot's already, told channel_not_found, reacts once" "$( rigBotOnce reactions.add --slack-react --team-member keeper-multi COTHER001:1.000001 eyes )" "1 rig-bot-token-HERE"
+rigAssert "and reads that conversation once" "$( rigBotOnce conversations.history --slack-read --team-member keeper-multi COTHER001 --oldest 1 )" "1 rig-bot-token-HERE"
+rigAssert "and reads a thread of it once" "$( rigBotOnce conversations.replies --slack-read --team-member keeper-multi COTHER001:1.000001 --thread )" "1 rig-bot-token-HERE"
+rigAssert "and reads one message of it once" "$( rigBotOnce conversations.replies --slack-read --team-member keeper-multi COTHER001:1.000002 )" "1 rig-bot-token-HERE"
 printf '%s\n' 'keeper-there 🔧 There Keeper therekeep' >> "$rigTmp/work/ws-here/.local/agents/team-members-names.registry"
 rigRunIn ws-here --slack-send-message --team-member keeper-there magic-team RIG-BODY
 rigAssert "accepted sibling: with a row for it in the names registry of the workspace it was called from, its header is that row's" "$( rigTokens )$( rigText )" 'rig-user-token-KTHERE 🔧 *_keeper-there_* @therekeep (console) → this conversation.\nRIG-BODY'
@@ -592,7 +601,7 @@ rigMemberAt ws-there client-nrt
 
 rigSpawnIn(){ ## workspace, member, extra args... -- the spawn proxy asked for that member from that workspace, task text on stdin; output in out
 	: > "$rigTmp/calls" ; : > "$rigTmp/envs" ; : > "$rigTmp/bodies" ; rm -f "$rigTmp"/launched.* "$rigTmp"/roots.* "$rigTmp"/brief.*
-	( cd "$rigTmp/work/$1" && env -i MDAT_WORKSPACE_MODE=team-rig MDAT_COMMS_READER=off HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigTmp/work/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" \
+	( cd "$rigTmp/work/$1" && env -i MDAT_WORKSPACE_MODE=team-rig MDAT_COMMS_READER=off HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigTmp/work/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" ${rigPre[@]+"${rigPre[@]}"} \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-agent-spawn-proxy "$2" "${@:3}" --dispatch-doc:none --wait --context rig-ws-invited ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT"
 }
 rigLaunched(){ ## -- where each console was started: HERE THERE THIRD RIG, nothing for none
@@ -637,10 +646,16 @@ rigSumThere="$( rigTreeSum ws-there )"
 rigSpawnIn ws-here keeper-there ; rigRc=$?
 rigAssert "the session is launched by the console of the workspace it was called from, with MMDAPP that workspace" "$rigRc $( rigLaunched )" "0 HERE=ws-here"
 rigAssert "and is given no member set root: the console resolves it at its entry" "$( rigRoots HERE )" "keeper-there=unset"
+rigBorrowedLine="# DistroAgentsTools --intern-op-agent-spawn-proxy: member 'keeper-there' holds no settings of its own in $rigTmp/work/ws-here for SLACK_* -- each is read from $rigTmp/work/ws-there, the workspace it is set up in"
+rigAssert "the start says which of the member's settings are read from the workspace it is set up in, once" "$( rigHolding "$rigTmp/err" "$rigBorrowedLine" )" 1
 rigAssert "the task text reaches that console"                              "$( grep -c -x 'RIG-TASK-TEXT' "$rigTmp/brief.HERE" 2> /dev/null || : )" 1
 rigAssert "the spawn record is in the workspace it was called from, none in the member's" "$( rigSpawnedCount ws-here ) $( rigSpawnedCount ws-there )" "1 0"
 rigAssert "its session thread is opened in the Slack of the workspace it was called from, by that team's bot" "$( rigTokens )$( rigChannel ) $( rigHolding "$rigTmp/calls" 'token-THERE' )" "rig-bot-token-HERE CHERE0001 0"
 rigAssert "the member's own workspace is left as it was: no record, no sandbox, no registry, no send log, no temp" "$( rigTreeSum ws-there )" "$rigSumThere"
+rigPre=( "MDAT_SKILLSET_ROOT=$( rigView ws-there )" )
+rigSpawnIn ws-here keeper-there ; rigRc=$?
+rigPre=()
+rigAssert "a start made inside that member's own session does not say it again" "$rigRc $( rigHolding "$rigTmp/err" "$rigBorrowedLine" )" "0 0"
 rigSpawnIn ws-here keeper-here ; rigRc=$?
 rigAssert "control: a member set up here is launched here, given no member set root, as before" "$rigRc $( rigLaunched ) $( rigRoots HERE )" "0 HERE=ws-here keeper-here=unset"
 rigSpawnIn ws-here keeper-unknown ; rigRc=$?
@@ -940,6 +955,12 @@ rigSessionIn ws-here --routine-default keeper-nowhere ; rigRc=$? ; rigSettle HER
 rigAssert "(a) accepted sibling: once that workspace is tracked, the same member is launched here, given no member set root" "$rigRc $( rigLaunched ) $( rigRoots HERE )" "0 HERE=ws-here keeper-nowhere=unset magic-coordinator=unset"
 rigSessionIn ws-here --routine-default keeper-here ; rigRc=$? ; rigSettle HERE ; rigSettleCount HERE 2
 rigAssert "control: a member set up here is launched here"                 "$rigRc $( rigLaunched ) $( rigRoots HERE )" "0 HERE=ws-here keeper-here=unset magic-coordinator=unset"
+## A member that cannot be brought, named after one that can: the check of every member comes before the first start.
+rm -f "$( rigView ws-there )/magic-team"
+rigSpawnedBefore="$( rigSpawnedCount ws-here )"
+rigSessionIn ws-here --routine-default keeper-here keeper-there ; rigRc=$? ; rigSettle
+rigAssert "a good member first and one that cannot be brought second: nothing is started, no record, named error" "$rigRc [$( rigLaunched )] $(( $( rigSpawnedCount ws-here ) - rigSpawnedBefore )) $( rigHolding "$rigTmp/err" "spawn-session: member 'keeper-there' cannot be brought into the workspace this operation runs from" )" "1 [] 0 1"
+rigMemberAt ws-there magic-team
 for rigNoteWs in there here ; do
 	for rigNoteMember in keeper-there keeper-here keeper-pre ; do
 		printf -- '---\nstate: working\nsession-id: RIG-%s-SESSION\n---\nbody\n' "$rigNoteWs" | rigOwnerWs="$rigTmp/work/ws-$rigNoteWs" rigOwnerData="$rigTmp/work/ws-$rigNoteWs/.local/agents/team-data-root" rigOwnerInboxPut "$rigNoteMember" note-20260809T155000Z-rig-read.md

@@ -28,7 +28,7 @@ AgentsToolsBoardHousekeeping(){ ## the member the scan acts as
 		## The mark is a write into the store like any other and outlives the pass: it leaves an entry, and the one thread commits it.
 		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 		AgentsToolsTeamDataCommitPaths "review-unseen mark, ${unItem%.md}" "$unMark" > /dev/null 2>&1 || :
-		type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+		type AgentsToolsSpawnProxyStaleHandbackTell > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyStaleHandbackTell.decl.include"
 		AgentsToolsSpawnProxyStaleHandbackTell "$1" "$unTold" "$unItem" "$unSeen" || :
 		printf 'REVIEW-UNSEEN: %s waited %ss for a verdict, told to %s\n' "$unItem" "$unSeen" "$unTold"
 	done
@@ -111,6 +111,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	## A stale park mark goes first: a mark an accept left beside its run's settled record holds that session in `awaiting-review` for good.
+	type AgentsToolsSpawnProxyStaleParkClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyStaleParkClear.decl.include"
 	AgentsToolsSpawnProxyStaleParkClear
 	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowSessionThread rowWorkspace rowLive rowState ; do
 		[ -n "$rowTracking" ] || continue
@@ -344,6 +345,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 		esac
 	done <<< "$( if [[ "$housekeepingLog" == *"housekeeping: closed "* ]] ; then AgentsToolsRegistryRenderSpawnedSessions agents "" "" live ; else printf '%s\n' "$measureText" ; fi | AgentsToolsSessionControlStartCheck 2> /dev/null )"
 	[ "$controlCount" -eq 0 ] || housekeepingLog="${housekeepingLog}housekeeping: started the control thread of $controlCount session(s):$controlStarted"$'\n'
+	type AgentsToolsSpawnedRetentionRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRetentionRun.decl.include"
 	if prunedRuns="$( printf '%s\n' "$measureText" | AgentsSpawnedRetentionPrune "$( AgentsToolsStoreRetentionDays run )" 20 2> /dev/null )" && [ -n "$prunedRuns" ] ; then
 		housekeepingLog="${housekeepingLog}housekeeping: removed $prunedRuns dead run(s) past the retention"$'\n'
 	fi

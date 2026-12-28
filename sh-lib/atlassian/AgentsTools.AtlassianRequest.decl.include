@@ -69,6 +69,7 @@ AgentsToolsAtlassianRequest() {
 	## the wrong one raises no error at all.
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	if ! AgentsToolsCommsSide "$actingMember" ; then
+		type AgentsToolsCommsOwnSideLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsOwnSideLine.decl.include"
 		printf '%s\n' "🙋 WARNING: $MDSC_CMD --$callContext: $( AgentsToolsCommsOwnSideLine "$actingMember" "$( [ "$productName" = jira ] && printf Jira || printf Confluence )" "$callContext" )" >&2
 		return 6
 	fi

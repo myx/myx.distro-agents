@@ -201,6 +201,7 @@ rigSessionThread(){ ## session id, deaf (yes|no), log age in minutes, its record
 	threadPid="$!" ; rigProcNote "$threadPid" ; rigPidsS="$rigPidsS $threadPid"
 	sleep 0.3
 	rigProcBegan "$threadPid" > "$rigWs/.local/agents/sessions/$1/control/pid"
+	printf '%s\n' "$1" >> "$rigWs/.local/agents/live-sessions"
 	: > "$rigWs/.local/agents/sessions/$1/control/log"
 	touch -t "$( date -r $(( $( date +%s ) - 60 * $3 )) '+%Y%m%d%H%M' 2> /dev/null || date -d "$3 minutes ago" '+%Y%m%d%H%M' )" "$rigWs/.local/agents/sessions/$1/control/log" || exit 1
 	[ "$4" = none ] || printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: %s\nstarted-at: 2026-11-06 10:00 +0000\n---\n' "$1" "$1" "$4" | rigOwnerSpawnPut "$1" || exit 1

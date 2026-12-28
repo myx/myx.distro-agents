@@ -1,7 +1,7 @@
 #!/usr/bin/env awk
 # Rewrites one file (ARGV[1]) so it holds exactly one `# Magic-Team duty note` section, first in the
 # file, holding the section text in STR_DUTY_NOTE, read from the environment. A section that holds that
-# text ends where the text ends. Any other runs to the next `# ` heading; where none follows, it takes only
+# text ends where the text ends. Any other runs to the next heading of any level; where none follows, it takes only
 # as many paragraphs as that text holds, so a file's own lines are never cut to its end. Every line outside a
 # section and outside a frontmatter block is kept byte-identical; only the blank lines around the
 # section are normalised. The output ends with a newline. Exit 2: STR_DUTY_NOTE is empty.
@@ -45,10 +45,9 @@ END {
 			}
 			inSection = 0 ;
 		}
-		if ( inSection ) {
-			if ( ! bounded ) { continue ; }
-			if ( textLine ~ /^#+ / ) { inSection = 0 ; }
-		}
+		# a sub-heading is the file's own: the note holds none
+		if ( inSection && ! inFence && textLine ~ /^##+ / ) { inSection = 0 ; }
+		if ( inSection && ! bounded ) { continue ; }
 		if ( inSection ) {
 			if ( textLine != "" ) { inBlock = 1 ; continue ; }
 			if ( inBlock ) { inBlock = 0 ; blocksLeft-- ; }

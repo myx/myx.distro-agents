@@ -259,6 +259,7 @@ if AgentsToolsLocalLockTakeInto addRecordLock "pending-reply-$addId" 30 ; then
 		fi
 	fi
 	rm -f "${addOpen%.md}.set.$$" "$addOpen.$$" 2> /dev/null
+	case "$addOpen" in "$MMDAPP"/.local/agents/pending/*) printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
 	AgentsToolsLocalLockGive "$addRecordLock"
 fi
 AgentsToolsEscalationClaimGive

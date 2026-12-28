@@ -130,6 +130,8 @@ rigAssert "the item closed: the Read, the Grep and the Glob are refused" "$( rig
 rigOwnerBoardReady || { echo "⛔ ERROR: the board could not be made ready to be written -- refusing to report a result" >&2 ; exit 1 ; }
 mv "$rigData/board/processed/$rigTask.md" "$rigData/board/running/$rigTask.md"
 rigAssert "control: the item open again, read"             "$( rigCall keeper-myx rig-run-1 Read "{\"file_path\":\"$rigWs/WORK/in/a.txt\"}" ; rigCame read rig-seed )" read
+## a revoke names no session, so it finds the grant's store through the sessions registry
+printf 'rig rig-cow - - - - - rig-cow - - - - - - - - - -\n' >> "$rigWs/.local/agents/spawned-sessions.registry"
 rigRun "$rigTmp/revoke.out" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-revoke "$rigSet"
 rigAssert "the set is revoked"                             "$( < "$rigTmp/revoke.out.rc" ):$( LC_ALL=C grep -c -x "REVOKED: $rigSet" "$rigTmp/revoke.out" )" 0:1
 rigAssert "revoked: the Read is refused, as the Edit is"   "$( rigCall keeper-myx rig-run-1 Read "{\"file_path\":\"$rigWs/WORK/in/a.txt\"}" ; rigCame read rig-seed ):$( rigCall keeper-myx rig-run-1 Edit "{\"file_path\":\"$rigWs/WORK/in/a.txt\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\"}" ; rigCame edited 'OK: replaced' ):$( rigHook keeper-myx rig-run-1 Read "$rigWs/WORK/in/a.txt" )" refused:refused:none

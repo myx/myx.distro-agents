@@ -1,6 +1,7 @@
 ## AgentsRigPortalPersonAccess.awk -- three lines, the id, name and keywords (`a, b`) of a contact, then the rows of `--access-card` for them, as the frame `person-access` of the rig portal:
 ## {id, name, mayChange, asksOthers, tiers: [{scope, tier}], meta: [text], roles: [{keyword, title}], features: [{id, title, purpose, project, state, decided, by: []}], words: [{keyword, title, isRecorded, ways: [{layer, source, holders: [], isTaken}]}], offers: [{keyword, kind, isMany, title}]}.
 ## `decided` is the word that decides on a feature, held by the holders in `by`, or `default:<tier>` with the tier held. PERSON_MAY, PERSON_ASKS and PERSON_ALL in the environment are `true` or `false`. Without PERSON_ALL nothing tells of a hidden feature, of what was taken away, or of what may be given.
+## For a role, as `role:<id>` in place of the contact, the one who has it alone and the role itself are left out.
 ## Use as `LC_ALL=C awk -f AgentsRigJsonEmit.awk -f AgentsRigPortalPersonAccess.awk`.
 function addWord( wordText ) {
 	if ( wordText == "" || ( wordText in wordPlaces ) || ( ! isAll && wordText ~ /^((show|hide):)?feature:/ ) ) { return ; }
@@ -8,6 +9,7 @@ function addWord( wordText ) {
 }
 function emitField( fieldName, fieldText ) { printf "\"%s\":\"", fieldName ; emitText( fieldText ) ; printf "\"" ; }
 function emitList( listName, listText,   listCount, listAt, listParts ) {
+	if ( personId ~ /^role:/ ) { sub( /^user:[^ ]* /, "", listText ) ; }
 	listCount = split( listText, listParts, " " ) ; printf "\"%s\":[", listName
 	for ( listAt = 1 ; listAt <= listCount ; listAt++ ) { printf "%s\"", ( listAt == 1 ? "" : "," ) ; emitText( listParts[listAt] ) ; printf "\"" ; }
 	printf "]"
@@ -20,9 +22,10 @@ NR == 3 {
 	for ( recordedAt = 1 ; recordedAt <= recordedCount ; recordedAt++ ) { recordedWords[recordedList[recordedAt]] = 1 ; addWord( recordedList[recordedAt] ) ; }
 	next
 }
+personId ~ /^role:/ && ( $1 == "tier" || $1 == "way" && $2 == personId ) { next ; }
 $1 == "tier" { tierScopes[++tierCount] = $2 ; tierValues[tierCount] = ( $3 == "-" ? "tier-moot" : $3 ) ; }
 $1 == "meta" { metaTexts[++metaCount] = $2 ; }
-$1 == "role" { roleWords[++roleCount] = "role:" $2 ; wordTitles["role:" $2] = $3 ; }
+$1 == "role" { wordTitles["role:" $2] = $3 ; if ( "role:" $2 != personId ) { roleWords[++roleCount] = "role:" $2 ; } }
 $1 == "feature" && ( isAll || $3 != "hidden" ) { featureRows[++featureCount] = $0 ; }
 $1 == "way" || ( $1 == "taken" && isAll ) { addWord( $2 ) ; wayRows[$2, ++wayCounts[$2]] = $0 ; }
 $1 == "offer" { offerWords[++offerCount] = $2 ; offerKinds[offerCount] = $3 ; offerMany[offerCount] = ( $4 == "many" ? "true" : "false" ) ; wordTitles[$2] = $5 ; }

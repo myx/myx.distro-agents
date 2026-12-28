@@ -127,7 +127,7 @@ echo "-- 6. a debt of several paths is carried whole by one retry --"
 printf 'owed one\n' > "$rigData/audit/owed-1.log"
 printf 'owed two\n' > "$rigData/audit/owed-2.log"
 ( cd "$rigWs" || exit 1
-  . "$rigLib/team-data/AgentsTools.TeamDataCommit.decl.include"
+  . "$rigLib/team-data/AgentsTools.TeamDataCommitPathsNow.decl.include"
   AgentsToolsTeamDataCommitOwedAdd "$rigData/audit/owed-1.log" "$rigData/audit/owed-2.log" ) > "$rigTmp/owed.out" 2>&1
 ( cd "$rigWs" || exit 1
   MDAT_TEAM_DATA_COMMIT_THREAD=off bash "$rigPkg/sh-scripts/DistroAgentsTools.fn.sh" --intern-team-data-commit --one ) >> "$rigTmp/owed.out" 2>&1

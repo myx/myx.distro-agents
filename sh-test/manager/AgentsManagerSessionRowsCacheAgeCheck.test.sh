@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-## Behavioural check on the age gate of the manager session rows cache (AgentsToolsManagerSessionRows,
-## sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include): a kept copy is served only while younger than its TTL.
+## Behavioural check on the age gate and the store stamps of the manager session rows cache (AgentsToolsManagerSessionRows,
+## sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include): a kept copy is served only while younger than its TTL
+## and only while both stores' change stamps equal those kept with it; a missing or unusable stamp falls back to the find.
 ## Held, run rather than read:
 ##   1. a cache older than rowsTtl is rebuilt into the same rows, replacing stale kept content
 ##   2. an expired cache runs no freshness find whose argument names the kept copy
-##   3. a cache younger than rowsTtl checks the session/pending finds but not the spawned-record tree and returns the same rows
-##   4. a newer spawn record makes a young cache rebuild through that freshness test
-## RED RECIPE: before the age gate, row 2 fails with three freshness finds; rows 1, 3 and 4 pass.
+##   3. a cache younger than rowsTtl whose store stamps equal the kept ones makes no freshness find and returns the same rows
+##   4. a newer spawn record makes a young cache rebuild through the spawn-store stamp
+##   5. a new state file and a new pending file each invalidate a young cache through their stores' change stamps
+##   6. a missing store stamp falls back to the existing freshness find
+## RED RECIPE: before the store stamps, row 3 fails with two freshness finds and the fixture's stamps are missing.
 ## Offline: the package's own reader over a rig workspace of spawn records; find is a logging stand-in on PATH.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -26,6 +29,8 @@ rigData="$rigTmp/data"
 rigSpawned="$rigWs/.local/agents/spawned"
 rigStores="$rigWs/.local/agents/sessions"
 rigCache="$rigWs/.local/agents/manager-sessions.ready.manager-session-list"
+rigStateStamp="$rigWs/.local/agents/sessions-state.stamp"
+rigPendingStamp="$rigWs/.local/agents/pending-store.stamp"
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigWs/.local/.agents" "$rigSpawned" "$rigStores" \
 	"$rigWs/.local/agents/pending" "$rigWs/.local/temp" || exit 1
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
@@ -74,19 +79,38 @@ rigSession(){ ## session id
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-name: %s\nhost: %s\nowner: keeper-myx\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 10:00 +0000\nresolved-at: 2026-11-06 10:05 +0000\n---\n' \
 		"$recId" "$recId" "$recId" "$rigHost" > "$rigSpawned/$recId/$recId.spawn.md"
 }
-rigRows(){ ## [rebuild] -- the list rows in a clean environment of the rig's own, the clock pinned
+rigRows(){ ## [rebuild] [operation] -- the list rows in a clean environment of the rig's own, the clock pinned
 	local rowsEnv=( "MDAT_WORKSPACE_MODE=team-rig" "HOME=$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigData" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
 		"MDAT_SPAWN_AGENT=magic-coordinator" "MDSC_CMD=DistroAgentsTools" "MDAT_MANAGER_NOW_MINUTES=$rigBaseMinutes" )
 	[ "${1:-}" != rebuild ] || rowsEnv+=( "MDAT_ROWS_REBUILD=1" )
-	env -i "${rowsEnv[@]}" bash -c '. "$1" ; AgentsToolsManagerSessionRows --manager-session-list' rig "$rigInclude" 2>&1
+	env -i "${rowsEnv[@]}" bash -c '. "$1" ; AgentsToolsManagerSessionRows "$2"' rig "$rigInclude" "${2:---manager-session-list}" 2>&1
 }
 rigFinds(){ ## -- how many find calls name the kept copy
 	LC_ALL=C grep -c -F -- "$rigCache" "$rigTmp/find.calls" 2> /dev/null || :
 }
+rigStateWrite(){ ## session id, state word -- the session control's own state writer
+	mkdir -p "$rigStores/$1/control" || exit 1
+	( cd "$rigWs" && env -i "MDAT_WORKSPACE_MODE=team-rig" "HOME=$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		"MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigData" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
+		"MDAT_SPAWN_AGENT=magic-coordinator" "MDSC_CMD=DistroAgentsTools" \
+		bash -c '. "$1" ; controlDir="$2" ; controlPid="$$" ; controlSession="" ; AgentsToolsInternSessionControlStateWrite "$3" "rig"' \
+		rig "$rigPackage/sh-lib/session/AgentsTools.InternSessionControl.decl.include" "$rigStores/$1/control" "$2" ) 2>&1
+}
+rigPendingAsk(){ ## session id -- a new pending record through the pending-reply writer
+	( cd "$rigWs" && printf 'Rig question?\n' | env -i "MDAT_WORKSPACE_MODE=team-rig" "HOME=$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		"MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigData" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
+		"MDAT_SPAWN_AGENT=magic-coordinator" "MDSC_CMD=DistroAgentsTools" \
+		bash -c 'rigOpen(){ . "$1" --intern-op-pending-reply-open magic-tester --to human-owner --session-id "$2" ; } ; rigOpen "$1" "$2"' \
+		rig "$rigPackage/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" "$1" ) 2>&1
+}
 
 rigSession rig-a
 rigSession rig-b
+rigStateWrite rig-a running > /dev/null
+rigPendingAsk rig-a > /dev/null
+rigAssert "the state and pending store writers leave their change stamps" \
+	"$( [ -e "$rigStateStamp" ] && [ -e "$rigPendingStamp" ] && echo both || echo missing )" both
 : > "$rigTmp/find.calls"
 sleep 1
 rigBase="$( rigRows rebuild )"
@@ -111,7 +135,7 @@ touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigCache" || rigRefuse "th
 rigYoung="$( rigRows )"
 rigYoungFinds="$( rigFinds )"
 rigAssert "a cache younger than rowsTtl returns the same rows" "$( rigSame "$rigYoung" "$rigBase" )" same
-rigAssert "a cache younger than rowsTtl still runs the two non-spawn freshness finds" "$rigYoungFinds" 2
+rigAssert "a stamp-valid cache younger than rowsTtl makes no freshness find" "$rigYoungFinds" 0
 rigAssert "a cache younger than rowsTtl does not find over the spawned record tree" "$( LC_ALL=C grep -c -F -- '/.local/agents/spawned' "$rigTmp/find.calls" 2> /dev/null || : )" 0
 
 echo "-- 3. a younger cache still rebuilds when a spawn record is newer --"
@@ -120,6 +144,59 @@ rigSession rig-c
 rigNew="$( rigRows )"
 rigNewListed="$( printf '%s\n' "$rigNew" | awk -F'\t' '$1 == "session" && $2 == "rig-c" { print "listed" ; exit ; }' )"
 rigAssert "a session record newer than a young cache is listed by its rebuild" "$rigNewListed" listed
+
+## The spawn record above is in the current second, so let its stamp age and reseed the kept stamps.
+sleep 1
+rigBase="$( rigRows rebuild )"
+
+echo "-- 4. a new state file invalidates the young cache --"
+rigStateWrite rig-b running > /dev/null
+sleep 1
+touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigCache" || rigRefuse "the kept copy could not be dated young"
+rigStateBefore="$( date -r "$rigCache" +%s )"
+: > "$rigTmp/find.calls"
+rigStateNew="$( rigRows )"
+rigStateAfter="$( date -r "$rigCache" +%s )"
+rigAssert "a new state file invalidates the young cache and rewrites its kept copy" "$( [ "$rigStateAfter" -gt "$rigStateBefore" ] && echo rewritten || echo kept )" rewritten
+rigAssert "the state invalidation makes no freshness find" "$( rigFinds )" 0
+rigAssert "the state invalidation returns the same rows as a forced rebuild" "$( rigSame "$rigStateNew" "$( rigRows rebuild )" )" same
+
+echo "-- 5. a new pending file invalidates the young cache --"
+rigPendingAsk rig-b > /dev/null
+sleep 1
+: > "$rigTmp/find.calls"
+rigPendingNew="$( rigRows )"
+rigPendingCount="$( printf '%s\n' "$rigPendingNew" | awk -F'\t' '$1 == "counters" { print $6 ; }' )"
+rigAssert "a new pending file is listed by the young cache's rebuild" "$rigPendingCount" 2
+rigAssert "the pending invalidation makes no freshness find" "$( rigFinds )" 0
+
+echo "-- 6. a stamp-valid waiting cache makes no pending freshness find --"
+rigWaitBase="$( rigRows no --waiting-sessions )"
+rigWaitCache="$rigWs/.local/agents/manager-sessions.ready.waiting-sessions"
+rigWaitFinds(){ ## -- how many find calls name the waiting cache's kept copy
+	LC_ALL=C grep -c -F -- "$rigWaitCache" "$rigTmp/find.calls" 2> /dev/null || :
+}
+touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigWaitCache" || rigRefuse "the waiting kept copy could not be dated young"
+: > "$rigTmp/find.calls"
+rigWaitYoung="$( rigRows no --waiting-sessions )"
+rigAssert "a stamp-valid waiting cache younger than rowsTtl returns the same rows" "$( rigSame "$rigWaitYoung" "$rigWaitBase" )" same
+rigAssert "a stamp-valid waiting cache younger than rowsTtl makes no pending freshness find" "$( rigWaitFinds )" 0
+
+echo "-- 7. a missing store stamp falls back to the existing freshness find --"
+touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigCache" || rigRefuse "the kept copy could not be dated young"
+rm -f "$rigStateStamp"
+: > "$rigTmp/find.calls"
+rigFallback="$( rigRows )"
+rigAssert "a missing state stamp falls back to the session-state and pending finds" "$( rigFinds )" 2
+rigAssert "the fallback returns the same rows" "$( rigSame "$rigFallback" "$rigPendingNew" )" same
+rigStateWrite rig-b running > /dev/null
+sleep 1
+rigBeforePendingMiss="$( rigRows )"
+rm -f "$rigPendingStamp"
+: > "$rigTmp/find.calls"
+rigPendingMiss="$( rigRows )"
+rigAssert "a missing pending stamp falls back to the session-state and pending finds" "$( rigFinds )" 2
+rigAssert "the fallback after a missing pending stamp returns the same rows" "$( rigSame "$rigPendingMiss" "$rigBeforePendingMiss" )" same
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION ROWS CACHE AGE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

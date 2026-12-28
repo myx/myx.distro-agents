@@ -54,14 +54,14 @@ contactsTiersGiver=""
 ## The contact whose tier of an admin the admins of the rig decided on together (AgentsToolsRigPortalQuorum). It is dropped here in the same way.
 contactsTiersQuorum=""
 ## Whether the person of the rig portal may write a contact and give it the tiers named, by the TEAM tier recorded for that person: tier-owner any, tier-admin below admin and to a contact all below admin, and `tier-admin` too for the contact of contactsTiersQuorum.
-## The own record is written with no tier, or removed with tier-moot. The human-owner's record is nobody else's to write. rc 1 for a call from anywhere else.
-AgentsToolsContactsTiersGiverMay(){ ## contact id, the tiers to give, plain or as <scope>=<tier>...
+## The own record is written with no tier, or removed with tier-moot. The human-owner's record is nobody else's to write. A role counts as a contact with no tier. rc 1 for a call from anywhere else.
+AgentsToolsContactsTiersGiverMay(){ ## contact id or role:<id>, the tiers to give, plain or as <scope>=<tier>...
 	local mayId="$1" mayTier mayTarget
 	[ -n "$contactsTiersGiver" ] || return 1
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	[ -z "$( AgentsToolsActingMember )" ] || return 1
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
-	AgentsToolsContactsRecord rig-portal && AgentsToolsContactsRecordSlug "$contactsTiersGiver" && AgentsToolsContactsRecordSlug "$mayId" || return 1
+	AgentsToolsContactsRecord rig-portal && AgentsToolsContactsRecordSlug "$contactsTiersGiver" && { [[ "$mayId" = role:* ]] || AgentsToolsContactsRecordSlug "$mayId" ; } || return 1
 	mayTier="$( AgentsToolsContactsRecordPersonRead "$contactsPersons/$contactsTiersGiver.md" && AgentsToolsContactsTiersTierFor "" )"
 	mayTarget="$( AgentsToolsContactsRecordPersonRead "$contactsPersons/$mayId.md" && printf '%s %s %s' "${crOwner:-no}" "$crTier" "$crScopeTiers" )"
 	shift

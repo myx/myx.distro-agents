@@ -119,6 +119,8 @@ AgentsHarnessMcpConfigCommonServerScript(){ ## workspace
 		done
 	fi
 	[ -n "$mcpResPath" ] || return 1
+	## a workspace named relatively gives a relative path, and a server launch refuses one
+	[ "${mcpResPath:0:1}" = / ] || mcpResPath="$PWD/$mcpResPath"
 	printf '%s\n' "$mcpResPath"
 }
 

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.TeamDataPrepareStore.decl.include -- the store made ready by the owner's storage setup.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsTeamDataPrepareStore(){
+	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}" prepareRemote="" prepareName="" prepareEmail="" prepareProbe="" prepareBranch=""
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --owner-setup-storage: the team-data store could not be resolved" >&2 ; return 1 ; }
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	prepareRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
+	## A store inside a larger repository is never given a nested one, nor an identity of the outer one's.
+	prepareProbe="$MDAT_DATA_ROOT"
+	while [ -n "$prepareProbe" ] && [ ! -d "$prepareProbe" ] ; do
+		[ "${prepareProbe%/*}" != "$prepareProbe" ] || { prepareProbe="" ; break ; }
+		prepareProbe="${prepareProbe%/*}"
+	done
+	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ -n "$prepareProbe" ] && prepareProbe="$( git -C "$prepareProbe" rev-parse --show-toplevel 2> /dev/null )" ; then
+		echo "⚠️ WARNING: $MDSC_CMD --owner-setup-storage: $MDAT_DATA_ROOT sits inside the larger repository $prepareProbe, so no repository is made for it and no identity is written" >&2
+		return 0
+	fi
+	if [ ! -e "$MDAT_DATA_ROOT/.git" ] ; then
+		if [ -n "$prepareRemote" ] ; then
+			type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
+			if [ -n "${MYXROOT:-}" ] && [ -f "$MYXROOT/bin/git/cloneSync.Common" ] && [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2> /dev/null )" ] ; then
+				prepareBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2> /dev/null )" || :
+				[ -n "$prepareBranch" ] || prepareBranch="main"
+				( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$prepareBranch" \
+					AgentsToolsTeamDataBound "the sync of a store with content" "$MYXROOT/bin/git/cloneSync.Common" "$MDAT_DATA_ROOT" "$prepareRemote" "$prepareBranch" >&2 ) || :
+			fi
+			if [ ! -e "$MDAT_DATA_ROOT/.git" ] ; then
+				echo "⚠️ WARNING: $MDSC_CMD --owner-setup-storage: $MDAT_DATA_ROOT is not a clone of TEAM_DATA_GIT_REMOTE yet, for the reason above; the main loop's pass makes it one once the remote answers" >&2
+				return 0
+			fi
+			echo "# $MDSC_CMD --owner-setup-storage: git/cloneSync made $MDAT_DATA_ROOT a clone of TEAM_DATA_GIT_REMOTE" >&2
+		else
+			mkdir -p "$MDAT_DATA_ROOT" && git -C "$MDAT_DATA_ROOT" init -q || { echo "⛔ ERROR: $MDSC_CMD --owner-setup-storage: could not initialise $MDAT_DATA_ROOT as a repository" >&2 ; return 1 ; }
+			echo "# $MDSC_CMD --owner-setup-storage: no remote is set, so $MDAT_DATA_ROOT was initialised as a repository" >&2
+		fi
+	fi
+	[ -z "$prepareRemote" ] || type AgentsToolsTeamDataRemoteAlign > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRemoteAlign.decl.include"
+	[ -z "$prepareRemote" ] || AgentsToolsTeamDataRemoteAlign "--owner-setup-storage" "$prepareRemote" || :
+	prepareName="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_NAME 2> /dev/null )" || :
+	prepareEmail="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_EMAIL 2> /dev/null )" || :
+	## Written under the store lock, so a concurrent commit never sees a half-written identity.
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if AgentsToolsTeamDataStoreLockTake 300 "--owner-setup-storage" ; then
+		[ -z "$prepareName" ] || git -C "$MDAT_DATA_ROOT" config user.name "$prepareName" || { AgentsToolsTeamDataStoreLockGive ; return 1 ; }
+		[ -z "$prepareEmail" ] || git -C "$MDAT_DATA_ROOT" config user.email "$prepareEmail" || { AgentsToolsTeamDataStoreLockGive ; return 1 ; }
+		AgentsToolsTeamDataStoreLockGive
+	fi
+	[ -z "$prepareName$prepareEmail" ] || echo "# $MDSC_CMD --owner-setup-storage: the configured author identity is written into $MDAT_DATA_ROOT's own config" >&2
+	[ -z "$prepareRemote" ] || type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	[ -z "$prepareRemote" ] || AgentsToolsTeamDataPushIfAhead "--owner-setup-storage"
+	return 0
+}

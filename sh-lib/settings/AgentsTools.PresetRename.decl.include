@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.PresetRename.decl.include -- one preset renamed, with every scope that names it.
+## Sourced, never run. Functions only.
+##
+
+## Moves the preset file to a free preset name and repoints every scope that names it.
+AgentsToolsPresetRename(){ ## old name, new name
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+	local renameOld="$1" renameNew="$2"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	AgentsToolsSettingsScopeHas "${MMDAPP%/}" "preset-$renameOld" || { echo "$MDSC_CMD: ⛔ ERROR: --manager-preset-rename: the preset to rename is not there, a block preset-$renameOld -- nothing was renamed" >&2 ; return 1 ; }
+	AgentsToolsPresetNameCheck "$renameNew" || { echo "$MDSC_CMD: ⛔ ERROR: --manager-preset-rename: the new name is no preset's: lower-case letters, digits, '.', '_' and '-' -- nothing was renamed" >&2 ; return 1 ; }
+	! AgentsToolsSettingsScopeHas "${MMDAPP%/}" "preset-$renameNew" || { echo "$MDSC_CMD: ⛔ ERROR: --manager-preset-rename: a preset of the new name is there already -- nothing was renamed" >&2 ; return 1 ; }
+	AgentsToolsSettingsScopeRename "${MMDAPP%/}" "preset-$renameOld" "preset-$renameNew" || { echo "$MDSC_CMD: ⛔ ERROR: --manager-preset-rename: the preset file could not be renamed -- nothing was renamed" >&2 ; return 1 ; }
+	type AgentsToolsPresetRepoint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetRepoint.decl.include"
+	AgentsToolsPresetRepoint "$renameOld" "$renameNew" || { echo "$MDSC_CMD: ⛔ ERROR: --manager-preset-rename: a scope that names the preset could not be updated -- the rename is half done" >&2 ; return 1 ; }
+	printf 'renamed\tpreset-%s\tpreset-%s\n' "$renameOld" "$renameNew"
+	return 0
+}

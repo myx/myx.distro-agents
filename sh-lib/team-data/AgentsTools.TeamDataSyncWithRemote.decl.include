@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.TeamDataSyncWithRemote.decl.include -- the store's pull from origin, and the writers settled and paths carried before it.
+## Sourced, never run. Functions only.
+##
+
+AgentsToolsTeamDataSettleDirty(){ ## -- the store's uncommitted tracked paths, one a line, absolute
+	## `-z` quotes nothing, so a path holding a blank or a quote stays one word. Each entry is `<XY> <path>`.
+	git -C "$MDAT_DATA_ROOT" status --porcelain -z 2> /dev/null \
+		| while IFS= read -r -d '' settleEntry ; do
+			settleEntry="${settleEntry#???}"
+			## Untracked paths are not listed: PrepareSync carries one a pull would collide with.
+			case "$settleEntry" in ''|'??'*) continue ;; esac
+			printf '%s/%s\n' "${MDAT_DATA_ROOT%/}" "$settleEntry"
+		done
+}
+
+AgentsToolsTeamDataSettle(){ ## bound seconds
+	local settleDir settleBound="${1:-60}" settlePath settlePaths=()
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || return 0
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	settleDir="$( AgentsToolsTeamDataCommit )" || return 0
+	for settlePath in "$settleDir"/*.entry ; do
+		[ -f "$settlePath" ] && break
+		settlePath=""
+	done
+	[ -n "$settlePath" ] || [ -n "$( AgentsToolsTeamDataSettleDirty )" ] || return 0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if [ "${MDAT_TEAM_DATA_COMMIT_THREAD:-}" != "off" ] && [ -z "${serveFolder:-}" ] && ! AgentsToolsTeamDataStoreLockHeld ; then
+		type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
+		mkdir -p "$settleDir" 2> /dev/null || :
+		AgentsToolsOnDemandThread "$settleDir" --intern-team-data-commit --run > /dev/null 2>&1 || :
+		AgentsToolsOnDemandThreadAsk "$settleDir" "$settleBound" "commit" > /dev/null || :
+	elif [ -n "${serveFolder:-}" ] || AgentsToolsTeamDataStoreLockHeld ; then
+		type AgentsToolsTeamDataThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.decl.include"
+		{ AgentsToolsTeamDataThreadPass commit ; } 3> /dev/null || :
+	fi
+	## A write that landed while that pass ran, and one whose entry never came: committed here, as the thread would have committed it.
+	while IFS= read -r settlePath ; do
+		[ -z "$settlePath" ] || settlePaths+=( "$settlePath" )
+	done <<< "$( AgentsToolsTeamDataSettleDirty )"
+	[ "${#settlePaths[@]}" -eq 0 ] || { type AgentsToolsTeamDataCommitPathsNow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommitPathsNow.decl.include" ; AgentsToolsTeamDataCommitPathsNow "the store's writers, settled before the resync" "${settlePaths[@]}" ; }
+	[ -z "$( AgentsToolsTeamDataSettleDirty )" ]
+}
+
+AgentsToolsTeamDataPrepareSync(){ ## where, branch
+	local prepareLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the store's prepare for a pull" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the pull was not prepared and the tree was not moved" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataPrepareSyncLocked "$@" || prepareLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$prepareLockRc"
+}
+
+AgentsToolsTeamDataPrepareSyncLocked(){ ## where, branch
+	local prepareWhere="$1" prepareBranch="$2" preparePath prepareLeft=""
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	AgentsToolsTeamDataSettle 60 || :
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	AgentsToolsTeamDataBound "the store's fetch before a pull" git -C "$MDAT_DATA_ROOT" fetch -q origin "refs/heads/$prepareBranch" > /dev/null || :
+	while IFS= read -r preparePath ; do
+		[ -n "$preparePath" ] || continue
+		[ -n "$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- "$preparePath" 2> /dev/null )" ] || continue
+		type AgentsToolsTeamDataCommitPathsNow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommitPathsNow.decl.include"
+		AgentsToolsTeamDataCommitPathsNow "the store's uncommitted change to a path origin also moved, carried so the pull need not refuse" "${MDAT_DATA_ROOT%/}/$preparePath"
+		[ -z "$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- "$preparePath" 2> /dev/null )" ] || prepareLeft="$prepareLeft $preparePath"
+	done < <( git -C "$MDAT_DATA_ROOT" diff --name-only HEAD FETCH_HEAD 2> /dev/null )
+	[ -n "$prepareLeft" ] || return 0
+	echo "⚠️ WARNING: $MDSC_CMD: $prepareWhere: the team-data pull was not run: origin also moves these paths, and this store holds them uncommitted in a way this store will not commit, so git would refuse to merge over them; nothing of them is lost and the next pass retries:$prepareLeft" >&2
+	return 1
+}
+
+AgentsToolsTeamDataSyncWithRemote(){ ## where, repository root, origin url, branch, then the cloneSync flags
+	local syncLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the store's sync" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the store was not synced with origin" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataSyncWithRemoteLocked "$@" || syncLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$syncLockRc"
+}
+
+AgentsToolsTeamDataSyncWithRemoteLocked(){ ## where, repository root, origin url, branch, then the cloneSync flags
+	local syncWhere="$1" syncRoot="$2" syncOrigin="$3" syncBranch="$4" syncRc=0
+	shift 4
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	AgentsToolsTeamDataPrepareSync "$syncWhere" "$syncBranch" || return 1
+	## Resolved here: a caller with no myx.common on PATH has set neither, and an empty root would run /bin/git.
+	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
+	if [ -z "${MYXROOT:-}" ] || [ ! -f "$MYXROOT/bin/git/cloneSync.Common" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD: $syncWhere: myx.common git/cloneSync is not reachable on this machine, so the team-data store was not synced" >&2
+		return 1
+	fi
+	LC_ALL=C AgentsToolsTeamDataBound "the store's sync with origin" "$MYXROOT/bin/git/cloneSync.Common" "$@" "$syncRoot" "$syncOrigin" "$syncBranch" || syncRc=$?
+	[ "$syncRc" -eq 0 ] || type AgentsToolsTeamDataMergeSettle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataMergeSettle.decl.include"
+	if [ "$syncRc" -ne 0 ] && AgentsToolsTeamDataMergeAgain "$syncWhere" "$syncRoot" "$syncBranch" ; then
+		syncRc=0
+		LC_ALL=C AgentsToolsTeamDataBound "the store's sync with origin, taken again" "$MYXROOT/bin/git/cloneSync.Common" "$@" "$syncRoot" "$syncOrigin" "$syncBranch" || syncRc=$?
+	fi
+	[ "$syncRc" -ne 0 ] || type AgentsToolsTeamDataAuditUntrack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataAuditUntrack.decl.include"
+	[ "$syncRc" -ne 0 ] || AgentsToolsTeamDataAuditUntrack "$syncWhere" || :
+	return "$syncRc"
+}

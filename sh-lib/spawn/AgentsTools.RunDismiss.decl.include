@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.RunDismiss.decl.include -- one run dismissed.
+## Sourced, never run. Functions only.
+##
+
+## Dismisses a run by its `dismissed` mark and a chat block its Wait reads; kept once, rc 1 where it cannot be (MAGIC.md).
+AgentsToolsRunDismiss(){ ## spawn id, who dismissed it
+	local disSpawn="$1" disBy="$2" disFile disTemp disSession="" disMember="" disThread=""
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$disSpawn" "the run" AgentsToolsRunDismiss 2> /dev/null || return 1
+	[ -n "${MMDAPP:-}" ] || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePaths disFile "$disSpawn" dismissed || return 1
+	if [ ! -f "$disFile" ] ; then
+		mkdir -p "${disFile%/*}" 2> /dev/null || return 1
+		disTemp="$( mktemp "$disFile.tmp.XXXXXX" 2> /dev/null )" || return 1
+		type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
+		AgentsToolsTempFiles "$disTemp"
+		{ printf '%s\n' "$disBy" > "$disTemp" 2> /dev/null && chmod 644 "$disTemp" && mv -f "$disTemp" "$disFile" ; } 2> /dev/null \
+			|| { rm -f "$disTemp" ; return 1 ; }
+	fi
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunHeadersInto "$disSpawn" disSession=session-id disMember=owner || :
+	case "$disSession" in ''|-|.|..|*/*) disSession="" ;; esac
+	printf 'DISMISS: %s dismissed by %s\n' "$disSpawn" "$disBy"
+	[ -n "$disSession" ] || return 0
+	## The block is recorded under the session's own thread, never the run's: that is the thread its floor reads.
+	disThread="$( AgentsToolsSessionStore "$disSession" )"
+	[ -n "$disThread" ] || AgentsToolsSessionStoreSessionRunHeadersInto "$disSession" disThread=session-thread || :
+	case "$disThread" in ''|-) disThread="local" ;; esac
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	## The mark first: it answers every later Wait, and the block reaches a run already waiting.
+	if ! printf 'DISMISSED\n' | AgentsToolsSessionChatAppend "$disSession" "$disBy" "${disMember:-$disBy}" - "$disThread" own > /dev/null 2>&1 ; then
+		printf 'DISMISS: %s marked, and its chat trace was NOT written, so a run already waiting learns it at its next Wait\n' "$disSpawn"
+	fi
+	return 0
+}

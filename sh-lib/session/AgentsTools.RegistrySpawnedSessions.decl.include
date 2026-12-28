@@ -200,6 +200,7 @@ AgentsToolsRegistryMeasureRows(){ ## spawned-sessions registry file, this host (
 "
 	## And the process list is read once for the spawns it runs as, not by a shell
 	## pattern match per row over the whole list.
+	type AgentsToolsRunningSpawns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunningSpawns.decl.include"
 	runningSet="$( AgentsToolsRunningSpawns "$measuredFile" "$psText" )
 "
 	## A session id holding a backslash is left out of that set (a `-v` would read the

@@ -49,7 +49,7 @@ AgentsHarnessAskAnnounce(){
 }
 
 AgentsHarnessAsk(){
-	local toolReadback toolWithdraw toolSelect toolRevise toolProposal toolDocument toolEntries toolEscalate toolLevel askBody askSent askWaitOut askFirst askOutcome askPendingId askSelectNote askPostName askRouteNote askChannel askTs askThreadTs askAddressees askRequestTaken askRounds askSelfIds askRecordOnly askSessionWait askOthers askOwnRead askUnreadRetry askSession askRefusedTool askRefusedTarget askRefusedOwner askRefusedCall askRefusedFolder askRefusedProject askTag askKey askWhere askDupId askDupOwner askDupSession askLock askRoutine rewaitRecord rewaitStatus rewaitSession rewaitLine reviseOptions rewaitSelect askSetNote askRouteRecord askRouteTo askRequestWhere askRequestOwn callAliasResolved askContactMember askContactTarget askContactAccount askContactLine askMemberThread askRouteOut askRoute askOwnerBot askLevelOn askDeclJson askDeclKey askDeclNext askPerson askHeldOwner askHeldTool askHeldTarget askHolder askHeldRun askHeldOne askCorrection askFindItem askReadAs askJoined askJoinedOut askAddedCount askSetArgs askSetLine askSetRc askSetSaid askSetOut askSetCount askSingles askSingleMax askDupCollected askSameRest askSameChannel askFillRc askRootBody askLiveTs askSentLine askSentMembers askAccountIds askClickers askClickId askWaitNote askNeverRead askAnsweredElsewhere askClosedText askStarted askRound
+	local toolReadback toolWithdraw toolSelect toolRevise toolProposal toolDocument toolEntries toolEscalate toolLevel askBody askSent askWaitOut askFirst askOutcome askPendingId askSelectNote askPostName askRouteNote askChannel askTs askThreadTs askAddressees askRequestTaken askRounds askSelfIds askRecordOnly askSessionWait askOthers askOwnRead askUnreadRetry askSession askRefusedTool askRefusedTarget askRefusedOwner askRefusedCall askRefusedFolder askRefusedProject askTag askKey askWhere askDupId askDupOwner askDupSession askLock askRoutine rewaitRecord rewaitStatus rewaitSession rewaitLine reviseOptions rewaitSelect askSetNote askRouteRecord askRouteTo askRequestWhere askRequestOwn callAliasResolved askContactMember askContactTarget askContactAccount askContactLine askMemberThread askRouteOut askRoute askOwnerBot askLevelOn askDeclJson askDeclKey askDeclNext askPerson askHeldOwner askHeldTool askHeldTarget askHolder askHeldRun askHeldOne askCorrection askFindItem askReadAs askJoined askJoinedOut askAddedCount askSetArgs askSetLine askSetRc askSetSaid askSetOut askSetCount askSingles askSingleMax askDupCollected askSameRest askSameChannel askFillRc askRootBody askLiveTs askSentLine askSentMembers askAccountIds askClickers askClickId askWaitNote askNeverRead askAnsweredElsewhere askClosedText askClosedFile askStarted askRound
 	local toolTo="$1" toolQuestion="$2" toolOptions="$3" toolContext="$4" toolWait="$5" toolTimeout="$6" toolSource="$7" toolAsBot="$8" toolAddressTo="$9"
 	local toolKind="${10:-question}" toolUnderstood="${11}" toolFrom="${12}" toolWillDo="${13}" toolRefusalId="${14}" toolReason="${15}" toolTaskRef="${16}" toolPendingId="${17}"
 	## The readback of a decision is about the item the decision goes on (MDAT_ASK_DECISION_ITEM, set by --record-decision --with alone).
@@ -777,11 +777,14 @@ AgentsHarnessAsk(){
 	fi
 	while : ; do
 		askRounds=$(( askRounds + 1 ))
-		## An ask another reader closed with a verdict is answered now.
-		if [ -n "$askPendingId" ] && [ ! -f "$MMDAPP/.local/agents/pending/$askPendingId.md" ] ; then
+		## An ask another reader closed with a verdict is answered now, before its record leaves the open folder.
+		if [ -n "$askPendingId" ] ; then
 			## Read by the builtin: this is asked at every round.
 			askClosedText=""
-			{ IFS= read -r -d '' askClosedText < "$MMDAPP/.local/agents/pending/closed/$askPendingId.md" ; } 2> /dev/null || :
+			for askClosedFile in "$MMDAPP/.local/agents/pending/$askPendingId.md" "$MMDAPP/.local/agents/pending/closed/$askPendingId.md" ; do
+				[ ! -f "$askClosedFile" ] || { IFS= read -r -d '' askClosedText < "$askClosedFile" ; } 2> /dev/null || :
+				[ -z "$askClosedText" ] || break
+			done
 			case $'\n'"$askClosedText"$'\n' in *$'\nstatus: reply-received\n'*) askAnsweredElsewhere=1 ; break ;; esac
 		fi
 		if [ -n "$askSessionWait" ] ; then
@@ -844,9 +847,12 @@ AgentsHarnessAsk(){
 		esac
 	done
 	## The own record answered by the end of the round is this call's answer, whichever source brought word of it.
-	if [ -z "$askAnsweredElsewhere" ] && [ -n "$askPendingId" ] && [ ! -f "$MMDAPP/.local/agents/pending/$askPendingId.md" ] ; then
+	if [ -z "$askAnsweredElsewhere" ] && [ -n "$askPendingId" ] ; then
 		askClosedText=""
-		{ IFS= read -r -d '' askClosedText < "$MMDAPP/.local/agents/pending/closed/$askPendingId.md" ; } 2> /dev/null || :
+		for askClosedFile in "$MMDAPP/.local/agents/pending/$askPendingId.md" "$MMDAPP/.local/agents/pending/closed/$askPendingId.md" ; do
+			[ ! -f "$askClosedFile" ] || { IFS= read -r -d '' askClosedText < "$askClosedFile" ; } 2> /dev/null || :
+			[ -z "$askClosedText" ] || break
+		done
 		case $'\n'"$askClosedText"$'\n' in *$'\nstatus: reply-received\n'*) askAnsweredElsewhere=1 ;; esac
 	fi
 	## What is not the own answer is given to the asker; without the answer the ask stays open with its next call.

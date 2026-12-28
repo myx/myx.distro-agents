@@ -18,6 +18,7 @@ while IFS= read -r listName ; do
 	listService="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_CLI_SERVICE 2> /dev/null )" || :
 	listModel="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_MODEL_OR_MACRO 2> /dev/null )" || :
 	listEffort="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_EFFORT 2> /dev/null )" || :
+	type AgentsToolsPresetUsers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetUsers.decl.include"
 	listUsers="$( AgentsToolsPresetUsers "$listName" )"
 	printf 'preset\tagents:preset-%s\t%s\t%s\t%s\tyes\t%s\t%s\t%s\t%s\t%s\t%s\n' "$listName" "$( AgentsToolsManagerPreset "Agents: preset-$listName" )" "$listKeys" "$( [ "$listKeys" -gt 0 ] && echo yes || echo no )" \
 		"$( AgentsToolsManagerPreset "$listFile" )" "$( AgentsToolsManagerPreset "$listExtends" )" "$( AgentsToolsManagerPreset "$listService" )" \

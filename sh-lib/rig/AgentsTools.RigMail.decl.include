@@ -43,6 +43,7 @@ AgentsToolsRigMailDeliver(){ ## channel id, member
 AgentsToolsRigMail(){ ## contact id, client id, workspace, frame line
 	local mailContact="$1" mailClient="$2" mailWorkspace="$3" mailFrame="$4" mailDo mailMsg mailGate mailOut="" mailRc=0 mailDir mailFile
 	local mailEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
 	mailGate="$( AgentsToolsRigApiGate "$mailContact" mail "$mailWorkspace" "" )" || { AgentsToolsRigApiGateDeniedFrame "$mailGate" ; return 0 ; }
 	mailDo="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v jsonPath=mailAction -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
 	mailMsg="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v jsonPath=messageId -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"

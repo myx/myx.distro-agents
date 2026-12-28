@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.RegistriesRenderPlain.decl.include -- one registry rebuilt and printed with its column line.
+## Sourced, never run. Functions only.
+##
+
+## Rebuilds one registry and prints it, with its own column line. A registry that
+## could not be rebuilt says so and never prints a stale file as though it were
+## fresh; an empty one says it is empty, which is not the same statement.
+AgentsToolsRegistriesRenderPlain(){ ## heading, registry name, columns, rows to show (may be empty)
+	local registryFile registryRow sawRow="false" showMax="${4:-}" showCount=0 showHidden=0
+	registryFile="$MMDAPP/.local/agents/$2.registry"
+	printf '%s\n\n' "## $1"
+	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
+	if ! AgentsToolsRegistriesRebuild "$2" ; then
+		printf '%s\n\n' "**NOTE:** no scan was made -- the registry could not be rebuilt at $registryFile"
+		return 0
+	fi
+	printf 'registry: %s -- rebuilt by this scan\n' "$registryFile"
+	printf '%s\n\n' "columns: $3"
+	while IFS= read -r registryRow ; do
+		[ -n "$registryRow" ] || continue
+		sawRow="true"
+		showCount=$(( showCount + 1 ))
+		case "$showMax" in
+			''|0|*[!0-9]*) printf '%s\n' "$registryRow" ; continue ;;
+		esac
+		if [ "$showCount" -le "$showMax" ] ; then printf '%s\n' "$registryRow" ; else showHidden=$(( showHidden + 1 )) ; fi
+	done < "$registryFile"
+	[ "$showHidden" -eq 0 ] || printf '... and %s more rows, not shown: the round that needs one names it\n' "$showHidden"
+	[ "$sawRow" = "true" ] || printf '%s\n' "**NOTE:** no rows -- the registry was rebuilt and its store holds none"
+	printf '\n'
+	return 0
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## ^^^ for syntax checking in the editor only
 ##
-## Behavioural check on the spawn store's retention (AgentsSpawnedRetentionPrune, sh-lib/session/AgentsTools.SessionStore.Write.decl.include).
+## Behavioural check on the spawn store's retention (AgentsSpawnedRetentionPrune, sh-lib/session/AgentsTools.SpawnedRetentionRun.decl.include).
 ## The rows it reads are the spawned-sessions registry's agents view, one row a spawn: the folder in its first column, the status in its sixth,
 ## the live word in its twelfth. Held here, on a rig store of its own:
 ##   1. a folder whose every row is settled and whose last write is past the cut-off goes
@@ -82,7 +82,7 @@ rigAged(){ ## folder, when
 rigPrune(){ ## days, rows
 	( cd "$rigTmp" && MMDAPP="$rigStore" MDAT_DATA_ROOT="$rigBoard" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash -c '. "$1" ; . "$2" ; AgentsSpawnedRetentionPrune "$3" 20' rig \
-			"$rigHere/session/AgentsTools.SessionStore.Write.decl.include" \
+			"$rigHere/session/AgentsTools.SpawnedRetentionRun.decl.include" \
 			"$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" "$1" <<< "$2" 2> /dev/null )
 }
 rigFolderThere(){ ## folder
@@ -185,7 +185,7 @@ echo "-- 7. the sweeps service thread declares a daily caller, and it invokes bo
 rigSchedule="$rigPackage/sh-lib/schedule/AgentsTools.ServiceThread.decl.include"
 rigAssert "the service thread's pass is found" "$( [ -f "$rigSchedule" ] && printf found )" "found"
 rigAssert "the sweeps pass calls the daily caller" "$( grep -c '^[[:space:]]*AgentsToolsSpawnedRetentionRunDetached$' "$rigSchedule" 2> /dev/null )" "1"
-rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { insideFlag = 1 ; } insideFlag { print ; } insideFlag && /^\}/ { exit ; }' "$rigPackage/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" 2> /dev/null )"
+rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { insideFlag = 1 ; } insideFlag { print ; } insideFlag && /^\}/ { exit ; }' "$rigPackage/sh-lib/session/AgentsTools.SpawnedRetentionRun.decl.include" 2> /dev/null )"
 rigAssert "the caller runs the session folders' prune" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsSessionStorePrune' )" "1"
 rigAssert "the caller runs the spawn folders' prune, over the registry rows" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsSpawnedRetentionPrune' )" "1"
 rigAssert "the caller reads the unfiltered agents view" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" 2> /dev/null |' )" "1"

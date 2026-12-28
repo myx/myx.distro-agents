@@ -17,7 +17,7 @@ set -u
 rigTree="$MDLT_ORIGIN"
 rigFragment="$rigTree/myx/mdci-packages-myx/setup.machine-mdci/host/install/common-mdci.5.team-config.txt"
 rigOptionSpec="$rigTree/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include"
-rigCommitReader="$rigTree/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+rigCommitReader="$rigTree/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataPrepareStore.decl.include"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigFragment" ] || rigRefuse "the team-config fragment is not at the origin: $rigFragment"
 [ -f "$rigOptionSpec" ] || rigRefuse "the settings option spec is not at the origin: $rigOptionSpec"

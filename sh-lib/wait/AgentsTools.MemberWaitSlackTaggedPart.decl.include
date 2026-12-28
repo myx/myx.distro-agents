@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.MemberWaitSlackTaggedPart.decl.include -- the rows of one rendering that tag the member. Sourced, never run.
+##
+
+## Prints the member's rows after the floor: <what> mentions|dm-mentions|account; 7th shown elsewhere, 8th an fyi note.
+AgentsToolsMemberWaitSlackTaggedPart(){ ## member, where, what, floor, the rendering, the tags rendering, [shown elsewhere], [the FYI note]
+	local partOut="$6.part" partText="" partAddressees="$3" partMentionsOnly=0
+	case "$3" in mentions|dm-mentions) partAddressees="" ; partMentionsOnly=1 ;; esac
+	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+	partText="$( LC_ALL=C awk -v readMode=channel -v postTs=0 -v floorTs="${4:-0}" -v callerName="$1" -v callerId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$1" )" -v addresseeList="$partAddressees" \
+		-v siblingCount=0 -v siblingsMax=1000000 -v mentionsOnly="$partMentionsOnly" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
+		< "$5" 2> /dev/null )" || return 1
+	## A mention already received through a session thread is left out; a DM part never is.
+	if [ "$3" = mentions ] && [ -n "$partText" ] && [ -s "${MMDAPP:-/nonexistent}/.local/agents/schedule/seen/$1.session" ] ; then
+		partText="$( SEEN_SESSION_FILE="$MMDAPP/.local/agents/schedule/seen/$1.session" awk \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSessionReceivedDrop.awk" <<< "$partText" )" || return 1
+	fi
+	## Written only where it differs, so the watch on the file stays quiet.
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	AgentsToolsMemberWaitCorePut "$partOut" "$partText" || return 1
+	AgentsToolsMemberWaitCoreOwnFile "$partOut" || return 1
+	if [ -s "$partOut" ] && [ -n "${8:-}" ] ; then
+		LC_ALL=C awk -v fyiMark="[fyi: ${8}]" '
+			match( $0, /^[0-9]+\.[0-9]+ \| [^|]*\|/ ) { $0 = substr( $0, 1, RSTART + RLENGTH - 1 ) fyiMark substr( $0, RSTART + RLENGTH ) ; }
+			{ print ; }' "$partOut" > "$partOut.fyi" && mv -f "$partOut.fyi" "$partOut" || return 1
+	fi
+	if [ -s "$partOut" ] ; then
+		if [ -n "${8:-}" ] ; then
+			printf '# fyi: %s -- for your knowledge, not yours to answer\n' "${8}" || return 1
+		fi
+		if [ "${7:-0}" = "1" ] ; then
+			## Shown by the source that reads the conversation. The ts of the newest is kept, for the pointer, as a head line would be.
+			printf '# in %s: tagged there, and shown among its messages under the source that reads it\n' "$2" || return 1
+			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitLastTs.awk" "$partOut" || return 1
+		else
+			{ printf '# in %s\n' "$2" ; cat "$partOut" ; } || return 1
+		fi
+	fi
+	return 0
+}

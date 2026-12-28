@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.CommsSlackWhere.decl.include -- which Slack a member's call used. Sourced, never run.
+##
+
+## Which Slack a call used and where from, for an error, so a missing conversation is not read as a missing bot.
+AgentsToolsCommsSlackWhere(){ ## acting member
+	local whereDomain="" whereOwn=""
+	## The invited member's own settings are read below; the include that answers where they are is taken here, not hoped for.
+	type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+	whereDomain="$( AgentsToolsResolveSlackWorkspaceDomain "${1:-}" 2> /dev/null )" || :
+	## An invited member's own Slack settings, where this workspace holds none for it, are those of the workspace it is set up in (AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere): said where the call reads its own at all.
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	if AgentsToolsCommsSide "${1:-}" && AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "${1:-}" SLACK_USER_TOKEN 2> /dev/null && [ -n "$agentsConfigOptionElsewhere" ] ; then
+		whereOwn=", the member's own Slack settings read from $agentsConfigOptionElsewhere, the workspace it is set up in"
+	fi
+	printf 'the Slack %s, by the settings of the workspace %s (the workspace this operation runs in)%s%s' "${whereDomain:-with no domain configured}" "${MMDAPP:-<unknown>}" "$whereOwn" "$( AgentsToolsCommsSlackSideNote "${1:-}" )"
+}

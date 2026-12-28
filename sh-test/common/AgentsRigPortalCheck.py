@@ -4,6 +4,7 @@
 import http.client
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -47,6 +48,7 @@ class SocketClient:
         self.webSocket = AgentsRigWebSocket.connectClient("ws://127.0.0.1:%d/api" % portNumber)
         self.sequenceNumber = 0
         self.noticeList = []
+        self.frameTexts = []
 
     def ask(self, commandName, argumentData=None):
         self.sequenceNumber += 1
@@ -63,6 +65,7 @@ class SocketClient:
             messageText = self.webSocket.receiveMessage()
         except TimeoutError:
             return None
+        self.frameTexts.append(messageText or "")
         return json.loads(messageText) if messageText else None
 
     def readNotices(self, waitSeconds):
@@ -75,9 +78,15 @@ class SocketClient:
         return foundNotices
 
 
-def signIn(portNumber, personWord):
+def signIn(portNumber, personWord, roleName=""):
     socketClient = SocketClient(portNumber)
-    return socketClient, socketClient.ask("sign-in-verify", {"provider": "word", "word": personWord})
+    return socketClient, socketClient.ask("sign-in-verify", {"provider": "word", "word": personWord, "role": roleName})
+
+
+def shownIn(signedFrame):
+    ## the role that counts, its tier, and the IDs in each list
+    argumentData = signedFrame["arguments"]
+    return [argumentData["user"].get("role"), argumentData["user"]["type"]] + [[rowData.get("id") or rowData.get("device") or rowData.get("account") for rowData in argumentData[listName]] for listName in ("groups", "members", "links", "status", "inbox")]
 
 
 def request(portNumber, methodName, headerMap=None, serialRows=None, bodyText=None, requestPath="/api"):
@@ -118,18 +127,22 @@ def toolCalls():
 modelData = {
     "groups": [{"id": "g1", "name": "One"}, {"id": "g2", "name": "Two"}, {"id": "product:p1", "kind": "product", "name": "Lamps"}, {"id": "product:p2", "kind": "product", "name": "Doors"}],
     "members": [{"account": "ada", "group": "g1", "role": "admin"}, {"account": "dan", "group": "g2", "role": "guest"},
-                {"account": "cal", "group": "product:p1", "tier": "tier-admin"}, {"account": "cal", "group": "product:p2", "tier": "tier-client"}, {"account": "mia", "group": "product:p1", "tier": "tier-client"}],
+                {"account": "cal", "group": "product:p1", "tier": "tier-admin"}, {"account": "cal", "group": "product:p2", "tier": "tier-client"}, {"account": "mia", "group": "product:p1", "tier": "tier-client"},
+                {"account": "kay", "group": "product:p1", "tier": "tier-admin"}, {"account": "ned", "group": "product:p1", "tier": "tier-admin"}],
     "links": [{"device": "s1", "group": "g1", "name": "Session 1"}, {"device": "s2", "group": "g2", "name": "Session 2"}, {"device": "s8", "group": "product:p1", "name": "Session 8"}, {"device": "s9", "group": "product:p2", "name": "Session 9"}],
-    "status": [{"device": "s1", "version": "1"}, {"device": "s2", "version": "1"}],
-    "inbox": [{"id": "q1", "account": "ada", "desc": "a question"}, {"id": "q2", "account": "dan", "desc": "another"}],
+    "status": [{"device": "s1", "version": "1"}, {"device": "s2", "version": "1"}, {"device": "s8", "version": "1"}, {"device": "s9", "version": "1"}],
+    "inbox": [{"id": "q1", "account": "ada", "desc": "a question"}, {"id": "q2", "account": "dan", "desc": "another"},
+              {"id": "q3", "account": "cal", "device": "s8"}, {"id": "q4", "account": "cal", "device": "s9"}, {"id": "q5", "account": "cal", "device": ""}, {"id": "q6", "account": "mia", "device": "s8"}],
 }
 writeJson("model.json", modelData)
 for accountName, tierName in (("ada", "tier-client"), ("dan", "tier-contact"), ("boss", "tier-owner"), ("ivy", "tier-admin"), ("cal", "tier-moot")):
     writeJson("person-%s.json" % accountName, {"account": accountName, "name": accountName.title(), "email": accountName + "@example.org", "tier": tierName})
 writeJson("person-cal.json", {"account": "cal", "name": "Cal", "email": "cal@example.org", "tier": "tier-moot", "tiers": {"p1": "tier-admin", "p2": "tier-client"}, "roles": {"role:support": "Support line"}})
-writeJson("person-lea.json", {"account": "lea", "name": "Lea", "email": "lea@example.org", "tier": "tier-admin", "tiers": {"p1": "tier-client"}})
-writeJson("person-mia.json", {"account": "mia", "name": "Mia", "email": "mia@example.org", "tier": "tier-client", "keywords": ["feature:hub-dispatch"], "tiers": {}, "roles": {"role:day": "Day", "role:night": "Night"},
-                             "hidden": {"": ["hub-knowledge"], "role:night": ["hub-sessions", "hub-tasks"], "product": ["hub-dispatch"]}})
+writeJson("person-lea.json", {"account": "lea", "name": "Lea", "email": "lea@example.org", "tier": "tier-admin", "tiers": {"p1": "tier-client"}, "roles": {"role:flat": "Flat"}, "hidden": {"role:flat": ["hub-groups"]}})
+writeJson("person-mia.json", {"account": "mia", "name": "Mia", "email": "mia@example.org", "tier": "tier-client", "keywords": ["feature:hub-dispatch"], "tiers": {}, "roles": {"role:day": "Day", "role:night": "Night", "role:dim": "Dim"},
+                             "hidden": {"": ["hub-knowledge"], "role:night": ["hub-sessions", "hub-tasks"], "role:dim": ["hub-groups", "hub-people"], "product": ["hub-dispatch"]}})
+writeJson("person-kay.json", {"account": "kay", "name": "Kay", "email": "kay@example.org", "tier": "tier-admin", "roles": {"role:late": "Late"}, "hidden": {"": ["hub-people"], "product": ["hub-people"]}})
+writeJson("person-ned.json", {"account": "ned", "name": "Ned", "email": "ned@example.org", "tier": "tier-client", "tiers": {"p1": "tier-admin"}})
 
 serviceProcess, portNumber = startService()
 try:
@@ -143,7 +156,7 @@ try:
     guestClient.webSocket.sendText('{"sequence":90,"command":"\\ud800"}')
     check("half a character pair in a name does no harm", guestClient.readFrame(5)["sequence"], 90)
     check("restore with no session: sign in, with the ways offered", guestClient.ask("restore-session")["arguments"], {"code": 401, "message": "sign in", "providers": ["word"]})
-    check("a guest calls no tool", (guestClient.ask("create-group", {"name": "x"})["command"], toolCalls()), ("account-expected", []))
+    check("a guest calls no tool", (guestClient.ask("account-save", {"name": "x"})["command"], toolCalls()), ("account-expected", []))
     check("a rig with no setup says so to a guest", guestClient.ask("setup-read"), {"sequence": guestClient.sequenceNumber, "command": "setup-data", "arguments": {"stamp": "", "setup": {}}})
     writeJson("state/setup.json", {"side": "left", "logo": "one"})
     setupFrame = guestClient.ask("setup-read", {"stamp": ""})
@@ -169,11 +182,10 @@ try:
     print("-- 2. what a person sees --")
     adaClient, adaData = signIn(portNumber, "ada")
     check("the reply has the sequence of the request", (adaData["sequence"], adaData["command"]), (1, "session-data"))
-    check("the user", adaData["arguments"]["user"], {"account": "ada", "name": "Ada", "email": "ada@example.org", "type": "tier-client", "roles": {}, "hidden": {}})
+    check("the user", {fieldName: fieldValue for fieldName, fieldValue in adaData["arguments"]["user"].items() if fieldName not in ("lists", "offers")},
+          {"account": "ada", "name": "Ada", "email": "ada@example.org", "type": "tier-client", "role": "", "roles": [{"id": "", "tier": "tier-client", "title": ""}]})
     check("the session lives 7 days", abs(adaData["arguments"]["expire"] - time.time() - 7 * 86400) < 60, True)
-    check("only the own groups, with their members, links and status, and the own inbox",
-          [[rowData.get("id") or rowData.get("device") or rowData.get("account") for rowData in adaData["arguments"][listName]] for listName in ("groups", "members", "links", "status", "inbox")],
-          [["g1"], ["ada"], ["s1"], ["s1"], ["q1"]])
+    check("only the own groups, with their members, links and status, and the own inbox", shownIn(adaData)[2:], [["g1"], ["ada"], ["s1"], ["s1"], ["q1"]])
     bossClient, bossData = signIn(portNumber, "boss")
     check("the owner and an admin of the team see every group", [[groupData["id"] for groupData in signedData["arguments"]["groups"]] for signedData in (bossData, signIn(portNumber, "ivy")[1])], [["g1", "g2", "product:p1", "product:p2"]] * 2)
 
@@ -185,64 +197,116 @@ try:
     check("an action with no row is refused, for the owner too", errorOf(bossClient.ask("execute-action", {"action": "format", "device": "s2"}))[2], "the command is not served")
     check("the command with no action is refused too", errorOf(bossClient.ask("execute-action", {"device": "s2"}))[2], "the command is not served")
     check("none of the refused reached the tool", len(toolCalls()), 1)
-    check("a tool that says nothing: done", adaClient.ask("create-group", {"name": "x", "session": "TOKEN"})["arguments"], {"command": "create-group"})
-    check("and the role the person acts in, empty for the whole rig", [json.loads(toolCalls()[-1].split(" ", 1)[1])["role"], "role" in json.loads(toolCalls()[-1].split(" ", 1)[1])["arguments"]], ["", False])
-    check("a role the person does not hold is refused", errorOf(adaClient.ask("try-manage", {"device": "s1", "role": "g2"}))[2], "no such role")
-    adaClient.ask("try-manage", {"device": "s1", "role": "g1"})
-    check("a role held reaches the tool", json.loads(toolCalls()[-1].split(" ", 1)[1])["role"], "g1")
+    check("a tool that says nothing: done", adaClient.ask("account-save", {"name": "x", "session": "TOKEN"})["arguments"], {"command": "account-save"})
     check("the tool gets the person, and never the token", ('"account": "ada"' in toolCalls()[-1], "TOKEN" in toolCalls()[-1]), (True, False))
-    check("a refusal of the tool gives its reason", errorOf(adaClient.ask("leave-group", {"group": "g1"}))[2], "the last owner stays")
-    check("a broken tool gives no inner detail", errorOf(adaClient.ask("device-status", {"device": "s1"}))[2], "the rig could not answer")
+    check("a refusal of the tool gives its reason", errorOf(adaClient.ask("account-key-drop", {"key": "k1"}))[2], "the last key stays")
+    check("a broken tool gives no inner detail", errorOf(adaClient.ask("account-keys"))[2], "the rig could not answer")
     check("nor one that bash itself ends with 1", errorOf(adaClient.ask("knowledge-search", {"query": "x"}))[2], "the rig could not answer")
 
-    print("-- 3a. a tier held for a project --")
-    calClient = signIn(portNumber, "cal")[0]
-    def tierGiven():
-        return json.loads(toolCalls()[-1].split(" ", 1)[1])["person"]["tier"]
-    calClient.ask("try-manage", {"device": "s8"})
-    check("it counts for a session of the project, and the tool is told", tierGiven(), "tier-admin")
-    calClient.ask("try-manage", {"device": "s9"})
-    check("in another project the tier held there counts", tierGiven(), "tier-client")
-    callCount = len(toolCalls())
-    check("a session of the other project needs the tier there", errorOf(calClient.ask("execute-action", {"action": "pause", "device": "s9"}))[2], "this needs tier-admin")
-    check("a role, or a group named beside, lifts nothing", [errorOf(calClient.ask("execute-action", {"action": "pause", "device": "s9", argumentName: "product:p1"}))[2] for argumentName in ("role", "group")], ["this needs tier-admin"] * 2)
-    check("nor does it open what is of the whole rig", [errorOf(calClient.ask(commandName, {"task": "t1", "position": 0, "device": "s8", "role": "product:p1"}))[2] for commandName in ("tasks-read", "task-output")], ["this needs tier-admin"] * 2)
-    check("a search in every conversation needs the owner", errorOf(calClient.ask("talk-search", {"query": "lamp", "device": "s8", "role": "product:p1"}))[2], "this needs tier-owner")
-    check("none of these reached the tool", len(toolCalls()), callCount)
-    calClient.ask("dispatch-open", {"item": "task-1", "role": "product:p1"})
-    check("in the role of the project its tier is given", tierGiven(), "tier-admin")
-    calClient.ask("dispatch-open", {"item": "task-1", "device": "s8", "group": "product:p1"})
-    check("with no role the tool gets the tier of the team, whatever else is named", tierGiven(), "tier-moot")
-    calClient.ask("dispatch-open", {"item": "task-1", "role": "role:support"})
-    toolInput = json.loads(toolCalls()[-1].split(" ", 1)[1])
-    check("a role by keyword is held by the person: the lists are read with their tiers, and the tool is told which it is", (toolInput["role"], toolInput["keywordRole"], toolInput["person"]["tier"]), ("", "role:support", "tier-moot"))
-    check("a role by keyword that is not held is refused", errorOf(calClient.ask("dispatch-open", {"item": "task-1", "role": "role:boss"}))[2], "no such role")
-    leaClient, leaData = signIn(portNumber, "lea")
-    callCount = len(toolCalls())
-    check("an admin of the team with a lower tier for a project has the lower one there", [errorOf(leaClient.ask("execute-action", {"action": "pause", "device": "s8"}))[2], errorOf(leaClient.ask("dispatch-open", {"item": "task-1", "role": "product:p1"}))[2], len(toolCalls())], ["this needs tier-admin"] * 2 + [callCount])
-    leaClient.ask("execute-action", {"action": "pause", "device": "s9"})
-    check("and the one of the team elsewhere", (len(toolCalls()), tierGiven()), (callCount + 1, "tier-admin"))
+    print("-- 3a. the role a window acts in --")
+    def toolInput():
+        return json.loads(toolCalls()[-1].split(" ", 1)[1])
 
-    print("-- 3b. a feature of the Hub that a role hides --")
-    miaClient, miaData = signIn(portNumber, "mia")
-    check("the page is told what each role hides", miaData["arguments"]["user"].get("hidden"), {"": ["hub-knowledge"], "role:night": ["hub-sessions", "hub-tasks"], "product": ["hub-dispatch"]})
-    callCount = len(toolCalls())
-    check("its commands are not served in that role", [errorOf(miaClient.ask(commandName, dict(argumentData, device="s8", role="role:night")))[2] for commandName, argumentData in (("try-manage", {}), ("execute-action", {"action": "message"}))], ["the command is not served"] * 2)
-    check("nor in the whole rig, or in the role of a product, where it is hidden there", [errorOf(miaClient.ask("knowledge-search", {"query": "y"}))[2], errorOf(miaClient.ask("dispatch-read", {"role": "product:p1"}))[2]], ["the command is not served"] * 2)
-    check("none of these reached the tool", len(toolCalls()), callCount)
-    check("in every other role they are", [miaClient.ask("try-manage", {"device": "s8", "role": roleName})["command"] for roleName in ("", "role:day", "product:p1")], ["management-start"] * 3)
-    check("a keyword opens no command above the tier", errorOf(miaClient.ask("dispatch-open", {"item": "task-1"}))[2], "this needs tier-admin")
+    LAMP_PEOPLE = ["cal", "mia", "kay", "ned"]
+    (calClient, calData), (miaClient, miaData), (kayClient, kayData) = [signIn(portNumber, personWord) for personWord in ("cal", "mia", "kay")]
+    check("the roles: the whole rig, each product one stands in, each role by keyword. With no tier in the team the whole rig is none of them",
+          [[(roleData["id"], roleData["tier"], roleData["title"]) for roleData in signedData["arguments"]["user"]["roles"]] for signedData in (miaData, calData)],
+          [[("", "tier-client", ""), ("product:p1", "tier-client", "Lamps"), ("role:day", "tier-client", "Day"), ("role:night", "tier-client", "Night"), ("role:dim", "tier-client", "Dim")],
+           [("product:p1", "tier-admin", "Lamps"), ("product:p2", "tier-client", "Doors"), ("role:support", "tier-moot", "Support line")]])
+    check("one that is not held gives the first, and a product shows itself alone, with the questions of its sessions and of no session", shownIn(calData), ["product:p1", "tier-admin", ["product:p1"], LAMP_PEOPLE, ["s8"], ["s8"], ["q3", "q5"]])
+    doorsFrame = calClient.ask("act-as", {"role": "product:p2"})
+    check("another role answers all it shows, in place of what was there", (doorsFrame["command"], shownIn(doorsFrame)), ("session-data", ["product:p2", "tier-client", ["product:p2"], ["cal"], ["s9"], ["s9"], ["q4", "q5"]]))
+    check("with the session it had", [doorsFrame["arguments"][fieldName] for fieldName in ("session", "expire")], [calData["arguments"][fieldName] for fieldName in ("session", "expire")])
+    check("a session is opened again in the role the browser kept", shownIn(SocketClient(portNumber).ask("restore-session", {"session": calData["arguments"]["session"], "role": "product:p2"}))[0], "product:p2")
+    check("what is no role gives the first too", [shownIn(calClient.ask("act-as", {"role": roleName}))[0] for roleName in ("role:boss", "g1", ["x"], None)], ["product:p1"] * 4)
+    check("a guest acts in none", SocketClient(portNumber).ask("act-as", {"role": ""})["command"], "account-expected")
+    check("what a role hides has no rows: sessions, then workspaces and people", [shownIn(miaClient.ask("act-as", {"role": roleName}))[2:6] for roleName in ("role:day", "role:night", "role:dim")],
+          [[["product:p1"], LAMP_PEOPLE, ["s8"], ["s8"]], [["product:p1"], LAMP_PEOPLE, [], []], [[], [], ["s8"], ["s8"]]])
+    flatClient, flatData = signIn(portNumber, "lea", "role:flat")
+    check("where the workspaces are hidden, each person and session stands once, and names none", (shownIn(flatData)[2:5], {(rowData["group"], rowData.get("tier", "")) for listName in ("members", "links") for rowData in flatData["arguments"][listName]}),
+          ([[], ["ada", "dan", *LAMP_PEOPLE], ["s1", "s2", "s8", "s9"]], {("", "")}))
+    check("and no message says that it hides something", "hub-" in "".join(miaClient.frameTexts), False)
+    check("who manages the people always has them, and not in the role of a product", [len(shownIn(kayFrame)[3]) for kayFrame in (kayData, kayClient.ask("act-as", {"role": "product:p1"}))], [len(modelData["members"]), 0])
+
     listRows = {}
-    for listName in ("commands", "features"):
+    for listName in ("commands", "features", "lists"):
         with open(os.path.join(codeFolder, "rig-portal-%s.list" % listName), encoding="utf-8") as listStream:
             listRows[listName] = [listLine.rstrip("\n").split("\t") for listLine in listStream if listLine.strip() and not listLine.startswith("#")]
-    check("each feature that a command names is declared", {rowFields[5] for rowFields in listRows["commands"]} - {rowFields[1] for rowFields in listRows["features"]}, {"-"})
+    check("each feature that a command or a list names is declared", {rowFields[-1] for rowFields in listRows["commands"] + listRows["lists"]} - {rowFields[1] for rowFields in listRows["features"]}, {"-"})
+    with open(os.path.join(codeFolder, "AgentsRigPortalTool.sh"), encoding="utf-8") as toolStream:
+        toolArms = {armWord for armText in re.findall(r"^\t([a-z|-]+)\)", toolStream.read(), re.M) for armWord in armText.split("|")}
+    check("what the rig carries out is served, and what it does not yet stands as `later`", {commandKind: {rowFields[0].partition(":")[0] for rowFields in listRows["commands"] if rowFields[1] == commandKind and (rowFields[0].partition(":")[0] in toolArms) == (commandKind == "later")} for commandKind in ("tool", "later")},
+          {"tool": {"person-request-answer"}, "later": set()})
     check("each is open to everyone, and says its title and its purpose", [rowFields for rowFields in listRows["features"] if len(rowFields) != 6 or rowFields[0] != "feature" or rowFields[2] != "everyone" or "" in rowFields], [])
     with open(scratchPath("wrong-commands.list"), "w", encoding="utf-8") as listStream:
         listStream.write("try-manage\ttool\ttier-contact\tdevice\tlook\thub sessions\n")
     wrongStart = subprocess.run([sys.executable, os.path.join(codeFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", scratchPath("wrong-commands.list"), "--state-root", scratchPath("state-wrong"),
                                  "--model-program", scratchPath("model.sh"), "--tool-program", scratchPath("tool.sh"), "--sign-in", "word=" + scratchPath("sign-in.sh"), "--runner-program", scratchPath("runner.sh")], capture_output=True, text=True, timeout=20)
     check("a row with a word that is no feature starts no service", (wrongStart.returncode != 0, "a wrong row" in wrongStart.stderr), (True, True))
+
+    print("-- 3b. what a role offers --")
+    roleWindows = {(personWord, roleName): signIn(portNumber, personWord, roleName) for personWord, roleName in
+                   (("dan", ""), ("ivy", ""), ("boss", ""), ("cal", "product:p1"), ("cal", "product:p2"), ("cal", "role:support"), ("mia", ""), ("mia", "role:night"), ("mia", "role:dim"), ("mia", "product:p1"), ("kay", ""), ("kay", "product:p1"), ("ned", ""), ("ned", "product:p1"))}
+    def offeredIn(fieldName, offeredWord):
+        return [windowKey for windowKey, (socketClient, signedData) in roleWindows.items() if offeredWord in signedData["arguments"]["user"][fieldName]]
+
+    check("the lists of the index, in their order", {windowKey: [rowFields[0] for rowFields in listRows["lists"] if rowFields[0] not in signedData["arguments"]["user"]["lists"]] for windowKey, (socketClient, signedData) in roleWindows.items() if windowKey[0] in ("dan", "boss", "kay", "mia")},
+          {("dan", ""): ["tasks"], ("boss", ""): [], ("mia", ""): ["tasks"], ("mia", "role:night"): ["sessions", "tasks"], ("mia", "role:dim"): ["groups", "people", "tasks"], ("mia", "product:p1"): ["dispatch", "tasks"], ("kay", ""): [], ("kay", "product:p1"): ["people", "tasks"]})
+    check("the first ones are those of the index", roleWindows["boss", ""][1]["arguments"]["user"]["lists"][:8], ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "tasks"])
+    check("with no tier there is no list", roleWindows["cal", "role:support"][1]["arguments"]["user"]["lists"], [])
+    check("a pause needs the tier of the role", offeredIn("offers", "execute-action:pause"), [("ivy", ""), ("boss", ""), ("cal", "product:p1"), ("kay", ""), ("kay", "product:p1"), ("ned", "product:p1")])
+    check("what is of the whole rig and needs an admin is not there in the role of a product", [offeredIn("offers", commandWord) for commandWord in ("tasks-read", "execute-action:launch", "person-save")], [[("ivy", ""), ("boss", ""), ("kay", "")]] * 3)
+    check("a tier held for a product opens nothing of the whole rig", [windowKey for windowKey in offeredIn("offers", "account-save") if windowKey[0] == "cal"], [])
+    check("a feature a role hides takes its commands with it", [[windowKey[1] for windowKey in offeredIn("offers", commandWord) if windowKey[0] == "mia"] for commandWord in ("try-manage", "knowledge-search", "dispatch-read")], [["", "role:dim", "product:p1"], ["role:night", "role:dim", "product:p1"], ["", "role:night", "role:dim"]])
+    check("nor is a command the rig does not carry out yet", [offeredIn("offers", rowFields[0]) for rowFields in listRows["commands"] if rowFields[1] == "later" and offeredIn("offers", rowFields[0])], [])
+    callCount, takenCommands = len(toolCalls()), []
+    for windowKey, (socketClient, signedData) in roleWindows.items():
+        for commandWord, commandKind, minimumTier in [rowFields[:3] for rowFields in listRows["commands"]]:
+            if minimumTier != "-" and commandWord not in signedData["arguments"]["user"]["offers"]:
+                refusalText = errorOf(socketClient.ask(commandWord.partition(":")[0], {"action": commandWord.partition(":")[2]} if ":" in commandWord else {}))[2]
+                if refusalText not in ("the command is not served", "this needs " + minimumTier):
+                    takenCommands.append((windowKey, commandWord, refusalText))
+    check("whatever a role does not offer is refused, and the rig hears nothing of it", (takenCommands, len(toolCalls())), ([], callCount))
+    calWindow, nedWindow, nedLamps, miaDay = roleWindows["cal", "product:p1"][0], roleWindows["ned", ""][0], roleWindows["ned", "product:p1"][0], signIn(portNumber, "mia", "role:day")[0]
+    calWindow.ask("execute-action", {"action": "pause", "device": "s8"})
+    check("in the role of a product the tool gets its tier and which it is", (toolInput()["person"]["tier"], toolInput()["role"], toolInput()["keywordRole"]), ("tier-admin", "product:p1", ""))
+    miaDay.ask("dispatch-read")
+    check("in a role by keyword that of the team", (toolInput()["person"]["tier"], toolInput()["role"], toolInput()["keywordRole"]), ("tier-client", "", "role:day"))
+    callCount = len(toolCalls())
+    check("a session of another product is no session there", errorOf(calWindow.ask("execute-action", {"action": "pause", "device": "s9"}))[2], "no such device")
+    check("in the role for the whole rig a higher tier of a product counts for nothing", errorOf(nedWindow.ask("execute-action", {"action": "pause", "device": "s8"}))[2], "this needs tier-admin")
+    leaClient = signIn(portNumber, "lea")[0]
+    check("and a lower one counts for what is of it, also where the workspaces are hidden", [errorOf(socketClient.ask("execute-action", {"action": "pause", "device": "s8"}))[2] for socketClient in (leaClient, flatClient)], ["this needs tier-admin"] * 2)
+    check("none of these reached the tool", len(toolCalls()), callCount)
+    leaClient.ask("execute-action", {"action": "pause", "device": "s9"})
+    check("elsewhere the tier of the team counts", (len(toolCalls()), toolInput()["person"]["tier"]), (callCount + 1, "tier-admin"))
+    nedLamps.webSocket.sendText(json.dumps(frameOf(900, "question-words", {"query": "lamp"})))
+    nedLamps.ask("act-as", {"role": ""})
+    lateFrame = nedLamps.readFrame(8)
+    check("an answer to what was asked in the role before is not sent", (lateFrame["sequence"], errorOf(lateFrame)), (900, ("notify-error", "question-words", "the role was changed")))
+
+    print("-- 3c. changes, for each role apart --")
+    changedWindows = {windowKey: signIn(portNumber, *windowKey)[0] for windowKey in (("cal", "product:p1"), ("cal", "product:p2"), ("mia", "role:night"), ("mia", "role:dim"), ("kay", "product:p1"))}
+    for socketClient in changedWindows.values():
+        socketClient.readNotices(1)
+    modelData["links"].append({"device": "s7", "group": "product:p2", "name": "Session 7"})
+    modelData["status"][2]["version"] = "2"
+    modelData["inbox"][3]["desc"] = "changed"
+    modelData["members"].append({"account": "olga", "group": "product:p1", "tier": "tier-client"})
+    writeJson("model.json", modelData)
+    check("each is told what its role shows", {windowKey: commandsOf(socketClient.readNotices(8)) for windowKey, socketClient in changedWindows.items()},
+          {("cal", "product:p1"): ["notify-member-add", "notify-status"], ("cal", "product:p2"): ["notify-inbox", "notify-link-add"], ("mia", "role:night"): ["notify-member-add"], ("mia", "role:dim"): ["notify-status"], ("kay", "product:p1"): ["notify-status"]})
+    check("and nothing it was ever sent names what it does not show", {windowKey: [foreignWord for foreignWord in foreignWords if json.dumps(foreignWord) in "".join(changedWindows[windowKey].frameTexts)] for windowKey, foreignWords in
+                                                                       {("cal", "product:p1"): ("s9", "s7", "q4", "g1", "ada"), ("cal", "product:p2"): ("s8", "q3", "mia", "olga", "g1"), ("mia", "role:night"): ("s8", "s9", "g1"), ("mia", "role:dim"): ("olga", "kay", "g1"), ("kay", "product:p1"): ("mia", "olga", "s9", "g1")}.items()},
+          dict.fromkeys(changedWindows, []))
+    takenRow = modelData["members"].pop(3)
+    writeJson("model.json", modelData)
+    lostNotices = changedWindows["cal", "product:p2"].readNotices(8)
+    check("a role that is lost gives the first one: the sets come before the person", (lostNotices[-1]["command"], [lostNotices[-1]["arguments"].get("user", {}).get(fieldName) for fieldName in ("role", "type")], [noticeData["arguments"]["groups"][0]["id"] for noticeData in lostNotices if noticeData["command"] == "notify-groups"]), ("notify-user", ["product:p1", "tier-admin"], ["product:p1"]))
+    changedWindows["cal", "product:p1"].readNotices(1)
+    modelData["members"].insert(3, takenRow)
+    writeJson("model.json", modelData)
+    check("one that comes is told, and the role stays", [([roleData["id"] for roleData in noticeData["arguments"]["user"]["roles"]], noticeData["arguments"]["user"]["role"]) for noticeData in changedWindows["cal", "product:p1"].readNotices(8) if noticeData["command"] == "notify-user"], [(["product:p1", "product:p2", "role:support"], "product:p1")])
 
     print("-- 4. changes --")
     for socketClient in (adaClient, danClient, bossClient):
@@ -341,11 +405,11 @@ try:
     startMoment = time.time()
     callCount = len(toolCalls())
     sessionHeader = {"X-Portal-Session": sessionName}
-    request(portNumber, "POST", sessionHeader, [(2, frameOf(8, "create-group", {"name": "y"}))])
+    request(portNumber, "POST", sessionHeader, [(2, frameOf(8, "account-save", {"name": "y"}))])
     check("a post goes through beside a waiting poll", time.time() - startMoment < 5, True)
     pollThread.join()
     check("and the poll brings its answer", (pollResults[0][0][1][0]["frame"]["sequence"], pollResults[0][1] - startMoment < 5), (8, True))
-    check("a post sent again is answered the same", json.loads(request(portNumber, "POST", sessionHeader, [(2, frameOf(8, "create-group", {"name": "y"}))])[2]), {"received": 2, "missing": []})
+    check("a post sent again is answered the same", json.loads(request(portNumber, "POST", sessionHeader, [(2, frameOf(8, "account-save", {"name": "y"}))])[2]), {"received": 2, "missing": []})
     check("and is not run again", len(toolCalls()) - callCount, 1)
     check("a post that came too early says what is missing", json.loads(request(portNumber, "POST", sessionHeader, [(5, frameOf(11, "run-c"))])[2]), {"received": 2, "missing": [3, 4]})
     check("and is run once the rest is there", json.loads(request(portNumber, "POST", sessionHeader, [(3, frameOf(9, "run-a")), (4, frameOf(10, "run-b"))])[2]), {"received": 5, "missing": []})
@@ -479,9 +543,14 @@ try:
     writeJson("person-ada.json", {"account": "ada", "name": "Ada", "email": "ada@example.org", "tier": "tier-contact"})
     adaClient.ask("restore-session", {"session": signIn(portNumber, "ada")[1]["arguments"]["session"]})
     adaClient.readNotices(1)
+    kayClient = signIn(portNumber, "kay")[0]
+    kayClient.ask("tasks-read")
+    kayClient.ask("task-output", {"task": "t1", "position": 14})
+    kayClient.ask("act-as", {"role": "product:p1"})
+    kayClient.readNotices(1)
     writeOutput(14, "secret", False)
     writeTasks(("t9", "running"))
-    check("a person whose tier went down is told nothing more", [frameData["command"] for frameData in adaClient.readNotices(6) if "task" in frameData["command"]], [])
+    check("a person whose tier went down is told nothing more, nor is a window that acts for a product", [[frameData["command"] for frameData in socketClient.readNotices(6) if "task" in frameData["command"]] for socketClient in (adaClient, kayClient)], [[], []])
 
     print("-- 10. a stranger asks for access --")
     def requestsOf(signedData):
@@ -530,9 +599,8 @@ try:
     check("the open requests are bounded", errorOf(signIn(portNumber, "hal@example.org")[0].ask("access-request"))[2], "the rig takes no more requests now")
 
     print("-- 11. an act that the admins decide together --")
-    writeJson("person-kay.json", {"account": "kay", "name": "Kay", "email": "kay@example.org", "tier": "tier-admin"})
-    def requestsFor(accountName):
-        signedData = signIn(portNumber, accountName)[1]["arguments"]
+    def requestsFor(accountName, roleName=""):
+        signedData = signIn(portNumber, accountName, roleName)[1]["arguments"]
         return [[rowData[fieldName] for fieldName in ("name", "note", "action", "state", "answer")] for rowData in signedData["inbox"] if rowData.get("kind") == "person-request"]
 
     def requestId(accountName="ivy"):
@@ -547,6 +615,7 @@ try:
     check("the asker is told that it waits, and counts as the first yes", (askedFrame["command"], askedFrame["arguments"], lastInput().get("answers")), ("person-request", {"state": "open"}, "ivy=yes"))
     check("the other admins get it at once", [rowData.get("name") for noticeData in kayClient.readNotices(8) if noticeData["command"] == "notify-inbox" for rowData in noticeData["arguments"]["inbox"] if rowData["kind"] == "person-request"], ["p9"])
     check("it stands with every admin and owner, each with the own answer, and with nobody else", [requestsFor(accountName) for accountName in ("ivy", "kay", "boss", "dan")], [[["p9", "ivy", "person-drop", "open", "yes"]], [["p9", "ivy", "person-drop", "open", ""]], [["p9", "ivy", "person-drop", "open", ""]], []])
+    check("nor with an admin who acts for one product", requestsFor("kay", "product:p1"), [])
     check("to answer takes tier-admin", errorOf(danClient.ask("person-request-answer", {"request": requestId(), "answer": "yes"}))[2], "this needs tier-admin")
     check("a request that is not there and a word that is no answer are refused", [errorOf(kayClient.ask("person-request-answer", requestArguments))[2] for requestArguments in ({"request": "person-request:0", "answer": "yes"}, {"request": ["x"], "answer": "yes"}, {"request": requestId(), "answer": "yes olga=yes"})], ["no such request"] * 2 + ["the answer is yes or no"])
     kayClient.ask("person-request-answer", {"request": requestId(), "answer": "no"})
@@ -616,6 +685,13 @@ try:
     gusClient.readNotices(1)
     check("one that is given leaves the inbox", (ivyClient.ask("person-keyword", {"id": "gus", "keyword": "feature:log", "act": "give"})["command"], featuresFor("boss")), ("command-done", []))
     check("and the window of the person is told at once", [noticeData["command"] for noticeData in gusClient.readNotices(8) if noticeData["command"] == "notify-user"], ["notify-user"])
+    miaClient = signIn(portNumber, "mia", "role:day")[0]
+    with open(scratchPath("person-mia.json"), encoding="utf-8") as miaStream:
+        miaData = json.load(miaStream)
+    writeJson("person-mia.json", dict(miaData, hidden={"role:day": ["hub-groups"]}))
+    miaClient.readNotices(1)
+    check("a setting of a role is told at once to who has the role", (ivyClient.ask("person-keyword", {"id": "role:day", "keyword": "hide:feature:hub-groups", "act": "give"})["command"], [noticeData["arguments"].get("groups", "groups" in noticeData["arguments"].get("user", {}).get("lists", [])) for noticeData in miaClient.readNotices(8)]), ("command-done", [[], False]))
+    writeJson("person-mia.json", miaData)
     writeParts(dim="shown", oil="shown")
     gusClient.ask("feature-request", {"feature": "oil"})
     writeParts(dim="shown", oil="open")
@@ -652,6 +728,7 @@ try:
     callCount = len(toolCalls())
     refusedWords = {errorOf(ivyClient.ask(commandWord.partition(":")[0], {"action": commandWord.partition(":")[2]} if ":" in commandWord else {}))[2] for commandWord in ownCommands}
     check("whatever writes is refused before the rig hears of it", (refusedWords, {"person-keyword", "question-answer", "execute-action:message", "look-at"} <= set(ownCommands), [toolCall.split(" ", 1)[0] for toolCall in toolCalls()[callCount:] if not toolCall.startswith("look-check ")]), ({"you only look here"}, True, []))
+    check("and it is not offered there", [set(noticeData["arguments"]["user"]["offers"]) & set(ownCommands) for noticeData in lookNotices if noticeData["command"] == "notify-user"], [set()])
     ivyClient.ask("parts-read")
     partsInput = [json.loads(toolCall.split(" ", 1)[1])["person"] for toolCall in toolCalls() if toolCall.startswith("parts-read ")][-1]
     check("a read is made as the person, and the tool is told who looks, with which tier", (partsInput["account"], partsInput["looker"]), ("ada", {"account": "ivy", "name": "Ivy", "tier": "tier-admin"}))
@@ -667,6 +744,10 @@ try:
     os.remove(scratchPath("look.refused"))
     ivyClient.ask("look-at", {"person": "ada"})
     check("a session that is opened again is the own", ivyClient.ask("restore-session", {"session": ivyData["arguments"]["session"]})["arguments"]["user"]["account"], "ivy")
+    kayClient = signIn(portNumber, "kay", "role:late")[0]
+    kayClient.ask("look-at", {"person": "cal"})
+    kayClient.ask("look-end")
+    check("a look begins in the first role of the person, and its end gives the own one back", [noticeData["arguments"]["user"]["role"] for noticeData in kayClient.readNotices(1) if noticeData["command"] == "notify-user"], ["product:p1", "role:late"])
     writeJson("look.refused", {})
     check("one that nobody may look at is refused with the reason", errorOf(ivyClient.ask("look-at", {"person": "boss"}))[2], "no such person")
 finally:

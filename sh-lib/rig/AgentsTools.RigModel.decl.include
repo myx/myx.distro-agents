@@ -48,6 +48,7 @@ AgentsToolsRigModelCall(){ ## contact id, client id, session id, workspace, fram
 	case "$modPath" in "$modPrefix"*) ;; *) AgentsToolsRigModelDeny not-listed ; return 0 ;; esac
 	case "$modPath" in *[!A-Za-z0-9._~/?=\&%:+,-]*|*..*) AgentsToolsRigModelDeny not-listed ; return 0 ;; esac
 	[ "${#modPath}" -le 500 ] || { AgentsToolsRigModelDeny not-listed ; return 0 ; }
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
 	modGate="$( AgentsToolsRigApiGate "$modContact" http "$modWorkspace" "$modProv" )" || { AgentsToolsRigApiGateDeniedFrame "$modGate" ; return 0 ; }
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	modCap="$( AgentsToolsConfigOption magic-team --select MDAT_RIG_MODEL_DAILY_TOKENS 2> /dev/null )" || modCap=""

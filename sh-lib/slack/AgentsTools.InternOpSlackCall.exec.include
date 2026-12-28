@@ -422,6 +422,7 @@ while true ; do
 		printf 'FETCH_CONTENT_TYPE=%s\n' "$fetchType" >&2
 		## The body went to the destination file, so the status alone decides.
 		rateVerdict=0
+		type AgentsToolsCommsSlackRateLimitWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackRateLimitWait.decl.include"
 		AgentsToolsCommsSlackRateLimitWait "" "raw authenticated GET of $fetchUrl" "$sendIdentity" || rateVerdict=$?
 		case "$rateVerdict" in
 			0) continue ;;
@@ -477,6 +478,7 @@ while true ; do
 			--data-binary "@$bodyFile" <<< "$authHeader" 2>&1 )" || {
 			failMsg="$apiMethod transport failure under $sendIdentity identity: $response"
 			## a transport failure is retried: no connection, any method; a timeout or drop, a read only
+			type AgentsToolsCommsSlackRateLimitWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackRateLimitWait.decl.include"
 			if AgentsToolsCommsSlackTransportRetry "$response" "$apiMethod" ; then failMsg="" ; continue ; fi
 			break
 		}
@@ -493,6 +495,7 @@ while true ; do
 			curl ${curlArgs[@]+"${curlArgs[@]}"} <<< "$authHeader" 2>&1 )" || {
 			failMsg="$apiMethod transport failure under $sendIdentity identity: $response"
 			## a transport failure is retried: no connection, any method; a timeout or drop, a read only
+			type AgentsToolsCommsSlackRateLimitWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackRateLimitWait.decl.include"
 			if AgentsToolsCommsSlackTransportRetry "$response" "$apiMethod" ; then failMsg="" ; continue ; fi
 			break
 		}
@@ -504,6 +507,7 @@ while true ; do
 	fi
 	## RATE LIMIT: waited out and retried, one rule for every branch.
 	rateVerdict=0
+	type AgentsToolsCommsSlackRateLimitWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackRateLimitWait.decl.include"
 	AgentsToolsCommsSlackRateLimitWait "$response" "$apiMethod" "$sendIdentity" || rateVerdict=$?
 	case "$rateVerdict" in
 		0) continue ;;
@@ -542,6 +546,7 @@ while true ; do
 		## a conversation not found may be one of another Slack: the Slack used is said
 		case "$response" in
 			*'"error":"channel_not_found"'*|*'"error":"not_in_channel"'*)
+				type AgentsToolsCommsSlackWhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackWhere.decl.include"
 				failMsg="$failMsg -- THIS CALL USED $( AgentsToolsCommsSlackWhere "$callerMember" ). A conversation of another Slack does not exist there: check which Slack the target belongs to before reading this as a bot that is not in the channel."
 			;;
 		esac

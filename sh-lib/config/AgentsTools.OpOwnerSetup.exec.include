@@ -280,7 +280,7 @@ case "$setupOperation" in
 			## storage: the store is cloned when a remote is set, else initialised, with its author identity.
 			if [ "$setupDomain" = "storage" ] ; then
 				type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
-				( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" ; type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataPrepareStore ) || {
+				( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" ; type AgentsToolsTeamDataPrepareStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataPrepareStore.decl.include" ; AgentsToolsTeamDataPrepareStore ) || {
 					echo "⛔ ERROR: $MDSC_CMD --owner-setup-storage --apply: stopped at the store step -- the settings above are stored, the store repository is not ready" >&2
 					exit 1
 				}
