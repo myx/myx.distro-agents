@@ -21,7 +21,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ ## what is asserted, got, want
-	if [ "$2" = "$3" ] ; then
+	if [ "$#" = 3 ] && [ "$2" = "$3" ] ; then
 		printf '  PASS  %s\n' "$1" ; rigPassCount=$(( rigPassCount + 1 ))
 	else
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
