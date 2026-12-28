@@ -7,6 +7,8 @@
 ## case is exempt, since the reroute sends a native client's call to our MCP twin.
 ## Offline: MMDAPP and HOME are this rig's own, and curl is a stub on PATH.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"

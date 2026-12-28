@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 ## Check of snapshot and rewind of the model path, real core against a fake curl, offline. What it holds: MAGIC.md.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"

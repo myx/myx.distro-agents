@@ -105,6 +105,21 @@ case "$1" in
 		return $?
 	;;
 
+	## What the person at this console asked the team in the rig portal, as the rows the portal shows that person.
+	--manager-asked-list)
+		[ $# = 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: it takes no words" >&2 ; set +e ; return 1 ; }
+		local managerAskedAccount="" managerAskedContact="" managerAskedRows=""
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
+		managerAskedAccount="$( AgentsToolsConsoleAccount )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the system names no account" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsConsoleContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ConsoleContact.decl.include" || return 1
+		managerAskedContact="$( AgentsToolsConsoleContact "$managerAskedAccount" )" || { set +e ; return 1 ; }
+		[ -n "$managerAskedContact" ] || { printf 'nobody\t%s\n' "$managerAskedAccount" ; return 0 ; }
+		type AgentsToolsRigAskRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskRows.decl.include" || return 1
+		managerAskedRows="$( AgentsToolsRigAskRows "$managerAskedContact" )" || { set +e ; return 1 ; }
+		[ -z "$managerAskedRows" ] || printf '%s\n' "$managerAskedRows"
+		return 0
+	;;
+
 	## What stands still on this rig, with the rows and the order that the rig portal gives its owner. A map that cannot be built leaves the items their own products.
 	--manager-stuck-list)
 		[ $# = 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: it takes no words" >&2 ; set +e ; return 1 ; }

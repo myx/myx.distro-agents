@@ -17,6 +17,8 @@
 ## fails with the open items returned in place of the dismissal.
 ## Offline: a Slack-shaped fake curl is first on PATH, every workspace and HOME are folders of the rig's own, no model CLI is started.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"

@@ -248,6 +248,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-run (install|uninstall|update) <subsystem>
 📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-read <subsystem>
 📘 syntax: DistroAgentsTools.fn.sh --manager-stuck-list
+📘 syntax: DistroAgentsTools.fn.sh --manager-asked-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>
@@ -5636,6 +5637,18 @@
 			many items it holds up, and <device> its session. What holds
 			up most comes first, then the oldest. It reads the whole
 			board, so the console asks it only while its list is shown.
+
+		--manager-asked-list
+			One of the console's own operations (see Notes): what the
+			person at this console asked the team in the rig portal, the
+			newest first, a row an ask, with a TAB between the fields:
+			`row <id> <kind> <title> <text> <asked> <state> <answer>
+			<answered> <by>`. Each field is the inside of a JSON string,
+			so a line break in it is `\n`. <kind> is `question`, `give`,
+			`order` or `withdraw`, and <state> is `open`, `taken` or
+			`answered`. The person is the one contact with the keyword
+			`login:<login account>`. Where no contact, or more than one,
+			has it, the one row is `nobody <login account>`.
 
 		--manager-workspace-read
 			One of the console's own operations (see Notes). Prints the workspace the

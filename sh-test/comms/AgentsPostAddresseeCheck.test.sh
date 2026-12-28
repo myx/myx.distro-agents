@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 ## Who a post is addressed to: SendMessage, PushNotification and Artifact name address_to in the post's header as a question does, a handback or report goes where the session reports to, and a DISMISSED dismisses only the member it names. Offline: Slack-shaped fake curl first on PATH, model CLIs only log.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"

@@ -3,23 +3,15 @@
 
 ## AgentsRigPortalAsks.exec.include -- the command `asks-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `asks`, what the person asked the team and what came of it.
 ## Read from the coordinator's inbox, where `question-ask` and `dispatch-ask` leave it (AgentsRigPortalAsksRows.awk, AgentsRigPortalAsksFrame.awk).
-local asksAccount asksFiles=() asksPicked=() asksFile asksRows asksStatus=0
+local asksAccount asksRows asksStatus=0
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
 asksAccount="$( AgentsToolsRigPortalField person.account )"
 [ -n "$asksAccount" ] || return 2
 ## the source tooling reads names that may be unset
 set +u
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
-type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include" || return 2
-AgentsToolsInboxPlaceFilesInto asksFiles magic-coordinator yes || return 2
-## by name first, which also takes an account that begins with this one: the header settles whose a file is
-for asksFile in ${asksFiles[@]+"${asksFiles[@]}"} ; do
-	case "${asksFile##*/}" in inquiry-*-portal-"$asksAccount"-*) asksPicked+=( "$asksFile" ) ;; esac
-done
-## /dev/null keeps awk off stdin where no file is picked
-asksRows="$( ASKS_ACCOUNT="$asksAccount" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalAsksRows.awk" ${asksPicked[@]+"${asksPicked[@]}"} /dev/null )" || return 2
-## the name of an ask begins with its moment, so the newest stands first
-asksRows="$( LC_ALL=C sort -r <<< "$asksRows" )" || return 2
+type AgentsToolsRigAskRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskRows.decl.include" || return 2
+asksRows="$( AgentsToolsRigAskRows "$asksAccount" )" || return 2
 ASKS_AFTER="$( AgentsToolsRigPortalField arguments.after )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalAsksFrame.awk" <<< "$asksRows" || asksStatus=$?
 case "$asksStatus" in
 	0) ;;

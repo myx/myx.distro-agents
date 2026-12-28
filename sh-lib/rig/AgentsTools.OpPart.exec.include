@@ -39,10 +39,8 @@ if [ -z "$consoleContact" ] ; then
 		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 		if AgentsToolsTeamDataGateOpen ; then
 			consoleWhy="no contact, or more than one, is named for the account $consoleName: the keyword login:$consoleName names it"
-			type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
-			consoleContact="$( AgentsToolsContactsKeywordAccess --access-holders "login:$consoleName" )" || { set +e ; return 1 ; }
-			## the holders of a word that ends with a colon are those of every word that begins so. A suspended contact is no holder
-			consoleContact="$( LOGIN_WORD="login:$consoleName" awk -F'\t' '$1 == "holder" && $4 == ENVIRON["LOGIN_WORD"] && ! ( $2 in holderIds ) { holderIds[$2] ; holderCount++ ; holderId = $2 ; } END { if ( holderCount == 1 ) print holderId ; }' <<< "$consoleContact" )"
+			type AgentsToolsConsoleContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ConsoleContact.decl.include"
+			consoleContact="$( AgentsToolsConsoleContact "$consoleName" )" || { set +e ; return 1 ; }
 		fi
 	fi
 fi

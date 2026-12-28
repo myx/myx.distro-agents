@@ -8,6 +8,8 @@
 ## Offline: a fake curl replays canned model rounds and answers Slack; every run goes
 ## through one `env -i` whose child refuses to start outside this rig's mktemp tree.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"

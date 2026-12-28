@@ -3,6 +3,8 @@
 ## Covers the order of the edits, one edit that cannot be applied leaving the file as it was, replace_all in a list, the forms refused, the single form unchanged, the declaration served, and the transcript and tracking lines of such a call.
 ## Offline: MMDAPP and HOME are this rig's own, and nothing here reaches an endpoint.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"

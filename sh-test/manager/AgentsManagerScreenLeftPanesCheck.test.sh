@@ -139,8 +139,8 @@ root dashboard
 turn
 wait list 10
 at @activity
-## one row more than the rest: the last session state stands on it
-size 120 41
+## taller than the rest: the session states stand whole under the folders
+size 120 50
 turn
 wait list 10
 show sessions

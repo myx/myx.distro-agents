@@ -305,6 +305,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-run (install|uninstall|update) <subsystem>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-read <subsystem>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-stuck-list" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-asked-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>" >&2

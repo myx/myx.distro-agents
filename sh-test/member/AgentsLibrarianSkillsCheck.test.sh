@@ -3,6 +3,8 @@
 ## Which files it covers is what this check proves: a covered call is held, never refused and never applied here, decided on the real file (the same file reached through the HOME link, through .local/agents/members or by its path under source gets the same answer); only .md files, only a member's skill, never the reference-only identity record; a skill linked into another workspace's source, a link out of this one's and every other member are asked as today; the folders are resolved by the grants index builder once and a call is checked against its rows, so a skill added or relinked later is seen at the next call, and a machine whose HOME holds .agents/skills only works the same; a call decided by this standing access is told from every other (agentsGrantsCheckFrom ending `:skillset`, rc 4 for an Edit or Write held for approval ahead of every standing row, a read admitted).
 ## Proved through the real paths: served Edit, Write and Read calls decided by the harness gate, what the member holds (`--intern-op-permission-holds`), the grant read, and the session index (the native client's hook, which answers nothing for a call that is held). Offline: HOME, the workspaces and the team data are this rig's own; a Slack-shaped fake curl is first on PATH, which takes the prompt of a held change, and no request leaves the box.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
 for rigHook in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/allow-granted-native-tool.sh ; do break ; done

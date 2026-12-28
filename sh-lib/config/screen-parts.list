@@ -11,6 +11,7 @@ AgentsManagerScreen.TeamData.py
 AgentsManagerScreen.Contacts.py
 AgentsManagerScreen.Projects.py
 AgentsManagerScreen.Stuck.py
+AgentsManagerScreen.Asked.py
 AgentsManagerScreen.RigClients.py
 AgentsManagerScreen.Products.py
 AgentsManagerScreen.Grants.py

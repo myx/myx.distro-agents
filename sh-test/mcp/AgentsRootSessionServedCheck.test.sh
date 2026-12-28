@@ -68,6 +68,8 @@
 ## no-session case is red there too: it lists CheckList absent and answers `Unknown tool`, where
 ## this check holds the static floor and the execution refusal.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 rigSource="${MDLT_ORIGIN:=$MMDAPP/.local}"

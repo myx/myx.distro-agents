@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+## Behavioural check on the folder What I Asked of the console’s Activity, run rather than read, through the real dispatcher.
+## Held: with no contact named for the login account it says which keyword names one; with nothing asked it says so; it lists what that person asked in the rig portal, and nobody else’s, the newest first;
+## the left window shows the kind, where it stands, when, who answered, and the words and the answer whole.
+## Offline: a rig workspace and team-data store of this check’s own, and no session of this machine.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+set -u
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
+rigRefuse(){
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsManagerScreenAskedLiveCheck )" || exit 1
+rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
+trap 'rm -rf -- "$rigTmp"' EXIT
+. "$rigPackage/sh-test/check-fixtures/manager-screen.live-rig.include.sh" || exit 1
+rigLiveSetup
+trap 'rigLiveEnd ; rm -rf -- "$rigTmp"' EXIT
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
+
+## the questions of the portal go to the coordinator
+rigLiveSkill magic-coordinator SKILL.md <<< $'---\nname: magic-coordinator\ndescription: rig member\n---'
+rigLiveSkill magic-coordinator magic-coordinator.basic.md <<< $'---\nname: magic-coordinator\n---\nrig identity'
+
+rigPassCount=0
+rigFailCount=0
+rigAssert(){ ## what is asserted, got, want
+	[ $# = 3 ] || rigRefuse "an assertion of $# words: $1"
+	if [ "$2" = "$3" ] ; then
+		printf '  PASS  %s\n' "$1" ; rigPassCount=$(( rigPassCount + 1 ))
+	else
+		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
+	fi
+}
+rigHold(){ ## what is asserted, drive, the words the frame holds...
+	local holdName="$1" holdDrive="$2" holdWord holdMissing=""
+	shift 2
+	for holdWord in "$@" ; do
+		[ "$( rigLiveHolds "$holdDrive" "$holdWord" )" = yes ] || holdMissing+="[$holdWord]"
+	done
+	rigAssert "$holdName" "$holdMissing" ""
+}
+rigIds(){ ## drive, tag -- the ids the driver printed on its `<tag>=` line of that drive
+	LC_ALL=C sed -n "s/^$2=//p" "$rigTmp/screen-$1.out" | sed -n 1p
+}
+rigDrive(){ ## tag, the rest of the script as printf text -- the screen in the folder, with its rows read
+	rigLiveWhere "$1"
+	printf '%b' "size 130 40\nturn\nwait list 20\nat @activity asked\nwait list 60\nturn\n$2" | rigLiveDrive
+}
+rigEnv=( env -i HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigStore" MDAT_SKILLSET_ROOT="$rigHome/skills" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" )
+rigContact(){ ## id, name, more words...
+	( cd "$rigWs" && "${rigEnv[@]}" MDAT_RIG_CALL_MEMBER=magic-tester bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --collect-contact --id "$1" --name "$2" --organisation acme --reached-by magic-tester "${@:3}" ) > "$rigTmp/contacts.out" 2>&1 \
+		|| rigRefuse "the contact $1 could not be written: $( < "$rigTmp/contacts.out" )"
+}
+rigAsk(){ ## account, the question as the inside of a JSON string -- the name of the ask, of the one file that is new
+	local askNames
+	askNames="$( ls "$rigStore/inboxes/magic-coordinator/incoming" 2> /dev/null )"
+	( cd "$rigWs" && "${rigEnv[@]}" bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" question-ask <<< '{"person":{"account":"'"$1"'","name":"'"$1"'","tier":"tier-contact"},"role":"","arguments":{"text":"'"$2"'"}}' ) > "$rigTmp/ask.out" 2>&1 \
+		|| { echo "⛔ ERROR: the question of $1 could not be asked: $( < "$rigTmp/ask.out" )" >&2 ; return 1 ; }
+	ls "$rigStore/inboxes/magic-coordinator/incoming" | grep -v -x -F -e "${askNames:-none}" | sed 's/\.md$//'
+}
+
+( cd "$rigWs" && "${rigEnv[@]}" MDAT_RIG_CALL_MEMBER=magic-tester bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --collect-organisation --id acme --name "Acme Works" ) > "$rigTmp/contacts.out" 2>&1 || rigRefuse "the organisation could not be written: $( < "$rigTmp/contacts.out" )"
+rigContact ada "Ada One"
+rigContact ben "Ben Two"
+
+echo "-- 1. who is asked for --"
+rigLiveWhere home
+printf 'turn\nwait list 20\nat @activity\nwait list 20\nturn\nrowids IDS\n' | rigLiveDrive
+rigAssert "What I Asked stands in Activity, after What Is Stuck" "$( rigIds home IDS )" ".. active-sessions closed-sessions top-tokens active-agents waiting-agents failed-agents closed-agents stuck asked"
+rigDrive nobody 'show PAGE\n'
+rigHold "with no contact for the login account it says so, and which keyword names one" nobody "No contact is named for the account $( id -un )" "login:$( id -un )"
+rigAssert "and that is no failed read" "$( rigLiveHolds nobody "A read failed" )" "no"
+rigDrive nobodyrow 'keys DOWN\nturn\nshow PAGE\n'
+rigHold "the row says the same once it is selected, with the operation that names one" nobodyrow "No contact is named for the account $( id -un )" "--collect-contact"
+rigContact ada "Ada One" --keyword "login:$( id -un )"
+rigDrive none 'rowids IDS\nshow PAGE\n'
+rigAssert "with nothing asked the folder is empty" "$( rigIds none IDS )" ".."
+rigHold "and says so in one sentence" none "You have not asked anything yet."
+
+echo "-- 2. what was asked --"
+rigFirst="$( rigAsk ada 'When is the hall lit?\nAnd the \"cellar\"?' )" || rigRefuse "no first ask"
+## the name of an ask begins with its second, which is their order
+sleep 1
+rigSecond="$( rigAsk ada 'Who has the key?' )" || rigRefuse "no second ask"
+rigAsk ben 'A question of somebody else' > /dev/null || rigRefuse "no ask of another person"
+( cd "$rigWs" && "${rigEnv[@]}" MDAT_SPAWN_AGENT=magic-coordinator bash "$rigPackage/sh-scripts/DistroAgentsItems.fn.sh" --answer-inbox-inquiry --team-member magic-coordinator "$rigFirst.md" --text "From dusk to dawn." ) > "$rigTmp/answer.out" 2>&1 \
+	|| rigRefuse "the answer could not be written: $( < "$rigTmp/answer.out" )"
+rigDrive list 'rowids IDS\nshow PAGE\n'
+rigAssert "it lists what this person asked, the newest first, and nobody else’s" "$( rigIds list IDS )" ".. $rigSecond $rigFirst"
+rigHold "the table says what, the kind and where each stands" list "Who has the key?" "When is the hall lit?" "Question" "Waiting to be taken up" "Answered"
+
+echo "-- 3. the one selected --"
+rigDrive open 'keys DOWN\nturn\nshow PAGE\n'
+rigHold "one that waits says so, with the words" open "where it stands" "Waiting to be taken up" "Your words" "Who has the key?"
+rigAssert "and shows no answer" "$( rigLiveHolds open "The answer" )" "no"
+rigDrive done 'keys DOWN DOWN\nturn\nshow PAGE\n'
+rigHold "an answered one gives the words and the answer whole, who answered and when" done "And the \"cellar\"?" "The answer" "From dusk to dawn." "answered by" "magic-coordinator" "answered on"
+
+echo
+echo "AgentsManagerScreenAskedLiveCheck: $rigPassCount passed, $rigFailCount failed"
+[ "$rigFailCount" = 0 ]

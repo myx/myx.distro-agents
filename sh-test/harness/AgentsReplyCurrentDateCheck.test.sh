@@ -18,6 +18,8 @@
 ## Offline: a Slack-shaped fake curl first on PATH answers the one Wait; the loop's model is a fake curl replaying
 ## one canned round; MMDAPP and HOME are this rig's own.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"

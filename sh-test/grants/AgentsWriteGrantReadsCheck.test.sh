@@ -4,6 +4,8 @@
 ## what the member holds (`--intern-op-permission-holds`) and the session index (the native client's hook). Held: an approved permission set for a folder and a task, its item closed and revoked, a Write passed on for the session, a grant answering one refusal, a Read grant, an Allow once, a routine's allow.
 ## Offline: a fake curl first on PATH logs each Slack call and opens no socket; the board and the workspace are this rig's own temp tree, guarded on every call.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 [ -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: dispatcher not found: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" ] || { echo "⛔ ERROR: harness not found: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh -- refusing to report a result" >&2 ; exit 1 ; }

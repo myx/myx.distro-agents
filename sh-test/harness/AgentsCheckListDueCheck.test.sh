@@ -13,6 +13,8 @@
 ##   6. a Wait that is waiting for an ask carries none of it, since that result is the ask's
 ## Red before S13.9: `due` is no field the tool knows, so the time is dropped and no item is ever past due.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigMdltOrigin="$MDLT_ORIGIN"

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.RigAskRows.decl.include -- what one person asked the team in the rig portal and what came of it, a row for each ask as AgentsRigPortalAsksRows.awk describes it, the newest first, for the rig portal and the console.
+## The caller has loaded AgentsContext.UseAgentsTools.exec.include and has `set +u`.
+if ! type AgentsToolsRigAskRows > /dev/null 2>&1 ; then
+	AgentsToolsRigAskRows(){ ## the account of the person
+		local asksFiles=() asksPicked=() asksFile asksRows
+		type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include" || return 2
+		AgentsToolsInboxPlaceFilesInto asksFiles magic-coordinator yes || return 2
+		## by name first, which also takes an account that begins with this one: the header settles whose a file is
+		for asksFile in ${asksFiles[@]+"${asksFiles[@]}"} ; do
+			case "${asksFile##*/}" in inquiry-*-portal-"$1"-*) asksPicked+=( "$asksFile" ) ;; esac
+		done
+		## /dev/null keeps awk off stdin where no file is picked
+		asksRows="$( ASKS_ACCOUNT="$1" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalAsksRows.awk" ${asksPicked[@]+"${asksPicked[@]}"} /dev/null )" || return 2
+		## the name of an ask begins with its moment, so the newest stands first
+		LC_ALL=C sort -r <<< "$asksRows" || return 2
+	}
+fi

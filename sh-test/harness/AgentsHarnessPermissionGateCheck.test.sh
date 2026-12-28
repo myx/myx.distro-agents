@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 ## The harness permission gate through --intern-tool: refusals, grants, planned allows, the hook's key, the contact gate. Offline.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 . "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/harness-permission.rig.include.sh" AgentsHarnessPermissionGateCheck || exit 1
 

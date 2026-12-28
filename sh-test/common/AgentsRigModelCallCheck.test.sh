@@ -3,6 +3,8 @@
 ## Held: the request is made as the provider row says, with the rig’s own credential; one usage row is kept; a refusal is a `denied` frame with the provider not asked; a streaming POST gets the usage option once.
 ## Offline; only the rig’s own trees are written.
 set -u
+## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
+set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"

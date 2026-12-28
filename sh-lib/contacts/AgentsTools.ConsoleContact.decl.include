@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ConsoleContact.decl.include -- the one contact that the keyword `login:<login account>` names, which is who a console account is. Prints nothing where none or more than one is named. The caller has found the team data open.
+if ! type AgentsToolsConsoleContact > /dev/null 2>&1 ; then
+	AgentsToolsConsoleContact(){ ## the login account
+		local loginHolders
+		type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include" || return 1
+		loginHolders="$( AgentsToolsContactsKeywordAccess --access-holders "login:$1" )" || return 1
+		## the holders of a word that ends with a colon are those of every word that begins so. A suspended contact is no holder
+		LOGIN_WORD="login:$1" awk -F'\t' '$1 == "holder" && $4 == ENVIRON["LOGIN_WORD"] && ! ( $2 in holderIds ) { holderIds[$2] ; holderCount++ ; holderId = $2 ; } END { if ( holderCount == 1 ) print holderId ; }' <<< "$loginHolders"
+	}
+fi
