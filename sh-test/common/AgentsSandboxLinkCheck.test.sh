@@ -132,7 +132,8 @@ rigAssert "put first on PATH, a plain ln of a rig script is refused for source" 
 rigAssert "...and made for a target in the rig" "$rigRc $( readlink "$rigTmp/guard/p2" )" "0 $rigTmp/elsewhere/file"
 
 echo "-- the execute tool of the MCP server, which a member's shell commands run through, carries the guard --"
-mkdir -p "$rigTmp/home" "$rigTmp/ws/.local"
+## The guard folder stands only in a workspace's own existing .local/agents, so the rig's workspace holds one.
+mkdir -p "$rigTmp/home" "$rigTmp/ws/.local/agents"
 rigExec(){ ## script -- runs it through the execute operation in the rig's workspace; rc in rigRc, stderr in $rigTmp/exec.err
 	rigRc=0
 	printf '%s\n' "$1" | env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_CONSOLE_ORIGIN="${MDLT_CONSOLE_ORIGIN:-}" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \

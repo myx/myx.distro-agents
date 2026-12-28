@@ -306,7 +306,7 @@ rigAssert "what a place is for stands under it, and what the whole access is for
 rigAssert "every place stands once, and no path of this machine is shown" \
 	"$( rigTextCount "$rigScenarioDir/post.1" 'rig-out:reports/**' ):$( rigTextCount "$rigScenarioDir/post.1" 'rig-far:docs/**' ):$( rigTextCount "$rigScenarioDir/post.1" '.skillset-.local:magic-tester/**' ):$( rigTextCount "$rigScenarioDir/post.1" 'WebSearch' ):$( rigTextCount "$rigScenarioDir/post.1" '/dev/null' ):$( rigTextCount "$rigScenarioDir/post.1" '`/' )" \
 	"1:1:0:1:0:0"
-rigAssert "the set's own answer emoji are placed under it by the bot; answered, it gets the answered mark, and the bot takes its own answer emoji off it" "$( rigEmoji 1 )" "x unlock white_check_mark|x unlock"
+rigAssert "the set's own answer emoji are placed under it by the bot; answered, it gets the answered mark, and the bot takes its own answer emoji off it but for the chosen one, which stays so the answer still shows" "$( rigEmoji 1 )" "x unlock white_check_mark|x"
 rigAssert "the answer is confirmed once, in the thread of the post, by the bot: the one other post" \
 	"$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/posted-as.2" 2>/dev/null ):$( rigHolds "$rigScenarioDir/post.2" "\"thread_ts\":\"$( rigPostTs 1 )\"" ):$( rigHolds "$rigScenarioDir/post.2" "Read: \`allow-set\` by human-owner. Granted: 6 permission(s) to $rigMember, for this task only." )" \
 	"2:$rigBotToken:yes:yes"
@@ -467,7 +467,8 @@ rigStart ownerthread task
 mkdir -p "$rigWs/.local/agents/schedule/owed"
 ## A reply posted into his thread clears what is owed there, so each post below that must answer in it is given the line again.
 rigOwed(){
-	printf '%s\tslack:CRIG00001:1699999999.000100\tURIGOWNER\ta question about another project\n' "$( date +%s )" > "$rigWs/.local/agents/schedule/owed/$rigMember"
+	## The row names the member by its handle: in a channel, only such a row is one the member owes a reply to.
+	printf '%s\tslack:CRIG00001:1699999999.000100\tURIGOWNER\t@%s a question about another project\n' "$( date +%s )" "$rigMember" > "$rigWs/.local/agents/schedule/owed/$rigMember"
 }
 rigOwed
 ## That thread of his is a real one in the fake Slack: its thread holds his message and the post a reply would be, so a post sent into it is accepted.
@@ -499,6 +500,7 @@ rigAssert "control: the member's own plain message to him still answers in the t
 	"$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" 'the human-owner asked in the thread CRIG00001:1699999999.000100' ):$( rigHolds "$rigScenarioDir/post.4" '"thread_ts":"1699999999.000100"' )" "0:yes:yes"
 rigOwed
 rigCall 20 AskQuestion '{"to":"human-owner","question":"Should the rig proceed with the second scenario now?"}' settle
+( cd "$rigScenarioDir" && echo "RIGDEBUG" post.* && head -c 1500 out ) >&2
 rigAssert "control: a plain question to him is posted into the thread he is owed a reply in, as the send does" \
 	"$( rigHolds "$rigScenarioDir/post.5" '"thread_ts":"1699999999.000100"' ):$( rigHolds "$rigScenarioDir/post.5" 'CRIG00001' )" "yes:yes"
 rigOwed
@@ -553,7 +555,7 @@ rigStart hint
 rigFirst="$( rigRefused "$rigOut/reports/one.txt" )"
 rigHint="$rigScenarioDir/refused.out"
 rigAssert "the line after the refusal id says it is no verdict, and names the tool and the id to ask with" \
-	"$( LC_ALL=C awk 'seenId { print substr( $0, 1, 33 ) ; exit ; } /^REFUSAL-ID: / { seenId = 1 ; }' "$rigHint" ):$( rigHolds "$rigHint" "ask for it with RequestPermission refusal_id=$rigFirst, a reason and a task_ref." )" \
+	"$( LC_ALL=C awk 'seenId { print substr( $0, 1, 33 ) ; exit ; } /^REFUSAL-ID: / { seenId = 1 ; }' "$rigHint" ):$( rigHolds "$rigHint" "Ask for it with RequestPermission refusal_id=$rigFirst, a reason and a task_ref." )" \
 	"This is a refusal, not a verdict.:yes"
 ## The practice as the declaration carries it: from its first numbered line to the sentence that ends it.
 rigPractice="$( LC_ALL=C awk -f "$rigTest/harness/AgentsHarnessPermissionSetAskPractice.awk" "$rigHere"/*/AgentsHarnessTools.json )"

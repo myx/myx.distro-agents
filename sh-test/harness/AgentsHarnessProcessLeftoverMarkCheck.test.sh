@@ -5,16 +5,22 @@
 ##   1. A DEAD PID'S RECORD IS MARKED CLOSED, with its out and err sizes.
 ##   2. A SECOND LOOK DOES NOTHING: the file is not rewritten and no line is printed.
 ##   3. THE CONTROL: a record without its begun stamp is left alone, so the marking is about a gone process only.
+##   4. THE ENDER REACHES A CHILD IN A GROUP OF ITS OWN, as a `timeout` leaves one.
+##   5. SO DOES A STOP BY HANDLE.
+##   6. A READ OF A CLOSED HANDLE SAYS WHO CLOSED IT, and names nobody for a process that was never signalled.
 ## The suite's own leftover store was 2,308 records re-read at every schedule pass (76 s of it) before this mark.
 set -u
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
 rigInclude="$rigPackage/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessProcessLeftoverMarkCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+wX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
+rigStarted=""
+trap 'rigProcSignal KILL $rigStarted ; chmod -R u+wX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigDir="$rigWs/.local/agents/sessions/rig-session/processes"
 mkdir -p "$rigDir" || exit 1
@@ -59,6 +65,65 @@ rigAssert "and does not rewrite the mark" "$rigMarkNow" "$rigMarkAt"
 echo "-- 3. the control: no begun stamp, no mark --"
 rigEndLeftovers > /dev/null
 rigAssert "a record without its begun stamp is left alone" "$( [ -f "$rigDir/left-nostamp.closed" ] && printf closed || printf open )" "open"
+
+## A task wrapper leading its group, with its child in a group of its own, kept under a handle as a detached start keeps it.
+rigOwnGroup(){ ## handle -- sets rigWrap and rigKid
+	local ownTurns=0
+	set -m
+	bash -c 'set -m ; sleep 300 & printf "%s\n" "$!" > "$1" ; wait' rig "$rigTmp/$1.kid" < /dev/null > /dev/null 2>&1 &
+	rigWrap=$!
+	set +m
+	disown "$rigWrap"
+	while [ ! -s "$rigTmp/$1.kid" ] && [ "$ownTurns" -lt 100 ] ; do sleep 0.1 ; ownTurns=$(( ownTurns + 1 )) ; done
+	IFS= read -r rigKid < "$rigTmp/$1.kid" || { echo "⛔ ERROR: the stand-in never started its child -- refusing to report a result" >&2 ; exit 1 ; }
+	rigProcNote "$rigWrap" "$rigKid"
+	rigStarted="$rigStarted $rigWrap $rigKid"
+	: > "$rigDir/$1.out" ; : > "$rigDir/$1.err"
+	printf '%s\n' "$rigWrap" > "$rigDir/$1.pid"
+	rigProcBegan "$rigWrap" > "$rigDir/$1.began"
+}
+rigLives(){ ## pid -- alive or gone, given two seconds to go
+	local livesTurns=0
+	while kill -0 "$1" 2> /dev/null && [ "$livesTurns" -lt 20 ] ; do sleep 0.1 ; livesTurns=$(( livesTurns + 1 )) ; done
+	kill -0 "$1" 2> /dev/null && printf alive || printf gone
+}
+rigTool(){ ## handle, stop -- the Bash tool by handle, as a run of the rig session
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" harnessSessionId=rig-session harnessAgent=rig-agent harnessReadCap=4000 harnessScratch="$rigTmp" bash -c '
+		. "$1" || exit 1
+		AgentsHarnessToolBashRun "" "" "" "" "$2" "$3" "" "" "" ""
+	' rig-tool "$rigInclude" "$1" "$2" 2>&1
+}
+rigSays(){ ## text, output -- how many lines hold it
+	printf '%s\n' "$2" | grep -c -F -- "$1" || :
+}
+
+echo "-- 4. the ender reaches a child in a group of its own --"
+sleep 0.1 & rigGonePid=$!
+wait "$rigGonePid" 2> /dev/null || :
+: > "$rigDir/process-6.out" ; : > "$rigDir/process-6.err"
+printf '%s\n' "$rigGonePid" > "$rigDir/process-6.pid" ; printf '1\n' > "$rigDir/process-6.began"
+rigOwnGroup process-4
+rigAssert "control: the child stands in a group of its own" "$( ps -o pgid= -p "$rigKid" | tr -d ' ' )" "$rigKid"
+rigEndLeftovers > /dev/null
+rigAssert "the wrapper is ended" "$( rigLives "$rigWrap" )" gone
+rigAssert "and so is the child in its own group" "$( rigLives "$rigKid" )" gone
+
+echo "-- 5. a stop by handle reaches it too --"
+rigOwnGroup process-5
+rigStopSaid="$( rigTool process-5 true )"
+rigAssert "the stop closes the handle" "$( rigSays 'PROCESS-RESULT: CLOSED' "$rigStopSaid" )" 1
+rigAssert "the wrapper is ended" "$( rigLives "$rigWrap" )" gone
+rigAssert "and so is the child in its own group" "$( rigLives "$rigKid" )" gone
+
+echo "-- 6. a read of a closed handle says who closed it --"
+rigSaid5="$( rigTool process-5 "" )"
+rigAssert "a stopped process names the run that stopped it" "$( rigSays 'stopped by a stop call of rig-agent' "$rigSaid5" )" 1
+rigSaid4="$( rigTool process-4 "" )"
+rigAssert "a process the ender signalled names the housekeeping pass" "$( rigSays 'ended by board housekeeping' "$rigSaid4" )" 1
+rigAssert "and not a stop" "$( rigSays 'stopped by' "$rigSaid4" )" 0
+rigSaid6="$( rigTool process-6 "" )"
+rigAssert "a process that was gone before the ender looked names nobody" "$( rigSays ' by ' "$( printf '%s\n' "$rigSaid6" | grep '^This process' )" )" 0
+rigAssert "and is said to be closed" "$( rigSays 'PROCESS-RESULT: CLOSED' "$rigSaid6" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS PROCESS LEFTOVER MARK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

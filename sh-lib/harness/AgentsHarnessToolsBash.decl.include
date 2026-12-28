@@ -117,7 +117,8 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 		leftoverOwn=""
 		if [ "$( printf '%s\n' "$leftoverPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$leftoverBegan" ] ; then
 			leftoverOwn=1
-			## The group first, so children go too; then the pid, for a process started without a group.
+			## The tree first: a child may lead a group of its own, as a `timeout` makes one. Then the group, then the pid.
+			AgentsHarnessEndTree "$leftoverPid"
 			kill -TERM -- "-$leftoverPid" 2> /dev/null || :
 			kill -0 "$leftoverPid" 2> /dev/null && kill -TERM "$leftoverPid" 2> /dev/null || :
 			leftoverTurns=0
@@ -132,7 +133,8 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 		leftoverOut=0 ; leftoverErr=0
 		[ ! -f "$leftoverDir/$leftoverHandle.out" ] || leftoverOut="$( wc -c < "$leftoverDir/$leftoverHandle.out" 2> /dev/null )" ; leftoverOut="${leftoverOut// /}"
 		[ ! -f "$leftoverDir/$leftoverHandle.err" ] || leftoverErr="$( wc -c < "$leftoverDir/$leftoverHandle.err" 2> /dev/null )" ; leftoverErr="${leftoverErr// /}"
-		{ printf 'out %s\nerr %s\n' "${leftoverOut:-0}" "${leftoverErr:-0}" > "$leftoverDir/$leftoverHandle.closed" ; } 2> /dev/null || :
+		## `by` names who closed it, and only where something was signalled.
+		{ printf 'out %s\nerr %s\n' "${leftoverOut:-0}" "${leftoverErr:-0}" ; [ -z "$leftoverOwn" ] || printf 'by housekeeping\n' ; } 2> /dev/null > "$leftoverDir/$leftoverHandle.closed" || :
 		[ -z "$leftoverOwn" ] || printf 'leftover: %s %s pid %s\n' "$1" "$leftoverHandle" "$leftoverPid"
 	done
 }
@@ -295,7 +297,7 @@ AgentsHarnessEndTree(){ ## pid
 }
 
 AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offset, limit, stdin, output mode
-	local toolCwd="$1" toolCommand="$2" toolTimeout="$3" toolDetach="$4" toolHandle="$5" toolStop="$6" toolOffset="$7" toolLimit="$8" toolStdin="$9" toolOutputMode="${10}" toolStatus=0 toolRefusedFolder processSession processDir processPid processStatus processTotal processCaps processWaited processOutBytes processErrBytes processCloseTmp processReportThread processReportNote processBegan processMine toolGuardFound="" staleFrom staleTo staleCwd staleRoot staleWord toolRun=()
+	local toolCwd="$1" toolCommand="$2" toolTimeout="$3" toolDetach="$4" toolHandle="$5" toolStop="$6" toolOffset="$7" toolLimit="$8" toolStdin="$9" toolOutputMode="${10}" toolStatus=0 toolRefusedFolder processSession processDir processPid processStatus processTotal processCaps processWaited processOutBytes processErrBytes processCloseTmp processReportThread processReportNote processBegan processMine processBy processByLine toolGuardFound="" staleFrom staleTo staleCwd staleRoot staleWord toolRun=()
 	case "$toolOutputMode" in
 		''|merged) toolOutputMode="" ;;
 		prefixed) ;;
@@ -333,7 +335,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			read -r processBegan 2> /dev/null < "$processDir/$toolHandle.began" || processBegan=""
 			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 			## Waited on the group, never the leader: TERM takes the wrapper while a child that ignores it lives on.
-			if [ -n "$processPid" ] && [ -n "$processBegan" ] && [ "$( printf '%s\n' "$processPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$processBegan" ] && processMine=1 && { kill -TERM -"$processPid" 2> /dev/null || kill -TERM "$processPid" 2> /dev/null || : ; } ; then
+			if [ -n "$processPid" ] && [ -n "$processBegan" ] && [ "$( printf '%s\n' "$processPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$processBegan" ] && processMine=1 && { AgentsHarnessEndTree "$processPid" ; kill -TERM -"$processPid" 2> /dev/null || kill -TERM "$processPid" 2> /dev/null || : ; } ; then
 				processWaited=0
 				while [ "$processWaited" -lt 20 ] && kill -0 -"$processPid" 2> /dev/null ; do
 					sleep 0.1
@@ -354,11 +356,11 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 				[ ! -f "$processDir/$toolHandle.out" ] || processOutBytes=$(( $( wc -c < "$processDir/$toolHandle.out" ) ))
 				[ ! -f "$processDir/$toolHandle.err" ] || processErrBytes=$(( $( wc -c < "$processDir/$toolHandle.err" ) ))
 				processCloseTmp="$( mktemp "$processDir/$toolHandle.closed.XXXXXX" 2> /dev/null )" || :
-				if [ -n "$processCloseTmp" ] && printf 'out %s\nerr %s\n' "$processOutBytes" "$processErrBytes" > "$processCloseTmp" ; then
+				if [ -n "$processCloseTmp" ] && printf 'out %s\nerr %s\nby stop %s\n' "$processOutBytes" "$processErrBytes" "${harnessAgent:-a run of this session}" > "$processCloseTmp" ; then
 					mv -f "$processCloseTmp" "$processDir/$toolHandle.closed" || rm -f "$processCloseTmp"
 				else
 					[ -z "$processCloseTmp" ] || rm -f "$processCloseTmp"
-					printf 'out %s\nerr %s\n' "$processOutBytes" "$processErrBytes" > "$processDir/$toolHandle.closed"
+					printf 'out %s\nerr %s\nby stop %s\n' "$processOutBytes" "$processErrBytes" "${harnessAgent:-a run of this session}" > "$processDir/$toolHandle.closed"
 				fi
 			fi
 			printf 'PROCESS-RESULT: CLOSED\nProcess handle: %s\nCommand: %s\nYou stopped it, so its output is closed where it stands: %s and %s\n' \
@@ -378,8 +380,16 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			printf 'PROCESS-RESULT: UNKNOWN\n'
 		fi
 		printf 'Process handle: %s\nCommand: %s\n' "$toolHandle" "$( cat "$processDir/$toolHandle.cmd" 2> /dev/null )"
+		processBy=""
 		if [ -f "$processDir/$toolHandle.closed" ] ; then
-			printf 'This process was stopped by you, so its output is closed where it stands.\n'
+			while IFS= read -r processByLine ; do
+				case "$processByLine" in 'by '*) processBy="${processByLine#by }" ;; esac
+			done < "$processDir/$toolHandle.closed"
+		fi
+		if [ "$processBy" = housekeeping ] ; then
+			printf 'This process was ended by board housekeeping, which read its session as ended, so its output is closed where it stands.\n'
+		elif [ -n "$processBy" ] ; then
+			printf 'This process was stopped by a stop call of %s, so its output is closed where it stands.\n' "${processBy#stop }"
 		elif [ -f "$processDir/$toolHandle.status" ] ; then
 			read -r processStatus 2> /dev/null < "$processDir/$toolHandle.status" || processStatus=0
 			if [ "$processStatus" -ge 128 ] 2> /dev/null ; then

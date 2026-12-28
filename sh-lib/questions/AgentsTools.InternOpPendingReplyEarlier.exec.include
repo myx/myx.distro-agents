@@ -15,7 +15,7 @@
 ##   EARLIER-DECISION <item> | <Decisions line>
 ## or nothing, rc 0, when no answer is known.
 local earlyMember earlySession earlyKey earlyKind earlyRefusal earlyAddress earlyTaskRef earlyItem earlyQuestion earlyKeyOnly
-local earlySetEntries earlySetWant earlyFirst earlyFile earlyBest earlyBestEpoch earlyFiles earlyPath earlyLine
+local earlySetEntries earlySetWant earlySetKey earlyFirst earlyFile earlyBest earlyBestEpoch earlyFiles earlyPath earlyLine
 shift
 MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-earlier"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
@@ -49,10 +49,11 @@ done
 earlyQuestion="$( cat )"
 earlyBest="" ; earlyBestEpoch=-1 ; earlyFiles=()
 earlyFirst="$( AgentsToolsItemDecisionsNorm "$( printf '%s\n' "$earlyQuestion" | awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" )"
-## A permission set is the same by its item and its entries, each as its record's set keeps them, in the same order, among this session's asks.
+## A permission set is the same by its item and its entries, each as its record's set keeps them, in the same order. A set of a board item is the item's, whichever session asked it; one with no item is its session's.
 if [ "$earlyKind" = "permission-set" ] ; then
 	earlyItem="${earlyItem##*/}" ; earlyItem="${earlyItem%.md}"
 	earlySetWant="$( { printf '0item: %s\n' "$earlyItem" ; printf '%s\n' "$earlySetEntries" | awk 'NF { print "1entry: " $0 ; }' ; } | LC_ALL=C sort )"
+	case "$earlyItem" in ''|-) earlySetKey="session-id: $earlySession" ;; *) earlySetKey="item: $earlyItem" ;; esac
 fi
 if [ -d "$MMDAPP/.local/agents/pending" ] && [ -n "$earlySetWant" ] ; then
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
@@ -63,7 +64,7 @@ if [ -d "$MMDAPP/.local/agents/pending" ] && [ -n "$earlySetWant" ] ; then
 		earlyBest="$( LC_ALL=C awk -v wantTo="$earlyAddress" -v bestLine="$earlyBest" -v bestEpoch="$earlyBestEpoch" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyEarlierSet.awk" "$earlyFile" 2> /dev/null )" || earlyBest=""
 		earlyBestEpoch="${earlyBest%%$'\t'*}" ; earlyBest="${earlyBest#*$'\t'}"
 		[ -n "$earlyBest" ] || earlyBestEpoch=-1
-	done < <( AgentsToolsPendingPathsStoreKeyFiles "session-id: $earlySession" )
+	done < <( AgentsToolsPendingPathsStoreKeyFiles "$earlySetKey" )
 elif [ -d "$MMDAPP/.local/agents/pending" ] ; then
 	## One awk judges every kept candidate: this session's records by key or words, another session's of the same asker by key alone, since a paraphrase elsewhere only points.
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"

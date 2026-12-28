@@ -21,6 +21,7 @@ printf '%s\n' \
 	"review-scope: diff $applyScratch/review.diff" \
 	"The paths of the changed files, one a line, relative to the lane's source folder: $applyScratch/changed-files.txt" \
 	"The lane's source folder, where each changed file stands whole: $applyScratch/source" \
+	'Write the verdict alone on its own line: VERDICT: PASS or VERDICT: RETURN.' \
 	> "$applyScratch/review.task" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.task" >&2 ; return 1 ; }
 ## The reply goes to a file and the spawn's status is read: a capture would wait on every child the spawn leaves behind.
 if [ -n "${MDAT_APPLY_REVIEW_STUB:-}" ] ; then

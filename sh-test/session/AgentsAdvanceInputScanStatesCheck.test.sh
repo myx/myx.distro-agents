@@ -106,9 +106,9 @@ rigPass(){ ## result file -- one advance pass: the routine takes its lock, free,
 	rigRun "$1" --board-scan magic-coordinator
 	[ "$( < "$1.rc" )" = 0 ] || rigRefuse "the board sections failed in the rig: $( tail -2 "$1.err" )"
 }
-rigSnap(){ ## rig name -- its files with checksums; left out: control/ folders, the registry's control-thread columns, the list of live control threads, the advance lock note
+rigSnap(){ ## rig name -- its files with checksums; left out: control/ folders, the registry's control-thread columns, the list of live control threads, the advance lock note, the 10 s cache of the process list
 	( cd "$rigTmp/$1" && {
-		find ws data -type f ! -path '*/control/*' ! -name 'note-20260809T154715Z-advance-state-and-lock.md' ! -name spawned-sessions.registry ! -name live-sessions -exec cksum {} +
+		find ws data -type f ! -path '*/control/*' ! -name 'note-20260809T154715Z-advance-state-and-lock.md' ! -name spawned-sessions.registry ! -name live-sessions ! -path 'ws/.local/temp/ps-args.txt' -exec cksum {} +
 		find ws data -type f -name spawned-sessions.registry -print -exec env awk 'NF >= 16 { $15 = "" ; $16 = "" ; } { print FILENAME, FNR, $0 ; }' {} +
 	} | LC_ALL=C sort )
 }

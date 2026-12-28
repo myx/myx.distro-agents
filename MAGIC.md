@@ -257,6 +257,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 
 
+
 - `spawn-proxy-pipes-console`: The spawn proxy pipes its context into `DistroAgentsConsole.sh --cli-configured --non-interactive`. A start that does not wait is detached in its own process group and closes inherited descriptors (`4>&-`), or a waiting reader hangs.
 - `spawn-session-id`: `MDAT_SPAWN_SESSION_ID` is a lowercase uuid minted by the proxy and written to the item's `session-id`. It is the only join between dispatch record and hook reports.
 - `spawn-agent-inline`: For claude-native the console builds an inline `--agents` document from `MDAT_SPAWN_AGENT`. No standing agent file exists, so a member never exists twice.
@@ -293,7 +294,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `session-pause-state`: `paused` is a registry state read before the activity mark, so a held run is never `stuck`, `dead` or `idling`. `AgentsToolsSessionControlRelease` never ends a held run, and its closing time counts again from the resume. The root post carries `double_vertical_bar` while the flag stands (`root.pause`).
 - `session-control-release`: The session's control thread ends a live run whose dispatch item is processed, archived, or in review past `REVIEW_WAIT_LIMIT`, once `SESSION_CONTROL_CLOSING_SECONDS` have passed since it first saw it so. A run another run needs is kept. A record with `killed-by` is an ordered end; the thread closes it and asks nobody.
 - `session-review-limit-start`: The review wait limit counts from the later of the item's `review-since-epoch` and `.local/agents/pending/answers/<session>.epoch`, which the ask store's close writes and never lowers. A run applying a fresh verdict is therefore not ended mid-apply.
-- `session-leftover-processes`: `AgentsToolsAdvanceSpawnHousekeeping` signals the detached commands kept in a closed session's `processes/`, group first, only while the pid still has the recorded start. A `.closed` mark stops a second signal.
+- `session-leftover-processes`: `AgentsToolsAdvanceSpawnHousekeeping` signals the detached commands kept in a closed session's `processes/`, group first, only while the pid still has the recorded start. A `.closed` mark stops a second signal and names who closed the task. A session with no spawn record, such as a root session, counts as closed only once its store holds `ended`.
 - `spawn-incoming-sync-bound`: A start's read of the member's incoming is bounded by `SPAWN_INCOMING_SYNC_SECONDS` (20, 0 for none). The spawn goes on without it and says so.
 - `session-chat-stamps`: A post's ts and conversation are appended to `session.chat.stamps` as `<block> TAB <ts> TAB <conversation:thread> TAB <seen>`; `session.chat.index` keeps `-`. Read both fields through `AgentsToolsSessionChatResolve`, never the index file.
 - `session-ended-run-next-step`: A run that handed back has ended. A message to its session thread is stored and read by nobody; only `--return-review <item> --message <step>` restarts it. `--supervise-read <run>` shows `END outcome=...`.

@@ -5,12 +5,12 @@
 ## Sourced, never run. Functions only.
 ##
 
-## THE KEYS OF EVERY RECORD, open or closed: each `question-key: `, `question-ts: `, `revision-ts: `, `thread-ts: `, `address-to: ` and `session-id: ` line of a
+## THE KEYS OF EVERY RECORD, open or closed: each `question-key: `, `question-ts: `, `revision-ts: `, `thread-ts: `, `address-to: `, `session-id: ` and `item: ` line of a
 ## record in pending/ or pending/closed/, as `<id or closed/id><TAB><line>`, kept in pending-store-keys.kept and read while it is newer than both
 ## folders, as AgentsToolsPendingPathsKeys keeps its list. A record enters or leaves either folder only by a rename or a removal there, so their times
 ## move with every change of the list. The path of each record holding one of the lines, pending/ first.
 AgentsToolsPendingPathsStoreKeyFiles(){ ## line, ...
-	local qkStore="${MMDAPP:-}/.local/agents/pending" qkList="" qkMark="" qkRc=0 qkHead="stamp:- keys:question-key,question-ts,revision-ts,thread-ts,address-to,session-id"
+	local qkStore="${MMDAPP:-}/.local/agents/pending" qkList="" qkMark="" qkRc=0 qkHead="stamp:- keys:question-key,question-ts,revision-ts,thread-ts,address-to,session-id,item"
 	[ -n "${1:-}" ] && [ -n "${MMDAPP:-}" ] && [ -d "$qkStore" ] || return 0
 	if [ "$MMDAPP/.local/agents/pending-store-keys.kept" -nt "$qkStore" ] && [ "$MMDAPP/.local/agents/pending-store-keys.kept" -nt "$qkStore/closed" ] ; then
 		type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
@@ -18,7 +18,7 @@ AgentsToolsPendingPathsStoreKeyFiles(){ ## line, ...
 		[ "$qkRc" = "3" ] || [ "$qkRc" = "2" ] || return "$qkRc"
 	fi
 	qkMark="$( mktemp "$MMDAPP/.local/agents/pending-store-keys.kept.XXXXXX" 2> /dev/null )" || :
-	qkList="$( LC_ALL=C grep -a -H -E '^(question-key|question-ts|revision-ts|thread-ts|address-to|session-id): ' "$qkStore"/*.md "$qkStore"/closed/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$qkStore/" '
+	qkList="$( LC_ALL=C grep -a -H -E '^(question-key|question-ts|revision-ts|thread-ts|address-to|session-id|item): ' "$qkStore"/*.md "$qkStore"/closed/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$qkStore/" '
 		index( $0, keysPrefix ) == 1 { keysRest = substr( $0, length( keysPrefix ) + 1 ) ; keysCut = index( keysRest, ".md:" ) ; if ( keysCut > 1 ) print substr( keysRest, 1, keysCut - 1 ) "\t" substr( keysRest, keysCut + 4 ) ; }
 	' )"
 	## Kept only where both folders are still older than the mark made before the walk, so the walk saw every change.

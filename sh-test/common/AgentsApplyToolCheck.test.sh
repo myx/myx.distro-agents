@@ -262,6 +262,8 @@ rigAssert "a PASS review is kept: the diff's checksum on its first line, the ver
 	"$( cat "$rigTmp/pass.review.rc" ):$( [ "$( cksum < "$rigScratch/review.diff" )" = "$( LC_ALL=C sed -n 1p "$rigScratch/review.txt" )" ] && printf same || printf differ ):$( sed -n '$p' "$rigScratch/review.txt" )" "0:same:VERDICT: PASS"
 rigAssert "the routine session is given a task: the review scope line naming the diff, the changed files and the source folder of the lane" \
 	"$( grep -c -x -F "review-scope: diff $rigScratch/review.diff" "$rigStub.task" ):$( grep -c -F "$rigScratch/changed-files.txt" "$rigStub.task" ):$( grep -c -F "$rigScratch/source" "$rigStub.task" )" 1:1:1
+rigAssert "and asks for the verdict in the one form the gate reads" \
+	"$( grep -c -x -F 'Write the verdict alone on its own line: VERDICT: PASS or VERDICT: RETURN.' "$rigStub.task" )" 1
 rigOp "$rigTmp/pass.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the control: the same lane, reviewed and unedited, applies" "$( cat "$rigTmp/pass.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" 0:1
 rigFresh ; rigOp "$rigTmp/stale.review" review --repository "$rigRepo" --scratch "$rigScratch" ; printf 'more\n' >> "$rigMineD/b.txt"

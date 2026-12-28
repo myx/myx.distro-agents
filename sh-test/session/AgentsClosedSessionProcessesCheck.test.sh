@@ -11,6 +11,8 @@
 ##      names nothing.
 ##   4. control: a session whose process names a pid that is no longer the process that began then. The pass ends
 ##      NOTHING, since a pid that has been given to another process is another process.
+##   5. a root session: a store folder and no record of any run. With no `ended` mark in its store the pass leaves it alone.
+##   6. the same session once its store holds `ended`: the pass ends it.
 ## Red before S5.2: case 1's process is still there, and the pass named nothing.
 ## Offline: every tree is the rig's own, the fake curl opens no socket, and every process this check starts is ended by it.
 set -u
@@ -114,6 +116,20 @@ rm -rf -- "$rigWs/.local/agents/sessions/rig-vanished"
 rigOut4="$( rigPass_ )"
 rigAssert "nothing is named for it"       "$( printf '%s' "$rigOut4" | grep -c 'leftover: rig-vanished' )" 0
 rigAssert "and its folder is not made again" "$( [ -e "$rigWs/.local/agents/sessions/rig-vanished" ] && printf made || printf none )" none
+
+echo "-- 5. a live root session, with no record of a run, is left alone --"
+rigBlockingStandIn rig-root-command ; rigRoot="$rigStandPid"
+rigDetached rig-root process-1 "$rigRoot"
+rigOut5="$( rigPass_ )"
+rigAssert "the root session's process goes on" "$( kill -0 "$rigRoot" 2> /dev/null && printf alive || printf gone )" alive
+rigAssert "and is named by nothing"            "$( printf '%s' "$rigOut5" | grep -c 'leftover: rig-root' )" 0
+rigAssert "and is not marked closed"           "$( [ -f "$rigWs/.local/agents/sessions/rig-root/processes/process-1.closed" ] && printf closed || printf open )" open
+
+echo "-- 6. the same root session, once its store says it ended --"
+: > "$rigWs/.local/agents/sessions/rig-root/ended"
+rigOut6="$( rigPass_ )"
+rigAssert "its process is ended"               "$( kill -0 "$rigRoot" 2> /dev/null && printf alive || printf gone )" gone
+rigAssert "the pass names it once"             "$( printf '%s' "$rigOut6" | grep -c 'leftover: rig-root process-1' )" 1
 
 ## The pass's refresh of its kept measure runs beside it (AgentsToolsRegistryRenderSpawnedSessionsKept) and holds a temp file of the rig's tree until it ends: it is waited for, so no process outlives the check.
 rigTries=0

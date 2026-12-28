@@ -299,22 +299,29 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	type AgentsToolsSpawnProxyRootMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.decl.include"
 	AgentsToolsSpawnProxyRootMarksMarkRetry || :
 	## A closed session's leftover processes: a detached command a run started is kept in its session's folder, and nothing ended it when the session did; the harness ends what the sessions the rows above say have nothing alive still hold, telling one line a process it ended.
-	## A session whose every record is closed has no row above: the list of sessions that keep a detached process names it (written where one is kept), and its own records, none of them started, say it ended before anything of it is signalled.
+	## A session whose every record is closed has no row above: the list of sessions that keep a detached process names it (written where one is kept), and its own records, none of them started, say it ended before anything of it is signalled; with no record at all (a root session), its store says it (AgentsToolsGrantsSessionEnded).
 	[ -f "$leftoverList" ] || leftoverList=/dev/null
 	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
 	while read -r leftoverSession leftoverFrom ; do
 		case "$leftoverSession" in ''|.|..|*/*) continue ;; esac
 		leftoverDrop=""
 		if [ "$leftoverFrom" = listed ] ; then
+			leftoverSeen=""
 			if [ -d "$MMDAPP/.local/agents/sessions/$leftoverSession/processes" ] ; then
 				while IFS= read -r leftoverRecord ; do
 					[ -f "$leftoverRecord" ] || continue
+					leftoverSeen=yes
 					## Its front matter alone: the status stands above the second fence, and the body is not read.
 					leftoverFence=open
 					while IFS= read -r leftoverLine ; do
 						case "$leftoverFence:$leftoverLine" in open:---) leftoverFence=head ;; head:---) break ;; head:"status: spawn-started") continue 3 ;; esac
 					done < "$leftoverRecord"
 				done < <( AgentsToolsSpawnedSessionRecords "$leftoverSession" own )
+			fi
+			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			if [ -z "$leftoverSeen" ] && AgentsToolsSessionStoreSessionKnown "$leftoverSession" ; then
+				type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
+				AgentsToolsGrantsSessionEnded "$leftoverSession" "$MMDAPP" || continue
 			fi
 			leftoverDrop=yes
 		fi

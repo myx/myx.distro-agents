@@ -226,9 +226,9 @@ rigSpawnId="$( for rigRecord in "$rigWs"/.local/agents/spawned/*/*.spawn.md ; do
 done | sed -n 1p )"
 [ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the root session, so the helper could not be served: $( head -3 "$rigTmp/spawn.err" | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the spawn succeeds and puts the helper in the root's session" "$rigSpawnRc:$( sed -n 's/^SESSION_ID=//p' "$rigTmp/spawn.out" | sed -n 1p )" "0:$rigRootSession"
-rigAssert "the helper is a run of the root session, and of it only" "$( for rigRecord in "$rigWs"/.local/agents/spawned/*/*.spawn.md ; do
+rigAssert "the root's own run record and the helper's are the two runs of the root session" "$( for rigRecord in "$rigWs"/.local/agents/spawned/*/*.spawn.md ; do
 	grep -qx -F "session-id: $rigRootSession" "$rigRecord" 2> /dev/null && printf '%s|%s\n' "${rigRecord##*/}" "$( sed -n 's/^owner: //p' "$rigRecord" | sed -n 1p )"
-done | LC_ALL=C sort )" "$rigSpawnId.spawn.md|$rigHelperMember"
+done | LC_ALL=C sort )" "$( printf '%s\n' "$rigRootSession.spawn.md|$rigRootMember" "$rigSpawnId.spawn.md|$rigHelperMember" | LC_ALL=C sort )"
 rigAssert "the dispatch names the channel kind in use" "$( rigTextCount "$rigDispatch" -- 'channel kind: printback' )" 1
 rigAssert "and the channel-id the kind is named by" "$( rigTextCount "$rigDispatch" -F -- "printback:$rigRootSession" )" 1
 rigAssert "the dispatch hands over no session thread" "$( rigTextCount "$rigDispatch" -- '^session_thread_ts: none' )" 1
@@ -237,6 +237,16 @@ rigAssert "and made no Slack call: the fake curl is never reached at all" "$( ri
 
 ## ---- 3. S1: the report over printback ----
 echo "-- S1: the helper's report reaches the root over the printback channel --"
+## A client's server lives as long as its session, and each rig server ends with its script: the root's run record is
+## written again, by its own writer, with this live process, before a helper's matter is routed to the root.
+rigRootLive(){
+	(
+		set +u
+		export MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin"
+		. "$rigOrigin/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.RootSession.decl.include" && AgentsToolsRootSessionRecord "$rigRootSession" "$$" "$rigRootMember"
+	) && grep -q "^run-process: $$ " "$rigWs"/.local/agents/spawned/*/"$rigRootSession.spawn.md" || rigRefuse "the root's run record could not be written as a live run"
+}
+rigRootLive
 rigAssert "the helper's session-parent resolves to the session's printback channel" \
 	"$( rigResolve "$rigRootSession" "$rigSpawnId" session-parent )" "rc=0 CHANNEL=printback:$rigRootSession|THREAD_TS=|PARENT_SESSION_ID=$rigRootSession"
 rigAssert "the helper's session-current resolves to it too" \
@@ -270,6 +280,7 @@ rigStarted "$rigHelperWaitEmpty" "the helper's first wait server"
 rigAssert "the helper's Wait on the empty record is a TIMEOUT, not an error" "$( rigFirstLine "$( rigText "$( rigReply "$rigHelperWaitEmpty" 2 )" )" | LC_ALL=C cut -c1-20 )" "WAIT-RESULT: TIMEOUT"
 
 ## the report: the helper's own handback, to the parent session's channel by default
+rigRootLive
 rigHandbackWire="$rigTmp/wire-helper-handback"
 : > "$rigHandbackWire"
 rigServerWire="$rigHandbackWire"
@@ -407,7 +418,7 @@ rigConvSources="$(
 	cd "$rigConvWs" && set +u
 	unset MDAT_SESSION_THREAD MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID CLAUDE_CODE_SESSION_ID MDAT_SPAWN_AGENT MDAT_CONVERSATION_THREADS
 	export MMDAPP="$rigConvWs" MDLT_ORIGIN="$rigOrigin" MDAT_SESSION_ID="$rigConvSession" MDAT_SPAWN_SESSION_ID="$rigConvSpawn" MDAT_SPAWN_AGENT="$rigHelperMember" MDAT_CONVERSATION_THREADS="$rigConvThread"
-	. "$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" 2> /dev/null || :
+	. "$rigOrigin/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include" || :
 	rigDefaultsOut="$( AgentsToolsMemberWaitSourcesDefault 2> /dev/null )" || :
 	printf '%s' "${rigDefaultsOut:-<nothing>}"
 )"
