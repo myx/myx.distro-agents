@@ -82,7 +82,7 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 					type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 					AgentsToolsFileMtime rowsStateStamp "$MMDAPP/.local/agents/sessions-state.stamp" || :
 					AgentsToolsFileMtime rowsPendingStamp "$MMDAPP/.local/agents/pending-store.stamp" || :
-					rowsStampSaved="" rowsStateSaved="" rowsPendingSaved=""
+					rowsStampSaved="" rowsStateSaved="" rowsPendingSaved="" rowsStampsSaved=""
 					{ IFS= read -r rowsStampsSaved < "$rowsKept.stamp" ; } 2> /dev/null || :
 					read -r rowsStampSaved rowsStateSaved rowsPendingSaved <<< "$rowsStampsSaved" 2> /dev/null || :
 					case "$rowsStampSaved" in ''|*[!0-9]*) rowsStampSaved="" ;; esac

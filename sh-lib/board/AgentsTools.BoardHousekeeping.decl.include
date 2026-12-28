@@ -200,7 +200,11 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 		fi
 		if [ -n "$recordPath" ] ; then
 			recordStatus="$( AgentsToolsFrontmatterKey "$recordPath" status )"
-			case "$recordStatus" in ''|spawn-started) continue ;; esac
+			case "$recordStatus" in
+				''|spawn-started) continue ;;
+				## A starting record is its proxy's until the run writes it whole; one left behind closes once its item is stale.
+				spawn-starting) [ -z "$( find "$itemPath" -mmin -"$(( staleHours * 60 ))" -print -quit 2> /dev/null )" ] || continue ;;
+			esac
 			closeOutcome="${recordStatus#spawn-}"
 			recordExit="$( AgentsToolsFrontmatterKey "$recordPath" exit-code )"
 			[ -n "$recordExit" ] || recordExit="unknown"

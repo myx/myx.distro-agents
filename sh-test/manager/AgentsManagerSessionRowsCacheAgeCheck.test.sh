@@ -9,7 +9,10 @@
 ##   4. a newer spawn record makes a young cache rebuild through the spawn-store stamp
 ##   5. a new state file and a new pending file each invalidate a young cache through their stores' change stamps
 ##   6. a missing store stamp falls back to the existing freshness find
+##   7. a young cache with no kept stamps file serves a caller that refuses unset names
 ## RED RECIPE: before the store stamps, row 3 fails with two freshness finds and the fixture's stamps are missing.
+## Row 7 fails on an unbound rowsStampsSaved while that name is declared and never set, under a bash newer than 3.2 only:
+## bash 3.2 reads a declared local as empty. The row itself is not yet watched red, since no such bash ran this rig.
 ## Offline: the package's own reader over a rig workspace of spawn records; find is a logging stand-in on PATH.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -197,6 +200,18 @@ rm -f "$rigPendingStamp"
 rigPendingMiss="$( rigRows )"
 rigAssert "a missing pending stamp falls back to the session-state and pending finds" "$( rigFinds )" 2
 rigAssert "the fallback after a missing pending stamp returns the same rows" "$( rigSame "$rigPendingMiss" "$rigBeforePendingMiss" )" same
+
+echo "-- 8. a young cache with no kept stamps file serves a caller that refuses unset names --"
+rigUnsetBase="$( rigRows rebuild )"
+touch -t "$( rigStamp "$(( $( date +%s ) - 5 ))" )" "$rigCache" || rigRefuse "the kept copy could not be dated young"
+rm -f "$rigCache.stamp"
+rigUnsetRc=0
+rigUnsetRows="$( env -i "MDAT_WORKSPACE_MODE=team-rig" "HOME=$rigTmp/home" "PATH=$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+	"MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigData" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
+	"MDAT_SPAWN_AGENT=magic-coordinator" "MDSC_CMD=DistroAgentsTools" "MDAT_MANAGER_NOW_MINUTES=$rigBaseMinutes" \
+	bash -c 'set -u ; . "$1" ; AgentsToolsManagerSessionRows --manager-session-list' rig "$rigInclude" 2>&1 )" || rigUnsetRc=$?
+rigAssert "a caller that refuses unset names gets status 0 with no kept stamps file" "$rigUnsetRc" 0
+rigAssert "it gets the same rows as a forced rebuild" "$( rigSame "$rigUnsetRows" "$rigUnsetBase" )" same
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION ROWS CACHE AGE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1
