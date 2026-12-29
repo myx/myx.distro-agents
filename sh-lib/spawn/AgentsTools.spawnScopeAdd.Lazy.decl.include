@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+spawnScopeAddFull(){ ## one resolved id: refused when no project id, appended once, comma-joined
+	local spawnScopeKey="$1" spawnScopeFrom="$2"
+	[ -n "$spawnScopeKey" ] || return 0
+	case "$spawnIdsSeen" in *" $spawnScopeKey "*) return 0 ;; esac
+	AgentsToolsRigItemProjectIdOk "$spawnScopeKey" || {
+		echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: ${spawnScopeFrom} names the scope entry '${spawnScopeKey}', which is no project id -- nothing was started" >&2
+		return 1
+	}
+	spawnIdsList="${spawnIdsList:+$spawnIdsList,}$spawnScopeKey" ; spawnIdsSeen="$spawnIdsSeen$spawnScopeKey "
+	return 0
+}
+

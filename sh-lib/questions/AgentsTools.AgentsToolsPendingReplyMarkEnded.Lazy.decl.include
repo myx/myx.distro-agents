@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsPendingReplyMarkEndedFull(){ ## pending id, record file
+	local markLock markOps markBody markTmp=""
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+	AgentsToolsLocalLockTakeInto markLock "pending-reply-$1" 30 || return 1
+	## Its own file, by mktemp: $$ is one for every subshell of one shell, and $RANDOM beside it is no promise.
+	markOps="$( mktemp "$MMDAPP/.local/temp/mdat-pending-reply-mark.XXXXXX" 2> /dev/null )" || :
+	if [ "$( AgentsToolsPendingReplyCollectFieldOf "$2" status )" = "reply-pending" ] ; then
+		printf 'upsert\tcollect\tended\n' > "$markOps" \
+			&& markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$2" )" \
+			&& [ -n "$markBody" ] && markTmp="$( mktemp "$2.XXXXXX" )" && printf '%s\n' "$markBody" > "$markTmp" && mv -f "$markTmp" "$2"
+		case "$2" in "$MMDAPP"/.local/agents/pending/*) printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || : ;; esac
+		rm -f "$markTmp"
+	fi
+	rm -f "$markOps"
+	AgentsToolsLocalLockGive "$markLock"
+	return 0
+}
+

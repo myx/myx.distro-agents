@@ -28,19 +28,9 @@ agentsBoardStaleWindowSeconds=3600
 
 
 
-AgentsToolsBoardStatesStateFoldersInto(){ ## array variable, state...
-	local foldersVar="$1" foldersState
-	case "$foldersVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
-	eval "$foldersVar=()"
-	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
-	shift
-	[ $# -gt 0 ] || set -- $agentsBoardStates
-	[ $# -gt 0 ] || return 1
-	for foldersState in "$@" ; do
-		case "$foldersState" in ''|*/*|.|..) continue ;; esac
-		eval "$foldersVar+=( \"\$MDAT_DATA_ROOT/board/\$foldersState\" )"
-	done
-	return 0
+AgentsToolsBoardStatesStateFoldersInto(){
+	type AgentsToolsBoardStatesStateFoldersIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/board/AgentsTools.AgentsToolsBoardStatesStateFoldersInto.Lazy.decl.include"
+	AgentsToolsBoardStatesStateFoldersIntoFull "$@"
 }
 
 AgentsToolsBoardStates(){

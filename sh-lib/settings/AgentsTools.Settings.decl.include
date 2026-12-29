@@ -14,32 +14,34 @@ AgentsToolsSettingsHoldsKeys(){
 }
 
 AgentsToolsSettingsStoreDir(){
-	. "$agentsSettingsRestPath" || return $?
-	AgentsToolsSettingsStoreDir "$@"
+	printf '%s/.local/.agents\n' "${1%/}"
 }
 
 AgentsToolsSettingsScopeFile(){
-	. "$agentsSettingsRestPath" || return $?
-	AgentsToolsSettingsScopeFile "$@"
+	printf '%s/.local/.agents/%s.agent.env\n' "${1%/}" "$2"
 }
 
 AgentsToolsSettingsScopeText(){
-	. "$agentsSettingsRestPath" || return $?
-	AgentsToolsSettingsScopeText "$@"
+	local textFile="${2%/}/.local/.agents/$3.agent.env" textHeld=""
+	[ ! -f "$textFile" ] || IFS= read -r -d '' textHeld < "$textFile" || :
+	printf -v "$1" '%s' "$textHeld"
 }
 
 AgentsToolsSettingsScopes(){
-	. "$agentsSettingsRestPath" || return $?
-	AgentsToolsSettingsScopes "$@"
+	local scopesFile scopesName
+	for scopesFile in "${1%/}/.local/.agents/${2:-}"*.agent.env ; do
+		[ -f "$scopesFile" ] || continue
+		scopesName="${scopesFile##*/}"
+		printf '%s\n' "${scopesName%.agent.env}"
+	done
 }
 
 AgentsToolsSettings(){
-	. "$agentsSettingsRestPath" || return $?
-	AgentsToolsSettings "$@"
+	## The hot-path reader: no SettingsRest load on every command substitution.
+	type LocalToolsConfigScopeRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
+	LocalToolsConfigScopeRead "$1" "$2" "$3" "${4:-}" "${5:-}"
 }
 
 AgentsToolsSettingsKeyNamesJoined(){
-	. "$agentsSettingsRestPath" || return $?
-	AgentsToolsSettingsKeyNamesJoined "$@"
+	AgentsToolsSettingsKeyNames "$1" "$2" "$3" | awk -v skipKey="${4:-}" '$0 != skipKey { printf "%s%s", ( keyCount++ ? ", " : "" ), $0 ; }'
 }
-

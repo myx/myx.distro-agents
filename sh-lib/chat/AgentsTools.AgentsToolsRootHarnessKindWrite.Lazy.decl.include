@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsRootHarnessKindWriteFull(){ ## session dir, kind
+	local kindPath="${1%/}/$agentsRootHarnessKindName" kindTemp=""
+	case "${2:-}" in
+		none|track|full) ;;
+		*) return 1 ;;
+	esac
+	[ -n "${1:-}" ] && [ -d "$1" ] || return 1
+	kindTemp="$( mktemp "$kindPath.XXXXXX" 2> /dev/null )" || return 1
+	if printf '%s\n' "$2" > "$kindTemp" 2> /dev/null && mv -f "$kindTemp" "$kindPath" 2> /dev/null ; then
+		return 0
+	fi
+	rm -f -- "$kindTemp" 2> /dev/null || :
+	return 1
+}
+

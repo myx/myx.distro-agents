@@ -83,16 +83,9 @@ AgentsToolsPresetPayRoot(){
 }
 
 ## light, normal or heavy from the macro, else the tier asked; effort high lifts normal to heavy.
-AgentsToolsPresetTier(){ ## model or macro (may be empty), effort (may be empty), tier asked (may be empty)
-	local tierOut
-	case "$1" in
-		low|easy) tierOut="light" ;;
-		normal|default) tierOut="normal" ;;
-		high|hard) tierOut="heavy" ;;
-		*) case "${3:-}" in light|heavy) tierOut="$3" ;; *) tierOut="normal" ;; esac ;;
-	esac
-	case "${2:-}" in high|hard) [ "$tierOut" != "normal" ] || tierOut="heavy" ;; esac
-	printf '%s' "$tierOut"
+AgentsToolsPresetTier(){
+	type AgentsToolsPresetTierFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/settings/AgentsTools.AgentsToolsPresetTier.Lazy.decl.include"
+	AgentsToolsPresetTierFull "$@"
 }
 
 ## The preset a spawn is given for a member and tier, nothing where no tier setting applies.
@@ -152,20 +145,9 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 }
 
 ## A service's credential from the first preset block, by name, holding that service and key; rc 1 where none does.
-AgentsToolsPresetNamedCredential(){ ## workspace root, cli service, key
-	local namedName namedCli namedValue
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
-	for namedName in $( AgentsToolsSettingsScopes "$1" preset- ) ; do
-		namedName="${namedName#preset-}"
-		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
-		namedCli="$( AgentsToolsPreset "$1" "preset-$namedName" PRESET_CLI_SERVICE )"
-		[ -n "$namedCli" ] && [ "${namedCli%-native}" = "${2%-native}" ] || continue
-		namedValue="$( AgentsToolsPreset "$1" "preset-$namedName" "$3" )"
-		[ -n "$namedValue" ] || continue
-		printf '%s\n' "$namedValue"
-		return 0
-	done
-	return 1
+AgentsToolsPresetNamedCredential(){
+	type AgentsToolsPresetNamedCredentialFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/settings/AgentsTools.AgentsToolsPresetNamedCredential.Lazy.decl.include"
+	AgentsToolsPresetNamedCredentialFull "$@"
 }
 
 ## The overlay of magic-team's spawn settings from the spawn's preset: rc 0 answered, rc 1 not its matter, rc 2 unreadable, said.

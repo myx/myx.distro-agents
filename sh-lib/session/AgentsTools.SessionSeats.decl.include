@@ -42,18 +42,9 @@ AgentsToolsSessionSeatHolder(){ ## session, member
 ## The follow of a run's output, as tail -f gives it: what the file gets, on stdout, from its start. It ends once the shell
 ## that started it is gone (its parent is no longer that shell), so a follow its proxy could not end, a proxy ended by KILL,
 ## never outlives it.
-AgentsToolsSpawnProxyFollow(){ ## file
-	local followSelf followStarter followAt=0 followSize
-	followSelf="$( exec sh -c 'echo "$PPID"' )"
-	followStarter="$( ps -o ppid= -p "$followSelf" 2> /dev/null | tr -d ' ' )"
-	while [ "${followStarter:-1}" != 1 ] && [ "$( ps -o ppid= -p "$followSelf" 2> /dev/null | tr -d ' ' )" = "$followStarter" ] ; do
-		followSize="$(( $( wc -c < "$1" 2> /dev/null ) ))"
-		if [ "${followSize:-0}" -gt "$followAt" ] ; then
-			tail -c +"$(( followAt + 1 ))" "$1" | head -c "$(( followSize - followAt ))"
-			followAt="$followSize"
-		fi
-		sleep 1
-	done
+AgentsToolsSpawnProxyFollow(){
+	type AgentsToolsSpawnProxyFollowFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSpawnProxyFollow.Lazy.decl.include"
+	AgentsToolsSpawnProxyFollowFull "$@"
 }
 
 ## The seat's lock, a folder beside it (mkdir is the lock primitive), for one read and write:

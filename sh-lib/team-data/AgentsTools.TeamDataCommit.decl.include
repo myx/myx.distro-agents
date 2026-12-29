@@ -113,7 +113,6 @@ AgentsToolsTeamDataPushAheadState(){
 
 AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 	local pushWhere="$1" repoRoot="" gitDir="" originUrl="" repoOrigin="" storeRoot="" pushBranch="" aheadCount="" pushOut="" pushRc=0 headFull="" remoteHead="" pushInterrupted=""
-	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
 	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || return 0
 	[ -n "$repoRoot" ] || return 0
 	gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2> /dev/null )" || return 0
@@ -134,6 +133,7 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 		aheadCount="$( git -C "$repoRoot" rev-list --count "refs/remotes/origin/$pushBranch..HEAD" 2> /dev/null )" || :
 		[ "$aheadCount" != "0" ] || [ "${2:-}" = "pull" ] || return 0
 	fi
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
 	if [ "$aheadCount" = "0" ] ; then
 		pushRc=1
 	else

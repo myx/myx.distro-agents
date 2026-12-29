@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsCommsPrintbackSessionFull(){ ## channel-id
+	local printbackSession=""
+	case "${1:-}" in
+		printback:*) printbackSession="${1#*:}" ;;
+		*) return 1 ;;
+	esac
+	AgentsToolsCommsPrintback "$printbackSession" > /dev/null 2>&1 || return 1
+	printf '%s' "$printbackSession"
+}
+

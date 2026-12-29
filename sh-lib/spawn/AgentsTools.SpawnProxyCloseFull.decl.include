@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+
+## The full spawn-close body, loaded only when a caller actually closes a run.
+
+AgentsToolsSpawnProxyCloseFull(){
+	local itemName="$1" briefBody="$2" childExit="$3" childOutputFile="$4" closeOutcome="$5"
+	## Optional: the state the item is in, `running` by default.
+	local itemState="${6:-running}"
+	## Optional: where it rests, no move by default; a created item goes to review, and only grooming enters processed.
+	local itemTargetState="${7:-$itemState}"
+	## Optional: why a running item enters review.
+	local reviewReason="${8:-ended-without-handback}"
+	## Optional: why the child ended, shown on the Result the reviewer reads.
+	local childEndReason="${9:-}"
+	local currentBody actualState reviewHeaders=() reviewNone="" reviewItemFile="" closeItemLock=""
+	## Moves only an item still where the caller left it; one a verdict moved stays, one in review gets its Result.
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	AgentsToolsBoardStatesItemHeadersInto "$itemName" actualState || :
+	if [ "$actualState" != "$itemState" ] ; then
+		if [ "$actualState" != review ] ; then
+			echo "# --intern-op-agent-spawn-proxy: $itemName is in ${actualState:-no board state}, not $itemState, so the close leaves it as it is" >&2
+			return 0
+		fi
+		itemState=review ; itemTargetState=review
+	fi
+	## An item nobody reviews closes straight to processed, and says so in its Decisions.
+	AgentsToolsBoardStatesItemInto reviewItemFile "$itemName" || :
+	if [ "$itemState" = running ] && [ "$itemTargetState" = review ] && [ -n "$reviewItemFile" ] \
+		&& { type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include" ; } \
+		&& [ "$( AgentsToolsItemReviewer "$reviewItemFile" )" = none ] ; then
+		reviewNone="$( date +"%Y-%m-%d %H:%M %z" )" ; itemTargetState="processed"
+		reviewHeaders=( --header:upsert:processed-at:"$reviewNone" --header:upsert:execution-receipt:processed:"$reviewNone" )
+	fi
+	[ "$itemState" != running ] || [ "$itemTargetState" != review ] \
+		|| reviewHeaders=( --header:upsert:review-since-epoch:"$( date +%s )" --header:upsert:review-reason:"$reviewReason" )
+	## Under the Decisions appenders' per-item lock, so a decision recorded meanwhile is not overwritten.
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+	AgentsToolsLocalLockTakeInto closeItemLock "decisions-${itemName%.md}" 30 "the Decisions of $itemName" \
+		|| echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the Decisions lock on $itemName could not be taken; closing without it" >&2
+	if [ -n "$reviewItemFile" ] ; then
+		type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include"
+		currentBody="$( AgentsToolsDataRead "$itemName" \
+			--lookup-folder "${reviewItemFile%/*}" \
+			--context --intern-op-agent-spawn-proxy )" || currentBody="$briefBody"
+	else
+		currentBody="$briefBody"
+	fi
+	AgentsToolsBoardStates || {
+		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the board's state folders could not be made, so dispatch item $itemName was not closed" >&2
+		return 0
+	}
+	printf '%s\n' \
+		"$currentBody" \
+		"" \
+		"## Result" \
+		"" \
+		"status: $closeOutcome" \
+		"exit-code: $childExit" \
+		"output-file: $childOutputFile" \
+		${childEndReason:+"reason: $childEndReason"} \
+		"completed-at: $( date -u +%Y-%m-%dT%H:%M:%SZ )" \
+		| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$itemTargetState" "$itemName" \
+		--from-state:"$itemState" \
+		--header:upsert:status:dispatch-"$closeOutcome" \
+		--header:upsert:resolved-at:"${reviewNone:-$( date +"%Y-%m-%d %H:%M %z" )}" \
+		"${reviewHeaders[@]+"${reviewHeaders[@]}"}" \
+		--upsert-from-stdin \
+		--context --intern-op-agent-spawn-proxy \
+		--log-verb:updated \
+		|| { [ -z "$closeItemLock" ] || AgentsToolsLocalLockGive "$closeItemLock" ; echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: could not close dispatch item $itemName" >&2 ; return 0 ; }
+	[ -z "$closeItemLock" ] || AgentsToolsLocalLockGive "$closeItemLock"
+	## The entry into review recorded, in Decisions and the transcript; and an item with no review, as that.
+	if [ -n "$reviewNone" ] ; then
+		type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+		AgentsToolsReviewFlowReviewRecord tooling "$itemName" review "none: the child ended ($closeOutcome, exit $childExit), and nobody reviews this item" REVIEW "" || :
+	elif [ "${#reviewHeaders[@]}" -gt 0 ] ; then
+		type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+		AgentsToolsReviewFlowReviewRecord tooling "$itemName" review "$reviewReason: the child ended ($closeOutcome, exit $childExit)" REVIEW "" || :
+	fi
+	return 0
+}

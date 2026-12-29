@@ -75,19 +75,9 @@ AgentsToolsRootHarnessKindRead(){ ## session
 ## Records the kind of one session, whole or not at all, by one rename: a write cut short must never read as
 ## a session of another kind, or as one of no kind at all. rc 1 where the folder is not there or the write
 ## fails; the caller discards the session it was making.
-AgentsToolsRootHarnessKindWrite(){ ## session dir, kind
-	local kindPath="${1%/}/$agentsRootHarnessKindName" kindTemp=""
-	case "${2:-}" in
-		none|track|full) ;;
-		*) return 1 ;;
-	esac
-	[ -n "${1:-}" ] && [ -d "$1" ] || return 1
-	kindTemp="$( mktemp "$kindPath.XXXXXX" 2> /dev/null )" || return 1
-	if printf '%s\n' "$2" > "$kindTemp" 2> /dev/null && mv -f "$kindTemp" "$kindPath" 2> /dev/null ; then
-		return 0
-	fi
-	rm -f -- "$kindTemp" 2> /dev/null || :
-	return 1
+AgentsToolsRootHarnessKindWrite(){
+	type AgentsToolsRootHarnessKindWriteFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/chat/AgentsTools.AgentsToolsRootHarnessKindWrite.Lazy.decl.include"
+	AgentsToolsRootHarnessKindWriteFull "$@"
 }
 
 ## Whether a session is a root-harness session: its folder holds the token its mint kept. rc 0 it is. Never a path.

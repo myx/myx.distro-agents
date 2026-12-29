@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsCommsPrintbackNoticeRecordFull(){ ## channel-id, from, whom it is told (may be empty) -- the body on stdin
+	local recordChannel="$1" recordFrom="$2" recordSession="" recordBody=""
+	recordSession="$( AgentsToolsCommsPrintbackSession "$recordChannel" )" || return 1
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 1
+	recordBody="$( cat )"
+	case "$recordBody" in
+		*[![:space:]]*) ;;
+		*) return 1 ;;
+	esac
+	shift 2
+	printf '%s' "$recordBody" | AgentsToolsSessionChatAppend "$recordSession" "$recordFrom" "$( AgentsToolsSessionChatTo "$@" )" - "$recordChannel" notice > /dev/null
+}
+

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsSessionCurrentThreadFindFull(){
+	local currentSession="" currentFile="" currentLine=""
+	AgentsToolsSessionThreads && return 0
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	currentSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	case "$currentSession" in ''|*/*|.|..) return 1 ;; esac
+	AgentsToolsSessionStoreSessionPartInto currentFile "${MMDAPP:-}" "$currentSession" session.thread || return 1
+	[ -f "$currentFile" ] && IFS= read -r currentLine < "$currentFile" || return 1
+	[ -n "$currentLine" ] || return 1
+	printf '%s\n' "$currentLine"
+	return 0
+}
+

@@ -106,31 +106,9 @@ AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names
 ## The list belongs to the run's session, the session-id of the run's record, else the run itself, and is kept in the folder of
 ## that session's own record, else in that session's store. A Wait probe that watched the run's own record folder instead missed
 ## the list of a run whose record names another session. rc 1 for a run or member that is no bare name. No process.
-AgentsSessionChecklistFileInto(){ ## variable, run, member
-	local listRecord="" listSession="" listLine listStore=""
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	printf -v "$1" '%s' ""
-	case "${2:-}:${3:-}" in :*|*:|*/*|-:*|*:-|.:*|..:*|*:.|*:..|*[[:space:]]*) return 1 ;; esac
-	if AgentsToolsSessionStoreSessionRunRecordInto listRecord "$2" ; then
-		while IFS= read -r listLine ; do
-			case "$listLine" in 'session-id: '*) listSession="${listLine#session-id: }" ; break ;; '# '*) break ;; esac
-		done < "$listRecord"
-	fi
-	[ -n "$listSession" ] || listSession="$2"
-	[ "$listSession" = "$2" ] || AgentsToolsSessionStoreSessionRunRecordInto listRecord "$listSession" || :
-	if [ -n "$listRecord" ] ; then
-		listStore="${listRecord%/*}"
-	else
-		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
-		AgentsToolsSessionStorePathsSessionStoreDirInto listStore "${MMDAPP:-}" || listStore="/nonexistent/.local/agents/sessions"
-		listStore="$listStore/$listSession"
-	fi
-	## A subagent keeps its own list in the caller's own session: its member's list of another session is that session's.
-	if [ -n "${harnessCallerAgent:-}" ] && [ "$3" = "${harnessAgent:-}" ] ; then
-		case "$2" in "${harnessCheckListSession:-}"|"${MDAT_SESSION_ID:-}"|"${MDAT_SPAWN_SESSION_ID:-}"|"${harnessSessionId:-}") listStore="$listStore/subagents/$harnessCallerAgent" ;; esac
-	fi
-	printf -v "$1" '%s/%s.checklist.md' "$listStore" "$3"
-	return 0
+AgentsSessionChecklistFileInto(){
+	type AgentsSessionChecklistFileIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsSessionChecklistFileInto.Lazy.decl.include"
+	AgentsSessionChecklistFileIntoFull "$@"
 }
 
 ## rc 0 where one line of a list names the idle wait itself, by its text alone: the four forms AgentsSessionChecklistOpenInto lists. No list is read and no process runs.
@@ -150,21 +128,7 @@ AgentsSessionChecklistLineNamesWait(){ ## one line of a list
 ## the run never returned to its checkpoint. The list is found by AgentsSessionChecklistFileInto. No process: a Wait round asks it.
 ## AN ITEM A PARENT SET IS NO EXEMPTION'S: the forms above match on text, and a mandatory item whose words happen to name the
 ## wait is still that parent's item, so only an item marked otherwise is skipped here.
-AgentsSessionChecklistOpenInto(){ ## variable, run, member
-	local openList="" openLine openBusy="" openParents=""
-	printf -v "$1" '%s' ""
-	AgentsSessionChecklistFileInto openList "${2:-}" "${3:-}" || return 0
-	[ -f "$openList" ] || return 0
-	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
-	openParents="$( AgentsToolsCheckListSourcesOpenParents "$openList" )"
-	while IFS= read -r openLine || [ -n "$openLine" ] ; do
-		case "$openLine" in '- [ ] '*|'- [~] '*) ;; *) continue ;; esac
-		if [ -n "$openParents" ] ; then
-			case $'\n'"$openParents"$'\n' in *$'\n'"$openLine"$'\n'*) openBusy="$openBusy$openLine"$'\n' ; continue ;; esac
-		fi
-		! AgentsSessionChecklistLineNamesWait "$openLine" || continue
-		openBusy="$openBusy$openLine"$'\n'
-	done < "$openList"
-	printf -v "$1" '%s' "${openBusy%$'\n'}"
-	return 0
+AgentsSessionChecklistOpenInto(){
+	type AgentsSessionChecklistOpenIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsSessionChecklistOpenInto.Lazy.decl.include"
+	AgentsSessionChecklistOpenIntoFull "$@"
 }

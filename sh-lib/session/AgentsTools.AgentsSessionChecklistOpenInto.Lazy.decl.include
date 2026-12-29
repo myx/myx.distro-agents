@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsSessionChecklistOpenIntoFull(){ ## variable, run, member
+	local openList="" openLine openBusy="" openParents=""
+	printf -v "$1" '%s' ""
+	AgentsSessionChecklistFileInto openList "${2:-}" "${3:-}" || return 0
+	[ -f "$openList" ] || return 0
+	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
+	openParents="$( AgentsToolsCheckListSourcesOpenParents "$openList" )"
+	while IFS= read -r openLine || [ -n "$openLine" ] ; do
+		case "$openLine" in '- [ ] '*|'- [~] '*) ;; *) continue ;; esac
+		if [ -n "$openParents" ] ; then
+			case $'\n'"$openParents"$'\n' in *$'\n'"$openLine"$'\n'*) openBusy="$openBusy$openLine"$'\n' ; continue ;; esac
+		fi
+		! AgentsSessionChecklistLineNamesWait "$openLine" || continue
+		openBusy="$openBusy$openLine"$'\n'
+	done < "$openList"
+	printf -v "$1" '%s' "${openBusy%$'\n'}"
+	return 0
+}
+

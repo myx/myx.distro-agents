@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+	AgentsToolsEventTrackThreadRecordFull(){ ## variable, session id, workspace, thread
+		local recordDir="" recordHeld=""
+		printf -v "$1" '%s' ""
+		[ -n "${2:-}" ] && [ -n "${4:-}" ] || return 0
+		AgentsToolsEventTrackThreadOfInto recordHeld "$2" "${3:-}"
+		if [ -z "$recordHeld" ] ; then
+			AgentsToolsEventTrackThreadHolderInto recordDir "$2" "${3:-}"
+			[ -n "$recordDir" ] || return 0
+			AgentsToolsEventTrackThreadWrite "$recordDir" "$4" || :
+			recordHeld="$4"
+		fi
+		printf -v "$1" '%s' "$recordHeld"
+	}
+

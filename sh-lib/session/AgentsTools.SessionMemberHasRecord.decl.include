@@ -8,14 +8,7 @@
 ## Whether a member has been in a session before, whatever became of its run: a spawn record of that session is the member's, started or
 ## closed. A member that comes back into its own session (a work-duty that starts again) is no one brought in: the thread says it once, the
 ## first time. rc 0 it has a record there; rc 1 it has none.
-AgentsToolsSessionMemberHasRecord(){ ## session, member
-	local hadRecord hadRecords
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
-	hadRecords="$( AgentsToolsSpawnedSessionRecords "$1" own )"
-	while IFS= read -r hadRecord ; do
-		[ -n "$hadRecord" ] && [ -f "$hadRecord" ] || continue
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-		[ "$( AgentsToolsFrontmatterKey "$hadRecord" owner )" = "$2" ] && return 0
-	done <<< "$hadRecords"
-	return 1
+AgentsToolsSessionMemberHasRecord(){
+	type AgentsToolsSessionMemberHasRecordFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionMemberHasRecord.Lazy.decl.include"
+	AgentsToolsSessionMemberHasRecordFull "$@"
 }

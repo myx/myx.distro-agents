@@ -141,43 +141,7 @@ fi
 type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
 spawnSettingsKind="$( AgentsToolsSpawnProxyLaunchCliKind "$spawnCliResolved" )"
 if [ "$spawnSettingsKind" = "harness" ] ; then
-	spawnSettingsLegFile=""
-	for spawnSettingsLegPath in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
-		[ -f "$spawnSettingsLegPath" ] || continue
-		spawnSettingsLegName="${spawnSettingsLegPath##*/Agents}"
-		spawnSettingsLegName="${spawnSettingsLegName%Harness.sh}"
-		shopt -s nocasematch
-		[[ "$spawnSettingsLegName" != "${spawnCliResolved//-/}" ]] || spawnSettingsLegFile="$spawnSettingsLegPath"
-		shopt -u nocasematch
-		[ -z "$spawnSettingsLegFile" ] || break
-	done
-	if [ -n "$spawnSettingsLegFile" ] ; then
-		spawnSettingsLegDefault="$( sed -n '/^HARNESS_ENDPOINT=/ { p ; q ; }' "$spawnSettingsLegFile" )" || :
-		if [ -n "$spawnSettingsLegDefault" ] ; then
-			spawnSettingsLegDefault="$( env -i "$BASH" -c "$spawnSettingsLegDefault ; printf '%s' \"\${HARNESS_ENDPOINT:-}\"" 2> /dev/null )" || spawnSettingsLegDefault=""
-		fi
-		type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetOverlay.decl.include"
-		spawnSettingsEndpoint="$( AgentsToolsPresetOverlay HARNESS_ENDPOINT_URL 2> /dev/null )" || spawnSettingsEndpoint=""
-		if [ -z "$spawnSettingsLegDefault" ] && [ -z "$spawnSettingsEndpoint" ] ; then
-			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the CLI service $spawnCliResolved has no endpoint of its own and the preset names no PRESET_ENDPOINT_URL, so HARNESS_ENDPOINT_URL is empty -- nothing was started. Set PRESET_ENDPOINT_URL in the preset in the paying workspace ${spawnPayingWorkspace}; executing=${MMDAPP}; paying=${spawnPayingWorkspace}" >&2
-			set +e ; return 1
-		fi
-		spawnSettingsLegDefault="$( sed -n '/^HARNESS_TOKEN_MAIN=/ { p ; q ; }' "$spawnSettingsLegFile" )" || :
-		if [ -n "$spawnSettingsLegDefault" ] ; then
-			spawnSettingsLegDefault="$( env -i "$BASH" -c "$spawnSettingsLegDefault ; printf '%s' \"\${HARNESS_TOKEN_MAIN:-}\"" 2> /dev/null )" || spawnSettingsLegDefault=""
-		fi
-		if [ -z "$spawnSettingsLegDefault" ] ; then
-			spawnSettingsKeys="$( AgentsToolsPresetCredentialKeys "$spawnCliResolved" )" || :
-			spawnSettingsKeyFound=""
-			for spawnSettingsKeyName in $spawnSettingsKeys ; do
-				[ -z "$( AgentsToolsPresetOverlay "$spawnSettingsKeyName" 2> /dev/null )" ] || { spawnSettingsKeyFound=yes ; break ; }
-			done
-			if [ -z "$spawnSettingsKeyFound" ] ; then
-				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the CLI service $spawnCliResolved needs a credential, but the preset sets none of its declared keys: ${spawnSettingsKeys// / or } -- nothing was started. Set one of them in the preset in the paying workspace ${spawnPayingWorkspace}; executing=${MMDAPP}; paying=${spawnPayingWorkspace}" >&2
-				set +e ; return 1
-			fi
-		fi
-	fi
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyPreflightHarness.exec.include" || return $?
 fi
 spawnPresetRecorded="" ; spawnCredentialRecorded=""
 case "$MDAT_SPAWN_PRESET" in
@@ -313,16 +277,9 @@ fi
 ## `mdsc-project-selector:`. A failing selection refuses with the facility's status, one with no project with status 6. Where no
 ## words are given and no tracked item names a scope, the block is skipped whole and nothing is resolved.
 spawnWordsSolved="" ; spawnWordsIds="" ; spawnIdsList="" ; spawnIdsSeen=" "
-spawnScopeAdd(){ ## one resolved id: refused when no project id, appended once, comma-joined
-	local spawnScopeKey="$1" spawnScopeFrom="$2"
-	[ -n "$spawnScopeKey" ] || return 0
-	case "$spawnIdsSeen" in *" $spawnScopeKey "*) return 0 ;; esac
-	AgentsToolsRigItemProjectIdOk "$spawnScopeKey" || {
-		echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: ${spawnScopeFrom} names the scope entry '${spawnScopeKey}', which is no project id -- nothing was started" >&2
-		return 1
-	}
-	spawnIdsList="${spawnIdsList:+$spawnIdsList,}$spawnScopeKey" ; spawnIdsSeen="$spawnIdsSeen$spawnScopeKey "
-	return 0
+spawnScopeAdd(){
+	type spawnScopeAddFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.spawnScopeAdd.Lazy.decl.include"
+	spawnScopeAddFull "$@"
 }
 if [ ${#sessionSelectorWords[@]} -gt 0 ] || [ -n "$trackedItemName" ] ; then
 	type AgentsToolsRigItemProjectIdOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigItemProjects.decl.include" || { set +e ; return 1 ; }
@@ -1042,7 +999,6 @@ if [ -n "$requestThread" ] && [ "$sessionThread" != "$requestThread" ] ; then
 	fi
 	requestThread=""
 fi
-type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 [ -z "$sessionThreadLock" ] || AgentsToolsLocalLockGive "$sessionThreadLock"
 [ -z "$sessionThread" ] || export MDAT_SESSION_THREAD="$sessionThread"
 export MDAT_SESSION_ID="$sessionId"

@@ -16,14 +16,9 @@ AgentsToolsSessionStoreWriteLogAppend(){ ## session, line
 }
 
 ## One line, overwritten: what the run is doing; a failed write is no error.
-AgentsToolsSessionStoreWriteActivityWrite(){ ## run id, line
-	local activityDir
-	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	[ -n "${MMDAPP:-}" ] || return 0
-	printf -v activityDir '%s/%s/%s' "$MMDAPP" ".local/agents/sessions" "$1"
-	mkdir -p "$activityDir" 2> /dev/null || return 0
-	printf '%s\n' "$2" > "$activityDir/activity" 2> /dev/null || :
-	return 0
+AgentsToolsSessionStoreWriteActivityWrite(){
+	type AgentsToolsSessionStoreWriteActivityWriteFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionStoreWriteActivityWrite.Lazy.decl.include"
+	AgentsToolsSessionStoreWriteActivityWriteFull "$@"
 }
 
 ## Only a bare id and only a folder of this workspace's store is removed; rc 1 for no session.

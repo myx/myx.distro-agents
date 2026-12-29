@@ -93,21 +93,9 @@ AgentsToolsEventTrackFeedSend(){ ## member, thread, session id, workspace (optio
 
 ## The open post's lines and the new ones: the open post, when all is 1, sent; prints the lines the open post
 ## keeps (AgentsEventTrackFeedPlan.awk). Nothing ends a post but all.
-AgentsToolsEventTrackFeedPost(){ ## member, thread, lines, session id, all, workspace (optional)
-	local planLine planBody="" planInPost="" planOpen=""
-	[ -n "$3" ] || return 0
-	while IFS= read -r planLine ; do
-		if [ -n "$planOpen" ] ; then printf '%s\n' "$planLine" ; continue ; fi
-		case "$planLine" in
-			$'\001'*)
-				[ -z "$planInPost" ] || printf '%s\n' "$planBody" | AgentsToolsEventTrackFeedSend "$1" "$2" "${4:-}" "${6:-}"
-				planBody="" ; planInPost="yes"
-				[ "$planLine" != $'\001OPEN' ] || planOpen="yes"
-			;;
-			*) planBody="${planBody:+$planBody$'\n'}$planLine" ;;
-		esac
-	done < <( printf '%s\n' "$3" | ETF_ALL="${5:-0}" LC_ALL=C awk -f "$agentsEventTrackFeedLib/event-track/AgentsEventTrackFeedPlan.awk" )
-	return 0
+AgentsToolsEventTrackFeedPost(){
+	type AgentsToolsEventTrackFeedPostFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.AgentsToolsEventTrackFeedPost.Lazy.decl.include"
+	AgentsToolsEventTrackFeedPostFull "$@"
 }
 
 ## The poster: runs until killed, or until the shell that started it is gone, then posts what is still open. Polls the feed every 4

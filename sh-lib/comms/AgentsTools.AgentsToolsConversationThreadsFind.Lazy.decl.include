@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsConversationThreadsFindFull(){
+	local recordFile="" recordThreads=""
+	[ -z "${MDAT_CONVERSATION_THREADS:-}" ] || { printf '%s\n' "$MDAT_CONVERSATION_THREADS" ; return 0 ; }
+	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 1
+	if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
+		recordFile="$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md"
+	else
+		type AgentsToolsSessionStoreSpawnRecordFindInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSpawnRecordFindInto.decl.include"
+		AgentsToolsSessionStoreSpawnRecordFindInto recordFile "${MMDAPP:-}" "$MDAT_SPAWN_SESSION_ID" || return 1
+	fi
+	[ -f "$recordFile" ] || return 1
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	recordThreads="$( AgentsToolsFrontmatterKey "$recordFile" conversation-threads )"
+	[ -n "$recordThreads" ] || return 1
+	printf '%s\n' "$recordThreads"
+	return 0
+}
+

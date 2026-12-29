@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsCliServiceWaitRoundFull(){ ## cli service (empty: not known)
+	local roundSet="" roundOne
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
+	roundSet="$( AgentsToolsConfigOption magic-team --select WAIT_ROUND_SECONDS 2> /dev/null )" || :
+	case "$roundSet" in
+		''|0|*[!0-9]*) ;;
+		*) printf '%s' "$roundSet" ; return 0 ;;
+	esac
+	for roundOne in $agentsCliServiceWaitRounds ; do
+		[ -n "$1" ] && [ "${roundOne%%:*}" = "$1" ] || continue
+		printf '%s' "${roundOne#*:}"
+		return 0
+	done
+	printf '%s' "$agentsCliServiceWaitRoundSafe"
+}
+

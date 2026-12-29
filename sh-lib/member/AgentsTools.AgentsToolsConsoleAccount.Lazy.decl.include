@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+	AgentsToolsConsoleAccountFull(){
+		local personName="${SUDO_USER:-}"
+		[ -n "$personName" ] || personName="$( id -un 2> /dev/null )" || :
+		[ -n "$personName" ] || personName="${USER:-${LOGNAME:-}}"
+		## Only a name holding a blank, or an underscore pair tr would squeeze, takes a process to fold.
+		case "$personName" in *[[:space:]]*|*__*) personName="$( printf '%s' "$personName" | LC_ALL=C tr -s ' \t\r\n' '_' )" ;; esac
+		[ -n "$personName" ] || return 1
+		printf '%s\n' "$personName"
+	}
+

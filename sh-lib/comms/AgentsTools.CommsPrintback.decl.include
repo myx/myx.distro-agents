@@ -16,14 +16,9 @@ AgentsToolsCommsPrintback(){ ## session
 
 ## The session a `printback:<session>` channel-id names: its address. rc 1, nothing printed, for a value
 ## that is no printback channel-id, or names no session.
-AgentsToolsCommsPrintbackSession(){ ## channel-id
-	local printbackSession=""
-	case "${1:-}" in
-		printback:*) printbackSession="${1#*:}" ;;
-		*) return 1 ;;
-	esac
-	AgentsToolsCommsPrintback "$printbackSession" > /dev/null 2>&1 || return 1
-	printf '%s' "$printbackSession"
+AgentsToolsCommsPrintbackSession(){
+	type AgentsToolsCommsPrintbackSessionFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackSession.Lazy.decl.include"
+	AgentsToolsCommsPrintbackSessionFull "$@"
 }
 
 ## Whether a session's external side is its own printback channel: rc 0 it is, and nothing printed otherwise.
@@ -55,16 +50,9 @@ AgentsToolsCommsPrintbackSessionInUse(){ ## session
 ## rc 1, nothing printed, for a session on another kind, or a `track` session that has no tooling thread
 ## recorded yet. A tracking thread is never a session thread; here it is the session's external channel, and the
 ## session still keeps no session thread of its own.
-AgentsToolsCommsPrintbackTrackThread(){ ## session
-	local trackName="${1:-}" trackThread=""
-	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include" || return 1
-	[ "$( AgentsToolsRootHarnessKindRead "$trackName" 2> /dev/null )" = "track" ] || return 1
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
-	AgentsToolsSessionStorePathsToolsSessionChatDir "$trackName" > /dev/null 2>&1 || return 1
-	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include" || return 1
-	AgentsToolsEventTrackThreadOfInto trackThread "$trackName" 2> /dev/null || trackThread=""
-	[ -n "$trackThread" ] || return 1
-	printf '%s' "$trackThread"
+AgentsToolsCommsPrintbackTrackThread(){
+	type AgentsToolsCommsPrintbackTrackThreadFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackTrackThread.Lazy.decl.include"
+	AgentsToolsCommsPrintbackTrackThreadFull "$@"
 }
 
 ## A notice the spawn proxy emits about a run, recorded on the session's printback channel and NOT printed: the next foreground call surfaces it as one line of the digest below, so recording prints nothing.
@@ -73,15 +61,7 @@ AgentsToolsCommsPrintbackTrackThread(){ ## session
 ## The block's origin is `notice`, its conversation the channel-id, its ts `-`; it is written by the session's
 ## one chat writer (AgentsToolsSessionChatAppend), so the one chat file stays the record. rc 1, nothing
 ## written, for a value that is no channel-id of a session this workspace keeps, or an empty body.
-AgentsToolsCommsPrintbackNoticeRecord(){ ## channel-id, from, whom it is told (may be empty) -- the body on stdin
-	local recordChannel="$1" recordFrom="$2" recordSession="" recordBody=""
-	recordSession="$( AgentsToolsCommsPrintbackSession "$recordChannel" )" || return 1
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 1
-	recordBody="$( cat )"
-	case "$recordBody" in
-		*[![:space:]]*) ;;
-		*) return 1 ;;
-	esac
-	shift 2
-	printf '%s' "$recordBody" | AgentsToolsSessionChatAppend "$recordSession" "$recordFrom" "$( AgentsToolsSessionChatTo "$@" )" - "$recordChannel" notice > /dev/null
+AgentsToolsCommsPrintbackNoticeRecord(){
+	type AgentsToolsCommsPrintbackNoticeRecordFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackNoticeRecord.Lazy.decl.include"
+	AgentsToolsCommsPrintbackNoticeRecordFull "$@"
 }

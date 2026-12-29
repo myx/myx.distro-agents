@@ -14,18 +14,9 @@ AgentsToolsCollect(){ ## kind, member, key
 }
 
 ## Sets keys of a source's state: key, value, key, value ...; an empty value removes the key. Written whole, then renamed.
-AgentsToolsCollectStateSet(){ ## kind, member, key, value, ...
-	local setKind="$1" setMember="$2" setPath setDir setTmp setPairs=""
-	shift 2
-	while [ $# -ge 2 ] ; do
-		setPairs="${setPairs}$1"$'\t'"$2"$'\n'
-		shift 2
-	done
-	printf -v setPath '%s/%s.%s.state' "$MMDAPP/.local/agents/collect" "$setKind" "$setMember" ; setDir="${setPath%/*}"
-	mkdir -p "$setDir" || return 1
-	setTmp="$( mktemp "$setDir/.state.XXXXXX" )" || return 1
-	{ [ ! -f "$setPath" ] || cat "$setPath" ; } | SET_PAIRS="$setPairs" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCollectStateSet.awk" > "$setTmp" && mv -f "$setTmp" "$setPath" || { rm -f "$setTmp" ; return 1 ; }
-	return 0
+AgentsToolsCollectStateSet(){
+	type AgentsToolsCollectStateSetFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectStateSet.Lazy.decl.include"
+	AgentsToolsCollectStateSetFull "$@"
 }
 
 ## rc 0 configured, 4 not, 5 not ours to read here.
@@ -53,30 +44,15 @@ AgentsToolsCollectConfigured(){ ## kind, member
 }
 
 ## One commit for the notes written; a failure warns and leaves them written.
-AgentsToolsCollectCommit(){ ## what, push (yes|no)
-	local commitCount="${#agentsCollectWritten[@]}"
-	[ "$commitCount" -gt 0 ] || return 0
-	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
-	AgentsToolsTeamDataCommitPaths "$1: $commitCount new note(s)" ${agentsCollectWritten[@]+"${agentsCollectWritten[@]}"}
-	agentsCollectWritten=()
-	[ "${2:-no}" != "yes" ] || AgentsToolsTeamDataPushIfAhead "source collection"
-	return 0
+AgentsToolsCollectCommit(){
+	type AgentsToolsCollectCommitFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectCommit.Lazy.decl.include"
+	AgentsToolsCollectCommitFull "$@"
 }
 
 ## The ids a member's notes carry, incoming and processed: UIDs for mail, notification ids for trello.
-AgentsToolsCollectKnown(){ ## kind, member
-	local knownKind="$1" knownMember="$2" knownFile knownId knownOut="" knownMark="-email-u" knownFiles=()
-	[ "$knownKind" = "trello" ] && knownMark="-trello-"
-	## A collect is one member's: an empty member names no inbox, never every member's.
-	[ -n "$knownMember" ] || { printf '\n' ; return 0 ; }
-	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-	AgentsToolsInboxPlaceFilesInto knownFiles "$knownMember" yes
-	for knownFile in ${knownFiles[@]+"${knownFiles[@]}"} ; do
-		case "${knownFile##*/}" in note-*"$knownMark"*.md) ;; *) continue ;; esac
-		knownId="${knownFile##*"$knownMark"}" ; knownId="${knownId%.md}"
-		knownOut="$knownOut $knownId"
-	done
-	printf '%s\n' "$knownOut"
+AgentsToolsCollectKnown(){
+	type AgentsToolsCollectKnownFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectKnown.Lazy.decl.include"
+	AgentsToolsCollectKnownFull "$@"
 }
 
 ## One source if due, under its lock. rc 0 collected, fresh or busy; 3 failed; 4 not configured; 5 not ours.

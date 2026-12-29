@@ -28,140 +28,37 @@ AgentsToolsRunProcessStart(){ ## pid
 }
 
 ## Whether the process a spawn record names as its launch is still that same process: prints its pid rc 0 while it lives, else nothing rc 1.
-AgentsToolsRunRecorded(){ ## spawn record file
-	local recordedRun recordedPid recordedStart
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	recordedRun="$( AgentsToolsFrontmatterKey "$1" run-process )"
-	recordedPid="${recordedRun%% *}" ; recordedStart="${recordedRun#* }"
-	case "$recordedPid" in ''|*[!0-9]*) return 1 ;; esac
-	[ "$recordedStart" != "$recordedRun" ] && [ -n "$recordedStart" ] || return 1
-	[ "$( AgentsToolsRunProcessStart "$recordedPid" )" = "$recordedStart" ] || return 1
-	printf '%s\n' "$recordedPid"
+AgentsToolsRunRecorded(){
+	type AgentsToolsRunRecordedFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsRunRecorded.Lazy.decl.include"
+	AgentsToolsRunRecordedFull "$@"
 }
 
 ## Whether the shell that supervises a spawn run still lives: prints alive, gone or unknown, rc 0 for each; unknown is never read as gone.
-AgentsToolsRunRecordedSupervisor(){ ## spawn record file
-	local supervisorHost supervisorNamed supervisorPid supervisorStart
-	supervisorHost="$( hostname -s 2> /dev/null )" || :
-	[ -n "$supervisorHost" ] || supervisorHost="unknown"
-	supervisorNamed="$( MDAT_REGISTRY_THIS_HOST="$supervisorHost" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsRunRecordSupervisor.awk" "${1:-}" 2> /dev/null )" || supervisorNamed=""
-	supervisorPid="${supervisorNamed%% *}" ; supervisorStart="${supervisorNamed#* }"
-	case "$supervisorPid" in ''|*[!0-9]*) printf 'unknown\n' ; return 0 ;; esac
-	case "$supervisorStart" in ''|"$supervisorNamed"|*' '*) printf 'unknown\n' ; return 0 ;; esac
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
-	if [ "$( printf '%s\n' "$supervisorPid" | AgentsToolsRunProcessesBegan )" = "$supervisorNamed" ] ; then
-		printf 'alive\n'
-	else
-		printf 'gone\n'
-	fi
-	return 0
+AgentsToolsRunRecordedSupervisor(){
+	type AgentsToolsRunRecordedSupervisorFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsRunRecordedSupervisor.Lazy.decl.include"
+	AgentsToolsRunRecordedSupervisorFull "$@"
 }
 
 ## Whether one spawn runs on this host by the same rule, rc 0 running; its record is given where held, else found by the id.
-AgentsToolsSpawnRuns(){ ## spawn id, its record file (may be empty)
-	local runsWords runsRecord runsNamed="" runsFound=""
-	[ -n "${1:-}" ] || return 1
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	AgentsToolsSessionStoreSessionRunRecordInto runsFound "$1" || :
-	[ "$runsFound" != "${2:-}" ] || runsFound=""
-	for runsRecord in "${2:-}" "$runsFound" ; do
-		[ -n "$runsRecord" ] && [ -f "$runsRecord" ] || continue
-		! AgentsToolsRunRecorded "$runsRecord" > /dev/null || return 0
-		! awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsRunRecordNamesProcess.awk" "$runsRecord" 2> /dev/null || runsNamed="named"
-	done
-	[ -z "$runsNamed" ] || return 1
-	runsWords="$( ps -A -ww -o pid= -o args= 2> /dev/null | AgentsToolsRunProcessesWords )" || :
-	case $'\n'"$runsWords"$'\n' in *$'\n'"$1"$'\n'*) return 0 ;; esac
-	return 1
+AgentsToolsSpawnRuns(){
+	type AgentsToolsSpawnRunsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsSpawnRuns.Lazy.decl.include"
+	AgentsToolsSpawnRunsFull "$@"
 }
 
 ## The liveness of one spawn: alive or gone, cached for AGENTS_LIVENESS_TTL seconds, rc 0; unknown, rc 2, is never cached and never read as gone.
-AgentsToolsLivenessOf(){ ## spawn id, its record file (may be empty)
-	local liveId="${1:-}" liveRecord="${2:-}" liveFile liveWord="" liveAt="" liveAge liveTtl liveNow liveHost liveNamed liveTemp
-	case "$liveId" in ''|-|*/*|.|..) printf 'unknown\n' ; return 2 ;; esac
-	type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
-	liveTtl="${AGENTS_LIVENESS_TTL:-30}"
-	case "$liveTtl" in ''|*[!0-9]*) liveTtl=30 ;; esac
-	liveNow="$( date +%s )"
-	liveFile="${MMDAPP:-/nonexistent}/.local/agents/liveness/$liveId"
-	if [ -f "$liveFile" ] ; then
-		read -r liveWord liveAt < "$liveFile" || :
-		case "$liveAt" in ''|*[!0-9]*) liveWord="" ;; esac
-		case "$liveWord" in
-			alive|gone)
-				liveAge=$(( liveNow - liveAt ))
-				if [ "$liveAge" -ge 0 ] && [ "$liveAge" -lt "$liveTtl" ] ; then printf '%s\n' "$liveWord" ; return 0 ; fi
-			;;
-		esac
-	fi
-	if AgentsToolsSpawnRuns "$liveId" "$liveRecord" ; then
-		liveWord=alive
-	else
-		[ -n "$liveRecord" ] && [ -f "$liveRecord" ] || liveRecord="$( AgentsToolsRunRecords "$liveId" )"
-		liveHost="$( hostname -s 2> /dev/null )" || :
-		[ -n "$liveHost" ] || liveHost="unknown"
-		liveNamed=""
-		[ -z "$liveRecord" ] || liveNamed="$( MDAT_LIVE_HOST="$liveHost" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsRunRecordLiveNamed.awk" "$liveRecord" 2> /dev/null )" || liveNamed=""
-		[ "$liveNamed" = named ] || { printf 'unknown\n' ; return 2 ; }
-		liveWord=gone
-	fi
-	if mkdir -p "${liveFile%/*}" 2> /dev/null && liveTemp="$( mktemp "$liveFile.XXXXXX" 2> /dev/null )" ; then
-		printf '%s %s\n' "$liveWord" "$liveNow" > "$liveTemp" && mv -f "$liveTemp" "$liveFile" || rm -f "$liveTemp"
-	fi
-	printf '%s\n' "$liveWord"
-	return 0
+AgentsToolsLivenessOf(){
+	type AgentsToolsLivenessOfFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesLazy.decl.include"
+	AgentsToolsLivenessOfFull "$@"
 }
 
 ## The processes of one run on this host, one walk for kill and stop: its own by its word, then all they started; never another run, its starter or the asker.
-AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where not given), the asking process (this one where not given; `-` for none)
-	local procList procOwn procRecord="${2:-}" procAsking="${3:-$$}" procOthers="" procId procWord="${1:-}" procLine procFence=""
-	[ -n "${1:-}" ] || return 0
-	## The word on a run line is the cli-session-id its record states; a record that states none is read by the id given.
-	if [ -n "$procRecord" ] ; then
-		while IFS= read -r procLine ; do
-			case "$procLine" in
-				---) [ -z "$procFence" ] || break ; procFence=yes ;;
-				'cli-session-id: '?*) procWord="${procLine#cli-session-id: }" ; break ;;
-			esac
-		done < "$procRecord" 2> /dev/null
-	fi
-	procList="$( ps -A -ww -o pid= -o args= 2> /dev/null )" || :
-	procOwn="$( printf '%s\n' "$procList" | AgentsToolsRunPids "$procWord" )" || :
-	if [ -z "$procOwn" ] ; then
-		type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
-		[ -n "$procRecord" ] || procRecord="$( AgentsToolsRunRecords "$1" )"
-		[ -n "$procRecord" ] && [ -f "$procRecord" ] || return 0
-		procOwn="$( AgentsToolsRunRecorded "$procRecord" )" || return 0
-	fi
-	## The runs of other spawns among the processes of this host, by the same reading.
-	while IFS= read -r procId ; do
-		[ -n "$procId" ] && [ "$procId" != "$1" ] && [ "$procId" != "$procWord" ] || continue
-		procOthers="$procOthers $( printf '%s\n' "$procList" | AgentsToolsRunPids "$procId" | LC_ALL=C tr '\n' ' ' )"
-	done <<< "$( printf '%s\n' "$procList" | AgentsToolsRunProcessesWords | LC_ALL=C sort -u )"
-	[ "$procAsking" != "-" ] || procAsking=""
-	ps -A -o pid= -o ppid= 2> /dev/null | MDAT_REGISTRY_RUN_OWN="$procOwn" MDAT_REGISTRY_RUN_OTHERS="$procOthers" awk -v askingPid="$procAsking" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsRunProcessesTree.awk" || :
-	return 0
+AgentsToolsRunProcesses(){
+	type AgentsToolsRunProcessesFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesLazy.decl.include"
+	AgentsToolsRunProcessesFull "$@"
 }
 
 ## The process list with arguments, shared: one read serves all callers for 10 s from .local/temp/ps-args.txt; fresh reads it now.
 AgentsToolsRunProcessArgs(){
-	local argsFresh="${1:-}" argsFile="${MMDAPP:-}/.local/temp/ps-args.txt" argsNow argsAt="" argsTmp=""
-	agentsProcessArgs=""
-	argsNow="$( date +%s )"
-	if [ "$argsFresh" != "fresh" ] && [ -n "${MMDAPP:-}" ] && [ -f "$argsFile" ] ; then
-		## The moment is the first line, read alone: a whole-file read -d is a byte-at-a-time walk, which cat is not.
-		{ IFS= read -r argsAt < "$argsFile" ; } 2> /dev/null || argsAt=""
-		case "$argsAt" in
-			''|*[!0-9]*) ;;
-			*) if [ $(( argsNow - argsAt )) -ge 0 ] && [ $(( argsNow - argsAt )) -lt 10 ] ; then
-				agentsProcessArgs="$( cat "$argsFile" 2> /dev/null )" || :
-				agentsProcessArgs="${agentsProcessArgs#*$'\n'}"
-				[ -n "$agentsProcessArgs" ] && return 0
-			fi ;;
-		esac
-	fi
-	agentsProcessArgs="$( ps -A -ww -o pid= -o args= 2> /dev/null )" || :
-	[ -n "$agentsProcessArgs" ] && [ -d "${argsFile%/*}" ] || return 0
-	{ argsTmp="$( mktemp "$argsFile.XXXXXX" )" && printf '%s\n%s\n' "$argsNow" "$agentsProcessArgs" > "$argsTmp" && mv -f "$argsTmp" "$argsFile" ; } 2> /dev/null || rm -f "$argsTmp" 2> /dev/null
-	return 0
+	type AgentsToolsRunProcessArgsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsRunProcessArgs.Lazy.decl.include"
+	AgentsToolsRunProcessArgsFull "$@"
 }

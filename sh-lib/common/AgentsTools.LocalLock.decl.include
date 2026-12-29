@@ -2,76 +2,19 @@
 
 ## AgentsTools.LocalLock.decl.include -- the one local lock primitive, local to this host. Sourced, never run:
 
-AgentsToolsLocalLock(){ ## variable
-	local selfPid=""
-	if [ "${BASH_SUBSHELL:-0}" = 0 ] ; then
-		selfPid="$$"
-	else
-		selfPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
-		[ -n "$selfPid" ] || selfPid="$$"
-	fi
-	printf -v "$1" '%s' "$selfPid"
+AgentsToolsLocalLock(){
+	type AgentsToolsLocalLockFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/common/AgentsTools.AgentsToolsLocalLock.Lazy.decl.include"
+	AgentsToolsLocalLockFull "$@"
 }
 
-AgentsToolsLocalLockHolderInto(){ ## variable, lock path
-	local holderText=""
-	if [ -L "$2" ] ; then
-		holderText="$( readlink "$2" 2> /dev/null )" || :
-	else
-		{ IFS= read -r holderText ; } 2> /dev/null < "$2" || :
-	fi
-	printf -v "$1" '%s' "$holderText"
+AgentsToolsLocalLockHolderInto(){
+	type AgentsToolsLocalLockHolderIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/common/AgentsTools.AgentsToolsLocalLockHolderInto.Lazy.decl.include"
+	AgentsToolsLocalLockHolderIntoFull "$@"
 }
 
-AgentsToolsLocalLockTakeInto(){ ## variable, key, tries (default 30), label for warnings
-	local lockKey="$2" lockTries="${3:-30}" lockLabel="${4:-$2}" lockTry=0 lockPid lockStale lockMoved lockClobber lockHolderNow lockSelf lockPath
-	printf -v "$1" '%s' ""
-	[ -n "${MMDAPP:-}" ] && [ -n "$lockKey" ] || return 1
-	case "$lockKey" in
-		*/*|.|..) return 1 ;;
-	esac
-	[ -d "$MMDAPP/.local/agents/locks" ] || mkdir -p "$MMDAPP/.local/agents/locks" 2> /dev/null || return 1
-	lockPath="$MMDAPP/.local/agents/locks/$lockKey"
-	AgentsToolsLocalLock lockSelf
-	while [ "$lockTry" -lt "$lockTries" ] ; do
-		if [ -d "$lockPath" ] && [ ! -L "$lockPath" ] ; then
-			rm -rf "$lockPath" 2> /dev/null || return 1
-			printf 'WARNING: removed an old-form lock on %s\n' "$lockLabel" >&2
-			continue
-		fi
-		lockClobber="" ; case "$-" in *C*) ;; *) lockClobber="yes" ; set -C ;; esac
-		if [ ! -L "$lockPath" ] && { printf '%s' "$lockSelf" > "$lockPath" ; } 2> /dev/null ; then
-			[ -z "$lockClobber" ] || set +C
-			printf -v "$1" '%s' "$lockPath"
-			return 0
-		fi
-		[ -z "$lockClobber" ] || set +C
-		AgentsToolsLocalLockHolderInto lockPid "$lockPath"
-		if [ -n "$lockPid" ] && ! kill -0 "$lockPid" 2> /dev/null ; then
-			lockStale="$( mktemp "$lockPath.stale.XXXXXX" 2> /dev/null )" || { lockTry=$(( lockTry + 1 )) ; continue ; }
-			if mv "$lockPath" "$lockStale" 2> /dev/null ; then
-				AgentsToolsLocalLockHolderInto lockMoved "$lockStale"
-				rm -f "$lockStale"
-				if [ "$lockMoved" = "$lockPid" ] ; then
-					printf 'WARNING: broke a stale lock on %s, held by pid %s which is gone\n' "$lockLabel" "$lockPid" >&2
-					continue
-				fi
-				if [ -n "$lockMoved" ] && ! ( set -C ; printf '%s' "$lockMoved" > "$lockPath" ) 2> /dev/null ; then
-					AgentsToolsLocalLockHolderInto lockHolderNow "$lockPath"
-					printf 'WARNING: LOCK_CONFLICT on %s: the lock of pid %s was moved while being broken and could not be restored, because pid %s holds it now -- both believe they hold it\n' \
-						"$lockLabel" "$lockMoved" "$lockHolderNow" >&2
-				fi
-			else
-				rm -f "$lockStale"
-			fi
-			lockTry=$(( lockTry + 1 ))
-			continue
-		fi
-		lockTry=$(( lockTry + 1 ))
-		[ "$lockTry" -lt "$lockTries" ] || break
-		sleep 1
-	done
-	return 1
+AgentsToolsLocalLockTakeInto(){
+	type AgentsToolsLocalLockTakeIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLockLazy.decl.include"
+	AgentsToolsLocalLockTakeIntoFull "$@"
 }
 
 AgentsToolsLocalLockGive(){ ## lock path

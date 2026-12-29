@@ -18,7 +18,6 @@ AgentsToolsSpawnProxyNoticesEndNotice(){ ## the run's record, what its closer sa
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-	type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
 	[ "$endSeen" = "died" ] || [ -z "$( AgentsToolsFrontmatterKey "$endRecord" death-told )" ] || return 0
 	## ONE END IS TOLD ONCE: a record whose end was already told is not told again.
 	[ -z "$( AgentsToolsFrontmatterKey "$endRecord" end-told )" ] || return 0

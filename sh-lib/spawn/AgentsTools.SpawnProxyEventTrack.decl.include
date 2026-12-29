@@ -119,20 +119,9 @@ AgentsToolsSpawnProxyEventTrack(){ ## member whose bot token posts it, the sessi
 
 ## A Slack link to one post, from its `<channel>:<ts>`: `https://<the Slack domain of the bot token that posted it>/archives/<channel>/p<ts without its dot>`, the member's own where its own bot token posted it, else the team's.
 ## Prints nothing where that domain is not known or the post is not in that shape.
-AgentsToolsSpawnProxyEventTrackPostLink(){ ## member whose bot token posted it, <channel>:<ts>
-	local linkDomain="" linkScope="" linkChannel="${2%%:*}" linkTs="${2#*:}"
-	case "$linkChannel" in ''|*[!A-Za-z0-9]*) return 0 ;; esac
-	case "$linkTs" in ''|*[!0-9.]*|*.*.*|.*|*.) return 0 ;; *.*) ;; *) return 0 ;; esac
-	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
-	linkScope="$( AgentsToolsResolveSlackBotToken "$1" 2> /dev/null )" || return 0
-	case "${linkScope%% *}" in
-		member-bot-token) linkScope="$1" ;;
-		*) linkScope="magic-team" ;;
-	esac
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	linkDomain="$( AgentsToolsConfigOption "$linkScope" --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || :
-	case "$linkDomain" in ''|*[!A-Za-z0-9.-]*) return 0 ;; esac
-	printf 'https://%s/archives/%s/p%s\n' "$linkDomain" "$linkChannel" "${linkTs/./}"
+AgentsToolsSpawnProxyEventTrackPostLink(){
+	type AgentsToolsSpawnProxyEventTrackPostLinkFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.AgentsToolsSpawnProxyEventTrackPostLink.Lazy.decl.include"
+	AgentsToolsSpawnProxyEventTrackPostLinkFull "$@"
 }
 
 ## One reply in the coworking session's event-track thread saying this participant's run ended: the `end` tracking post (sh-lib/templates/event-track.post.format.md) with its outcome, exit code, tokens and CLI; the finish flag goes on this participant's own start post.
@@ -184,25 +173,9 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 }
 
 ## Batched per-operation lines to the event-track thread for the length of a --wait spawn, only where MDAT_SPAWN_PROXY_OWN_ACTIVITY is set: the log's new tool-call lines (AgentsSessionToolRows.awk) as one Slack message per interval; silent when no thread was opened, killed by the caller when the child exits.
-AgentsToolsSpawnProxyEventTrackBatch(){ ## thread, member, output file
-	local batchThread="$1" batchMember="$2" batchLog="$3" batchLineCount=0 batchRead batchNew batchLines
-	## The comms service thread posts a run's new log lines each minute (AgentsToolsSessionComms), so a run keeps a poller of its own only where MDAT_SPAWN_PROXY_OWN_ACTIVITY is set.
-	[ -n "${MDAT_SPAWN_PROXY_OWN_ACTIVITY:-}" ] || return 0
-	[ -n "$batchThread" ] || return 0
-	while : ; do
-		sleep 60
-		[ -f "$batchLog" ] || continue
-		## Only the lines after the last one seen go through awk, whose last line is the count of lines read, after \037.
-		batchRead="$( tail -n +"$(( batchLineCount + 1 ))" "$batchLog" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
-		batchNew="${batchRead##*$'\037'}"
-		case "$batchNew" in ''|*[!0-9]*) continue ;; esac
-		[ "$batchNew" -gt 0 ] || continue
-		batchLines="${batchRead%$'\037'*}"
-		batchLines="${batchLines%$'\n'}"
-		batchLineCount=$(( batchLineCount + batchNew ))
-		[ -n "$batchLines" ] || continue
-		printf '%s\n' "$batchLines" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$batchMember" "$batchThread" --kind activity --session-id "${MDAT_SPAWN_SESSION_ID:-}" --from-stdin > /dev/null
-	done
+AgentsToolsSpawnProxyEventTrackBatch(){
+	type AgentsToolsSpawnProxyEventTrackBatchFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.AgentsToolsSpawnProxyEventTrackBatch.Lazy.decl.include"
+	AgentsToolsSpawnProxyEventTrackBatchFull "$@"
 }
 
 ## A fact the start post could not know, said once as a reply in its thread: the CLI that really launched, where it is not the one resolved before the start post. The flag beside the launch marker claims the reply, so the poller and the close never both post it; silent with no thread, before a launch and when the two agree; never fails the spawn.

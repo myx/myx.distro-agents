@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsSessionStoreWriteActivityWriteFull(){ ## run id, line
+	local activityDir
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 0
+	printf -v activityDir '%s/%s/%s' "$MMDAPP" ".local/agents/sessions" "$1"
+	mkdir -p "$activityDir" 2> /dev/null || return 0
+	printf '%s\n' "$2" > "$activityDir/activity" 2> /dev/null || :
+	return 0
+}
+

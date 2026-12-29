@@ -29,15 +29,10 @@ if ! type AgentsToolsConsoleAccount >/dev/null 2>&1 ; then
 	## THE PERSON AT THE CONSOLE, the one place that says it, and every caller takes it from here: the account that used sudo to get to this process
 	## (SUDO_USER, root included, so a root login acting as another account is told from that account itself), else the effective account of the process
 	## (`id -un`, or USER and LOGNAME where the system gives none). One word, blanks as `_`. Nothing and rc 1 where there is none: the name is never made up.
-	AgentsToolsConsoleAccount(){
-		local personName="${SUDO_USER:-}"
-		[ -n "$personName" ] || personName="$( id -un 2> /dev/null )" || :
-		[ -n "$personName" ] || personName="${USER:-${LOGNAME:-}}"
-		## Only a name holding a blank, or an underscore pair tr would squeeze, takes a process to fold.
-		case "$personName" in *[[:space:]]*|*__*) personName="$( printf '%s' "$personName" | LC_ALL=C tr -s ' \t\r\n' '_' )" ;; esac
-		[ -n "$personName" ] || return 1
-		printf '%s\n' "$personName"
-	}
+AgentsToolsConsoleAccount(){
+	type AgentsToolsConsoleAccountFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsConsoleAccount.Lazy.decl.include"
+	AgentsToolsConsoleAccountFull "$@"
+}
 fi
 
 if ! type AgentsToolsCallerRefusalId >/dev/null 2>&1 ; then

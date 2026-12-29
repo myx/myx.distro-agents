@@ -47,40 +47,10 @@ if ! type AgentsToolsTaskText > /dev/null 2>&1 ; then
 	##             it is no dispatch
 	##   dispatch  the dispatch's name, where the item is one
 	##   text      the longer text, a few sentences
-	AgentsToolsTaskText(){ ## item file, on the board
-		local taskFile="${1:-}" taskName taskTracks taskTracked="" taskCandidate taskIsDispatch="" taskTitle taskText
-		[ -f "$taskFile" ] || return 0
-		taskName="${taskFile##*/}" ; taskName="${taskName%.md}"
-		case "$taskName" in dispatch-*) taskIsDispatch=1 ;; esac
-		taskTracks="$( AgentsToolsTaskTextRead header "$taskFile" tracks )"
-		taskTracks="${taskTracks##*/}" ; taskTracks="${taskTracks%.md}"
-		case "$taskTracks" in ''|.|..|*[!A-Za-z0-9._+-]*) taskTracks="" ;; esac
-		## The tracked item, in whichever state of the board it is now.
-		if [ -n "$taskTracks" ] ; then
-			for taskCandidate in "${taskFile%/*/*}"/*/"$taskTracks.md" ; do
-				[ -f "$taskCandidate" ] || continue
-				taskTracked="$taskCandidate" ; break
-			done
-		fi
-		if [ -n "$taskTracked" ] ; then
-			taskTitle="$( AgentsToolsTaskTextRead title "$taskTracked" )"
-			taskText="$( AgentsToolsTaskTextRead text "$taskTracked" )"
-		elif [ -n "$taskIsDispatch" ] ; then
-			taskTitle="$( AgentsToolsTaskTextRead title "$taskFile" )"
-			taskText="$( AgentsToolsTaskTextRead brief "$taskFile" )"
-		else
-			taskTitle="$( AgentsToolsTaskTextRead title "$taskFile" )"
-			taskText="$( AgentsToolsTaskTextRead text "$taskFile" )"
-		fi
-		[ -z "$taskTitle" ] || printf 'title\t%s\n' "$taskTitle"
-		if [ -n "$taskTracked" ] ; then
-			printf 'item\t%s\n' "$taskTracks"
-		elif [ -z "$taskIsDispatch" ] ; then
-			printf 'item\t%s\n' "$taskName"
-		fi
-		[ -z "$taskIsDispatch" ] || printf 'dispatch\t%s\n' "$taskName"
-		[ -z "$taskText" ] || printf 'text\t%s\n' "$taskText"
-	}
+AgentsToolsTaskText(){
+	type AgentsToolsTaskTextFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/core/AgentsTools.AgentsToolsTaskText.Lazy.decl.include"
+	AgentsToolsTaskTextFull "$@"
+}
 
 	## One value of what AgentsToolsTaskText printed.
 	AgentsToolsTaskTextValue(){ ## the printed lines, name

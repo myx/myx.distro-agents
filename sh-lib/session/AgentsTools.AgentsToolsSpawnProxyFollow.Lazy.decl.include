@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsSpawnProxyFollowFull(){ ## file
+	local followSelf followStarter followAt=0 followSize
+	followSelf="$( exec sh -c 'echo "$PPID"' )"
+	followStarter="$( ps -o ppid= -p "$followSelf" 2> /dev/null | tr -d ' ' )"
+	while [ "${followStarter:-1}" != 1 ] && [ "$( ps -o ppid= -p "$followSelf" 2> /dev/null | tr -d ' ' )" = "$followStarter" ] ; do
+		followSize="$(( $( wc -c < "$1" 2> /dev/null ) ))"
+		if [ "${followSize:-0}" -gt "$followAt" ] ; then
+			tail -c +"$(( followAt + 1 ))" "$1" | head -c "$(( followSize - followAt ))"
+			followAt="$followSize"
+		fi
+		sleep 1
+	done
+}
+

@@ -24,12 +24,6 @@ AgentsToolsTeamDataRoot(){
 }
 
 AgentsSessionDataRootInto(){
-	local rootFolder="" rootLine=""
-	printf -v "$1" '%s' ""
-	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
-	AgentsToolsSessionStoreSessionFolderInto rootFolder "${MMDAPP:-}" "$2" || return 0
-	[ -s "$rootFolder/data-root" ] || return 0
-	IFS= read -r rootLine < "$rootFolder/data-root" || :
-	printf -v "$1" '%s' "$rootLine"
+	type AgentsSessionDataRootIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AgentsSessionDataRootInto.Lazy.decl.include"
+	AgentsSessionDataRootIntoFull "$@"
 }

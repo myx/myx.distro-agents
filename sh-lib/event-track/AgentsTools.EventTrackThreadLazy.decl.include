@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+
+## Bodies moved out of the start-path module; loaded only when a caller invokes the function.
+
+	AgentsToolsEventTrackThreadPostFull(){ ## member, session id, [workspace,] --intern-op-event-track-post arguments...
+		local postMember="$1" postId="$2" postWs="" postHolder="" postThread="" postLock="" postOut postRc=0
+		shift 2
+		## The workspace is the one argument that is not a flag, and it comes before them.
+		case "${1:-}" in --*) ;; *) postWs="${1:-}" ; shift ;; esac
+		agentsEventTrackThread="" ; agentsEventTrackPost="" ; agentsEventTrackError=""
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+		[ -n "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null )" ] || return 2
+		AgentsToolsEventTrackThreadHolderInto postHolder "$postId" "$postWs"
+		[ -n "$postHolder" ] || return 1
+		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+		AgentsToolsLocalLockTakeInto postLock "event-track-${postHolder##*/}" 30 "the event-track thread of ${postHolder##*/}" \
+			|| echo "⚠️ WARNING: ${MDSC_CMD:-event-track}: the event-track thread lock of ${postHolder##*/} could not be taken, so this post may open a second thread" >&2
+		AgentsToolsEventTrackThreadOfInto postThread "$postId" "$postWs"
+		agentsEventTrackThread="$postThread"
+		## A file of this post's own, by mktemp and never by $$: the posts of two sessions from
+		## subshells of one shell (the members one call started) have one $$, so they met on one
+		## name and one took the other's post for its own.
+		postOut=""
+		if mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && postOut="$( mktemp "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX" 2> /dev/null )" \
+			&& DistroAgentsTools --intern-op-event-track-post "$postMember" "${postThread:-event-track}" "$@" > /dev/null 2> "$postOut" ; then
+			agentsEventTrackPost="$( awk -F= -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsEventTrackSentMessage.awk" "$postOut" 2> /dev/null )"
+			if [ -z "$postThread" ] && [ -n "$agentsEventTrackPost" ] ; then
+				AgentsToolsEventTrackThreadRecord agentsEventTrackThread "$postId" "$postWs" "$agentsEventTrackPost"
+			fi
+		else
+			postRc=1
+			agentsEventTrackError="$( LC_ALL=C grep -m1 '⛔' "$postOut" 2> /dev/null )"
+		fi
+		[ -z "$postOut" ] || rm -f "$postOut"
+		AgentsToolsLocalLockGive "$postLock"
+		return "$postRc"
+	}
+

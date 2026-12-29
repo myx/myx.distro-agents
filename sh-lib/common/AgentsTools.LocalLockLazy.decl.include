@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+
+## Bodies moved out of the start-path module; loaded only when a caller invokes the function.
+
+AgentsToolsLocalLockTakeIntoFull(){ ## variable, key, tries (default 30), label for warnings
+	local lockKey="$2" lockTries="${3:-30}" lockLabel="${4:-$2}" lockTry=0 lockPid lockStale lockMoved lockClobber lockHolderNow lockSelf lockPath
+	printf -v "$1" '%s' ""
+	[ -n "${MMDAPP:-}" ] && [ -n "$lockKey" ] || return 1
+	case "$lockKey" in
+		*/*|.|..) return 1 ;;
+	esac
+	[ -d "$MMDAPP/.local/agents/locks" ] || mkdir -p "$MMDAPP/.local/agents/locks" 2> /dev/null || return 1
+	lockPath="$MMDAPP/.local/agents/locks/$lockKey"
+	AgentsToolsLocalLock lockSelf
+	while [ "$lockTry" -lt "$lockTries" ] ; do
+		if [ -d "$lockPath" ] && [ ! -L "$lockPath" ] ; then
+			rm -rf "$lockPath" 2> /dev/null || return 1
+			printf 'WARNING: removed an old-form lock on %s\n' "$lockLabel" >&2
+			continue
+		fi
+		lockClobber="" ; case "$-" in *C*) ;; *) lockClobber="yes" ; set -C ;; esac
+		if [ ! -L "$lockPath" ] && { printf '%s' "$lockSelf" > "$lockPath" ; } 2> /dev/null ; then
+			[ -z "$lockClobber" ] || set +C
+			printf -v "$1" '%s' "$lockPath"
+			return 0
+		fi
+		[ -z "$lockClobber" ] || set +C
+		AgentsToolsLocalLockHolderInto lockPid "$lockPath"
+		if [ -n "$lockPid" ] && ! kill -0 "$lockPid" 2> /dev/null ; then
+			lockStale="$( mktemp "$lockPath.stale.XXXXXX" 2> /dev/null )" || { lockTry=$(( lockTry + 1 )) ; continue ; }
+			if mv "$lockPath" "$lockStale" 2> /dev/null ; then
+				AgentsToolsLocalLockHolderInto lockMoved "$lockStale"
+				rm -f "$lockStale"
+				if [ "$lockMoved" = "$lockPid" ] ; then
+					printf 'WARNING: broke a stale lock on %s, held by pid %s which is gone\n' "$lockLabel" "$lockPid" >&2
+					continue
+				fi
+				if [ -n "$lockMoved" ] && ! ( set -C ; printf '%s' "$lockMoved" > "$lockPath" ) 2> /dev/null ; then
+					AgentsToolsLocalLockHolderInto lockHolderNow "$lockPath"
+					printf 'WARNING: LOCK_CONFLICT on %s: the lock of pid %s was moved while being broken and could not be restored, because pid %s holds it now -- both believe they hold it\n' \
+						"$lockLabel" "$lockMoved" "$lockHolderNow" >&2
+				fi
+			else
+				rm -f "$lockStale"
+			fi
+			lockTry=$(( lockTry + 1 ))
+			continue
+		fi
+		lockTry=$(( lockTry + 1 ))
+		[ "$lockTry" -lt "$lockTries" ] || break
+		sleep 1
+	done
+	return 1
+}
+

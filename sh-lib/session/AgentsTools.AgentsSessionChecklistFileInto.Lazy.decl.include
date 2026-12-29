@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsSessionChecklistFileIntoFull(){ ## variable, run, member
+	local listRecord="" listSession="" listLine listStore=""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	printf -v "$1" '%s' ""
+	case "${2:-}:${3:-}" in :*|*:|*/*|-:*|*:-|.:*|..:*|*:.|*:..|*[[:space:]]*) return 1 ;; esac
+	if AgentsToolsSessionStoreSessionRunRecordInto listRecord "$2" ; then
+		while IFS= read -r listLine ; do
+			case "$listLine" in 'session-id: '*) listSession="${listLine#session-id: }" ; break ;; '# '*) break ;; esac
+		done < "$listRecord"
+	fi
+	[ -n "$listSession" ] || listSession="$2"
+	[ "$listSession" = "$2" ] || AgentsToolsSessionStoreSessionRunRecordInto listRecord "$listSession" || :
+	if [ -n "$listRecord" ] ; then
+		listStore="${listRecord%/*}"
+	else
+		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+		AgentsToolsSessionStorePathsSessionStoreDirInto listStore "${MMDAPP:-}" || listStore="/nonexistent/.local/agents/sessions"
+		listStore="$listStore/$listSession"
+	fi
+	## A subagent keeps its own list in the caller's own session: its member's list of another session is that session's.
+	if [ -n "${harnessCallerAgent:-}" ] && [ "$3" = "${harnessAgent:-}" ] ; then
+		case "$2" in "${harnessCheckListSession:-}"|"${MDAT_SESSION_ID:-}"|"${MDAT_SPAWN_SESSION_ID:-}"|"${harnessSessionId:-}") listStore="$listStore/subagents/$harnessCallerAgent" ;; esac
+	fi
+	printf -v "$1" '%s/%s.checklist.md' "$listStore" "$3"
+	return 0
+}
+
