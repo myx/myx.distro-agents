@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitMentionsAddressedAsksBody.decl.include -- one addressed-ask record read, sharing its locals.
+
+AgentsToolsMemberWaitMentionsAddressedAsksBody(){
+		askFront=0 askPending="" askTo="" askOwner="" askTs="" askChannel="" askThread="" askQuestion="" askWant=""
+		{ while IFS= read -r askLine || [ -n "$askLine" ] ; do
+			case "$askFront" in
+				0) [ "$askLine" = --- ] || break ; askFront=1 ; continue ;;
+				1)
+					case "$askLine" in
+						---) askFront=2 ;;
+						*"status: reply-pending"*) askPending=1 ;;
+						'address-to: '*) askTo="${askLine#address-to: }" ;;
+						'owner: '*) askOwner="${askLine#owner: }" ;;
+						'question-ts: '*) askTs="${askLine#question-ts: }" ;;
+						'channel: '*) askChannel="${askLine#channel: }" ;;
+						'thread-ts: '*) askThread="${askLine#thread-ts: }" ;;
+					esac
+					continue
+				;;
+			esac
+			case "$askLine" in
+				'# '*Question*) [ -n "$askQuestion" ] || askWant=1 ;;
+				*[![:space:]]*) [ -z "$askWant" ] || { askQuestion="$askLine" ; askWant="" ; break ; } ;;
+			esac
+		done ; } 2> /dev/null < "$askFile"
+		[ -n "$askPending" ] || return 0
+		case " $askTo " in *" $askMember "*) ;; *) return 0 ;; esac
+		[ "$askOwner" != "$askMember" ] || return 0
+		case "$askTs" in [[:digit:]]*.[[:digit:]]*) ;; *) return 0 ;; esac
+		if [ -n "$askFloor" ] && ! AgentsToolsMemberWaitCoreTsNewer "$askTs" "$askFloor" ; then
+			case "$askShownList" in *" ${askFile##*/} "*) return 0 ;; esac
+		fi
+		printf '# in %s:%s\n' "$askChannel" "$askThread"
+		printf '%s | %s | [ask: %s] %s\n' "$askTs" "$askOwner" "${askFile##*/}" "${askQuestion:0:300}"
+}

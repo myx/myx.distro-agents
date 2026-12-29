@@ -1,5 +1,5 @@
 ## AgentsRigPortalAsksFrame.awk -- the rows of AgentsRigPortalAsksRows.awk, newest first, as the frame `asks` of the rig portal: {items, more}, the page asked for, 50 a page.
-## items [{id, kind, title, text, asked, state, answer, answered, by}]. ASKS_AFTER in the environment names the ask the page comes after, and exit 3 says no row is that ask.
+## items [{id, kind, title, text, asked, state, answer, answered, by, isSeen}]. ASKS_AFTER in the environment names the ask the page comes after, and exit 3 says no row is that ask.
 ## Use as `LC_ALL=C awk -f AgentsRigPortalAsksFrame.awk`.
 BEGIN {
 	FS = "\t"
@@ -20,7 +20,7 @@ END {
 		printf "%s{", ( rowAt > 1 ? "," : "" )
 		## the fields stand in the rows as JSON has them
 		for ( nameAt = 1 ; nameAt <= 9 ; nameAt++ ) { printf "%s\"%s\":\"%s\"", ( nameAt > 1 ? "," : "" ), itemNames[nameAt], rowFields[nameAt + 1] ; }
-		printf "}"
+		printf ",\"isSeen\":%s}", ( rowFields[11] == "yes" ? "true" : "false" )
 	}
 	printf "],\"more\":%s}}\n", ( hasMore ? "true" : "false" )
 }

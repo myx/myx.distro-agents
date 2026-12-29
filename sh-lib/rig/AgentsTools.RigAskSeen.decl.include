@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.RigAskSeen.decl.include -- keeps that a person has read the answer to an ask of theirs, for the rig portal and the console. AgentsToolsRigAskRows says it with each ask.
+## Status 1 refuses, with the reason on stderr. The caller has loaded AgentsContext.UseAgentsTools.exec.include and has `set +u`.
+if ! type AgentsToolsRigAskSeen > /dev/null 2>&1 ; then
+	AgentsToolsRigAskSeen(){ ## the account of the person, the id of the ask
+		local seenRows seenState
+		type AgentsToolsRigAskRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskRows.decl.include" || return 2
+		seenRows="$( AgentsToolsRigAskRows "$1" )" || return 2
+		seenState="$( SEEN_ASK="$2" awk -F '\t' '$1 == "row" && $2 == ENVIRON["SEEN_ASK"] { print $7 "/" $11 ; }' <<< "$seenRows" )" || return 2
+		case "$seenState" in
+			answered/yes) return 0 ;;
+			answered/no) ;;
+			"") echo "no such ask" >&2 ; return 1 ;;
+			*) echo "it has no answer yet" >&2 ; return 1 ;;
+		esac
+		mkdir -p "$MMDAPP/.local/agents/rig-portal/asks-seen" || return 2
+		printf '%s\n' "$2" >> "$MMDAPP/.local/agents/rig-portal/asks-seen/$1.list" || return 2
+	}
+fi

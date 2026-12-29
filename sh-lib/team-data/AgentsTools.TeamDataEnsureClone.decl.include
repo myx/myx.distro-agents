@@ -1,27 +1,26 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-## AgentsTools.TeamDataEnsureClone.decl.include -- a store with no local board is cloned from its remote, once for a process tree, under the clone lock. Sourced, never run; a call of a store that holds content never reads it.
-
-AgentsToolsTeamDataEnsureClone(){ ## where
+AgentsToolsTeamDataEnsureClone(){
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	[ ! -e "$MDAT_DATA_ROOT/.git" ] || return 0
 	if [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2> /dev/null )" ] ; then
 		return 0
 	fi
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataGate.decl.include"
 	AgentsToolsTeamDataGateOpen || return 0
 	[ -z "${MDAT_TEAM_DATA_CLONE_TRIED:-}" ] || return 0
 	local cloneRemote="" cloneLock=""
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
 	cloneRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
 	[ -n "$cloneRemote" ] || return 0
 	export MDAT_TEAM_DATA_CLONE_TRIED=1
-	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.LocalLock.decl.include"
 	if ! AgentsToolsLocalLockTakeInto cloneLock "team-data-clone" 30 "the team-data clone" ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $1: another writer holds the team-data clone lock, so this one did not clone" >&2
 		return 0
 	fi
-	type AgentsToolsTeamDataEnsureCloneLocked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataEnsureCloneLocked.decl.include"
+	type AgentsToolsTeamDataEnsureCloneLocked > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataEnsureCloneLocked.decl.include"
 	AgentsToolsTeamDataEnsureCloneLocked "$1" "$cloneRemote"
 	AgentsToolsLocalLockGive "$cloneLock"
 	return 0

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-##
 
-AgentsToolsMemberWorkspaceRoot(){ ## variable, workspace path
+AgentsToolsMemberWorkspaceRoot(){
 	case "${MDAT_SKILLSET_ROOT:-}" in
 		''|"${MMDAPP%/}/.local/agents/members") printf -v "$1" '%s' "${2%/}/.local/agents/members" ;;
 		*) printf -v "$1" '%s' "$MDAT_SKILLSET_ROOT" ;;

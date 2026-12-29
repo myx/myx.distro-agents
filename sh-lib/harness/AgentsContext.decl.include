@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+
+agentsContextRestPath="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContextRest.decl.include"
 
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 export PYTHONDONTWRITEBYTECODE=1
@@ -13,41 +15,7 @@ fi
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
 export MDLT_ORIGIN
 
-AgentsContextSystem(){
-	type DistroSystemContext >/dev/null 2>&1 && return 0
-	local keptDetail="${MDSC_DETAIL:-}" keptInmode="${MDSC_INMODE:-}" keptSource="${MDSC_SOURCE:-}" keptCached="${MDSC_CACHED:-}" keptOutput="${MDSC_OUTPUT:-}" keptOption="${MDSC_OPTION:-}"
-	. "$MDLT_ORIGIN/myx/myx.distro-system/sh-lib/SystemContext.include" '' 2> /dev/null || { echo "⛔ ERROR: AgentsContextSystem: SystemContext.include did not load from $MDLT_ORIGIN" >&2 ; return 1 ; }
-	MDSC_DETAIL="$keptDetail" MDSC_INMODE="$keptInmode" MDSC_SOURCE="$keptSource" MDSC_CACHED="$keptCached" MDSC_OUTPUT="$keptOutput" MDSC_OPTION="$keptOption"
-}
 
-Agents(){
-	if [[ -n "$COMP_LINE" || -n "$COMP_WORDS" ]] && [ "${1#--completion}" = "$1" ]; then
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsole.CompletionFunction.exec.include"
-		return 0
-	fi
-	case "$1" in
-		''|--*)
-			( set -e ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsole.exec.include" "$@" )
-			return 0
-		;;
-	esac
-	local distroCommand="$1" ; shift
-	if ! declare -F "${distroCommand%.fn.sh}" >/dev/null ; then
-		if command -v "${distroCommand%.fn.sh}.fn.sh" >/dev/null 2>&1; then
-			. "${distroCommand%.fn.sh}.fn.sh"
-		elif ! type "${distroCommand%.fn.sh}" >/dev/null 2>&1 ; then
-			echo "⛔ ERROR: unknown command: ${distroCommand%.fn.sh}" >&2
-			set +e ; return 1
-		fi
-	fi
-
-	set +e ; "${distroCommand%.fn.sh}" "$@" || {
-		EXITCODE=$?
-		echo "⛔ ERROR: exited with error status ($EXITCODE)" >&2
-		set +e ; return $EXITCODE
-	}
-	return 0
-}
 
 AgentsContext(){
 	case "$1" in
@@ -56,13 +24,13 @@ AgentsContext(){
 				--init-variables|--run-from-detect)
 					if [ -z "$MDLT_ORIGIN" ] || [ -z "$MDLT_OPTION" ] ; then
 						[ -z "$MDSC_DETAIL" ] || echo "AgentsContext: input spec: $1" >&2
-						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.exec.include"
+						. "$agentsLib/harness/AgentsContext.SetInputSpec.exec.include"
 					fi
 				;;
 				*)
 					AgentsContext --is-spec-option "$1" || return 0
 					[ -z "$MDSC_DETAIL" ] || echo "AgentsContext: input spec: $1" >&2
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.exec.include"
+					. "$agentsLib/harness/AgentsContext.SetInputSpec.exec.include"
 				;;
 			esac
 			return 0
@@ -89,6 +57,16 @@ AgentsContext(){
 	esac
 }
 
+AgentsContextSystem(){
+	. "$agentsContextRestPath" || return $?
+	AgentsContextSystem "$@"
+}
+
+Agents(){
+	. "$agentsContextRestPath" || return $?
+	Agents "$@"
+}
+
 while true ; do
 	case "$1" in
 		'')
@@ -107,7 +85,7 @@ while true ; do
 		--run-from-*|--init-*)
 			if AgentsContext --is-spec-option "$1" ; then
 				[ -n "$MDSC_DETAIL" ] && echo "AgentsContext: input spec: $1" >&2
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.exec.include"
+				. "$agentsLib/harness/AgentsContext.SetInputSpec.exec.include"
 				shift
 				continue
 			fi
@@ -116,3 +94,4 @@ while true ; do
 	esac
 	return 0
 done
+

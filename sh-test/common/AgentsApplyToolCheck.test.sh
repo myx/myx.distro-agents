@@ -286,6 +286,13 @@ printf 'myx/p/d/a.sh: no line fails a check\nFINDINGS: 0\nVERDICT: PASS\nHanded 
 rigFresh ; rigOp "$rigTmp/late.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/late.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a PASS followed by the closing line of a handback: the review ends 0, is kept under the diff's checksum with the verdict last, and the apply goes through" \
 	"$( cat "$rigTmp/late.review.rc" ):$( [ "$( cksum < "$rigScratch/review.diff" )" = "$( LC_ALL=C sed -n 1p "$rigScratch/review.txt" )" ] && printf same || printf differ ):$( sed -n '$p' "$rigScratch/review.txt" ):$( cat "$rigTmp/late.out.rc" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "0:same:VERDICT: PASS:0:1"
+printf 'myx/p/d/a.sh: no line fails a check\nFINDINGS: 0 VERDICT: PASS\n' > "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/inline.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/inline.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a VERDICT: PASS ending a findings line: the review ends 0, is kept under the diff's checksum, and the apply goes through" \
+	"$( cat "$rigTmp/inline.review.rc" ):$( [ "$( cksum < "$rigScratch/review.diff" )" = "$( LC_ALL=C sed -n 1p "$rigScratch/review.txt" )" ] && printf same || printf differ ):$( sed -n '$p' "$rigScratch/review.txt" ):$( cat "$rigTmp/inline.out.rc" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "0:same:FINDINGS: 0 VERDICT: PASS:0:1"
+printf 'a.sh:2: a bare name\nFINDINGS: 1 VERDICT: RETURN\n' > "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/inlineret.review" review --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a VERDICT: RETURN ending a findings line: the review ends 4" "$( cat "$rigTmp/inlineret.review.rc" ):$( sed -n '$p' "$rigScratch/review.txt" )" "4:FINDINGS: 1 VERDICT: RETURN"
 printf 'a.sh:2: a bare name\nFINDINGS: 1\nVERDICT: RETURN\nHanded back; waiting for further instructions.\n' > "$rigStub.reply"
 rigFresh ; rigOp "$rigTmp/lateret.review" review --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a RETURN followed by the closing line of a handback ends 4" "$( cat "$rigTmp/lateret.review.rc" )" 4

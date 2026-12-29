@@ -1,84 +1,27 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-##
 
 if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
-	AgentsToolsActingMemberInto(){ ## variable
+	AgentsToolsActingMemberInto(){
 		local actingName="${MDAT_SPAWN_AGENT:-${harnessAgent:-}}" actingRecord actingStore actingRoutine actingHome="" actingOne=0
 		if [ -z "$actingName" ] && [ -z "${MDAT_SESSION_ID:-}${MDAT_SPAWN_SESSION_ID:-}${harnessSessionId:-}${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 			printf -v "$1" '%s' "$actingName"
 			return 0
 		fi
-		if [ -z "$actingName" ] && [ -n "${MMDAPP:-}" ] ; then
-			case "${MDAT_SESSION_ID:-}" in
-				''|*/*|.|..) ;;
-				*)
-					if [ -f "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID/rig-client.session" ] ; then
-						type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
-						AgentsToolsRigSessionRead "$MDAT_SESSION_ID" && actingName="$rssIdentity"
-						[ -z "$actingName" ] || [ -z "${MDAT_RIG_ACTS_AS:-}" ] || actingName="$MDAT_RIG_ACTS_AS"
-					fi
-				;;
-			esac
-		fi
-		if [ -z "$actingName" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] ; then
-			case "$MDAT_SPAWN_SESSION_ID" in
-				*/*|.|..) ;;
-				*)
-					type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-					AgentsToolsSessionStoreSessionRunRecordInto actingRecord "$MDAT_SPAWN_SESSION_ID" || :
-					for actingRecord in ${actingRecord:+"$actingRecord"} ; do
-						[ -f "$actingRecord" ] || continue
-						type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-						actingName="$( AgentsToolsFrontmatterKey "$actingRecord" owner )" || :
-						[ -z "$actingName" ] || break
-					done
-				;;
-			esac
-		fi
-		if [ -z "$actingName" ] && [ -n "${MMDAPP:-}" ] ; then
-			actingStore="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-			case "$actingStore" in
-				''|*/*|.|..) ;;
-				*)
-					type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-					type AgentsToolsRoutineRootHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.decl.include"
-					type AgentsToolsRootSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.RootSession.decl.include"
-					AgentsToolsRootSessionMemberInto actingName "$actingStore" || :
-					for actingHome in "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" "$MMDAPP" ; do
-						[ -z "$actingName" ] || break
-						AgentsToolsSessionStoreSessionKnownIn "$actingHome" "$actingStore" || continue
-						if AgentsToolsRoutineRootHarnessInto actingRoutine "$actingStore" "$actingHome" ; then
-							actingName="${actingRoutine%%.*}"
-							break
-						fi
-						type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
-						type AgentsSessionSoleChecklistMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSoleChecklistMemberInto.decl.include"
-						AgentsSessionSoleChecklistMemberInto actingName "$actingHome" "$actingStore" || actingOne=$?
-						[ "$actingOne" != 1 ] || continue
-						break
-					done
-				;;
-			esac
-		fi
-		printf -v "$1" '%s' "$actingName"
+		type AgentsToolsActingMemberIntoRest > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMemberIntoRest.decl.include" || return $?
+		AgentsToolsActingMemberIntoRest "$1"
 	}
 	AgentsToolsActingMember(){
 		local actingOut=""
 		AgentsToolsActingMemberInto actingOut
 		printf '%s' "$actingOut"
 	}
-	AgentsToolsActingMemberCheck(){ ## named member, operation
+	AgentsToolsActingMemberCheck(){
 		local checkActing=""
 		AgentsToolsActingMemberInto checkActing
 		[ -n "$checkActing" ] && [ "$checkActing" != "$1" ] || return 0
-		if [ "$checkActing" = magic-coordinator ] ; then
-			case " slack-read slack-send-message slack-react email-send email-mark-seen jira-board-list jira-board-read jira-board-issue-search jira-sprint-list jira-sprint-issue-search jira-issue-read confluence-space-list confluence-page-read " in
-				*" $2 "*) return 0 ;;
-			esac
-		fi
-		type AgentsToolsCallerRefusalId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-		echo "$MDSC_CMD: $2: ⛔ ERROR: this session acts as $checkActing, so it cannot act as $1 -- nothing was done: ask $1 to run it, or the session's magic-coordinator to spawn one that acts as $1.$( AgentsToolsCallerRefusalId "$checkActing" "$2" "acts as $checkActing, named $1" )" >&2
-		return 1
+		type AgentsToolsActingMemberCheckRest > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMemberCheckRest.decl.include" || return $?
+		AgentsToolsActingMemberCheckRest "$@"
 	}
 fi

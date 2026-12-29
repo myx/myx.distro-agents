@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-
-## AgentsTools.MemberWaitOptions.exec.include -- the wait's simple mode, timeout and session options; any other option loads the full parser.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 while [ $# -gt 0 ] ; do
 	case "$1" in
@@ -36,7 +35,7 @@ while [ $# -gt 0 ] ; do
 			shift
 		;;
 		*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitOptionsFull.exec.include" || return $?
+			. "$agentsLib/wait/AgentsTools.WaitOptionsFull.exec.include" || return $?
 			break
 		;;
 	esac

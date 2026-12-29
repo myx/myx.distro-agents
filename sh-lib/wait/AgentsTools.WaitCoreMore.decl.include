@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-## AgentsTools.WaitCoreMore.decl.include -- the Wait core helpers loaded only when a call reaches for one.
-
-AgentsToolsWaitCoreMore_Do(){ ## variable, pending id
-	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include" || return 1
+AgentsToolsWaitCoreMore_Do(){
+	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$agentsLib/questions/AgentsTools.PendingPaths.decl.include" || return 1
 	AgentsToolsPendingPathsRecordPathInto "$1" "$2" 2> /dev/null || printf -v "$1" '%s' "${MMDAPP:-/nonexistent}/.local/agents/pending/$2.md"
 }
 
 
-AgentsToolsWaitCoreMore_TsNewerDo(){ ## candidate, floor
+AgentsToolsWaitCoreMore_TsNewerDo(){
 	local tsNewerSec="${1%%.*}" tsFloorSec="${2%%.*}" tsNewerFrac="" tsFloorFrac=""
 	case "$1" in *.*) tsNewerFrac="${1#*.}" ;; esac
 	case "$2" in *.*) tsFloorFrac="${2#*.}" ;; esac
@@ -22,13 +21,13 @@ AgentsToolsWaitCoreMore_TsNewerDo(){ ## candidate, floor
 }
 
 
-AgentsToolsWaitCoreMore_EmptyDo(){ ## file
+AgentsToolsWaitCoreMore_EmptyDo(){
 	[ -f "$1" ] && [ ! -s "$1" ] && return 0
 	: > "$1"
 }
 
 
-AgentsToolsWaitCoreMore_PutDo(){ ## file, text
+AgentsToolsWaitCoreMore_PutDo(){
 	local putOld=""
 	if [ -f "$1" ] ; then
 		IFS= read -r -d '' putOld < "$1" 2> /dev/null || :
@@ -38,7 +37,7 @@ AgentsToolsWaitCoreMore_PutDo(){ ## file, text
 }
 
 
-AgentsToolsWaitCoreMore_BackoffNapIntoDo(){ ## variable, now (epoch), newest activity (epoch)
+AgentsToolsWaitCoreMore_BackoffNapIntoDo(){
 	local napSeconds=5
 	[ "$2" -le "$3" ] || napSeconds=$(( 5 + ( $2 - $3 ) / 20 ))
 	[ "$napSeconds" -le 300 ] || napSeconds=300

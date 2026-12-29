@@ -43,7 +43,10 @@ fi
 ## The gate reads the verdict on the last line of review.txt, so a closing line of the handback after the last verdict line is left off.
 while IFS= read -r reviewLine ; do
 	reviewSeen="$reviewSeen$reviewLine"$'\n'
-	case "$reviewLine" in "VERDICT: PASS"|"VERDICT: RETURN") reviewVerdict="$reviewLine" ; reviewKept="$reviewSeen" ;; esac
+	case "$reviewLine" in
+		"VERDICT: PASS"|*" VERDICT: PASS") reviewVerdict="VERDICT: PASS" ; reviewKept="$reviewSeen" ;;
+		"VERDICT: RETURN"|*" VERDICT: RETURN") reviewVerdict="VERDICT: RETURN" ; reviewKept="$reviewSeen" ;;
+	esac
 done <<< "$reviewReply"
 [ -z "$reviewVerdict" ] || reviewReply="${reviewKept%$'\n'}"
 printf '%s\n%s\n' "$reviewSum" "$reviewReply" > "$applyScratch/review.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.txt" >&2 ; return 1 ; }

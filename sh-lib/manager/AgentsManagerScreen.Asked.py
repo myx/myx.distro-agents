@@ -12,6 +12,15 @@ ASKED_STATES = {"open": "Waiting to be taken up", "taken": "Taken up, no answer 
 FOLDER_WORDS["asked"] = "what you asked the team in the Hub, where it stands, and the answers"
 
 
+## An answer is new until this person says it was read, here or in the rig portal.
+def askedUnread(askedHeld):
+    return askedHeld["state"] == "answered" and askedHeld["seen"] != "yes"
+
+
+def askedWhere(askedHeld):
+    return "Answered, not read" if askedUnread(askedHeld) else ASKED_STATES.get(askedHeld["state"], askedHeld["state"])
+
+
 ## What `--manager-asked-list` printed, a row an ask, the newest first, or the one row that says that nobody is named for the account. Each field of an ask is the inside of a JSON string.
 def askedLevels(readKey, askedLevel, askedText):
     askedRows = []
@@ -19,11 +28,11 @@ def askedLevels(readKey, askedLevel, askedText):
         askedFields = askedLine.split("\t")
         if askedFields[0] == "nobody" and len(askedFields) >= 2:
             askedRows.append(newRow(askedFields[1], "Nobody is named here", "nobody", False, askedFields))
-        elif askedFields[0] == "row" and len(askedFields) >= 10:
-            askedHeld = dict(zip(("id", "kind", "title", "text", "asked", "state", "answer", "answered", "by"), (json.loads('"%s"' % askedField) for askedField in askedFields[1:])))
+        elif askedFields[0] == "row" and len(askedFields) >= 11:
+            askedHeld = dict(zip(("id", "kind", "title", "text", "asked", "state", "answer", "answered", "by", "seen"), (json.loads('"%s"' % askedField) for askedField in askedFields[1:])))
             askedRow = newRow(askedHeld["id"], askedHeld["title"], "asked", False, list(askedHeld.values()))
             askedRow["asked"] = askedHeld
-            askedRow["tail"] = askedHeld["state"]
+            askedRow["tail"] = "not read" if askedUnread(askedHeld) else askedHeld["state"]
             askedRows.append(askedRow)
     return {askedLevel: askedRows}
 
@@ -45,7 +54,7 @@ def askedFocus(state, row):
     askedHeld = row["asked"]
     askedLines = factLines([(factName, factValue) for factName, factValue in (
         ("kind", ASKED_KINDS.get(askedHeld["kind"], askedHeld["kind"])),
-        ("where it stands", ASKED_STATES.get(askedHeld["state"], askedHeld["state"])),
+        ("where it stands", askedWhere(askedHeld)),
         ("asked", askedHeld["asked"]),
         ("answered on", askedHeld["answered"]),
         ("answered by", askedHeld["by"]))], state.viewWidth)
@@ -65,8 +74,21 @@ def askedSummary(state, path, row, form):
     if askedRows[0]["kind"] == "nobody":
         return askedNobody(state, askedRows[0]["id"])
     return tableSummaryLines(state, ("ASKED", "WHAT", "KIND", "WHERE IT STANDS"),
-                             [[held["asked"]["asked"], held["label"], ASKED_KINDS.get(held["asked"]["kind"], held["asked"]["kind"]), ASKED_STATES.get(held["asked"]["state"], held["asked"]["state"])]
+                             [[held["asked"]["asked"], held["label"], ASKED_KINDS.get(held["asked"]["kind"], held["asked"]["kind"]), askedWhere(held["asked"])]
                               for held in askedRows], ("key", "text", "enum", "enum"))
+
+
+## `v` on a new answer: it was read.
+def askedSeen(state, row):
+    askCall(state, "asked-seen", row["id"], callWords("asked-seen", row["id"]), None)
+    return "marked as read: %s" % row["label"]
+
+
+CALLS["asked-seen"] = ["--manager-asked-seen", "{id}"]
+ACTION_HANDLERS["asked-seen"] = askedSeen
+ACTION_FITS["asked-seen"] = lambda state, row: bool(row and row.get("asked") and askedUnread(row["asked"]))
+ACTION_REFUSALS["asked-seen"] = lambda state, row: "it has no answer yet" if row and row.get("asked") and row["asked"]["state"] != "answered" else "it is for an answer that is not read"
+ACTION_ANSWERS["asked-seen"] = lambda text, about, width: ("the mark", [], "marked as read")
 
 
 ## ---- the plugin: `What I Asked` ----
@@ -78,4 +100,8 @@ registerPlugin({
     "summaries": {"@activity/asked": {"lines": "askedSummary"}},
     "focus": {"@activity/asked": "askedFocus"},
     "reads": {"list:@activity/asked": {"operation": ["--manager-asked-list"], "rows": "asked"}},
+    "commands": (
+        {"name": "askedseen", "keys": ("v",), "menu": ("view", 3), "label": "~M~ark as read", "status": "Read", "window": "list", "views": ("@activity/asked",),
+         "for": "a new answer", "on": ("@activity/asked:asked",), "does": ("action", "asked-seen"), "calls": ("asked-seen",)},
+    ),
 })

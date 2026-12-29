@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+## AgentsTools.CommsResolveTargetAddressTail.decl.include -- the resolved target message-ts check and output, sharing its locals.
+
+AgentsToolsCommsResolveTargetAddressTail(){
+	## The message, after a named conversation or an id alike, is a ts as Slack gives it (seconds, a dot, then digits); anything else names no message (refused, rc 3), none at all is the conversation itself.
+	case "$freshThreadTs" in
+		''|*[0-9].[0-9]*) ;;
+		*) freshThreadTs="not-a-ts:$freshThreadTs" ;;
+	esac
+	case "$freshThreadTs" in
+		*[!0-9.]*|*.*.*)
+			printf "'%s' names no message: '%s' is not a message ts. Pass the ts of the message as Slack gives it, such as 1700000000.000100, after the conversation: <channel>:<ts>.\n" "$1" "${freshTarget#*:}"
+			return 3
+		;;
+	esac
+	printf 'CHANNEL=%s\nTHREAD_TS=%s\n' "$freshClientMark$freshChannel" "$freshThreadTs"
+	[ -z "$freshParent" ] || printf 'PARENT_SESSION_ID=%s\n' "$freshParent"
+	return 0
+}

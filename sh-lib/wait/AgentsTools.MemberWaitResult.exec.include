@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-##
 
 		local collectAll="" collectAt=0 collectOne waitLostHit waitEnd waitElapsed waitNeverRead="" waitOneSource waitOneIndex=0 seenFailed="" owedSource
 		local headerThread="" waitBoundText waitPollText waitUnseenFile
-		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
-		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWait.decl.include"
+		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"
 
 		if [ -n "$waitCollect" ] && [ "$waitOutcome" != "LOST" ] ; then
-			type AgentsToolsWaitResultCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitResultCollect.exec.include" || return $?
+			type AgentsToolsWaitResultCollect > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultCollect.exec.include" || return $?
 			AgentsToolsWaitResultCollect
 		fi
 
 		if [ "$waitOutcome" = "RECEIVED" ] ; then
-			type AgentsToolsWaitResultReceived > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitResultReceived.exec.include" || return $?
+			type AgentsToolsWaitResultReceived > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultReceived.exec.include" || return $?
 			AgentsToolsWaitResultReceived
 		fi
-		[ "$waitOutcome" != "LOST" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitLostEnd.exec.include" || return $?
+		[ "$waitOutcome" != "LOST" ] || . "$agentsLib/wait/AgentsTools.MemberWaitLostEnd.exec.include" || return $?
 
 		waitEnd=$(( waitStart + SECONDS - waitSecs0 ))
 		waitElapsed=$(( waitEnd - waitStart ))
@@ -27,40 +27,28 @@
 		done
 
 		if [ -n "$waitCollect" ] ; then
-			type AgentsToolsWaitResultCollectPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitResultCollectPointer.exec.include" || return $?
+			type AgentsToolsWaitResultCollectPointer > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultCollectPointer.exec.include" || return $?
 			AgentsToolsWaitResultCollectPointer
 		fi
 
 		if [ "$waitOutcome" = "RECEIVED" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCommit.exec.include" || return $?
+			. "$agentsLib/wait/AgentsTools.MemberWaitCommit.exec.include" || return $?
 		fi
 		AgentsToolsMemberWait || echo "# NOTE: the state of this wait could not be stored under $waitStateDir, so --wait-continue will not find it." >&2
 
 		if [ "$waitOutcome" = "RECEIVED" ] && { [ -n "$waitMode" ] || [ -n "$waitCollect" ] ; } ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSeen.exec.include" || return $?
+			. "$agentsLib/wait/AgentsTools.MemberWaitSeen.exec.include" || return $?
 		fi
 
 		echo "WAIT-RESULT: $waitOutcome"
-		[ -z "$waitMode" ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatchPrint.exec.include"
+		[ -z "$waitMode" ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$agentsLib/wait/AgentsWaitDutyDispatchPrint.exec.include"
 		[ -z "$waitMode" ] || echo "WAIT-MODE: ${waitReplace:-$waitMode}"
 		[ -z "$seenFailed" ] || echo "# ERROR: the seen reaction (eyes) failed on ${seenFailed% }, so those messages show no sign that they were read"
 		[ -z "$waitNeverRead" ] || echo "WAIT-NEVER-READ: ${waitNeverRead% }"
 		[ -z "$waitPermissionErrors" ] || printf '%s' "$waitPermissionErrors" | awk 'NF { print "WAIT-SOURCE-ERROR: " $0 ; }'
 		if [ -n "$waitMode" ] ; then
-			echo "# filters: sources=${waitSources% } floors=${waitFloorsUsed% } addressee=${waitAddressee% } include-own=$waitIncludeOwn"
-			if [ "$waitMode" = "default" ] ; then
-				headerThread=""
-				if [ -n "${MDAT_SESSION_ID:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}${MDAT_SESSION_THREAD:-}" ] ; then
-					type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
-					headerThread="$( AgentsToolsSessionCurrentThreadFind )" || :
-				fi
-				if [ -n "$headerThread" ] ; then
-					echo "# session thread: $headerThread, the one on record for this session"
-				else
-					echo "# session thread: none on record for this session, so it reads a team conversation only where its routine or its call names one"
-				fi
-			fi
-			echo "# reactions: $reactSummary"
+			type AgentsToolsMemberWaitResultMode > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultMode.decl.include" || return $?
+			AgentsToolsMemberWaitResultMode
 		fi
 		echo "# member: $memberName"
 		echo "# sources: ${waitSources% }"
@@ -83,13 +71,13 @@
 
 		case "$waitOutcome" in
 			RECEIVED)
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitArrivals.exec.include" || return $?
+				. "$agentsLib/wait/AgentsTools.MemberWaitArrivals.exec.include" || return $?
 				AgentsToolsMemberWait || { AgentsToolsMemberWaitFolderEnd ; return 0 ; }
 			;;
 		esac
 
 		case " ${waitSources:-} " in
-			*" dms:"*|*" mentions:"*|*" tagged:"*|*" inbox:"*|*" inquiries:"*|*" slack:"*) [ -z "$waitMode" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitOwed.exec.include" ;;
+			*" dms:"*|*" mentions:"*|*" tagged:"*|*" inbox:"*|*" inquiries:"*|*" slack:"*) [ -z "$waitMode" ] || . "$agentsLib/wait/AgentsTools.MemberWaitOwed.exec.include" ;;
 		esac
 		[ -z "$waitDirKept" ] || [ "${agentsWaitConvSeen:-}" = "$waitSeenBefore" ] || printf '%s\n' "${agentsWaitConvSeen:-}" > "$waitStateDir/work.$memberName/seen.txt" 2> /dev/null || :
 		AgentsToolsMemberWaitFolderEnd

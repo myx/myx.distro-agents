@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitMentionsClient.decl.include -- a branch body of AgentsTools.MemberWaitMentions.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitMentionsClient(){
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+			## The client conversations are its DMs, read by `dms:` where the wait carries it.
+			case " ${agentsWaitCoverSources:-} " in
+				*" dms:$probeMember "*) ;;
+				*) probeClientConvs="$( AgentsToolsConfigOption "$probeMember" --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || : ;;
+			esac
+	for probeClientConv in ${probeClientConvs//,/ } ; do
+		probeParts=$(( probeParts + 1 ))
+		type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
+		if AgentsToolsMemberWaitSlackReadRendered "$probeMember" "client:$probeClientConv" conversation "$probeFloor" "$probeOut.client" ; then
+			type AgentsToolsMemberWaitSlackTaggedPart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackTaggedPart.decl.include"
+			probePart="$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "client:$probeClientConv" "" "$probeFloor" "$probeOut.client" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
+			[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
+		else
+			probeFailed=$(( probeFailed + 1 ))
+		fi
+	done
+}

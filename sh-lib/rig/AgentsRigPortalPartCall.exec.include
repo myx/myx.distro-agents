@@ -8,7 +8,7 @@
 ## The log says for whom or for what a write was made, by the value of the field a `subject` row names, or by the text `subject` of the answer once done.
 ## Any other failure is a fault, and its text goes to the log of the service alone: a program that breaks ends with 1 by itself, and its text names paths of the host.
 ## One who looks at the person makes no call that writes, for the reason in `person.looker.why` where there is one. A write is logged before it runs and after, with the line of the part (AgentsToolsRigPortalLog).
-local partWanted partCall partRows partKind partId partFirst partSecond partRest partPath="" partTier="" partMode="" partCut=$'\n' partWho partLooker partRole partName partInput partAnswer partStart partNote="" partState=done partRc=0 partSubjectField="" partSubject="" partNamed
+local partWanted partCall partRows partKind partId partFirst partSecond partRest partPath="" partTier="" partMode="" partCut=$'\n' partClosed="" partWho partLooker partRole partName partInput partAnswer partStart partNote="" partState=done partRc=0 partSubjectField="" partSubject="" partNamed
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 partWanted="$( AgentsToolsRigPortalField arguments.part )" partCall="$( AgentsToolsRigPortalField arguments.call )" partWho="$( AgentsToolsRigPortalField person.account )"
 case "$partWanted" in ''|*[!a-z0-9-]*) echo "no such part" >&2 ; return 1 ;; esac
@@ -25,6 +25,7 @@ while IFS=$'\t' read -r partKind partId partFirst partSecond partRest ; do
 		"call:$partCall") partMode="$partSecond" ;;
 		"cut:$partCall") partCut+="$partSecond"$'\n' ;;
 		"subject:$partCall") partSubjectField="$partSecond" ;;
+		closed:*) partClosed+="$partFirst"$'\n' ;;
 	esac
 done <<< "$partRows"
 ## a part or a call the person may not use is answered as one that does not exist
@@ -66,6 +67,6 @@ case "$partRc" in
 	;;
 	*) return 2 ;;
 esac
-## a column the person may not see never leaves the rig
-[ "$partCut" = $'\n' ] || partAnswer="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartCut.py" "$partCut" <<< "$partAnswer" )" || return 2
+## a column the person may not see, and what leads to a call closed to them, never leave the rig
+[ "$partCut$partClosed" = $'\n' ] || partAnswer="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartCut.py" "$partCut" "$partClosed" <<< "$partAnswer" )" || return 2
 printf '{"command":"part-result","arguments":%s}\n' "$partAnswer"

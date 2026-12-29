@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitDmsClient.decl.include -- a branch body of AgentsTools.MemberWaitDms.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitDmsClient(){
+			probeText=""
+			rm -f "$probeOut.newest"
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+			probeClientConvs="$( AgentsToolsConfigOption "$probeMember" --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
+			for probeClientConv in ${probeClientConvs//,/ } ; do
+				probeParts=$(( probeParts + 1 ))
+				type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
+				if AgentsToolsMemberWaitSlackReadRendered "$probeMember" "client:$probeClientConv" conversation "$probePointer" "$probeOut.client" ; then
+					type AgentsToolsMemberWaitSlackTaggedPart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackTaggedPart.decl.include"
+					probeText="$probeText$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "client:$probeClientConv" "" "$probePointer" "$probeOut.client" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
+				else
+					probeFailed=$(( probeFailed + 1 ))
+				fi
+			done
+}

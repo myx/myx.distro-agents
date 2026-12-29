@@ -574,6 +574,7 @@ case "$1" in
 			rpRoster="" ; rpRosterFile="" ; rpKey="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 			rpChannel=""
 			type AgentsToolsMemberWaitDms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.decl.include"
+			type AgentsToolsMemberWaitDmsRosterInto > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitDmsExtras.decl.include"
 			[ -z "$rpKey" ] || { AgentsToolsMemberWaitDmsRosterInto rpRosterFile "$rpKey" "$memberName" && IFS= read -r -d '' rpRoster < "$rpRosterFile" ; } 2> /dev/null || :
 			[ -z "$rpRoster" ] || rpChannel="$( LC_ALL=C awk -F '|' -v wantIdentity="identity=$sendIdentity" -v wantParty="counterparty=$sendChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackDmRosterConversation.awk" <<< "$rpRoster" )"
 		;; esac

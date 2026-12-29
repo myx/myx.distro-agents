@@ -103,7 +103,7 @@ for roleWords, wantRole in (({"roleName": "product:rmm2"}, "product:rmm2"), ({"k
 print("-- 2. read back, answered, taken --")
 openData = readAsks("ada")
 check("the ask reads back as open, with every field", openData,
-      {"items": [{"id": FIRST, "kind": "question", "title": "When is the hall lit", "text": "When is the hall lit", "asked": headerOf(firstItem, "date"), "state": "open", "answer": "", "answered": "", "by": ""}], "more": False})
+      {"items": [{"id": FIRST, "kind": "question", "title": "When is the hall lit", "text": "When is the hall lit", "asked": headerOf(firstItem, "date"), "state": "open", "answer": "", "answered": "", "by": "", "isSeen": False}], "more": False})
 ANSWER = "At \"dusk\" \\ not before <b>now</b>.\n\n# Not a title\nПосле заката.\n---\nTheir words:"
 inboxOperation("--answer-inbox-inquiry", FIRST + ".md", "--text", ANSWER)
 answeredItem = itemOf("ada", FIRST)
@@ -122,7 +122,7 @@ time.sleep(1.1)
 HARD = ask("ada", "tier-contact", text=WORDS)
 hardItem = itemOf("ada", HARD)
 check("quotes, backslash, HTML, Russian, several lines and the marks of an item come back unchanged", [hardItem.get(fieldName) for fieldName in ("state", "title", "text")], ["open", WORDS.split("\n")[0], WORDS])
-check("an item holds these fields and no other", sorted(hardItem), ["answer", "answered", "asked", "by", "id", "kind", "state", "text", "title"])
+check("an item holds these fields and no other", sorted(hardItem), ["answer", "answered", "asked", "by", "id", "isSeen", "kind", "state", "text", "title"])
 time.sleep(1.1)
 BLANKS = ask("ada", "tier-contact", text="\n\nAfter two empty lines")
 check("empty lines before the words are kept, and the title is the first line with words", [itemOf("ada", BLANKS).get(fieldName) for fieldName in ("title", "text")], ["After two empty lines", "\n\nAfter two empty lines"])
@@ -199,11 +199,15 @@ class SocketClient:
                 return frameData
 
     def notice(self, commandName):
-        ## the arguments of the next notification of that name
-        while True:
+        ## the arguments of the next notification of that name, or nothing after ten seconds. The answer of an ask ends the wait where none comes
+        endMoment = time.time() + 10
+        while time.time() < endMoment:
+            self.webSocket.sendText(json.dumps({"sequence": -1, "command": "setup-read", "arguments": {}}))
             frameData = json.loads(self.webSocket.receiveMessage())
             if frameData["sequence"] == 0 and frameData["command"] == commandName:
                 return frameData["arguments"]
+            time.sleep(0.05)
+        return None
 
 
 def signIn(portNumber, accountName):
@@ -244,6 +248,8 @@ try:
     otherClient = signIn(portNumber, "ada")
     check("one who looks as another person cannot say it was read", refusalOf(ivyClient.ask("ask-seen", {"ask": FIRST})), ("notify-error", "you only look here"))
     check("what names no ask is refused", [refusalOf(adaClient.ask("ask-seen", askArguments))[1] for askArguments in ({}, {"ask": 7}, {"ask": "../gone"}, {"ask": "inquiry-" + "a" * 400})], ["no such ask"] * 4)
+    check("one with no answer cannot be read, so that its answer is new when it comes", refusalOf(adaClient.ask("ask-seen", {"ask": TAKEN}))[1], "it has no answer yet")
+    check("the ask of another person is refused like one that is not there", refusalOf(adaClient.ask("ask-seen", {"ask": OTHER}))[1], "no such ask")
     check("the asker says it was read, twice too", [refusalOf(adaClient.ask("ask-seen", {"ask": FIRST})) for _ in range(2)], [("command-done", None)] * 2)
     check("another window of the same person is told", otherClient.notice("notify-ask-seen"), {"ask": FIRST})
     check("it is read in each window", [seenOf(adaClient), seenOf(otherClient)], [{FIRST: True}] * 2)

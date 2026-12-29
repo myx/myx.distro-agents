@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+
+## AgentsTools.CommsSlackRest.decl.include -- the paging, bounded-read and formatting helpers of CommsSlack, loaded on first call.
+
+## Reads a conversation to its end into the caller's `pagedPages`, a page an element; rc 1, nothing partial, where it cannot (MAGIC.md).
+AgentsToolsCommsSlack(){
+	local pagedMember="$1" pagedApi="$2" pagedTarget="$3" pagedIdentity="$4"
+	local pagedThreadTs="$5" pagedOldest="$6" pagedContext="$7"
+	local pagedUntil="$8" pagedCounterparty="$9"
+	local pagedSize pagedMax pagedSingleCall="false" pagedCursor="" pagedIndex=0 pagedBody="" pagedRc=0 pagedFieldRc=0 pagedHasMore="" pagedPageOldest="" pagedArgs=()
+	## 200 requested, held to 100..999, so page 1 alone covers what a default call returns.
+	pagedSize="${ENV_MAGIC_SWEEP_SLACK_PAGE_SIZE:-200}"
+	case "$pagedSize" in
+		''|*[!0-9]*)	pagedSize=200 ;;
+	esac
+	if [ "$pagedSize" -lt 100 ] ; then pagedSize=100 ; fi
+	if [ "$pagedSize" -gt 999 ] ; then pagedSize=999 ; fi
+	## A bound on a loop whose exit condition is a remote server's own field.
+	pagedMax="${ENV_MAGIC_SWEEP_SLACK_PAGE_MAX:-20}"
+	case "$pagedMax" in
+		''|*[!0-9]*|0)	pagedMax=20 ;;
+	esac
+	## A thread is read in ONE call, at the ceiling: conversations.replies pages backwards and repeats the parent.
+	if [ "$pagedApi" = "conversations.replies" ] ; then
+		pagedSingleCall="true"
+		pagedSize=999
+		pagedUntil=""
+	fi
+	pagedPages=()
+	while : ; do
+		pagedIndex=$(( pagedIndex + 1 ))
+		pagedArgs=( "$pagedMember" --api "$pagedApi" --resolve-target "$pagedTarget" )
+		if [ "$pagedIdentity" = "bot" ] ; then
+			pagedArgs+=( --identity bot )
+		fi
+		if [ -n "$pagedThreadTs" ] ; then
+			pagedArgs+=( --form "ts=$pagedThreadTs" )
+		fi
+		## Positive test on presence: an absent --oldest is "not asked for".
+		if [ -n "$pagedOldest" ] ; then
+			pagedArgs+=( --form "oldest=$pagedOldest" )
+		fi
+		## The counterparty check is a call of its own, so it is asked on page 1 alone.
+		if [ -n "$pagedCounterparty" ] && [ "$pagedIndex" -eq 1 ] ; then
+			pagedArgs+=( --expect-counterparty "$pagedCounterparty" )
+		fi
+		pagedArgs+=( --form "limit=$pagedSize" )
+		if [ -n "$pagedCursor" ] ; then
+			pagedArgs+=( --form "cursor=$pagedCursor" )
+		fi
+		pagedArgs+=( --context "$pagedContext (page $pagedIndex)" )
+		pagedRc=0
+		pagedBody="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${pagedArgs[@]+"${pagedArgs[@]}"} )" || pagedRc=$?
+		if [ "$pagedRc" != "0" ] ; then
+			if [ "$pagedIndex" -gt 1 ] ; then
+				echo "⛔ ERROR: $MDSC_CMD: paged read of $pagedApi $pagedTarget failed on page $pagedIndex of an already-started conversation. Pages 1..$(( pagedIndex - 1 )) were read and are being DISCARDED rather than returned: a prefix returned without its remainder is exactly the silent truncation this read exists to remove." >&2
+			fi
+			return 1
+		fi
+		pagedPages+=( "$pagedBody" )
+		## A thread: one call, and `has_more` decides pass-or-fail, never a merge.
+		if [ "$pagedSingleCall" = "true" ] ; then
+			pagedFieldRc=0
+			pagedHasMore="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v jsonPath=has_more \
+				-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || pagedFieldRc=$?
+			case "$pagedFieldRc" in
+				0|3)	;;
+				*)
+					echo "⛔ ERROR: $MDSC_CMD: read of $pagedApi $pagedTarget: the response body could not be parsed to decide whether the thread was returned whole (field reader rc=$pagedFieldRc). Refusing to treat an unreadable body as a complete thread." >&2
+					return 1
+				;;
+			esac
+			if [ "$pagedHasMore" = "true" ] ; then
+				## What came back is the newest replies, so truncation drops the old end; it is always said.
+				if [ "${ENV_MAGIC_SWEEP_SLACK_THREAD_TRUNCATE_OK:-}" = "true" ] ; then
+					echo "# $MDSC_CMD: read of $pagedApi $pagedTarget: TRUNCATED ON PURPOSE -- this thread has more than $pagedSize replies. What follows is the parent plus the NEWEST $pagedSize of them; replies older than those are NOT in this result and nothing here says what they contain. Accepted because ENV_MAGIC_SWEEP_SLACK_THREAD_TRUNCATE_OK=true was set." >&2
+					return 0
+				fi
+				echo "⛔ ERROR: $MDSC_CMD: read of $pagedApi $pagedTarget: this thread has MORE than $pagedSize replies. What came back is the parent plus the NEWEST $pagedSize -- the endpoint pages backwards -- so the missing part is the OLD end of the thread, not the recent end. It is not cursor-paged here because conversations.replies repeats the thread parent on every page and dropping it needs a JSON edit this family does not do. This read FAILS rather than passing a partial thread off as whole. Set ENV_MAGIC_SWEEP_SLACK_THREAD_TRUNCATE_OK=true to accept the newest $pagedSize instead -- appropriate when a cut-off already puts the old end out of scope -- or read the thread's older part directly." >&2
+				return 1
+			fi
+			return 0
+		fi
+		pagedFieldRc=0
+		pagedCursor="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v jsonPath=response_metadata.next_cursor \
+			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || pagedFieldRc=$?
+		case "$pagedFieldRc" in
+			0)
+				## Present. A present-but-empty cursor is Slack's own "last page".
+			;;
+			3)
+				## Absent: the documented shape of a response with no page after it.
+				pagedCursor=""
+			;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD: paged read of $pagedApi $pagedTarget: page $pagedIndex was fetched but its own body could not be parsed to decide whether another page follows (field reader rc=$pagedFieldRc). Refusing to treat an unreadable body as the end of the conversation." >&2
+				return 1
+			;;
+		esac
+		if [ -z "$pagedCursor" ] ; then
+			return 0
+		fi
+		## Paging stops once a bound is covered; the straddling page is kept whole, so a parent below it is still seen.
+		if [ -n "$pagedUntil" ] ; then
+			pagedPageOldest=""
+			pagedPageOldest="$( printf '%s\n' "$pagedBody" \
+				| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" 2> /dev/null \
+				| awk 'NR == 1 { sub(/ .*/, "") ; print ; }' )" || pagedPageOldest=""
+			## An unreadable page ts is not `covered`: paging goes on, the page cap the backstop.
+			if [ -n "$pagedPageOldest" ] ; then
+				if ! AgentsToolsCommsSlackTsNewerThan "$pagedPageOldest" "$pagedUntil" ; then
+					return 0
+				fi
+			fi
+		fi
+		if [ "$pagedIndex" -ge "$pagedMax" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD: paged read of $pagedApi $pagedTarget stopped at the page cap of $pagedMax pages ($pagedSize per page) with Slack still offering another page. This read FAILS rather than returning what it has: $(( pagedIndex * pagedSize )) messages returned as if they were the whole conversation is the exact silent truncation this paging removes. Raise ENV_MAGIC_SWEEP_SLACK_PAGE_MAX, or give the read a cut-off so it has less to walk." >&2
+			return 1
+		fi
+	done
+}
+## Whether Slack ts $1 is newer than $2: compared as seconds and microseconds, since a double cannot order them.
+AgentsToolsCommsSlackTsNewerThan(){
+	LC_ALL=C awk -v candidateTs="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsToolsSlackTsNewerThan.awk"
+}
+## Runs a read in the background and ends it when our caller has gone or the bound passes; rc 1 then, said (MAGIC.md).
+AgentsToolsCommsSlackReadBounded(){ ## output file, error file, then the command and its arguments
+	local boundOut="$1" boundErr="$2" boundPid boundWatch boundCaller boundRc=0
+	shift 2
+	## ps, not $PPID: a subshell inherits the parent bash recorded at start.
+	boundCaller="$( ps -o ppid= -p $$ 2> /dev/null )" ; boundCaller="${boundCaller// /}"
+	## A disowned reader and a control thread's worker are their own askers: the parent tests stand down, the bound stays.
+	[ "${commsMode:-}" != "--run" ] || boundCaller=""
+	[ -z "${MDAT_SESSION_CONTROL_WORKER:-}" ] || boundCaller=""
+	## A standing thread of the rig (serveFolder is its serve loop's) is its own asker too.
+	[ -z "${serveFolder:-}" ] || boundCaller=""
+	## A parent of 1 already: the asker has gone and the answer would reach nobody.
+	if [ -n "$boundCaller" ] && [ "$boundCaller" = "1" ] ; then
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: a Slack read was not started because the process that asked for it has gone, so its answer would have nobody to reach. Nothing was read." >&2
+		return 1
+	fi
+	"$@" > "$boundOut" 2> "$boundErr" &
+	boundPid=$!
+	## The watch, a process of its own, ends the read at its bound or once its caller has gone; the caller waits on the read itself.
+	(
+		boundEnd=""
+		trap 'boundEnd=yes' TERM
+		exec > /dev/null
+		boundStart="$SECONDS" boundRound=0 boundSleep="" boundWhy=""
+		while kill -0 "$boundPid" 2> /dev/null ; do
+			## A background child of a shell that traps TERM ignores TERM, so the sleep is ended by KILL, and only while wait has not collected it.
+			sleep 1 < /dev/null > /dev/null 2>&1 &
+			boundSleep=$! boundReaped=""
+			[ -n "$boundEnd" ] || { wait "$boundSleep" && boundReaped=yes ; }
+			[ -z "$boundEnd" ] || { [ -n "$boundReaped" ] || kill -KILL "$boundSleep" 2> /dev/null || : ; exit 0 ; }
+			boundRound=$(( boundRound + 1 ))
+			if [ -n "$boundCaller" ] && [ $(( boundRound % 5 )) -eq 0 ] && [ "$( ps -o ppid= -p $$ 2> /dev/null | LC_ALL=C tr -d ' ' )" != "$boundCaller" ] ; then
+				boundWhy="a Slack read was ended because the process that asked for it has gone, so its answer had nobody to reach. Nothing was read."
+			elif [ $(( SECONDS - boundStart )) -ge "${MDAT_SLACK_READ_BOUND_SECONDS:-120}" ] ; then
+				boundWhy="a Slack read was ended at its bound of ${MDAT_SLACK_READ_BOUND_SECONDS:-120} s without finishing. Nothing is known from this call: the read did not complete."
+			fi
+			[ -n "$boundWhy" ] || continue
+			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $boundWhy" >&2
+			## The caller collects the read once TERM ends it and then ends the watch, so KILL goes only to a read that outlived TERM.
+			{ kill -TERM "$boundPid" || : ; sleep 1 ; [ -n "$boundEnd" ] || kill -KILL "$boundPid" || : ; } < /dev/null > /dev/null 2>&1
+			exit 0
+		done
+	) &
+	boundWatch=$!
+	{ wait "$boundPid" || boundRc=$? ; } 2> /dev/null
+	{ kill -TERM "$boundWatch" ; wait "$boundWatch" ; } 2> /dev/null || :
+	## A read the watch ended died of its signal: that is rc 1, the watch has said why.
+	[ "$boundRc" -lt 128 ] || return 1
+	return "$boundRc"
+}
+## One formatter run a page, last page first: the formatter keys messages within one response (MAGIC.md).
+AgentsToolsCommsSlackFormatPagedConversation(){ ## member, the pages read, in arrival order -- each formatted, its voice messages in words
+	local formatMember="$1" formatIndex formatRc=0 formatPage
+	shift
+	formatIndex=$#
+	type AgentsToolsVoiceTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.VoiceTranscript.decl.include"
+	while [ "$formatIndex" -ge 1 ] ; do
+		formatPage="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" \
+			<<< "${!formatIndex}" )" || formatRc=$?
+		if [ "$formatRc" != "0" ] ; then
+			return "$formatRc"
+		fi
+		AgentsToolsVoicePass "$formatMember" <<< "$formatPage" || formatRc=$?
+		if [ "$formatRc" != "0" ] ; then
+			return "$formatRc"
+		fi
+		formatIndex=$(( formatIndex - 1 ))
+	done
+	return 0
+}

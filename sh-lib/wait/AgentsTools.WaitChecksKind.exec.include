@@ -1,79 +1,14 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-## AgentsTools.WaitChecksKind.exec.include -- the per-kind checks of a wait source, sourced only for a kind that has one.
-
-	## A board source is one of the nine states, or one item by its own name; inbox:<member> and inquiries:<member> are the own inbox only.
-	[ "$checkKind" != board ] || { type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" ; }
+AgentsToolsWaitChecksKind(){
+	[ "$checkKind" != board ] || { type AgentsToolsBoardStatesStateFoldersInto > /dev/null 2>&1 || . "$agentsLib/board/AgentsTools.BoardStatesWait.decl.include" ; }
 	case "$checkKind:$checkTarget" in
-		inbox:"$memberName"|inquiries:"$memberName"|board:backlog|board:pending|board:running|board:review|board:blocked|board:parked|board:processed|board:archived|board:retained) ;;
-		board:*)
-			## An item named one of the nine state words is refused here: the two forms would be the one source.
-			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-			if ! AgentsToolsBareName "$checkTarget" "<item name>" wait-for-input ; then
-				echo "WAIT-RESULT: ERROR"
-				set +e ; return 1
-			fi
-			case " $agentsBoardStates " in
-				*" $checkTarget "*)
-					echo "WAIT-RESULT: ERROR"
-					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names a board state and no item, and a state is the source board:<state>. An item takes its own name, and an item named one of the nine states is no source. Nothing was waited on." >&2
-					set +e ; return 1
-				;;
-			esac
-		;;
-		inbox:*|inquiries:*)
-			echo "WAIT-RESULT: ERROR"
-			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names nothing this build can wait on: ${checkKind}:<own member name> is the own inbox only. Nothing was waited on." >&2
-			set +e ; return 1
-		;;
-		## A scan is one of the tooling's own scans (AgentsToolsInputScanDef); the tags are the member's own; the session chat is a session's.
-		scan:*)
-			type AgentsToolsInputScanDef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
-			checkNames="$( AgentsToolsInputScanDef )"
-			if ! case $'\n'"$checkNames"$'\n' in *$'\n'"$checkTarget"$'\n'*) true ;; *) false ;; esac ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no scan of the tooling: scan:<scan> takes one of $( printf '%s\n' "$checkNames" | awk 'NF { if (nameCount++) printf " " ; printf "%s", $0 ; }' ). Nothing was waited on." >&2
-				set +e ; return 1
-			fi
-		;;
-		checklist:*)
-			if [ "$checkTarget" != "$memberName" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names nothing this build can wait on: checklist:<own member name> is the own list only. Nothing was waited on." >&2
-				set +e ; return 1
-			fi
-		;;
-		tagged:*)
-			if [ "$checkTarget" != "$memberName" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names nothing this build can wait on: tagged:<own member name> is the own tags only. Nothing was waited on." >&2
-				set +e ; return 1
-			fi
-		;;
-		dms:*|mentions:*)
-			if [ "$checkTarget" != "$memberName" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names nothing this build can wait on: ${checkKind}:<own member name> is the own ${checkKind} only. Nothing was waited on." >&2
-				set +e ; return 1
-			fi
-		;;
-		chat:*)
-			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-			AgentsToolsBareName "$checkTarget" "<session-id>" wait-for-input || {
-				echo "WAIT-RESULT: ERROR"
-				set +e ; return 1
-			}
-		;;
-		## A detached process is one this session started with Bash detach true, and its output is read from the session's processes folder.
-		process:*)
-			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-			AgentsToolsBareName "$checkTarget" "<process-handle>" wait-for-input || {
-				echo "WAIT-RESULT: ERROR"
-				set +e ; return 1
-			}
-		;;
-		## An ask's record must exist and only the session that asked may wait on it, except the participants of a permission set.
-		ask:*)
-			[ "$waitMode" = "drop" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitAskCheck.exec.include" || return $?
+		inbox:"$memberName"|inquiries:"$memberName"|tagged:"$memberName"|dms:"$memberName"|mentions:"$memberName"|board:backlog|board:pending|board:running|board:review|board:blocked|board:parked|board:processed|board:archived|board:retained) ;;
+		*)
+			type AgentsToolsWaitChecksKindCheck > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitChecksKindCheck.exec.include" || return $?
+			AgentsToolsWaitChecksKindCheck || return $?
 		;;
 	esac
+	return 0
+}

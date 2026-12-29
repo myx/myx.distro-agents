@@ -2,6 +2,7 @@
 ## Behavioural check on the folder What I Asked of the console’s Activity, run rather than read, through the real dispatcher.
 ## Held: with no contact named for the login account it says which keyword names one; with nothing asked it says so; it lists what that person asked in the rig portal, and nobody else’s, the newest first;
 ## the left window shows the kind, where it stands, when, who answered, and the words and the answer whole.
+## An answer is new until this person says it was read, and `v` says so, in the rig portal too.
 ## Offline: a rig workspace and team-data store of this check’s own, and no session of this machine.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -97,6 +98,15 @@ rigHold "one that waits says so, with the words" open "where it stands" "Waiting
 rigAssert "and shows no answer" "$( rigLiveHolds open "The answer" )" "no"
 rigDrive done 'keys DOWN DOWN\nturn\nshow PAGE\n'
 rigHold "an answered one gives the words and the answer whole, who answered and when" done "And the \"cellar\"?" "The answer" "From dusk to dawn." "answered by" "magic-coordinator" "answered on"
+
+echo "-- 4. an answer is new until it is read --"
+rigHold "the table and the ask selected both say that it is not read" done "Answered, not read"
+rigDrive wait 'keys DOWN\nturn\nkeys v\nturn\nget SAID\nbox BOX\nshow PAGE\n'
+rigHold "one that waits has no answer to mark, and the key says so" wait "it has no answer yet"
+rigDrive mark 'keys DOWN DOWN\nturn\nkeys v\nwait action 60\nturn\nwait list 60\nturn\nshow PAGE\n'
+rigAssert "marked, it is new no longer" "$( rigLiveHolds mark "not read" ),$( rigLiveHolds mark "Answered" )" "no,yes"
+rigAssert "the rig portal says the same of it" "$( cd "$rigWs" && "${rigEnv[@]}" bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" asks-read <<< '{"person":{"account":"ada","name":"ada","tier":"tier-contact"},"role":"","arguments":{}}' \
+	| python3 -c 'import json, sys ; print([[itemData["state"], itemData.get("isSeen")] for itemData in json.load(sys.stdin)["arguments"]["items"]])' )" "[['open', False], ['answered', True]]"
 
 echo
 echo "AgentsManagerScreenAskedLiveCheck: $rigPassCount passed, $rigFailCount failed"

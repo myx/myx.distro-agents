@@ -1,129 +1,51 @@
 #!/usr/bin/env bash
 
-##
-## AgentsTools.TeamRegistry.decl.include -- where the team's data lives, and the member index.
-##
-## TWO PLACES, NEVER A THIRD ():
-##   $MMDAPP/.local/agents/              ALL of a workspace's own data: its member
-##                                       registry, its grants and tags, its indices.
-##   $HOME/.agents/magic-team/           ONLY the machine-wide directory of what exists
-##                                       and where to look: which members each workspace
-##                                       publishes and that workspace's root, the tracked
-##                                       workspaces, and which workspaces publish grants.
-## The vendor link folders ($HOME/.claude/skills, $HOME/.agents/skills,
-## $HOME/.copilot/skills and a workspace's .claude/.agents/skills) are generated from
-## this data for the vendors' clients, and nothing of ours reads them back.
-##
-## Files, by function:
-##   members.registry   one row per member a workspace publishes, TAB-separated:
-##                        member, workspace root, link kind, path relative to the kind's
-##                        base, member directory
-##                      $MMDAPP/.local/agents/members.registry -- this workspace's rows
-##                      $HOME/.agents/magic-team/members.registry -- every workspace's
-##   directories.registry   the registered places: $MMDAPP/.local/agents/ -- this workspace's,
-##                          $HOME/.agents/magic-team/ -- pointers, name and workspace root
-##                          (LocalTools.Places.include); known-workspaces.registry, the
-##                          earlier list of tracked workspaces, is read only until imported
-##   member-homes.registry   $HOME/.agents/magic-team/ -- each multi-workspace member's home
-##                          (AgentsTools.MemberHomes.decl.include)
-##   permissions.registry   $MMDAPP/.local/agents/ -- this workspace's declared grants,
-##                          `member:workspace:kind:grant`; $HOME/.agents/magic-team/ --
-##                          only pointers: one workspace root per line that publishes one
-##   permissions-tags.registry   $MMDAPP/.local/agents/ -- this workspace's grant-root
-##                          provenance tags, `member:workspace:tag:root`
-##   grants.index           $MMDAPP/.local/agents/ -- every workspace's grants, unrolled per
-##                          member, with the floor and the ceilings (AgentsTools.Grants.decl.include)
-##   members.index + members/   $MMDAPP/.local/agents/ -- THE MEMBER INDEX: this
-##                          workspace's own members only; members/<name> links to each one's
-##                          directory, and is what MDAT_SKILLSET_ROOT names. A member of
-##                          another workspace has no row, link or folder here: a reader that
-##                          names one finds it through the shared members.registry
-##                          (AgentsToolsTeamRegistryDirectory below).
-##
-## Dot-sourced; functions only.
-##
-
-## The default icon of a member's prefix group: what a member with no mark of its own is
-## shown with, in the member table of the installer and in the
-## author line of a message (AgentsToolsCommsSlackPresentationMemberTeamPresentation) alike. A member's
-## own mark always wins over it. The one list of them: the rule is the prefix, and no member
-## of a group is named.
-AgentsToolsTeamRegistry(){ ## member
-	case "$1" in
-		client-*)          printf '%s' "👥" ;;
-		partner-*)         printf '%s' "👫" ;;
-		keeper-*|warden-*) printf '%s' "🔏" ;;
-		human-owner)       printf '%s' "👤" ;;
-		magic-*)           printf '%s' "🤖" ;;
-		*)                 printf '%s' "🤖" ;;
-	esac
+AgentsToolsTeamRegistry(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamRegistry "$@"
 }
 
-## The workspace roots whose own grant files make up the machine-wide grant set: the
-## given workspace first, then every root the shared pointer file lists, each once.
-AgentsToolsTeamGrantWorkspaces(){ ## workspace
-	local grantSelf="${1%/}" grantRoot grantSeen=$'\n'
-	if [ -n "$grantSelf" ] ; then
-		printf '%s\n' "$grantSelf"
-		grantSeen="$grantSeen$grantSelf"$'\n'
-	fi
-	[ -f "${HOME:-}/.agents/magic-team/permissions.registry" ] || return 0
-	while IFS= read -r grantRoot ; do
-		grantRoot="${grantRoot%/}"
-		case "$grantRoot" in /*) ;; *) continue ;; esac
-		case "$grantSeen" in *$'\n'"$grantRoot"$'\n'*) continue ;; esac
-		grantSeen="$grantSeen$grantRoot"$'\n'
-		printf '%s\n' "$grantRoot"
-	done < "${HOME:-}/.agents/magic-team/permissions.registry"
+AgentsToolsTeamGrantWorkspaces(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamGrantWorkspaces "$@"
 }
 
-## The machine-wide grant rows (`member:workspace:kind:grant`), or tag rows: each
-## workspace's own file, in AgentsToolsTeamGrantWorkspaces order. A workspace whose file
-## cannot be read -- an unmounted volume -- contributes nothing, and the caller's
-## revocation, which removes only what a rewrite dropped, never reads that as revoked.
-AgentsToolsTeamGrantRows(){ ## workspace, permissions.registry|permissions-tags.registry
-	## The readable files first, then one awk over all of them, in that order: a process for each workspace was one a file.
-	local rowsRoot rowsFiles=()
-	while IFS= read -r rowsRoot ; do
-		[ -n "$rowsRoot" ] || continue
-		[ -r "$rowsRoot/.local/agents/$2" ] || continue
-		rowsFiles+=( "$rowsRoot/.local/agents/$2" )
-	done <<< "$( AgentsToolsTeamGrantWorkspaces "$1" )"
-	[ "${#rowsFiles[@]}" -eq 0 ] || awk -F: 'NF >= 4' "${rowsFiles[@]}"
+AgentsToolsTeamGrantRows(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamGrantRows "$@"
 }
 
-## The grant rows of every workspace as rule rows, `<member> <workspace> <kind> <tool> <target>` TAB-separated, in one pass over AgentsToolsTeamGrantRows (AgentsTeamGrantRuleRows.awk): the tool and the target of a rule `Tool(target)`.
-AgentsToolsTeamGrantRuleRows(){ ## workspace, permissions.registry
-	AgentsToolsTeamGrantRows "$1" "$2" | LC_ALL=C awk -F: -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamGrantRuleRows.awk"
+AgentsToolsTeamGrantRuleRows(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamGrantRuleRows "$@"
 }
 
-## Adds a workspace root to the shared grant pointers when it is not there yet, under a
-## lock. Non-zero only when the file could not be written.
-AgentsToolsTeamGrantPointerUpsert(){ ## workspace
-	local upsertFile upsertLock upsertWait=0 upsertRc=0
-	upsertFile="${HOME:-}/.agents/magic-team/permissions.registry"
-	mkdir -p "${upsertFile%/*}" || return 1
-	upsertLock="$upsertFile.lock"
-	until mkdir "$upsertLock" 2> /dev/null ; do
-		upsertWait=$(( upsertWait + 1 ))
-		[ "$upsertWait" -le 10 ] || return 1
-		sleep 1
-	done
-	if [ ! -f "$upsertFile" ] || ! grep -Fxq -- "${1%/}" "$upsertFile" ; then
-		printf '%s\n' "${1%/}" >> "$upsertFile" || upsertRc=1
-	fi
-	rmdir "$upsertLock" 2> /dev/null || :
-	return "$upsertRc"
+AgentsToolsTeamGrantPointerUpsert(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamGrantPointerUpsert "$@"
 }
 
-## Every member this machine knows, on stdout: `member<TAB>directory`. This workspace's own
-## first, from the member set root MDAT_SKILLSET_ROOT names, then, for every name not already
-## listed, another workspace's row from the shared registry -- the member's home
-## (member-homes.registry, AgentsTools.MemberHomes.decl.include), else the row whose kind is
-## source-symlink (the workspace holding that member's source), else the first with a folder,
-## else the first row. Read at the point of use by a reader that names members of other
-## workspaces (routing, a spawn, the client sweeps); never written into a workspace. Each
-## name once.
+AgentsToolsTeamRegistryReferenceOnly(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamRegistryReferenceOnly "$@"
+}
+
+AgentsToolsTeamRegistryIsTeam(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamRegistryIsTeam "$@"
+}
+
+AgentsToolsTeamRegistryStartCheck(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamRegistryStartCheck "$@"
+}
+
+AgentsToolsRoutineFile(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsRoutineFile "$@"
+}
+
+
 AgentsToolsTeamRegistryDirectoryText(){
 	local directoryRoot="" directoryShared directoryHomes directoryEntry directoryFolder
 	local directoryMember directoryWorkspace directoryKind directoryRelative directoryRest
@@ -151,7 +73,6 @@ AgentsToolsTeamRegistryDirectoryText(){
 			printf '%s\t%s\n' "${directoryEntry##*/}" "$directoryEntry"
 		done
 	) "$directoryHomes" <(
-		## A present-row outranks a missing one, while a missing name stays visible for the list.
 		while IFS=$'\t' read -r directoryMember directoryWorkspace directoryKind directoryRelative directoryFolder directoryRest || [ -n "$directoryMember" ] ; do
 			[ -n "$directoryFolder" ] && [ -n "$directoryMember" ] && [ "$directoryMember" != "trash" ] && [ "$directoryKind" != "rules-symlink" ] || continue
 			if [ -d "$directoryFolder" ] ; then
@@ -163,9 +84,6 @@ AgentsToolsTeamRegistryDirectoryText(){
 	)
 }
 
-## One member's directory, from AgentsToolsTeamRegistryDirectoryText: this workspace's own
-## where it is one, else the one another workspace publishes. rc 1, nothing printed, when
-## no workspace publishes it or its directory is not on this machine.
 AgentsToolsTeamRegistryDirectory(){ ## member
 	local directoryRoot="" directoryFound
 	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
@@ -178,72 +96,4 @@ AgentsToolsTeamRegistryDirectory(){ ## member
 	directoryFound="$( AgentsToolsTeamRegistryDirectoryText | awk -F'\t' -v memberName="$1" '$1 == memberName { print $2 ; exit ; }' )"
 	[ -n "$directoryFound" ] && [ -d "$directoryFound" ] || return 1
 	printf '%s\n' "$directoryFound"
-}
-
-## Whether a member's directory is that of an identity record and no acting member: its
-## SKILL.md says `status: reference-only`. human-owner is one, the record of a person. Read
-## as the grants and the access roots read it (AgentsTools.Grants.decl.include,
-## AgentsTools.ClientAccessRoots.decl.include). rc 1 for a directory that says no such thing, a
-## member with no SKILL.md and a name with no directory among them.
-## Read by the shell itself: a walk over every member, once a workspace, starts no process.
-AgentsToolsTeamRegistryReferenceOnly(){ ## member directory
-	local refOnlyLine=""
-	[ -n "${1:-}" ] && [ -f "$1/SKILL.md" ] || return 1
-	{ while IFS= read -r refOnlyLine || [ -n "$refOnlyLine" ] ; do case "$refOnlyLine" in 'status: reference-only'*) return 0 ;; esac ; refOnlyLine="" ; done ; } 2> /dev/null < "$1/SKILL.md"
-	return 1
-}
-
-## Whether a name is the team's own: the entry of the member set that is the team itself
-## and no member of it. magic-team is the team's identifier and the persona of the whole
-## team, with no work of its own. It has a folder in the member set as a member has, for
-## the files every member shares, its routines and its names, and a message is addressed
-## to it as to a member, so the member directory above still lists it, and its registries
-## keep its row. THE ONE PLACE that says which entry it is, and BY ITS NAME, the only
-## honest way today: no entry says in a field of its own that it is the team (its SKILL.md
-## reads `status: active`, as a member's does), and the tooling holds the team's
-## identifier nowhere but as this word, the name of its shared directory and of its scope
-## of settings. A team under another name is one more word here, until an entry says it.
-AgentsToolsTeamRegistryIsTeam(){ ## member
-	[ "${1:-}" = "magic-team" ]
-}
-
-## NOTHING RUNS AS AN IDENTITY RECORD. The one check of a start: rc 1, and one plain line on
-## stderr that names the member, where its directory is a reference-only one; rc 0, and
-## nothing said, for any other. The one place every start goes through asks it before it
-## makes anything (--intern-op-agent-spawn-proxy). An operation that would make something
-## first, or start one member before it reaches another, asks it too, ahead of that
-## (--spawn-session, --manager-spawn-member): never a check of its own.
-## NOR AS THE TEAM ITSELF, which is no member of it (AgentsToolsTeamRegistryIsTeam, below):
-## asked first, of the name alone, so the team is refused in a line of its own whether or
-## not a folder was found for it. --spawn-prompt asks this check too, ahead
-## of its own list of who it starts for.
-AgentsToolsTeamRegistryStartCheck(){ ## member, member directory, the operation asked, as the line names it
-	if AgentsToolsTeamRegistryIsTeam "${1:-}" ; then
-		echo "⛔ ERROR: $MDSC_CMD $3: $1 is the team itself and no member of it, and the team is never started: a run is a member's, so name the members -- nothing was started" >&2
-		return 1
-	fi
-	AgentsToolsTeamRegistryReferenceOnly "${2:-}" || return 0
-	echo "⛔ ERROR: $MDSC_CMD $3: $1 is an identity record, and an identity record is never started: its SKILL.md says status: reference-only -- nothing was started" >&2
-	return 1
-}
-
-## The one routine file a routine name names, `<name>.routine` or its full
-## `<member>.<name>.routine`, among the routines of every member AgentsToolsTeamRegistryDirectoryText
-## lists. Prints its path; rc 1 for none, or for a name several files carry.
-AgentsToolsRoutineFile(){ ## routine name
-	local routineMember routineDir routineFile routineFound=""
-	case "$1" in
-		*.routine) ;;
-		*) return 1 ;;
-	esac
-	while IFS=$'\t' read -r routineMember routineDir ; do
-		[ -n "$routineDir" ] || continue
-		for routineFile in "$routineDir"/*.routine.md ; do
-			case "${routineFile##*/}" in
-				"$1.md"|*".$1.md") [ -z "$routineFound" ] || return 1 ; routineFound="$routineFile" ;;
-			esac
-		done
-	done <<< "$( AgentsToolsTeamRegistryDirectoryText )"
-	[ -n "$routineFound" ] && [ -f "$routineFound" ] || return 1
-	printf '%s\n' "$routineFound"
 }

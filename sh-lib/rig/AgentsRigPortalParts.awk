@@ -1,6 +1,6 @@
 ## AgentsRigPortalParts.awk -- the parts of the rig portal one person may open. Takes on stdin the rows of `--access-read` for the person and the role, then a row `declared <project> <part id> <folder>` a declaration, then the `part.list` files as arguments.
 ## Gives `part <id> <project> <folder> <tier held> <icon> <name>` and, in the order of its list, `call <id> <call> <read|write>` for each call the person may make. A part with neither such a call nor a feature that is shown is left out.
-## Each feature of a part adds `feature <id> <feature> <open|shown|hidden> <title> <purpose>`, and each field or column that needs a feature the person has not open adds `cut <id> <call> <name>`. The rows `keyword` and `meta` of the person pass through.
+## Each feature of a part adds `feature <id> <feature> <open|shown|hidden> <title> <purpose>`, and each field or column that needs a feature the person has not open adds `cut <id> <call> <name>`. Each declared call the person may not make adds `closed <id> <call>`. The rows `keyword` and `meta` of the person pass through.
 ## A described call adds `about <id> <call> <purpose>`, then `field <id> <call> <name> <kind> <required|optional> <options> <label>` for each of its fields. Its fields may come from a syntax line of the help instead (AgentsRigSyntaxFields.awk).
 ## After its `field` row come, where declared: `option <id> <call> <field> <option id> <name> <hint> <icon> <refusal>` each, `trait <id> <call> <field> <frame key> <text|json> <value>` each, and `when <id> <call> <field> <other field> <text|json> <values, by commas>`. A field that shows by a cut field is cut too.
 ## The first `inbox`, the first `dashboard` and the first `directory` row that names such a reading call adds `<that word> <id> <call>`. The first `form` row of a call adds `form <id> <call> <file below the source tree>`.
@@ -35,6 +35,7 @@ $1 == "feature" && featureProjects[$2] == partProjects[partId] {
 	printf "feature\t%s\t%s\t%s\t%s\n", partId, $2, featureStates[$2], featureTexts[$2] ; delete featureProjects[$2]
 }
 $1 == "call" && $2 ~ /^[a-z0-9-]+$/ && ( $3 == "read" || $3 == "write" ) && opensAt( $4 ) { showPart() ; openCalls[partId, $2] = $3 ; printf "call\t%s\t%s\t%s\n", partId, $2, $3 ; }
+$1 == "call" && ! ( ( partId, $2 ) in openCalls ) { closedCalls[partId "\t" $2] = partId SUBSEP $2 ; }
 $1 == "needs" && ( ( partId, $2 ) in openCalls ) && ! opensAt( $4 ) { cutFields[partId, $2, $3] ; printf "cut\t%s\t%s\t%s\n", partId, $2, $3 ; }
 $1 == "about" && ( ( partId, $2 ) in openCalls ) && ! ( ( partId, $2 ) in aboutCalls ) && $3 != "" { aboutCalls[partId, $2] = $3 ; aboutOrder[++aboutCount] = partId SUBSEP $2 ; }
 $1 == "syntax" && ( ( partId, $2 ) in aboutCalls ) {
@@ -99,6 +100,8 @@ $1 == "subject" && ( ( partId, $2 ) in openCalls ) && ! ( ( partId, $2 ) in subj
 	subjectCalls[partId, $2] ; printf "subject\t%s\t%s\t%s\n", partId, $2, $3
 }
 END {
+	## a call declared twice may be open by its other row
+	for ( closedCall in closedCalls ) { if ( ! ( closedCalls[closedCall] in openCalls ) ) { printf "closed\t%s\n", closedCall ; } }
 	for ( aboutIndex = 1 ; aboutIndex <= aboutCount ; aboutIndex++ ) {
 		if ( ! ( aboutOrder[aboutIndex] in aboutCalls ) ) { continue ; }
 		split( aboutOrder[aboutIndex], aboutPair, SUBSEP )

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalAskSeen.exec.include -- the command `ask-seen` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the person has read the answer to the ask in `arguments.ask`.
+local seenAccount
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+seenAccount="$( AgentsToolsRigPortalField person.account )"
+[ -n "$seenAccount" ] || return 2
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsRigAskSeen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskSeen.decl.include" || return 2
+AgentsToolsRigAskSeen "$seenAccount" "$( AgentsToolsRigPortalField arguments.ask )"

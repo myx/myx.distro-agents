@@ -1,10 +1,28 @@
 #!/usr/bin/env python3
-## AgentsRigPortalPartCut.py <names, one a line> -- the answer of a part, from stdin to stdout, without the columns and fields of these names: in every table, record and form, at any depth, what declares them goes and so do their values.
+## AgentsRigPortalPartCut.py <names, one a line> <closed calls, one a line> -- the answer of a part, from stdin to stdout, without what the person may not have. The columns and fields of these names go from every table, record and form, at any depth, and so do their values.
+## So does every button, page, option, field and form that leads to a closed call. What waits for the person, and a node, stay without the call. Values are data, and are not searched for calls.
 
 import json
 import sys
 
-cutNames = [cutName for cutName in sys.argv[1].split("\n") if cutName]
+cutNames, closedCalls = ([wordText for wordText in wordLines.split("\n") if wordText] for wordLines in sys.argv[1:3])
+
+
+def isClosed(leadingEntry):
+    return isinstance(leadingEntry, dict) and (leadingEntry.get("call") in closedCalls or leadingEntry.get("address") in closedCalls or isClosed(leadingEntry.get("block")))
+
+
+def openNode(nodeData, nodeName=""):
+    if isinstance(nodeData, dict):
+        return {keyName: childData if keyName in ("value", "values", "cells") else openNode(childData, keyName)
+                for keyName, childData in nodeData.items() if keyName in ("value", "values", "cells") or not isClosed(childData)}
+    if not isinstance(nodeData, list):
+        return nodeData
+    if nodeName == "rows":
+        return [openNode(rowData) if isinstance(rowData, dict) and "cells" in rowData else rowData for rowData in nodeData]
+    if nodeName in ("entries", "nodes"):
+        return [{keyName: childData for keyName, childData in entryData.items() if keyName not in ("call", "values")} if isClosed(entryData) else entryData for entryData in nodeData]
+    return [openNode(childData) for childData in nodeData if not isClosed(childData)]
 
 
 def isCut(declaredEntry):
@@ -53,4 +71,4 @@ def cutNode(nodeData):
     return cutData
 
 
-json.dump(cutNode(json.load(sys.stdin)), sys.stdout)
+json.dump(cutNode(openNode(json.load(sys.stdin))), sys.stdout, separators=(",", ":"))

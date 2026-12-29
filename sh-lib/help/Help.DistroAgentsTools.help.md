@@ -250,6 +250,9 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-read <subsystem>
 📘 syntax: DistroAgentsTools.fn.sh --manager-stuck-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-asked-list
+📘 syntax: DistroAgentsTools.fn.sh --manager-asked-seen <ask-id>
+📘 syntax: DistroAgentsTools.fn.sh --manager-outside-search <text>
+📘 syntax: DistroAgentsTools.fn.sh --manager-outside-read (jira|confluence)/<id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>
@@ -3731,10 +3734,14 @@
 			`block <block> <label> <figures>`
 			`figure <block> <figure> <label> <value> <unit> <level> <share>`
 			`group <group> <label> <panels>`
-			A block row is followed by its figures, which it counts. A
-			block that has no honest figure on this host is left out,
-			and so is a figure the host gives no answer for: nothing is
-			guessed. <label> is what a screen calls the block or the
+			`lead <block> <place> <words>`
+			A block row is followed by its figures, which it counts, and
+			then by its `lead` row where the list gives it one: <place>,
+			as `@<root>`, is the view a screen opens from the block, and
+			<words> is what the block says while it has no figure, or `-`.
+			A block that has no honest figure on this host is left out
+			where it has no such words, and so is a figure the host gives
+			no answer for: nothing is guessed. <label> is what a screen calls the block or the
 			figure: capitalised words, their blanks written `_`. <unit>
 			says how <value> reads: `count`, a whole number of things;
 			`bytes`; `seconds`, a length of time; `-`, a word, a path or
@@ -5665,12 +5672,38 @@
 			person at this console asked the team in the rig portal, the
 			newest first, a row an ask, with a TAB between the fields:
 			`row <id> <kind> <title> <text> <asked> <state> <answer>
-			<answered> <by>`. Each field is the inside of a JSON string,
+			<answered> <by> <seen>`. Each field is the inside of a JSON string,
 			so a line break in it is `\n`. <kind> is `question`, `give`,
 			`order` or `withdraw`, and <state> is `open`, `taken` or
-			`answered`. The person is the one contact with the keyword
-			`login:<login account>`. Where no contact, or more than one,
-			has it, the one row is `nobody <login account>`.
+			`answered`. <seen> is `yes` once the person said that the answer
+			was read, else `no`. The person is the one contact with the
+			keyword `login:<login account>`. Where no contact, or more than
+			one, has it, the one row is `nobody <login account>`.
+
+		--manager-asked-seen <ask-id>
+			One of the console's own operations (see Notes): the person at
+			this console has read the answer to that ask of theirs. The rig
+			portal shows it as read too. An ask of another person, or one
+			with no answer yet, is refused. Prints `seen <ask-id>`, with a
+			TAB between the fields.
+
+		--manager-outside-search <text>
+			One of the console's own operations (see Notes): what Jira and
+			Confluence hold on the words of <text>, one line of 3 to 200
+			characters, asked with the account of `magic-coordinator`. All
+			words are looked up together, those of a question any of them.
+			Prints a line for each site, with a TAB between the fields:
+			`found <frame>`, the frame `outside-found` of the rig portal
+			with at most 20 finds, or `refused <site> <reason>`. Where
+			neither site can be asked it fails with the reason.
+
+		--manager-outside-read (jira|confluence)/<id>
+			One of the console's own operations (see Notes): one task of
+			Jira by its key, or one page of Confluence by its id or as
+			<space>/<title>. Prints the frame `outside-document` of the rig
+			portal: the facts, the text and the comments, the texts as
+			Markdown. A document that is not there, or that this rig may
+			not see, is refused.
 
 		--manager-workspace-read
 			One of the console's own operations (see Notes). Prints the workspace the

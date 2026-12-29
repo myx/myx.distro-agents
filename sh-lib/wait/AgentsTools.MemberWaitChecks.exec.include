@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-## AgentsTools.MemberWaitChecks.exec.include -- every source resolved to its probe before the wait starts, a kind this build does not carry an error at second zero. Dot-sourced by AgentsTools.MemberWaitSources.exec.include for a wait that has sources, sharing its locals. A comment here is one line, since every Wait lexes them.
-
-type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"
 for checkSource in $waitSources ; do
 	checkKind="${checkSource%%:*}"
 	checkTarget="${checkSource#*:}"
@@ -13,13 +12,13 @@ for checkSource in $waitSources ; do
 	fi
 	checkFn="${agentsWaitProbeOf#* $checkKind:}" ; checkFn="${checkFn%% *}"
 	type "$checkFn" > /dev/null 2>&1 || case "$checkKind" in
-		slack) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include" ;;
-		replies) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitReplies.decl.include" ;;
-		ask) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitAsk.decl.include" ;;
-		mentions|tagged) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include" ;;
-		dms) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.decl.include" ;;
-		chat|scan) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.decl.include" ;;
-		file|process|inbox|inquiries|board|checklist|wake) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitLocal.decl.include" ;;
+		slack) . "$agentsLib/wait/AgentsTools.MemberWaitSlack.decl.include" ;;
+		replies) . "$agentsLib/wait/AgentsTools.MemberWaitReplies.decl.include" ;;
+		ask) . "$agentsLib/wait/AgentsTools.MemberWaitAsk.decl.include" ;;
+		mentions|tagged) . "$agentsLib/wait/AgentsTools.MemberWaitMentions.decl.include" ;;
+		dms) . "$agentsLib/wait/AgentsTools.MemberWaitDms.decl.include" ;;
+		chat|scan) . "$agentsLib/wait/AgentsTools.MemberWaitChat.decl.include" ;;
+		file|process|inbox|inquiries|board|checklist|wake) . "$agentsLib/wait/AgentsTools.MemberWaitLocal.decl.include" ;;
 	esac
 	if ! command -v "$checkFn" > /dev/null 2>&1 ; then
 		echo "WAIT-RESULT: ERROR"
@@ -28,7 +27,8 @@ for checkSource in $waitSources ; do
 	fi
 	case "$checkKind" in
 		board|inbox|inquiries|scan|checklist|tagged|dms|mentions|chat|process|ask)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitChecksKind.exec.include" || return $?
+			type AgentsToolsWaitChecksKind > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitChecksKind.exec.include" || return $?
+			AgentsToolsWaitChecksKind || return $?
 		;;
 	esac
 done

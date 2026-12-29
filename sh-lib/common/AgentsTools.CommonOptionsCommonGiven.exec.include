@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-
-## What the given options are checked against and resolved to. Sourced inside AgentsToolsCommonOptionsCommonRun: its locals.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 if [ -n "$runGivenMember" ] ; then
-	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$runGivenMember" "--team-member" "${runOp#--}" || return 1
 fi
 
-type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMemberCheck.decl.include"
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMemberCheck.decl.include"
 runActing="$( AgentsToolsActingMember )"
 
 if [ -n "$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] ; then
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonGivenMore.exec.include" || return $?
+	. "$agentsLib/common/AgentsTools.CommonOptionsCommonGivenMore.exec.include" || return $?
 fi

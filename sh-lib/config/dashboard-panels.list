@@ -3,19 +3,20 @@
 ##   group  <id>  <label>  <when>  <include>
 ##       a Dashboard submenu of the console: the label as a screen shows it, capitalised words with their blanks written `_`; <when>, a function that
 ##       says by its rc whether the submenu applies on this host (`-` for always); <include>, the file under myx/ that defines it (`-` for none).
-##   panel  <group>  <name>  <label>  <reader>  <include>  <read>
+##   panel  <group>  <name>  <label>  <reader>  <include>  <read>  [<place>  <words>]
 ##       a panel of a group, `root` being the Dashboard itself: its reader is a function of <include>, a file under myx/ (`-` where the reader is `.local`'s
-##       own); <read> is `named` where the panel is printed only when it is asked for by its name, `-` otherwise.
+##       own); <read> is `named` where the panel is printed only when it is asked for by its name, `-` otherwise. <place> is where Enter on the panel leads,
+##       as `@<root>`; <words>, blanks written `_`, is what the panel says while it has no figure. A panel with no <words> is then left out.
 ## The panels are printed in the order of their lines. The readers of this package are in sh-lib/manager/AgentsTools.ManagerDashboard.decl.include.
 ## The Machine and Disk Space are `.local`'s: this console registers them, the second with the volume of the team data added.
 
 group	tokens	Agents:_Tokens	AgentsToolsManagerDashboardCliSet	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include
 
-panel	root	sessions	Sessions_And_Agents	AgentsToolsManagerDashboardSessions	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-
-panel	root	pending	Pending_Questions	AgentsToolsManagerDashboardPending	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-
+panel	root	sessions	Sessions_And_Agents	AgentsToolsManagerDashboardSessions	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-	@activity	No_session_was_read_here_yet._Press_Enter_on_this_line_for_the_list,_or_start_a_routine_from_the_Launchpad.
+panel	root	pending	Pending_Questions	AgentsToolsManagerDashboardPending	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-	@pending	Nobody_has_asked_anything_here_yet._A_question_that_waits_for_an_answer_is_counted_here.
 panel	root	tokens	Session_Tokens	AgentsToolsManagerDashboardTokens	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-
-panel	root	team	Team_Members	AgentsToolsManagerDashboardTeam	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-
-panel	root	team-data	Team_Data	AgentsToolsManagerDashboardTeamData	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-
+panel	root	team	Team_Members	AgentsToolsManagerDashboardTeam	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-	@team	-
+panel	root	team-data	Team_Data	AgentsToolsManagerDashboardTeamData	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-	@teamdata	-
 panel	root	team-data-git	Team_Data_Git	AgentsToolsManagerDashboardTeamDataGit	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	named
 panel	root	loop	Main_Loop	AgentsToolsManagerDashboardLoop	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-
 panel	root	machine	The_Machine	LocalToolsManagerDashboardMachine	-	-

@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
-
-## AgentsTools.WaitRoundThrottle.exec.include -- the TTL, backoff and scan skip of a round, for a source kind that has them.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 AgentsToolsWaitRoundThrottle(){
-		## While the previous check of a source is inside its TTL the source is skipped, and a source skipped so is not one never read.
 		case "$roundKind" in
 			tagged|scan|mentions|dms)
-				[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
+				[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
 				roundTtl="${waitRoundTtl[$roundIndex]}"
-				## A duty's DMs, mentions and tags are due at the poll, never at their own TTL.
 				[ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) roundTtl="$agentsWaitImmediateGap" ;; esac
-				## The TTL the caller gave the source when it added it, where it gave one.
 				case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
 				if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
 					[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
@@ -18,31 +14,18 @@ AgentsToolsWaitRoundThrottle(){
 				fi
 			;;
 		esac
-		## The tick and the slow look: a local source is read every tick, a costly one only once the slow gap has passed.
 		if [ "$waitBackoff" = "true" ] ; then
 			case " $agentsWaitKindLocal " in
 				*" $roundKind "*) ;;
 				*)
-					## A named Slack source has its own TTL floor too, kept inside this backoff-only branch, so a named poll interval still reads every round.
 					if [ "$roundKind" = "slack" ] ; then
-						[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
-						roundTtl="${waitRoundTtl[$roundIndex]}"
-						## The TTL the caller gave the source when it added it, where it gave one.
-						case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
-						## The source backs off while it brings nothing, from its TTL to twenty times it -- quiet from its floor, or from this wait's start where the floor is older.
-						roundQuietFrom="${waitFloorOf[$roundIndex]%%.*}"
-						case "$roundQuietFrom" in ''|*[!0-9]*) roundQuietFrom="$waitStart" ;; *) [ "$roundQuietFrom" -ge "$waitStart" ] || roundQuietFrom="$waitStart" ;; esac
-						roundQuiet=$(( roundNow - roundQuietFrom ))
-						[ "$roundQuiet" -ge 0 ] || roundQuiet=0
-						[ "$roundQuiet" -le $(( roundTtl * 200 )) ] || roundQuiet=$(( roundTtl * 200 ))
-						roundTtl=$(( roundTtl + 19 * roundQuiet / 200 ))
-						if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
-							[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
-							continue
-						fi
+						type AgentsToolsWaitRoundThrottleSlack > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundThrottleSlack.decl.include" || return $?
+						local throttleSlackRc=0
+						AgentsToolsWaitRoundThrottleSlack || throttleSlackRc=$?
+						[ "$throttleSlackRc" != "10" ] || continue
+						[ "$throttleSlackRc" = "0" ] || return "$throttleSlackRc"
 					fi
 					[ -n "$roundSlowGap" ] || { AgentsToolsMemberWaitCoreNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed" ; AgentsToolsMemberWaitCoreBackoffNapInto roundSlowGap "$roundNow" "${waitActivity%%$'\t'*}" ; }
-					## A source skipped here was read within its own slow gap, so it is not one never read. A duty's immediate source is never left to it.
 					if [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundSlowGap" ] \
 						&& { [ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) false ;; esac ; } ; then
 						[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
@@ -51,7 +34,6 @@ AgentsToolsWaitRoundThrottle(){
 				;;
 			esac
 		fi
-		## A scan not yet begun stays unbegun once something has arrived, or once the bound passed within this round.
 		if [ "$roundKind" = "scan" ] && { [ "$waitOutcome" = "RECEIVED" ] || { [ "$waitRound" != "1" ] && [ -n "$waitDeadline" ] && [ "$roundNow" -lt "$waitDeadline" ] && [ $(( waitStart + SECONDS - waitSecs0 )) -ge "$waitDeadline" ] ; } ; } ; then
 			continue
 		fi

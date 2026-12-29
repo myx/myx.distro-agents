@@ -60,6 +60,12 @@ check "with no endpoint, no model and no credential set it runs and ends 0" "$ri
 check "the answer is the output, after exactly one request" "$( grep -c 'RIG-LOCAL-ANSWER' "$rigTmp/run.out" ) $( cat "$rigScn/round" )" "1 1"
 check "the request names the larger model by default" "$( grep -c '^{"model":"qwen3.5-9b-q8_0"' "$rigScn/req.1" )" 1
 check "and goes to the local server's own address" "$( grep -c -F '127.0.0.1:8181/v1' "$rigTmp/curl.argv" )" 1
+echo "-- a start whose preset asks for a model the server lacks --"
+rigRc="$( cd "$rigTmp/work" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" \
+	HARNESS_ENDPOINT_URL=http://rig-missing-model.invalid/v1 HARNESS_MODEL_MAIN=qwen3.8-27b-q8_0 \
+	bash "$leg" --access-root "$rigTmp/work" "rig prompt" > "$rigTmp/missing.out" 2> "$rigTmp/missing.err" ; echo $? )"
+check "the start refuses and names the preset that carries the asked model" \
+	"$rigRc:$( grep -q -F 'presets that carry it: mdv-gpu001-qwen' "$rigTmp/missing.err" && echo yes || echo no )" "1:yes"
 echo "-- the tooling operation that calls the read --"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 check "the operation is in the table of the tool files, in DistroAgentsKnowledge, for any member" \

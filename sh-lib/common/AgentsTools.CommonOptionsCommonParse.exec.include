@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-
-## The options given after the operation word, taken off "$@". Sourced inside AgentsToolsCommonOptionsCommonRun: its locals and arguments.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 while [ $# -gt 0 ] ; do
 	case "$agentsCommonOptions" in *" $1 "*) ;; *) break ;; esac
-	if [ "$runOp" != --intern-context-show ] && { type AgentsToolsCommonOptionsCommonOwns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonOwns.decl.include" ; } && AgentsToolsCommonOptionsCommonOwns "$runOp" "$1" ; then break ; fi
+	if [ "$runOp" != --intern-context-show ] && { type AgentsToolsCommonOptionsCommonOwns > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.CommonOptionsCommonOwns.decl.include" ; } && AgentsToolsCommonOptionsCommonOwns "$runOp" "$1" ; then break ; fi
 	runName="$1"
 	if [ -z "${2:-}" ] || { case "$2" in --*) true ;; *) false ;; esac ; } ; then
 		echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: $runName takes a value -- nothing was done" >&2 ; return 1

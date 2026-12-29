@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## AgentsTools.ActingMemberCheckRest.decl.include -- the acting-member refusal and allowance after the same-member early return, sharing its locals.
+
+AgentsToolsActingMemberCheckRest(){
+		if [ "$checkActing" = magic-coordinator ] ; then
+			case " slack-read slack-send-message slack-react email-send email-mark-seen jira-board-list jira-board-read jira-board-issue-search jira-sprint-list jira-sprint-issue-search jira-issue-read confluence-space-list confluence-page-read " in
+				*" $2 "*) return 0 ;;
+			esac
+		fi
+		type AgentsToolsCallerRefusalId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		echo "$MDSC_CMD: $2: ⛔ ERROR: this session acts as $checkActing, so it cannot act as $1 -- nothing was done: ask $1 to run it, or the session's magic-coordinator to spawn one that acts as $1.$( AgentsToolsCallerRefusalId "$checkActing" "$2" "acts as $checkActing, named $1" )" >&2
+		return 1
+}

@@ -120,7 +120,7 @@ AgentsToolsManagerDashboardSessionCounts(){
 	return 0
 }
 
-## SESSIONS AND AGENTS. Left out where no list of sessions was read in this workspace yet.
+## SESSIONS AND AGENTS. No figure where no list of sessions was read in this workspace yet.
 AgentsToolsManagerDashboardSessions(){
 	local sessionsLive sessionsLevel deathSession deathLine deathOpen
 	AgentsToolsManagerDashboardSessionCounts
@@ -179,7 +179,7 @@ AgentsToolsManagerDashboardSessions(){
 ## record's header alone is read, for whom it is addressed to, when it was asked and on
 ## which host; whether its asker lives is measured now, for the asks of this host, by the
 ## reader the read of the questions has for it (AgentsToolsPendingReplyRecordsAskers), which reads
-## the process list once. Left out where the registry is not there.
+## the process list once. No figure where the registry is not there.
 AgentsToolsManagerDashboardPending(){
 	local pendingFile pendingDir="$MMDAPP/.local/agents/pending" pendingHost pendingKey pendingAsker pendingOn pendingTo pendingAt
 	local pendingCount=0 pendingOwner=0 pendingGone=0 pendingOldest="" pendingAskers="" pendingDates="" pendingFacts="" pendingLive="" pendingLevel

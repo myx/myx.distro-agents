@@ -32,6 +32,9 @@ knowledge-search	tool	tier-contact	role	look	hub-knowledge
 question-words	tool	tier-client	role	look	hub-knowledge
 talk-search	tool	tier-owner	role	look	hub-talk
 outside-search	tool	tier-admin	rig	look	hub-outside
+outside-read	tool	tier-admin	rig	look	hub-outside
+outside-picture	tool	tier-admin	rig	look	hub-outside
+outside-sites	tool	tier-admin	rig	look	hub-outside
 dispatch-read	tool	tier-contact	role	look	hub-dispatch
 dispatch-open	tool	tier-admin	role	look	hub-dispatch
 dispatch-ask	tool	tier-admin	role	own	hub-dispatch
@@ -58,6 +61,7 @@ question-read	tool	tier-moot	rig	look	-
 question-answer	tool	tier-moot	rig	own	-
 question-ask	tool	tier-contact	rig	own	-
 asks-read	tool	tier-contact	rig	look	-
+ask-seen	tool	tier-contact	rig	own	-
 account-keys	tool	tier-contact	rig	own	-
 drop-account	tool	tier-contact	rig	own	-
 account-save	tool	tier-contact	rig	own	-

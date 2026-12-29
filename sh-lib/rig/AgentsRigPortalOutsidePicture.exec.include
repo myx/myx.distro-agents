@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalOutsidePicture.exec.include -- the command `outside-picture` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"source": jira|confluence, "id", "name"} answers the frame {source, id, name, data}, the picture as a `data:` address.
+## `name` is the address a picture has in the text of `outside-read`: the percent-encoded name of a file of the page, or the address of a file of the task.
+local outsideSource outsideId outsideName outsidePath="" outsideData="" outsideRc=0
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+outsideSource="$( AgentsToolsRigPortalField arguments.source )"
+outsideId="$( AgentsToolsRigPortalField arguments.id )"
+outsideName="$( AgentsToolsRigPortalField arguments.name )"
+case "$outsideSource" in
+	jira)
+		if [[ "$outsideId" =~ ^[A-Z][A-Z0-9_]*-[0-9]+$ ]] && [[ "$outsideName" =~ ^[A-Za-z0-9._~%:/?=-]*/(attachment/content|attachment/thumbnail|secure/attachment|secure/thumbnail)/([0-9]+)(/[A-Za-z0-9._~%+-]*)?$ ]] ; then
+			outsidePath="/rest/api/3/attachment/content/${BASH_REMATCH[2]}?redirect=false"
+		fi
+	;;
+	confluence)
+		if [[ "$outsideId" =~ ^[0-9]+$ ]] && [[ "$outsideName" =~ ^[A-Za-z0-9._~%-]+$ ]] ; then
+			outsidePath="/wiki/api/v2/pages/$outsideId/attachments?filename=$outsideName&limit=1"
+		fi
+	;;
+	*) echo "no such source" >&2 ; return 1 ;;
+esac
+[ -n "$outsidePath" ] || { echo "no such picture" >&2 ; return 1 ; }
+case "$( AgentsToolsRigPortalField role )" in ''|workspace) ;; *) echo "$outsideSource is read for the whole rig, not for one product" >&2 ; return 1 ;; esac
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include" || return 2
+if [ "$outsideSource" = confluence ] ; then
+	outsideData="$( MDSC_CMD=DistroAgentsTools ; AgentsToolsAtlassianRequest magic-coordinator confluence GET "$outsidePath" outside-picture "" )" || outsideRc=$?
+	if [ "$outsideRc" = 0 ] ; then
+		outsideData="$( LC_ALL=C awk -v arrayPath=results -v wantCsv=id -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$outsideData" )" || outsideRc=3
+		## the download of the file itself: the `downloadLink` of the answer refuses a token
+		if [[ "$outsideData" =~ ^[A-Za-z0-9]+$ ]] ; then outsidePath="/wiki/rest/api/content/$outsideId/child/attachment/$outsideData/download" ; elif [ "$outsideRc" = 0 ] ; then outsideRc=8 ; fi
+	fi
+fi
+[ "$outsideRc" != 0 ] || outsideData="$( MDSC_CMD=DistroAgentsTools
+	mkdir -p "$MMDAPP/.local/temp" && outsideFile="$( mktemp "$MMDAPP/.local/temp/mdat-outside-picture.XXXXXX" )" || exit 2
+	trap 'rm -f -- "$outsideFile"' EXIT
+	AgentsToolsAtlassianRequest magic-coordinator "$outsideSource" GET "$outsidePath" outside-picture "" "" "$outsideFile" > /dev/null || exit $?
+	## an older curl does not stop at its limit where the site tells no size
+	[ "$( wc -c < "$outsideFile" )" -le 2097152 ] || exit 10
+	base64 < "$outsideFile" | tr -d '\n' )" || outsideRc=$?
+## 6 is a rig that holds no account there, 7 and 8 are the site saying that the account may not see it, or that it is not there
+case "$outsideRc" in
+	0) ;;
+	6) echo "this rig has no account in $outsideSource" >&2 ; return 1 ;;
+	7|8) echo "$outsideSource has no such picture, or does not show it to this rig" >&2 ; return 1 ;;
+	10) echo "this picture is too large to be shown here" >&2 ; return 1 ;;
+	*) echo "$outsideSource did not answer" >&2 ; return 1 ;;
+esac
+## told by the first bytes, never by what the site calls it: a drawing that can hold a script is none of these
+case "$outsideData" in
+	iVBORw0KGgo*) outsideData="data:image/png;base64,$outsideData" ;;
+	/9j/*) outsideData="data:image/jpeg;base64,$outsideData" ;;
+	R0lGOD*) outsideData="data:image/gif;base64,$outsideData" ;;
+	UklGR???????RUJQ*) outsideData="data:image/webp;base64,$outsideData" ;;
+	*) echo "this is no picture the Hub can show" >&2 ; return 1 ;;
+esac
+printf '{"command":"outside-picture","arguments":{"source":"%s","id":"%s","name":"%s","data":"%s"}}\n' "$outsideSource" "$outsideId" "$outsideName" "$outsideData"

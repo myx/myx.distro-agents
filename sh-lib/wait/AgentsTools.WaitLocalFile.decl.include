@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitLocalFile.decl.include -- a branch body of AgentsTools.MemberWaitLocal.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitLocalFile(){
+		## Read by the shell itself, not by cat: this probe runs once a tick, and a process per
+		## tick per source is the load the tick must not be.
+		## A FILE THAT IS THERE AND CANNOT BE READ IS A FAILED PROBE, never an empty rendering:
+		## an empty rendering is a state, and would read as an arrival on a source read before.
+		probeBody=""
+		[ -r "$probeTarget" ] || return 2
+		{ IFS= read -r -d '' probeBody < "$probeTarget" ; } 2> /dev/null || :
+		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+		AgentsToolsMemberWaitCorePut "$probeOut" "$probeBody" || return 2
+		return 0
+}

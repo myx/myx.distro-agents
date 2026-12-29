@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## AgentsRigPortalOutsideCheck -- Jira and Confluence searched from the rig portal, on a scratch rig: the query each one gets, what is shown of its answer, and what a rig without it says.
+## AgentsRigPortalOutsideCheck -- Jira and Confluence searched and read from the rig portal, on a scratch rig: what each one is asked, what is shown of its answer, and what a rig without it says.
 ## The cases are in AgentsRigPortalOutsideCheck.py, beside this file. A stand-in for curl answers for both sites. Offline.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -19,6 +19,9 @@ cat > "$rigTmp/bin/curl" <<'RIGCURL'
 #!/bin/sh
 cat > /dev/null
 for curlWord in "$@" ; do case "$curlWord" in https://*) printf '%s\n' "$curlWord" >> "$RIG_ROOT/asked" ;; esac ; done
+curlFile=""
+while [ $# -gt 0 ] ; do [ "$1" != -o ] || curlFile="$2" ; shift ; done
+[ -z "$curlFile" ] || { cp "$RIG_ROOT/picture" "$curlFile" ; printf '\n%s' "$( tail -n 1 "$RIG_ROOT/answer" )" ; exit 0 ; }
 cat "$RIG_ROOT/answer"
 RIGCURL
 chmod +x "$rigTmp/bin/curl" || exit 1

@@ -82,6 +82,25 @@ if [ "${1:-}" = "--list-models" ] ; then
 	exit 0
 fi
 
+## --- a start whose asked model the server lacks: name the presets that carry it ---
+if [ -n "${HARNESS_MODEL_FROM_LIGHT:-}${HARNESS_MODEL_FROM_MAIN:-}" ] ; then
+	localServer="$( curl -fsS --max-time 3 -H @- "${HARNESS_ENDPOINT%/}/models" \
+		<<< "Authorization: Bearer $HARNESS_TOKEN_MAIN" 2> /dev/null )" || localServer=""
+	if [ -n "$localServer" ] ; then
+		localInstalled="$( printf '%s' "$localServer" | tr ',{}[]' '\n\n\n\n\n' | sed -n 's/^ *"id" *: *"\([^"]*\)".*/\1/p' )" || :
+		localAskList=""
+		[ -z "${HARNESS_MODEL_FROM_LIGHT:-}" ] || localAskList="$HARNESS_MODEL_LIGHT"
+		[ -z "${HARNESS_MODEL_FROM_MAIN:-}" ] || localAskList="${localAskList:+$localAskList }$HARNESS_MODEL_MAIN"
+		for localAsked in $localAskList ; do
+			printf '%s\n' "$localInstalled" | grep -Fxq -- "$localAsked" && continue
+			type AgentsToolsPresetListRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetListRows.decl.include"
+			localCarriers="$( AgentsToolsPresetListRows 2> /dev/null | LC_ALL=C awk -F'\t' -v wanted="$localAsked" '$3 == wanted { printf "%s%s", ( shown++ ? ", " : "" ), $1 }' )" || :
+			echo "⛔ ERROR: $HARNESS_SELF_NAME: the local server does not have the asked model $localAsked; presets that carry it: ${localCarriers:-none}" >&2
+			exit 1
+		done
+	fi
+fi
+
 ## --- prompt_cache_key: off by default here ---------------------------------
 ## UNOBSERVED against a local server, which may refuse a body field it does not know.
 HARNESS_PROMPT_CACHE_KEY="${HARNESS_PROMPT_CACHE_KEY:-off}"

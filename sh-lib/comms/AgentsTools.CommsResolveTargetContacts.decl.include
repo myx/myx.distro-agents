@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+
+## AgentsTools.CommsResolveTargetContacts.decl.include -- contact-address resolution and answer field helpers of the resolver, loaded on first use.
+
+## A contact's own address on the other organisation's side: `client:<value>`, read from the record's `slack-id`, else its `slack-conversation`, with the record's team label dropped; the caller resolves it as the client-* member that reaches the contact. Prints the address, rc 0; where the record holds no Slack coordinate or several, the one line saying so, rc 3.
+AgentsToolsCommsResolveTarget(){ ## contact id
+	local caFile caValues caValue caCount=0
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord resolve-target 2> /dev/null || { printf "'contact:%s' names nowhere: this workspace holds no contacts store.\n" "$1" ; return 3 ; }
+	caFile="$contactsPersons/$1.md"
+	[ -f "$caFile" ] || { printf "'contact:%s' names no contact this workspace holds, so it names nowhere. Find one with DistroAgentsContacts.fn.sh --find-contact <word>.\n" "$1" ; return 3 ; }
+	AgentsToolsContactsRecordPersonRead "$caFile" || { printf "'contact:%s' names nowhere: its record could not be read.\n" "$1" ; return 3 ; }
+	caValues="$( printf '%s' "${crSlackId:-$crSlackConv}" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed -n 's/^ *[^:][^:]*:\([A-Za-z0-9][A-Za-z0-9]*\) *$/\1/p' | LC_ALL=C sort -u )"
+	while IFS= read -r caValue ; do
+		[ -n "$caValue" ] || continue
+		caCount=$(( caCount + 1 ))
+	done <<< "$caValues"
+	case "$caCount" in
+		0) printf "'contact:%s' names nowhere: its record holds no Slack coordinate. Record one with DistroAgentsContacts.fn.sh --collect-contact --id %s --slack <team>:<id>.\n" "$1" "$1" ; return 3 ;;
+		1) printf 'client:%s\n' "$caValues" ; return 0 ;;
+		*) printf "'contact:%s' names no one address: its record holds %s Slack coordinates, and the person is never guessed between them.\n" "$1" "${caValues//$'\n'/ }" ; return 3 ;;
+	esac
+}
+
+## The party a contact is asked through: the client-* member its record names (which alone holds that side's credentials, so it posts and reads the answer) and its own address. Prints `<client-member><TAB>client:<value>`, rc 0; rc 3 with the one line that says what to record where the record names no such member or holds no one address.
+AgentsToolsCommsContactRoute(){ ## contact id
+	local crId="${1:-}" crMember="" crAddress=""
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord resolve-target 2> /dev/null || { printf "'contact:%s' names nowhere: this workspace holds no contacts store.\n" "$crId" ; return 3 ; }
+	AgentsToolsContactsRecordPersonRead "$contactsPersons/$crId.md" 2> /dev/null || { printf "'contact:%s' names no contact this workspace holds, so it names nowhere.\n" "$crId" ; return 3 ; }
+	for crMember in ${crReached//,/ } ; do
+		case "$crMember" in client-*) break ;; esac
+		crMember=""
+	done
+	[ -n "$crMember" ] || { printf "'contact:%s' names no client-* member to reach it by, so it names no other organisation: record one with DistroAgentsContacts.fn.sh --collect-contact --id %s --reached-by <client-member>.\n" "$crId" "$crId" ; return 3 ; }
+	crAddress="$( AgentsToolsCommsResolveTarget "$crId" )" || return 3
+	printf '%s\t%s\n' "$crMember" "$crAddress"
+}
+
+## One field of the resolver's answer (CHANNEL, USER_ID, THREAD_TS), into the variable, by the shell: no process; empty where the answer holds no such line (an eval sets the empty value, since printf -v leaves an empty result unassigned in bash 3.2).
+AgentsToolsCommsResolveTargetField(){ ## variable, the answer, the field name
+	local fieldText=$'\n'"$2"
+	case "$fieldText" in
+		*$'\n'"$3="*) fieldText="${fieldText#*$'\n'"$3="}" ; fieldText="${fieldText%%$'\n'*}" ;;
+		*) fieldText="" ;;
+	esac
+	[ -z "$fieldText" ] || { printf -v "$1" '%s' "$fieldText" ; return 0 ; }
+	eval "$1=''"
+}

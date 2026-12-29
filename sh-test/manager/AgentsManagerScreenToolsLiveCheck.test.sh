@@ -51,7 +51,7 @@ printf 'Name: myx/web-gauge\nKeywords: nothing\n' > "$rigWs/source/myx/web-gauge
 
 echo "-- 1. no project brings a part --"
 rigDrive none 'show PAGE\n'
-rigAssert "Tools stands after Products and before Routines" "$( rigIds none KIDS )" ".. activity launch team teamdata contacts rigclients products tools routines planning schedule"
+rigAssert "Tools stands after Products and before Routines" "$( rigIds none KIDS )" ".. activity launch team teamdata contacts rigclients products outside tools routines planning schedule"
 rigHold "with no part it says so, in one sentence" none "No project of this workspace brings a tool."
 
 echo "-- 2. a part, its first answer and its calls --"

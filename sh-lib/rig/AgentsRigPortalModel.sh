@@ -20,7 +20,13 @@ ModRows(){ ## --model
 	set -- --manager-team-member-list
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include" || return 1
 	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
-	AgentsToolsManagerSessionRows --manager-session-list active || return 1
+	local modSessions modKind modSession
+	modSessions="$( AgentsToolsManagerSessionRows --manager-session-list active )" || return 1
+	printf '%s\n' "$modSessions"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
+	while IFS=$'\t' read -r modKind modSession _ ; do
+		[ "$modKind" != session ] || ! AgentsToolsSessionStoreSessionMarked "$modSession" paused || printf 'pause\t%s\n' "$modSession"
+	done <<< "$modSessions"
 	set -- --read-pending-reply magic-coordinator --any-owner
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include" || return 1
 	local modRow contactsProjectsKnown="" contactsProjectsDeclared="" contactsProjectsRows=""

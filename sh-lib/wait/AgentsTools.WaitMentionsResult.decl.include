@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitMentionsResult.decl.include -- a branch body of AgentsTools.MemberWaitMentions.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitMentionsResult(){
+	## A search that found nothing leaves no .found file: an empty one stands for it, so a quiet search is a read.
+	[ -e "$probeOut.found" ] || : > "$probeOut.found"
+	## Strictly newer than the pointer; a conversation another source of this wait reads is left to that source.
+	if LC_ALL=C grep -q '^[0-9][0-9]*\.[0-9][0-9]* | ' "$probeOut.found" 2> /dev/null ; then
+		[ "$agentsWaitCovered" != "?" ] || { type AgentsToolsMemberWaitCoreCoveredSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreCoveredSet.decl.include" ; agentsWaitCovered="$( AgentsToolsMemberWaitCoreCoveredSet "$probeMember" $agentsWaitCoverSources )" ; }
+		case " $agentsWaitCoverSources " in *" chat:"?*) [ -z "$probeKey" ] || probeChatThread="$( AgentsToolsSessionChatThread "$probeKey" 2> /dev/null )" || : ;; esac
+		## A live sibling session's thread is left to that session.
+		type AgentsToolsMemberWaitMentionsOtherLiveThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentionsOtherLiveThreads.decl.include"
+		probeOtherThreads="$( AgentsToolsMemberWaitMentionsOtherLiveThreads "$probeMember" "$probeKey" 2> /dev/null )" || :
+		probeOtherThreads="${probeOtherThreads//$'\n'/ }"
+	fi
+	probeKept="$( LC_ALL=C awk -v afterTs="$probePointer" -v coveredList=" $agentsWaitCovered $probeChatThread $probeOtherThreads " -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitMentionsKept.awk" "$probeOut.found" 2> /dev/null )" || return 2
+	## A mention the member already received through a session thread it takes part in is left out (AgentsWaitSessionReceivedDrop.awk).
+	if [ -n "$probeKept" ] && [ -s "${MMDAPP:-/nonexistent}/.local/agents/schedule/seen/$probeMember.session" ] ; then
+		probeKept="$( SEEN_SESSION_FILE="$MMDAPP/.local/agents/schedule/seen/$probeMember.session" awk \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSessionReceivedDrop.awk" <<< "$probeKept" )" || return 2
+	fi
+	[ -z "$probeKept" ] || probeKept="$probeKept"$'\n'
+	AgentsToolsMemberWaitCorePut "$probeOut" "$probeKept" || return 2
+	AgentsToolsMemberWaitCoreOwnFile "$probeOut" || return 2
+	## The newest ts of what was kept, read by the shell off the lines in hand.
+	probeNewest=""
+	while IFS= read -r probeLine ; do
+		probeWord="${probeLine%% *}"
+		case "$probeLine" in "$probeWord | "*) ;; *) continue ;; esac
+		case "$probeWord" in ''|*[!0-9.]*|.*|*.|*.*.*) continue ;; esac
+		probeNewest="$probeWord"
+	done <<< "$probeKept"
+	[ -z "$probeNewest" ] || probeNewest="$probeNewest"$'\n'
+	AgentsToolsMemberWaitCorePut "$probeOut.newest" "$probeNewest" || :
+	return 0
+}

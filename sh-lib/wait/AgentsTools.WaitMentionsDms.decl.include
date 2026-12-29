@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitMentionsDms.decl.include -- a branch body of AgentsTools.MemberWaitMentions.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitMentionsDms(){
+			## Every DM: nobody mentions anyone in a direct conversation, so a message there is for the member by being there.
+			probeParts=$(( probeParts + 1 ))
+			## The DM probe's kept roster is shared: the tooling lists it only where it is older or absent.
+			[ -z "$probeSession" ] || probeRosterFile="$MMDAPP/.local/agents/sessions/$probeSession/dms-roster.$probeMember"
+			if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] ; then
+				[ -n "$probeRosterNow" ] || probeRosterNow="$( date +%s )"
+				type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+				AgentsToolsFileMtime probeRosterAt "$probeRosterFile" || probeRosterAt=0
+				case "$probeRosterAt" in ''|*[!0-9]*) probeRosterAt=0 ;; esac
+			fi
+			## A roster one identity could not list is a partial one, used for what it names (the context scan's rule): only an empty answer is a failure.
+			if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] && [ $(( probeRosterNow - probeRosterAt )) -lt "${agentsWaitDmsRosterSeconds:-300}" ] ; then
+				probeRoster="" ; IFS= read -r -d '' probeRoster < "$probeRosterFile" 2> /dev/null || :
+				while [ "${probeRoster%$'\n'}" != "$probeRoster" ] ; do probeRoster="${probeRoster%$'\n'}" ; done
+			else
+				type AgentsToolsCommsSlackConversationsRoster > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSlackConversationsRoster.decl.include"
+				probeRoster="$( AgentsToolsCommsSlackConversationsRoster "$probeMember" --types im,mpim 2> /dev/null )" || :
+				[ -z "$probeRoster" ] || [ -z "$probeRosterFile" ] || printf '%s\n' "$probeRoster" > "$probeRosterFile" 2> /dev/null || :
+			fi
+			if [ -n "$probeRoster" ] ; then
+				while IFS= read -r probeLine ; do
+					case "$probeLine" in "CONV|"*) ;; *) continue ;; esac
+					probeConv="" probeKind="" probeIdentity="" probeParty=""
+					## The line is split by the shell, no tr process per line.
+					for probeIdentArg in ${probeLine//|/ } ; do
+						case "$probeIdentArg" in
+							id=*) probeConv="${probeIdentArg#id=}" ;;
+							kind=*) probeKind="${probeIdentArg#kind=}" ;;
+							identity=*) probeIdentity="${probeIdentArg#identity=}" ;;
+							counterparty=*) probeParty="${probeIdentArg#counterparty=}" ;;
+						esac
+					done
+					[ -n "$probeConv" ] || continue
+					case "$probeKind" in im|mpim) ;; *) continue ;; esac
+					## A DM both identities list is read once, under the first.
+					case " $probeSeenConvs " in *" $probeConv "*) continue ;; esac
+					probeSeenConvs="$probeSeenConvs $probeConv"
+					## The team bot's DM is the coordinator's: another member takes from it only what tags it.
+					probeWhat="$probeParty"
+					if [ "$probeIdentity" = "bot" ] && [ "$probeMember" != magic-coordinator ] ; then
+						{ type AgentsToolsMemberWaitCoreRosterListsUser > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreRosterListsUser.decl.include" ; AgentsToolsMemberWaitCoreRosterListsUser "$probeRoster" "$probeConv" ; } || probeWhat="dm-mentions"
+					fi
+					## A DM is read as the cache holds it now: no round waits on the comms thread per conversation.
+					probeAsBot="" ; [ "$probeIdentity" != "bot" ] || probeAsBot=true
+					type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
+					if MDAT_COMMS_CACHE_STALE_OK=true MDAT_WAIT_READ_AS_BOT="$probeAsBot" AgentsToolsMemberWaitSlackReadRendered "$probeMember" "$probeConv" conversation "$probeFloor" "$probeOut.dm" ; then
+						type AgentsToolsMemberWaitSlackTaggedPart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackTaggedPart.decl.include"
+						probePart="$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "$probeConv" "$probeWhat" "$probeFloor" "$probeOut.dm" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
+						[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
+					else
+						probeFailed=$(( probeFailed + 1 ))
+					fi
+				done <<< "$probeRoster"
+			else
+				probeFailed=$(( probeFailed + 1 ))
+			fi
+}

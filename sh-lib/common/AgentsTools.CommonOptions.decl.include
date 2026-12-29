@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-
-## The prose that stood here is in the package's MAGIC.md, under "AgentsTools.CommonOptions.decl.include".
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 agentsCommonOptions=" --team-member --session-id --spawn-id --select-workspace --tooling-origin "
 
 AgentsToolsCommonOptions(){
 	local teamActing teamAccount
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMember.decl.include"
 	teamActing="$( AgentsToolsActingMember )"
 	[ -n "$teamActing" ] || teamActing="${MDAT_TEAM_MEMBER:-}"
 	if [ -n "$teamActing" ] ; then printf '%s' "$teamActing" ; return 0 ; fi
@@ -15,14 +14,14 @@ AgentsToolsCommonOptions(){
 	printf 'user-%s' "$teamAccount"
 }
 
-AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, arguments...
+AgentsToolsCommonOptionsCommonRun(){
 	local runFn="$1" runScript="$2" runOp="$3" runActing runMember="" runSession="" runSpawn="" runWs="" runOrigin="" runName runFirst runHere runRootSession runSelectTarget
 	local runGivenMember="" runGivenSession="" runGivenSpawn="" runGivenWs="" runGivenOrigin="" runRest=() runIsFirst=no agentsCommonPlaced=no runBrought="" runWsAbs="" runOriginAbs="" agentsCommonFronted=1 agentsCommonNeeds agentsCommonFirst
 	shift 3
-	[ $# -eq 0 ] || case "$agentsCommonOptions" in *" $1 "*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonParse.exec.include" || return 1 ;; esac
+	[ $# -eq 0 ] || case "$agentsCommonOptions" in *" $1 "*) . "$agentsLib/common/AgentsTools.CommonOptionsCommonParse.exec.include" || return 1 ;; esac
 	runRest=( "$@" )
 
-	type AgentsCommonSyntax > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.decl.include"
+	type AgentsCommonSyntax > /dev/null 2>&1 || . "$agentsLib/common/AgentsCommonSyntax.decl.include"
 	AgentsCommonSyntax "$runScript" "$runOp"
 	for runName in --team-member --session-id --spawn-id ; do
 		case "$agentsCommonNeeds" in *" $runName "*) ;; *) continue ;; esac
@@ -34,7 +33,7 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 		[ -n "$runFirst" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: needs $runName: no $runHere -- nothing was done" >&2 ; return 1 ; }
 	done
 
-	[ -z "$runGivenMember$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonGiven.exec.include" || return 1
+	[ -z "$runGivenMember$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] || . "$agentsLib/common/AgentsTools.CommonOptionsCommonGiven.exec.include" || return 1
 
 	if [ "$agentsCommonFirst" = yes ] ; then
 		runIsFirst=yes
@@ -48,9 +47,9 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 			[ "$runOp" != --wait-for-input ] || [ "$runFirst" != "$runMember" ] || runRest=( "${runRest[@]:1}" )
 			runRest=( "$runMember" ${runRest[@]+"${runRest[@]}"} )
 			agentsCommonPlaced=yes
-			type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
+			type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 			runBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$runMember" "$runOp" )" || return 1
-			[ -z "$runBrought" ] || { type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceSettingsBorrowedSay "$runMember" "$runOp" "${runBrought#*$'\t'}" ; }
+			[ -z "$runBrought" ] || { type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceSettingsBorrowedSay "$runMember" "$runOp" "${runBrought#*$'\t'}" ; }
 		fi
 	elif [ -n "$runGivenMember" ] ; then
 		if [ -n "$runActing" ] ; then
@@ -69,5 +68,5 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 		"$runFn" "$runOp" ${runRest[@]+"${runRest[@]}"}
 		return $?
 	fi
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonRecall.exec.include"
+	. "$agentsLib/common/AgentsTools.CommonOptionsCommonRecall.exec.include"
 }

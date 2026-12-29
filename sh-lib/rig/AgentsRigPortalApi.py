@@ -17,6 +17,7 @@
 ## asks the tool for the act again, with `answers` and `stamp` beside its arguments, and the tool decides. What is closed stays with its asker, who drops it with `person-request-drop`, an open one too.
 ## `feature-request` {feature, note} asks for a feature that `parts-read` shows the person in the role they act in. It stands in the inbox of tier-admin and above, until the feature is given or one of them dismisses it (`feature-request-drop` {request}).
 ## `parts-read` says `asked`, waiting or dismissed, beside such a feature.
+## After `ask-seen` {ask} the other windows of the person are told with `notify-ask-seen`.
 ## `look-at` {person} makes the window of an admin that of another person, or of a role as `role:<id>`, as the tool program answers them in the frame `look-person`. The changed lists come first, then `notify-user` has the one who looks as `looker` {account, name}, and the tool gets that `looker` with
 ## the tier in `person`. Such a window sends no command of an `own` window, until `look-end` or a session that is opened again. `look-check` asks the tool for the person again, and a refusal ends the look.
 ## The tool program keeps the log of every write. For an act that others answer it gets who answers as `actor` {account, role}. What the API writes itself, a request asked for, taken back or dismissed, it is told of by a call of that same command.
@@ -360,6 +361,7 @@ class PortalApi:
         ## what the role shows. A list it does not have gives no rows, and the rows of the others carry no ID of one
         modelData, accessRows, shownLists, groupIds = self.modelData, [], shownUser["lists"], self.shownGroups(personData, shownUser)
         isProduct = shownUser["role"] != "" and not shownUser["role"].startswith("role:")
+        mayPause = "execute-action:pause" in shownUser["offers"]
         if not isProduct and personData["tier"] in ("tier-owner", "tier-admin"):
             with self.apiLock:
                 accessRows = [{"id": "access:" + hashToken(requestAddress)[:16], "account": personData["account"], "kind": "access", "name": requestAddress, "note": requestData["provider"], "text": requestData["note"], "device": "", "since": requestData["since"], "item": ""}
@@ -385,7 +387,7 @@ class PortalApi:
             "groups": [groupData for groupData in modelData["groups"] if groupData.get("id") in groupIds] if "groups" in shownLists else [],
             "members": memberRows if "people" in shownLists else [],
             "links": linkRows if "sessions" in shownLists else [],
-            "status": [statusData for statusData in modelData["status"] if statusData.get("device") in deviceIds] if "sessions" in shownLists else [],
+            "status": [statusData if mayPause else {fieldName: fieldValue for fieldName, fieldValue in statusData.items() if fieldName != "pause"} for statusData in modelData["status"] if statusData.get("device") in deviceIds] if "sessions" in shownLists else [],
             "inbox": [dict(actionData, **blankFields) for actionData in modelData["inbox"] if actionData.get("account") == personData["account"] and (actionData.get("kind") != "project" or "project-read" in shownUser["offers"]) and (not isProduct or not actionData.get("device") or actionData["device"] in deviceIds)] + accessRows,
             "notices": modelData["notices"] if shownUser["type"] != "tier-moot" else [],
         }
@@ -823,6 +825,11 @@ class PortalApi:
                     apiPeer.sentTasks = answerData["arguments"]
                 elif commandName == "task-output" and answerData["arguments"]["isMore"] and apiPeer.outputSequence == sequenceNumber:
                     apiPeer.followedOutput = (answerData["arguments"]["task"], answerData["arguments"]["next"])
+            if commandName == "ask-seen":
+                with self.apiLock:
+                    otherPeers = [otherPeer for otherPeer in self.peerSet if otherPeer is not apiPeer and (otherPeer.personData or {}).get("account") == inputData["person"]["account"]]
+                for otherPeer in otherPeers:
+                    otherPeer.sendFrame("notify-ask-seen", {"ask": inputData["arguments"]["ask"]})
         except ApiRefusal as refusalError:
             errorData = {"message": commandName, "detail": str(refusalError)}
             ## a part that refuses may say why for each field: AgentsRigPortalPartRefusal.py wrote that object, its reason apart from them

@@ -362,6 +362,54 @@ EOF
 )"
 rigAssert "Team Data's own summary stays cut; its block's row is drawn as wrapped, as wide as the window" "$( LC_ALL=C sed -n "/^td.path=/{s///p;q;}" <<< "$rigOut" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^td|" | grep -c -F -- 'Team Data [cut]' || : ) $( LC_ALL=C sed -n "/^tb.selected=/{s///p;q;}" <<< "$rigOut" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^tb|" | grep -c -F -- 'Store Of Data [wrap]' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^tb|" | grep -c -F -- '─┐ │║' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^tb|" | LC_ALL=C grep -F -- 'Data Present' | grep -c -F -- ' yes │ │║' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^tb|" | grep -c -F -- '…' || : )" "magic-team/teamdata 1 team-data 1 1 1 0"
 
+echo "-- a block that leads somewhere, and one with no figure yet"
+rigCase leads
+{
+	printf '%s\t%s\t%s\t%s\n' block empty Empty_Block 0
+	printf '%s\t%s\t%s\t%s\n' lead empty @pending Nobody_has_asked_anything_here_yet._A_question_that_waits_for_an_answer_is_counted_here.
+	printf '%s\t%s\t%s\t%s\n' block filled Filled_Block 1
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' figure filled f-one One_Figure 5 count - -
+	printf '%s\t%s\t%s\t%s\n' lead filled @pending Words_of_the_empty_one
+	printf '%s\t%s\t%s\t%s\n' block plain Plain_Block 1
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' figure plain p-one Other_Figure 6 count - -
+	printf '%s\t%s\t%s\t%s\n' lead ghost @pending Words_of_no_block
+} > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
+rigOut="$( rigScript <<'EOF'
+turn
+wait list 5
+keys ENTER
+turn
+show all
+keys DOWN DOWN DOWN
+turn
+show plain
+keys ENTER
+turn
+get plain
+keys UP
+turn
+show filled
+keys ENTER
+turn
+get gone
+keys BACKSPACE HOME
+turn
+keys ENTER
+turn
+keys HOME DOWN
+turn
+get empty
+keys ENTER
+turn
+get first
+EOF
+)"
+rigAssert "a block with no figure says in its box what will stand there, whole, on as many lines as it takes" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^all|││ \([^│]*\) │.*/\1/p' | grep -A3 '^Nobody' | sed -n '1,3p' | LC_ALL=C tr -s ' \n' ' ' )" "Nobody has asked anything here yet. A question that waits for an answer is counted here. "
+rigAssert "the words are not shown where the block has a figure, and words of no block nowhere" "$( printf '%s\n' "$rigOut" | grep -c -e 'Words of' || : )" "0"
+rigAssert "Enter on a block that leads somewhere goes there, with a figure and without" "$( LC_ALL=C sed -n "/^gone.path=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^empty.selected=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^first.path=/{s///p;q;}" <<< "$rigOut" )" "pending empty pending"
+rigAssert "the line of keys offers Open on such a block alone" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^filled|' | grep -c 'Open' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^plain|' | grep -c 'Open' || : )" "1 0"
+rigAssert "Enter on a block that leads nowhere stays" "$( LC_ALL=C sed -n "/^plain.path=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^plain.selected=/{s///p;q;}" <<< "$rigOut" )" "dashboard plain"
+
 echo "-- an operation that gives no block, and one that fails"
 rigCase none
 : > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"

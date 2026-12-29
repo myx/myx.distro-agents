@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitSlackReadBotFallback.decl.include -- the bot retry of a channel_not_found conversation read, sharing its locals.
+
+AgentsToolsMemberWaitSlackReadBotFallback(){
+		readRc=0
+		AgentsToolsMemberCommsSlack --intern-op-comms-slack-read ${readArgs[@]+"${readArgs[@]}"} --identity-bot > "$readOut.read" 2> "$readOut.err" || readRc=$?
+}

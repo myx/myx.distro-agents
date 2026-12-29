@@ -1,24 +1,15 @@
 #!/usr/bin/env bash
 
-##
-AgentsToolsSourceTtl(){ ## variable, source
-	case "${2:-}" in
-		chat:*) printf -v "$1" 15 ;;
-		tagged:*) printf -v "$1" 15 ;;
-		mentions:*) printf -v "$1" 60 ;;
-		dms:*) printf -v "$1" 15 ;;
-		slack:*) printf -v "$1" 15 ;;
-		scan:*) printf -v "$1" 300 ;;
-		mail:*) printf -v "$1" 180 ;;
-		trello:*) printf -v "$1" 300 ;;
-		*) printf -v "$1" 0 ;;
-	esac
+AgentsToolsSourceTtl(){
+	local ttlKind="${2%%:*}" ttlTable=" chat=15 tagged=15 mentions=60 dms=15 slack=15 scan=300 mail=180 trello=300 " ttlRest
+	ttlRest="${ttlTable#*" $ttlKind="}"
+	if [ "$ttlRest" = "$ttlTable" ] ; then printf -v "$1" 0 ; else printf -v "$1" "${ttlRest%% *}" ; fi
 }
-AgentsToolsSourceTtlOf(){ ## source
+AgentsToolsSourceTtlOf(){
 	local intoTtl ; AgentsToolsSourceTtl intoTtl "${1:-}" ; printf '%s\n' "$intoTtl"
 }
 
-AgentsToolsSourceStaleOf(){ ## source
+AgentsToolsSourceStaleOf(){
 	local staleTtl
 	staleTtl="$( AgentsToolsSourceTtlOf "$1" )"
 	printf '%s\n' $(( staleTtl * 20 ))

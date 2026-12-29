@@ -10,6 +10,7 @@
 ##   dispatch-ask       planned work asked for, its order or its end, left with the coordinator (AgentsRigPortalDispatchAsk.exec.include)
 ##   question-ask       a question asked of the team, left with the coordinator (AgentsRigPortalQuestionAsk.exec.include)
 ##   asks-read          what the person asked the team and what came of it, the newest first (AgentsRigPortalAsks.exec.include)
+##   ask-seen           the person has read the answer to an ask of theirs (AgentsRigPortalAskSeen.exec.include)
 ##   stuck-read         what stands still that the person may see, a row for each cause, and what waits for it (AgentsRigPortalStuck.exec.include)
 ##   runs-read          the last runs the person may see, by how they ended, first the ones that failed lately (AgentsRigPortalRuns.exec.include)
 ##   closed-read        the closed sessions the person may see, a page of the closed index, the newest first (AgentsRigPortalClosed.exec.include)
@@ -31,6 +32,9 @@
 ##   question-read, question-answer   the answers a question takes, and one answer under the name of the person it was put to (AgentsRigPortalQuestionAnswer.exec.include)
 ##   question-words     words to search by for a question, of the local model (AgentsRigPortalQuestionWords.exec.include)
 ##   outside-search     what Jira or Confluence holds on some words (AgentsRigPortalOutside.exec.include)
+##   outside-read       one task of Jira or one page of Confluence, with its text (AgentsRigPortalOutsideRead.exec.include)
+##   outside-picture    one picture of such a document (AgentsRigPortalOutsidePicture.exec.include)
+##   outside-sites      the addresses of the rig’s own Jira and Confluence (AgentsRigPortalOutsideSites.exec.include)
 ##   execute-action     a session started, spoken to, paused, resumed, stopped or started again under the name of the person (AgentsRigPortalSessionAct.exec.include)
 ##   access-request-drop, feature-request, feature-request-drop, person-request-drop   done by the API, which tells it here for the log
 ## A command that writes takes its author from `person`, which the API fills from the signed-in session, never from the arguments.
@@ -89,6 +93,9 @@ case "${1:-}" in
 	talk-search) ToolInclude --talk-search AgentsRigPortalTalk.exec.include ;;
 	question-words) ToolInclude --question-words AgentsRigPortalQuestionWords.exec.include ;;
 	outside-search) ToolInclude --outside-search AgentsRigPortalOutside.exec.include ;;
+	outside-read) ToolInclude --outside-read AgentsRigPortalOutsideRead.exec.include ;;
+	outside-picture) ToolInclude --outside-picture AgentsRigPortalOutsidePicture.exec.include ;;
+	outside-sites) ToolInclude --outside-sites AgentsRigPortalOutsideSites.exec.include ;;
 	dispatch-read) ToolInclude --dispatch-read AgentsRigPortalDispatch.exec.include ;;
 	dispatch-open) ToolInclude --dispatch-open AgentsRigPortalDispatchOpen.exec.include ;;
 	dispatch-ask) ToolWrite AgentsRigPortalDispatchAsk.exec.include "$1" item ask ;;
@@ -105,6 +112,7 @@ case "${1:-}" in
 	question-answer) ToolWrite AgentsRigPortalQuestionAnswer.exec.include "$1" question ;;
 	question-ask) ToolWrite AgentsRigPortalQuestionAsk.exec.include "$1" ;;
 	asks-read) ToolInclude --asks-read AgentsRigPortalAsks.exec.include ;;
+	ask-seen) ToolInclude --ask-seen AgentsRigPortalAskSeen.exec.include ;;
 	execute-action) ToolWrite AgentsRigPortalSessionAct.exec.include "$1" device action member run ;;
 	account-keys) ToolInclude --account-keys AgentsRigPortalKeys.exec.include ;;
 	account-save) ToolWrite AgentsRigPortalAccountSave.exec.include "$1" ;;

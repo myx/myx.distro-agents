@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+
+## AgentsContext.SetInputSpecDetect.exec.include -- the rest of the detected input spec, sharing its scope.
+
+AgentsContextSetInputSpecDetect(){
+		MDLC_INMODE="$(
+			ReadConfig(){ . "${MDLT_ORIGIN:-"$MMDAPP/.local"}/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" ; }
+			ReadConfig --.local-config-option-select-default MDLT_CONSOLE_ORIGIN .local
+		)"
+		MDLC_INMODE="${MDLC_INMODE#$MMDAPP/}"
+		case "$MDLC_INMODE" in
+			.local)
+				export MDLT_ORIGIN="$MMDAPP/.local"
+				export MDLC_INMODE=".local"
+				export MDLT_OPTION="--run-from-.local"
+				echo "AgentsContext.SetInputSpec: mode: $MDLC_INMODE, spec: $MDLT_OPTION, origin: $MDLT_ORIGIN" >&2
+				return 0
+			;;
+			source)
+				if [ -f "$MMDAPP/source/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" ] ; then
+					export MDLT_ORIGIN="$MMDAPP/$MDLC_INMODE"
+					export MDLC_INMODE="source"
+					export MDLT_OPTION="--run-from-source"
+					echo "AgentsContext.SetInputSpec: mode: $MDLC_INMODE, spec: $MDLT_OPTION, origin: $MDLT_ORIGIN" >&2
+					return 0
+				fi
+				export MDLT_ORIGIN="$MMDAPP/.local"
+				export MDLC_INMODE=".local"
+				export MDLT_OPTION="--run-from-.local"
+				echo "AgentsContext.SetInputSpec: mode: $MDLC_INMODE, spec: $MDLT_OPTION, origin: $MDLT_ORIGIN" >&2
+				return 0
+			;;
+			/*)
+				if [ -f "$MDLC_INMODE/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" ] ; then
+					export MDLT_ORIGIN="$MDLC_INMODE"
+					export MDLC_INMODE="extern"
+					export MDLT_OPTION="--run-from-path $MDLT_ORIGIN"
+					echo "AgentsContext.SetInputSpec: mode: $MDLC_INMODE, spec: $MDLT_OPTION" >&2
+					return 0
+				fi
+				export MDLT_ORIGIN="$MMDAPP/.local"
+				export MDLC_INMODE=".local"
+				export MDLT_OPTION="--run-from-.local"
+				echo "AgentsContext.SetInputSpec: mode: $MDLC_INMODE, spec: $MDLT_OPTION, origin: $MDLT_ORIGIN" >&2
+				return 0
+			;;
+			*)
+				echo "🙋 WARNING: AgentsContext.SetInputSpec: MDLT_CONSOLE_ORIGIN spec: '$MDLC_INMODE', defaulting to '.local'" >&2
+				export MDLT_ORIGIN="$MMDAPP/.local"
+				export MDLC_INMODE=".local"
+				export MDLT_OPTION="--run-from-.local"
+				echo "AgentsContext.SetInputSpec: mode: $MDLC_INMODE, spec: $MDLT_OPTION, origin: $MDLT_ORIGIN" >&2
+				return 0
+			;;
+		esac
+}

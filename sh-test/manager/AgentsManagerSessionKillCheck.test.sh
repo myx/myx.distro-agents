@@ -703,7 +703,10 @@ rigRec old-ns old-ns old-ns "$rigHost" magic-coordinator spawn-succeeded 23 "res
 rigRec old-ns old-b old-ns "$rigHost" magic-devops spawn-succeeded 24 "resolved-at: 2026-10-13 09:44 +0300"
 printf -- '- [x] an item done\n' > "$rigSp/old-ns/magic-coordinator.checklist.md"
 rigStateOf old-ns > /dev/null
+## The append keeps the date the rebuild gave: dated now, it could equal the stamp of the record written next.
+touch -r "$rigAgents/spawned-sessions.registry" "$rigTmp/registry.date"
 printf 'old-ns - - - - - - - - - - - - - - -\n' >> "$rigAgents/spawned-sessions.registry"
+touch -r "$rigTmp/registry.date" "$rigAgents/spawned-sessions.registry"
 rigAssert "control: the registry holds the old row of the checklist, a run with no session-id" "$( awk '$1 == "old-ns" && $2 == "-" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "1"
 rigAssert "the session reads finished at once, and the rebuilt registry is that of a store that gained a record" "$( rigStateOf old-ns ) $( printf -- '---\nsession-id: old-nc\nspawn-id: old-nc\ntracking-name: old-nc\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-succeeded\nstarted-at: 2026-10-13 09:25 +0300\nreports-to: %s\n---\n\n# Spawn session: old-nc\n' "$rigHost" "$rigConsoleUser" | rigOwnerStore AgentsSpawnRecordWrite old-nc old-nc ; rigStateOf old-ns > /dev/null ; awk '$1 == "old-ns" && $2 == "-" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "finished 0"
 printf 'old-ns - - - - - - - - - - - - - - -\n' >> "$rigAgents/spawned-sessions.registry"

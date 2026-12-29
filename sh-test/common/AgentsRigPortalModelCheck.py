@@ -60,6 +60,10 @@ check("a session stands in the workspace and in its product", sorted(linkData["g
 check("with its name, quotes and backslash whole", {linkData["name"] for linkData in ownerView["links"] if linkData["device"] == "s-one"}, {'Care for the "fleet" \\ north'})
 statusData = next(statusRow for statusRow in ownerView["status"] if statusRow["device"] == "s-one")
 check("its state row says who runs it, since when, and how many questions wait", [statusData[fieldName] for fieldName in ("member", "started", "waiting")], ["keeper-x", "2026-11-20 10:00 +0200", "2"])
+check("a session whose pause is asked and does not hold yet says so, another one nothing", {statusRow["device"]: statusRow.get("pause") for statusRow in ownerView["status"]}, {"s-one": "asked", "s-two": ""})
+check("who may not pause is not told of it", ["pause" in statusRow for statusRow in seen("hal", "tier-client")["status"]], [False])
+heldResult = subprocess.run(["awk", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalModel.awk")], input="session\ts-held\tHeld\tpaused\npause\ts-held\nsession\ts-run\tRun\tpaused\n", capture_output=True, text=True, env=dict(os.environ, LC_ALL="C"))
+check("one whose runs all hold says that, and one held by its run alone has no pause to end", {statusRow["device"]: statusRow.get("pause") for statusRow in json.loads(heldResult.stdout)["status"]}, {"s-held": "held", "s-run": ""})
 check("a team member stands in the workspace", [memberData["kind"] for memberData in ownerView["members"] if (memberData["group"], memberData["account"]) == (WORKSPACE, "member:keeper-x")], ["member"])
 
 check("an admin of the team sees every group and session", (groupsOf(seen("ivy", "tier-admin")), sessionsOf(seen("ivy", "tier-admin"))), (groupsOf(ownerView), ["s-one", "s-two"]))

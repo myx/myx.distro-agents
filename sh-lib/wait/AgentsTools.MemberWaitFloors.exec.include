@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-
-## AgentsTools.MemberWaitFloors.exec.include -- one floor and one baseline for each source, a stored floor never dropped. Dot-sourced by AgentsTools.MemberWaitRun.exec.include for a wait that has sources, sharing its locals. A comment here is one line, since every Wait lexes them.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 local convFloorCandidate
 for checkSource in $waitSources ; do
@@ -47,7 +46,7 @@ for checkSource in $waitSources ; do
 			AgentsToolsMemberWaitCoreEmpty "$waitDir/base.$floorIndex"
 		;;
 		*)
-			[ -z "$waitMode" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitBaseline.exec.include" || return $?
+			[ -z "$waitMode" ] || . "$agentsLib/wait/AgentsTools.MemberWaitBaseline.exec.include" || return $?
 		;;
 	esac
 done

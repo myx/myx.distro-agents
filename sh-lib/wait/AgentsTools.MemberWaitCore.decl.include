@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-##
 
 agentsWaitCovered=""
 agentsWaitCoverSources=""
 
-AgentsToolsMemberWaitCore(){ ## see its use
-	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+AgentsToolsMemberWaitCore(){
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_Do "$@"
 }
 
-AgentsToolsMemberWaitCoreTsNewer(){ ## see its use
-	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+AgentsToolsMemberWaitCoreTsNewer(){
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_TsNewerDo "$@"
 }
 
@@ -19,77 +19,41 @@ AgentsToolsMemberWaitCoreTsNewer(){ ## see its use
 agentsWaitImmediateGap=15
 agentsWaitImmediateKinds="dms mentions tagged"
 
-AgentsToolsMemberWaitCoreEmpty(){ ## see its use
-	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+AgentsToolsMemberWaitCoreEmpty(){
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_EmptyDo "$@"
 }
 
-AgentsToolsMemberWaitCoreClear(){ ## file
+AgentsToolsMemberWaitCoreClear(){
 	[ ! -f "$1" ] || [ -s "$1" ] || return 0
 	: > "$1"
 }
 
-AgentsToolsMemberWaitCorePut(){ ## see its use
-	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+AgentsToolsMemberWaitCorePut(){
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_PutDo "$@"
 }
 
-AgentsToolsMemberWaitCoreOwnFile(){ ## a file a step of this wait wrote -- rc 0 while it is there
+AgentsToolsMemberWaitCoreOwnFile(){
 	[ ! -f "$1" ] || return 0
 	agentsWaitLost="${agentsWaitLost:-$1}"
 	return 1
 }
 
-AgentsToolsMemberWaitCoreNewestActivityInto(){ ## variable, call start (epoch), session id, sources, floors used ("<source>=<ts> ...") -- "<epoch><tab><what>"
+AgentsToolsMemberWaitCoreNewestActivityInto(){
 	local actVar="$1"
 	shift
-	local actBest="$1" actWhat="start" actOne actSource actLine actOwn="" actOwnWhere="" actOwnTs="" actOwnSeen=""
-	local actChannel actThread actQts actFollow actRecord
-	for actOne in $4 ; do
-		actOne="${actOne##*=}" ; actOne="${actOne%%.*}"
-		case "$actOne" in ''|*[!0-9]*) continue ;; esac
-		[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="floor" ; }
-	done
-	if [ -n "$2" ] && { type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include" ; } && AgentsToolsOwnPosts "$2" ; then
-		actOwn="$( AgentsOwnPostsLast "$2" )"
-		actOwnWhere="${actOwn%% *}" ; actOwnTs="${actOwn#* }" ; actOwnTs="${actOwnTs%% *}" ; actOwnTs="${actOwnTs%%.*}"
-		case "$actOwnTs" in ''|*[!0-9]*) actOwnTs="" ;; esac
-	fi
-	for actSource in $3 ; do
-		case "${actSource/#slack:client:/slack:}" in
-			slack:*:*:conversation) actOne="${actSource#slack:}" ; [ "${actOne%:conversation}" != "$actOwnWhere" ] || actOwnSeen=1 ;;
-			slack:*:*) [ "${actSource#slack:}" != "$actOwnWhere" ] || actOwnSeen=1 ;;
-			slack:*) actOwnSeen=1 ;;
-			replies:*) actOwnSeen=1 ;;
-			ask:*)
-				AgentsToolsMemberWaitCore actRecord "${actSource#ask:}"
-				[ -f "$actRecord" ] || continue
-				actChannel="" actThread="" actQts="" actFollow=""
-				while IFS= read -r actLine ; do
-					case "$actLine" in
-						'channel: '*) actChannel="${actLine#channel: }" ;;
-						'thread-ts: '*) actThread="${actLine#thread-ts: }" ;;
-						'question-ts: '*) actQts="${actLine#question-ts: }" ;;
-						'follow-floor: '*) actFollow="${actLine#follow-floor: }" ;;
-						'# '*) break ;;
-					esac
-				done < "$actRecord"
-				[ "$actChannel:$actThread" != "$actOwnWhere" ] || actOwnSeen=1
-				for actOne in "$actQts" "$actFollow" ; do
-					actOne="${actOne%%.*}"
-					case "$actOne" in ''|*[!0-9]*) continue ;; esac
-					[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="question" ; }
-				done
-			;;
+	if [ -z "$2" ] && [ -z "$4" ] ; then
+		case " $3 " in
+			*" slack:"*|*" replies:"*|*" ask:"*) ;;
+			*) printf -v "$actVar" '%s	%s' "$1" start ; return 0 ;;
 		esac
-	done
-	if [ -n "$actOwnSeen" ] && [ -n "$actOwnTs" ] && [ "$actOwnTs" -gt "$actBest" ] ; then
-		actBest="$actOwnTs" ; actWhat="own-post"
 	fi
-	printf -v "$actVar" '%s\t%s' "$actBest" "$actWhat"
+	type AgentsToolsMemberWaitCoreNewestActivityFull > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreNewestActivity.decl.include" || return $?
+	AgentsToolsMemberWaitCoreNewestActivityFull "$actVar" "$@"
 }
 
-AgentsToolsMemberWaitCoreBackoffNapInto(){ ## see its use
-	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+AgentsToolsMemberWaitCoreBackoffNapInto(){
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_BackoffNapIntoDo "$@"
 }

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SettingsRest.decl.include -- the other settings helpers, loaded on first call.
+
+##
+## AgentsTools.Settings.decl.include -- the agents settings store: the scopes of the agents subsystem and their keys. Sourced, never run.
+## A scope is the file .local's setting reader keeps for `--agents-config-option <scope>` (LocalTools.Config.include). This include is the
+## one place that knows where a scope lives, and the agents subsystem's registered reader of its own scopes (LocalTools.ManagerScope.include,
+## `source`). A key is read only through .local's setting reader, never by a read of the file, so a change of its format reaches no code here.
+##
+## AgentsToolsSettingsStoreDir <workspace>             the folder of the scopes, for the paths the console shows
+## AgentsToolsSettingsScopeFile <workspace> <scope>      the scope's file, for the scope rows the console prints
+## AgentsToolsSettingsScopeHas <workspace> <scope>       rc 0 where the scope exists
+## AgentsToolsSettingsScopeText <variable> <workspace> <scope>  the scope's whole text into the variable, empty where there is none: for a caller that keeps what it read until the text changes
+## AgentsToolsSettingsScopes <workspace> [<prefix>]      the names of the scopes, those starting with <prefix>, one a line
+## AgentsToolsSettings <workspace> <scope> <reader arguments>...   .local's setting reader: --select KEY, --select-default KEY DEFAULT, --select-all
+## AgentsToolsSettingsKeyNames <workspace> <scope> [<prefix>]           the keys the scope holds, those starting with <prefix>, one a line, each once
+## AgentsToolsSettingsHoldsKeys <workspace> <scope> <prefix>            rc 0 where the scope holds a key starting with <prefix>
+## AgentsToolsSettingsKeyNamesJoined <workspace> <scope> <prefix> [<key to leave out>]  those keys joined by ", ": names only, never a value
+AgentsToolsSettingsStoreDir(){ ## workspace
+	printf '%s/.local/.agents\n' "${1%/}"
+}
+## Kept as the settings store's path: a caller outside this include must ask it, never spell the path itself.
+AgentsToolsSettingsScopeFile(){ ## workspace, scope
+	printf '%s/.local/.agents/%s.agent.env\n' "${1%/}" "$2"
+}
+AgentsToolsSettingsScopeText(){ ## variable, workspace, scope
+	local textFile="${2%/}/.local/.agents/$3.agent.env" textHeld=""
+	[ ! -f "$textFile" ] || IFS= read -r -d '' textHeld < "$textFile" || :
+	printf -v "$1" '%s' "$textHeld"
+}
+AgentsToolsSettingsScopes(){ ## workspace, prefix (may be empty)
+	local scopesFile scopesName
+	for scopesFile in "${1%/}/.local/.agents/${2:-}"*.agent.env ; do
+		[ -f "$scopesFile" ] || continue
+		scopesName="${scopesFile##*/}"
+		printf '%s\n' "${scopesName%.agent.env}"
+	done
+}
+AgentsToolsSettings(){ ## workspace, scope, the setting reader's arguments
+	type LocalToolsConfigScopeRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
+	LocalToolsConfigScopeRead "$1" "$2" "$3" "${4:-}" "${5:-}"
+}
+AgentsToolsSettingsKeyNamesJoined(){ ## workspace, scope, prefix, a key to leave out (may be empty)
+	AgentsToolsSettingsKeyNames "$1" "$2" "$3" | awk -v skipKey="${4:-}" '$0 != skipKey { printf "%s%s", ( keyCount++ ? ", " : "" ), $0 ; }'
+}

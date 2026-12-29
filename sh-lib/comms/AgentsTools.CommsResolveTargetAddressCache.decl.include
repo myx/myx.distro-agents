@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+## AgentsTools.CommsResolveTargetAddressCache.decl.include -- the kept-answer write of the resolver, sharing its locals.
+
+AgentsToolsCommsResolveTargetAddressCache(){
+	{
+		mkdir -p "${rvFile%/*}" \
+			&& rvTmp="$( mktemp "$rvFile.XXXXXX" )" \
+			&& { [ ! -f "$rvFile" ] || LC_ALL=C awk -F'\t' -v wantKey="$1" -v nowEpoch="$rvNow" '$1 != wantKey && $2 ~ /^[0-9]+$/ && nowEpoch - $2 < 86400' "$rvFile" ; printf '%s\t%s\t%s\n' "$1" "$rvNow" "${rvOut//$'\n'/$'\037'}" ; } > "$rvTmp" \
+			&& mv -f "$rvTmp" "$rvFile"
+	} 2> /dev/null || rm -f "${rvTmp:-}" 2> /dev/null
+	return 0
+}

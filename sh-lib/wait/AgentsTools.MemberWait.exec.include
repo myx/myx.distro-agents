@@ -1,16 +1,16 @@
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 local memberName waitLockRecord waitSources waitTimeout waitPoll waitSince waitListOnly waitAddressee waitIncludeOwn waitCollect waitHadOptions=""
 local waitModes waitTtls waitTtlNext waitMode waitModeFlag waitReplace waitSessionId waitReactions waitFloors reactWord modeOne
 case "$1" in
 
-	## The member stub and its implementation, one arm: a wait runs under the named member's own credentials.
 	--wait-for-input|--intern-op-wait-for-input)
-		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMemberCheck.decl.include"
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMemberCheck.decl.include"
 		if [ "$1" = --wait-for-input ] && [ -n "${2:-}" ] && ! AgentsToolsActingMemberCheck "$2" wait-for-input ; then
 			echo "WAIT-RESULT: ERROR"
 			set +e ; return 1
 		fi
 		shift
-		type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
+		type AgentsToolsSessionPause > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionPause.decl.include"
 		AgentsToolsSessionPauseWait
 		memberName="$1"
 		shift || :
@@ -26,7 +26,7 @@ case "$1" in
 				set +e ; return 1
 			;;
 		esac
-		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$memberName" "<team-member>" wait-for-input || {
 			echo "WAIT-RESULT: ERROR"
 			set +e ; return 1
@@ -35,17 +35,17 @@ case "$1" in
 		waitLockRecord=""
 		case "${MDAT_SPAWN_SESSION_ID:-}" in ''|*/*|.|..) ;; *)
 			waitLockRecord="${MDAT_SPAWN_SANDBOX_ROOT:-}/$MDAT_SPAWN_SESSION_ID.spawn.md"
-			[ -f "$waitLockRecord" ] || { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" ; AgentsToolsSessionStoreSessionRunRecordInto waitLockRecord "$MDAT_SPAWN_SESSION_ID" ; } || :
+			[ -f "$waitLockRecord" ] || { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include" ; AgentsToolsSessionStoreSessionRunRecordInto waitLockRecord "$MDAT_SPAWN_SESSION_ID" ; } || :
 		esac
 		if [ -n "$waitLockRecord" ] && grep -q -s '^routine-lock: ' "$waitLockRecord" 2> /dev/null ; then
-			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
+			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$agentsLib/routine/AgentsTools.RoutineLock.decl.include"
 			AgentsToolsRoutineLockRefreshOwn "$MDAT_SPAWN_SESSION_ID" || :
 		fi
 		waitSources="" ; waitTimeout="" ; waitPoll="" ; waitSince="" ; waitListOnly="false" ; waitAddressee="" ; waitIncludeOwn="false" ; waitCollect="" ; waitModes=" " ; waitTtls=" " ; waitTtlNext=""
 		waitMode="" ; waitReplace="" ; waitSessionId="" ; waitReactions="" ; waitFloors=""
 		if [ $# -gt 0 ] ; then
 			waitHadOptions=yes
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitOptions.exec.include" || return $?
+			. "$agentsLib/wait/AgentsTools.MemberWaitOptions.exec.include" || return $?
 		fi
 		if [ -n "$waitCollect" ] && { [ -n "$waitMode" ] || { [ -n "$waitTimeout" ] && [ "$waitTimeout" != "$waitCollect" ] ; } ; } ; then
 			echo "WAIT-RESULT: ERROR"
@@ -65,11 +65,11 @@ case "$1" in
 		done
 
 		if [ -z "$waitHadOptions" ] && [ -z "${MDAT_SESSION_ID:-}${harnessSessionId:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}${MDAT_SESSION_THREAD:-}${MDAT_CONVERSATION_THREADS:-}${MDAT_WAIT_POLL_SECONDS:-}" ] && [ ! -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEmpty.exec.include"
+			. "$agentsLib/wait/AgentsTools.MemberWaitEmpty.exec.include"
 			return $?
 		fi
 
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSources.exec.include"
+		. "$agentsLib/wait/AgentsTools.MemberWaitSources.exec.include"
 		return $?
 	;;
 

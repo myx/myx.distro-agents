@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+
+agentsSlackIdentitiesFormer=".local/.agents/slack-mention-ids.cache"
+agentsSlackIdentitiesPlace=".local/agents/cache/slack-identities.cache"
+AgentsToolsSlackIdentities(){
+	local fileOut="$1" filePath="${MMDAPP:-/nonexistent}/$agentsSlackIdentitiesPlace" fileFormer="${MMDAPP:-/nonexistent}/$agentsSlackIdentitiesFormer"
+	if [ ! -f "$filePath" ] && [ -f "$fileFormer" ] ; then
+		{ mkdir -p "${filePath%/*}" && mv -f "$fileFormer" "$filePath" ; } 2> /dev/null || { printf -v "$fileOut" '%s' "$fileFormer" ; return 0 ; }
+	fi
+	[ -d "${filePath%/*}" ] || mkdir -p "${filePath%/*}" 2> /dev/null || :
+	printf -v "$fileOut" '%s' "$filePath"
+}
+AgentsToolsSlackIdentitiesSlackIdentityId(){
+	local rowsFile ownerId ; AgentsToolsSlackIdentities rowsFile
+	[ ! -s "$rowsFile" ] || ! awk -F= -v memberName="$1" 'index( $0, "=" ) > 1 && $1 == memberName && $2 != "-" && $2 != "" { print $2 ; idFound = 1 ; exit ; } END { exit ! idFound ; }' "$rowsFile" || return 0
+	[ "$1" = "human-owner" ] || return 0
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
+	ownerId="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null < /dev/null )" || :
+	case "$ownerId" in [UW][A-Z0-9]*) printf '%s\n' "$ownerId" ;; esac
+}

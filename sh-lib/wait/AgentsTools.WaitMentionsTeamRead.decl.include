@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitMentionsTeamRead.decl.include -- a branch body of AgentsTools.MemberWaitMentions.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitMentionsTeamRead(){
+		type AgentsToolsMemberWaitSlackTaggedPart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackTaggedPart.decl.include"
+		probePart="$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "magic-team" mentions "$probeFloor" "$probeOut.team" "$probeOut" "$probeShown" )" || probeFailed=$(( probeFailed + 1 ))
+		[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
+}

@@ -307,6 +307,9 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-run (install|unin
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-read <subsystem>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-stuck-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-asked-list" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-asked-seen <ask-id>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-outside-search <text>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-outside-read (jira|confluence)/<id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>" >&2

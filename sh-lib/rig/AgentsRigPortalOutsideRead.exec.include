@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalOutsideRead.exec.include -- the command `outside-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"source": jira|confluence, "id"}, the id of a page also as <space>/<title>, answers the frame `outside-document` (AgentsRigPortalOutsideDocument.py).
+## The account of the rig sees more there than a person may, so the command is for whom `outside-search` is for, and in the role of one product nothing is read.
+local outsideSource outsideId outsidePath outsideBody="" outsideTitle="" outsideRc=0
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+outsideSource="$( AgentsToolsRigPortalField arguments.source )"
+outsideId="$( AgentsToolsRigPortalField arguments.id )"
+case "$outsideSource" in
+	jira)
+		[[ "$outsideId" =~ ^[A-Z][A-Z0-9_]*-[0-9]+$ ]] || { echo "no such task" >&2 ; return 1 ; }
+		outsidePath="/rest/api/3/issue/$outsideId?fields=summary,status,assignee,issuetype,updated,description,comment&expand=renderedFields"
+	;;
+	confluence)
+		if [[ "$outsideId" =~ ^~?[A-Za-z0-9]+/[^[:cntrl:]]+$ ]] ; then
+			outsideTitle="${outsideId#*/}" ; outsideTitle="${outsideTitle//\\/\\\\}" ; outsideTitle="${outsideTitle//\"/\\\"}"
+		elif ! [[ "$outsideId" =~ ^[0-9]+$ ]] ; then
+			echo "no such page" >&2 ; return 1
+		fi
+	;;
+	*) echo "no such source" >&2 ; return 1 ;;
+esac
+case "$( AgentsToolsRigPortalField role )" in ''|workspace) ;; *) echo "$outsideSource is read for the whole rig, not for one product" >&2 ; return 1 ;; esac
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include" || return 2
+if [ -n "$outsideTitle" ] ; then
+	outsideBody="$( MDSC_CMD=DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include" --intern-op-atlassian-confluence-page-search \
+		--cql "type = page AND space = \"${outsideId%%/*}\" AND title = \"$outsideTitle\"" --member magic-coordinator --limit 1 --context outside-read )" || outsideRc=$?
+	## the rows stand under a header, and no page leaves the header alone
+	outsideBody="${outsideBody#*$'\n'}" ; outsideBody="${outsideBody%%$'\t'*}"
+	if [[ "$outsideBody" =~ ^[0-9]+$ ]] ; then outsideId="$outsideBody" ; elif [ "$outsideRc" = 0 ] ; then outsideRc=8 ; fi
+fi
+[ "$outsideSource" = jira ] || outsidePath="/wiki/api/v2/pages/$outsideId?body-format=storage"
+[ "$outsideRc" != 0 ] || outsideBody="$( MDSC_CMD=DistroAgentsTools ; AgentsToolsAtlassianRequest magic-coordinator "$outsideSource" GET "$outsidePath" outside-read "" )" || outsideRc=$?
+## 6 is a rig that holds no account there, 7 and 8 are the site saying that the account may not see it, or that it is not there
+case "$outsideRc" in
+	0) python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalOutsideDocument.py" "$outsideSource" "$outsideId" <<< "$outsideBody" || { echo "$outsideSource did not answer" >&2 ; return 1 ; } ;;
+	6) echo "this rig has no account in $outsideSource" >&2 ; return 1 ;;
+	7|8) echo "$outsideSource has no $outsideId, or does not show it to this rig" >&2 ; return 1 ;;
+	*) echo "$outsideSource did not answer" >&2 ; return 1 ;;
+esac

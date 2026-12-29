@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerOutside.exec.include -- `--manager-outside-search <text>` and `--manager-outside-read (jira|confluence)/<id>`: the finds of both sites and one document of them, for the console’s page Jira and Confluence,
+## by the steps of the rig portal’s commands `outside-search` and `outside-read`, whose frames they print. It only reads.
+##
+
+[ $# = 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: it takes one text" >&2 ; set +e ; return 1 ; }
+case "$2" in *[[:cntrl:]]*) echo "$MDSC_CMD: ⛔ ERROR: $1: it takes one line" >&2 ; set +e ; return 1 ;; esac
+## the request as the portal sends it, for AgentsToolsRigPortalField; the last line of an answer is the frame, or the reason of a refusal
+local toolInput managerOutsideSource managerOutsideText="${2//\\/\\\\}" managerOutsideAnswer managerOutsideAnswers="" managerOutsideFound=""
+managerOutsideText="${managerOutsideText//\"/\\\"}"
+if [ "$1" = --manager-outside-read ] ; then
+	case "$2" in jira/?*|confluence/?*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $1: a document is jira/<key> or confluence/<id>: $2" >&2 ; set +e ; return 1 ;; esac
+	toolInput='{"role":"","arguments":{"source":"'"${2%%/*}"'","id":"'"${managerOutsideText#*/}"'"}}'
+	managerOutsideAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalOutsideRead.exec.include" 2>&1 )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: ${managerOutsideAnswer##*$'\n'}" >&2 ; set +e ; return 1 ; }
+	printf '%s\n' "${managerOutsideAnswer##*$'\n'}"
+	return 0
+fi
+for managerOutsideSource in jira confluence ; do
+	toolInput='{"role":"","arguments":{"source":"'"$managerOutsideSource"'","query":"'"$managerOutsideText"'"}}'
+	if managerOutsideAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalOutside.exec.include" 2>&1 )" ; then
+		managerOutsideFound=yes
+		managerOutsideAnswers+="found"$'\t'"${managerOutsideAnswer##*$'\n'}"$'\n'
+	else
+		managerOutsideAnswers+="refused"$'\t'"$managerOutsideSource"$'\t'"${managerOutsideAnswer##*$'\n'}"$'\n'
+	fi
+done
+[ -n "$managerOutsideFound" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: ${managerOutsideAnswer##*$'\n'}" >&2 ; set +e ; return 1 ; }
+printf '%s' "$managerOutsideAnswers"
+return 0

@@ -1,5 +1,5 @@
-## AgentsRigPortalAsksRows.awk -- the asks of one person, each with its answer. Takes the inbox items that the account names, as files; ASKS_ACCOUNT in the environment is the account.
-## Gives a row for each ask, a TAB between the fields, each the inside of a JSON string: `row <id> <kind> <title> <text> <asked> <state> <answer> <answered> <by>`.
+## AgentsRigPortalAsksRows.awk -- the asks of one person, each with its answer. Takes the inbox items that the account names, as files; ASKS_ACCOUNT in the environment is the account, and ASKS_SEEN the file with the id of each ask whose answer the person has read, a line each, which may be missing.
+## Gives a row for each ask, a TAB between the fields, each the inside of a JSON string: `row <id> <kind> <title> <text> <asked> <state> <answer> <answered> <by> <seen>`, the last `yes` or `no`.
 ## Use as `LC_ALL=C awk -f AgentsRigJsonEmit.awk -f AgentsRigPortalAsksRows.awk <file>...`.
 
 ## the first line with words, cut at a word where it is longer than 120 characters, which are counted past the later bytes of each
@@ -37,6 +37,7 @@ BEGIN {
 	kindNames["Work asked for in the Hub"] = "give"
 	kindNames["Another order of work asked for in the Hub"] = "order"
 	kindNames["Work asked back in the Hub"] = "withdraw"
+	while ( ( getline seenLine < ENVIRON["ASKS_SEEN"] ) > 0 ) { seenAsks[seenLine] ; }
 }
 FNR == 1 {
 	if ( itemName != "" ) { keepItem() ; }
@@ -76,6 +77,7 @@ END {
 		emitField( answerTexts[askId] )
 		emitField( answerDates[askId] )
 		emitField( answerNames[askId] )
+		emitField( askId in seenAsks ? "yes" : "no" )
 		printf "\n"
 	}
 }

@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-## Whether an operation keeps an option of the common set for itself. Loaded by CommonOptionsCommonParse, at the first option a call gives.
-
-AgentsToolsCommonOptionsCommonOwnsAll(){ ## operation -- one pass over the help file for all five
-	LC_ALL=C awk -v operationName="$1" -v optionText="$agentsCommonOptions" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonOptionsOwned.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
+AgentsToolsCommonOptionsCommonOwnsAll(){
+	LC_ALL=C awk -v operationName="$1" -v optionText="$agentsCommonOptions" -f "$agentsLib/common/AgentsCommonOptionsOwned.awk" "$agentsLib/help/Help.DistroAgentsTools.help.md"
 }
 
-AgentsToolsCommonOptionsCommonOwns(){ ## operation, option
-	[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" ] || return 1
+AgentsToolsCommonOptionsCommonOwns(){
+	[ -f "$agentsLib/help/Help.DistroAgentsTools.help.md" ] || return 1
 	if [ "${agentsCommonOwnsOp:-}" != "$1" ] ; then
 		agentsCommonOwnsOp="$1"
 		agentsCommonOwnsList="$( AgentsToolsCommonOptionsCommonOwnsAll "$1" )"

@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-##
 
 local frontAudience frontRouteTool frontRouteFamily
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+. "$agentsLib/harness/AgentsContext.UseAgentsTools.exec.include"
 
-type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+type AgentsContextFrontTable > /dev/null 2>&1 || . "$agentsLib/harness/AgentsContext.FrontTable.decl.include"
 AgentsContextFrontTableAudienceInto frontAudience "$1"
 if [ "$frontAudience" = coordinator ] ; then
-	type AgentsToolsCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.decl.include"
+	type AgentsToolsCallerCheck > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.CallerCheck.decl.include"
 	AgentsToolsCallerCheck "${1#--}" || { set +e ; frontDone=yes ; frontRc=1 ; return 0 ; }
 fi
 
 if [ "$MDSC_CMD" = "DistroAgentsItems" ] ; then
-	type AgentsToolsRigRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigRoute.decl.include"
+	type AgentsToolsRigRoute > /dev/null 2>&1 || . "$agentsLib/rig/AgentsTools.RigRoute.decl.include"
 	AgentsToolsRigRoute "$@" || frontRc=$?
 	if [ "$frontRc" != 9 ] ; then set +e ; frontDone=yes ; return 0 ; fi
 	frontRc=0
@@ -23,13 +23,13 @@ fi
 if [ "$MDSC_CMD" != "DistroAgentsItems" ] ; then
 	while IFS=$'\t' read -r frontRouteTool frontRouteFamily ; do
 		[ "$frontRouteTool" = "$MDSC_CMD" ] || continue
-		type AgentsToolsRigRouteRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigRoute.decl.include"
+		type AgentsToolsRigRouteRun > /dev/null 2>&1 || . "$agentsLib/rig/AgentsTools.RigRoute.decl.include"
 		AgentsToolsRigRouteRun "$MDSC_CMD" "$@" || frontRc=$?
 		if [ "$frontRc" != 9 ] ; then set +e ; frontDone=yes ; return 0 ; fi
 		frontRc=0
 		break
-	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-proxied-tools.list"
+	done < "$agentsLib/rig/rig-proxied-tools.list"
 fi
 
-type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataGate.decl.include"
 AgentsToolsTeamDataGate "$1" || { set +e ; frontDone=yes ; frontRc=1 ; return 0 ; }

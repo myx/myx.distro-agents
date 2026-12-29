@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+
+## AgentsTools.CommsSlackRosterIdentity.decl.include -- the enumeration of one authenticated roster identity, sharing the caller's locals.
+
+AgentsToolsCommsSlackRosterIdentity(){
+		rosterAuthIdRc=0 ; rosterAuthNameRc=0
+		rosterAuthId="$( LC_ALL=C awk -v jsonPath=user_id \
+			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthIdRc=$?
+		if [ "$rosterAuthIdRc" != "0" ] || [ -z "$rosterAuthId" ] ; then
+			echo "IDENTITY|identity=$rosterIdentity|auth=-|handle=-|status=FAILED|reason=auth.test returned ok but no readable top-level user_id (field reader rc=$rosterAuthIdRc) -- refusing to key a roster on an empty identity"
+			rosterFailCount=$(( rosterFailCount + 1 ))
+			return 0
+		fi
+		rosterAuthName="$( LC_ALL=C awk -v jsonPath=user -v optionalFlag=1 \
+			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthNameRc=$?
+		[ "$rosterAuthNameRc" = "0" ] && [ -n "$rosterAuthName" ] || rosterAuthName='-'
+
+		rosterConvRc=0
+		type AgentsToolsCoordinatorCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.decl.include"
+		rosterConvPages="$( AgentsToolsCoordinatorCommsSlack "$memberName" "$rosterIdentity" conversations.list "$rosterTypes" \
+			"--slack-conversations-roster ($rosterIdentity identity, conversations)" )" || rosterConvRc=$?
+		if [ "$rosterConvRc" != "0" ] ; then
+			echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=FAILED|reason=conversations.list could not be paged to its end, so this identity's inventory is UNKNOWN -- not empty"
+			rosterFailCount=$(( rosterFailCount + 1 ))
+			return 0
+		fi
+
+		rosterLinesRc=0
+		rosterLines="$( printf '%s\n' "$rosterConvPages" \
+			| LC_ALL=C awk -v arrayPath=channels -v wantCsv=id,is_im,is_mpim,user,is_user_deleted,is_member,latest \
+				-v readMode=records -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || rosterLinesRc=$?
+		rosterConvPages=""
+		if [ "$rosterLinesRc" != "0" ] ; then
+			echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=FAILED|reason=the conversations.list body was fetched but could not be read (record reader rc=$rosterLinesRc) -- treat as NOT ENUMERATED, never as empty"
+			rosterFailCount=$(( rosterFailCount + 1 ))
+			return 0
+		fi
+
+		## Handles come from the identity that listed, one users.info per distinct counterparty; an unnamed one reads as `-`.
+		rosterCounterpartyIds="$( printf '%s\n' "$rosterLines" | awk -F '\t' '$4 != "" && !seenSet[$4]++ { print $4 ; }' )"
+		rosterHandles=""
+		for rosterInfoId in $rosterCounterpartyIds ; do
+			## Past the caller's leg bound, where one is set, handles stop and say so.
+			case "${ENV_MAGIC_SWEEP_SLACK_LEG_DEADLINE:-}" in
+				''|*[!0-9]*) ;;
+				*) if [ "$SECONDS" -ge "$ENV_MAGIC_SWEEP_SLACK_LEG_DEADLINE" ] ; then
+						echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=bound|reason=the caller's leg bound passed while naming counterparties; the conversations above are real and some carry no handle"
+						break
+					fi ;;
+			esac
+			rosterInfoResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api users.info --identity "$rosterIdentity" \
+				--form "user=$rosterInfoId" --context "--slack-conversations-roster ($rosterIdentity identity, one counterparty)" )" || continue
+			rosterInfoName="$( LC_ALL=C awk -v jsonPath=user.name -v optionalFlag=1 \
+				-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterInfoResp" )" || continue
+			[ -z "$rosterInfoName" ] || rosterHandles="$rosterHandles$rosterInfoId"$'\t'"$rosterInfoName"$'\n'
+		done
+
+		## The map travels in ENVIRON: one-true-awk rejects a newline in a -v value.
+		rosterEmitted="$( printf '%s\n' "$rosterLines" | ROSTER_HANDLES="$rosterHandles" awk -F '\t' -v identityName="$rosterIdentity" -v authUserId="$rosterAuthId" -v personaName="$rosterAuthName" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSlackRosterConversations.awk" )" || rosterEmitted=""
+		if [ -z "$rosterEmitted" ] ; then
+			echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=FAILED|reason=the roster records were read but could not be rendered -- treat as NOT ENUMERATED, never as empty"
+			rosterFailCount=$(( rosterFailCount + 1 ))
+			return 0
+		fi
+		rosterCount="$( sed -n 's/^COUNT=//p' <<< "$rosterEmitted" )"
+		echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=ok|conversations=${rosterCount:-0}"
+		printf '%s\n' "$rosterEmitted" | LC_ALL=C grep -E '^(CONV|USER)\|' || :
+		rosterOkCount=$(( rosterOkCount + 1 ))
+}

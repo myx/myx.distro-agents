@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitLocalBoardItem.decl.include -- a branch body of AgentsTools.MemberWaitLocal.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitLocalBoardItem(){
+	AgentsToolsBoardStatesItemSignatureInto probeSignature "$2" || return 2
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	AgentsToolsMemberWaitCorePut "$4" "$probeSignature" || return 2
+	return 0
+}

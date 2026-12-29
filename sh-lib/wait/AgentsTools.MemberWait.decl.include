@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-
-## AgentsTools.MemberWait.decl.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "Harness tools". A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 agentsWaitSourceKinds="slack file inbox inquiries board ask replies chat checklist scan tagged dms mentions process wake"
 agentsWaitKindEvery="slack:1 file:1 inbox:1 inquiries:1 board:1 ask:1 replies:1 chat:1 checklist:1 scan:1 tagged:1 dms:1 mentions:1 process:1 wake:1"
@@ -15,39 +14,40 @@ agentsWaitKindArrivalsOnly="inbox inquiries"
 agentsWaitFloorAhead=300
 
 AgentsToolsMemberWait(){
-	[ -z "${waitProbedFile:-}" ] || [ -z "${waitProbedDirty:-}" ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
+	[ -z "${waitProbedFile:-}" ] || [ -z "${waitProbedDirty:-}" ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
 	if [ -z "$waitMode" ] || [ "$waitMode" = "once" ] ; then
 		return 0
 	else
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitStore.exec.include" || return $?
+		. "$agentsLib/wait/AgentsTools.MemberWaitStore.exec.include" || return $?
 	fi
 	return 0
 }
 
-AgentsToolsMemberWaitSameFile(){ ## a, b
+AgentsToolsMemberWaitSameFile(){
 	local sameA="" sameB=""
 	IFS= read -r -d '' sameA < "$1" 2> /dev/null || :
 	IFS= read -r -d '' sameB < "$2" 2> /dev/null || :
 	[ "$sameA" = "$sameB" ]
 }
 
-AgentsToolsMemberWaitCopy(){ ## from, to
+AgentsToolsMemberWaitCopy(){
 	[ -f "$2" ] && AgentsToolsMemberWaitSameFile "$1" "$2" && return 0
 	cp "$1" "$2"
 }
 
-AgentsToolsMemberWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for the record (agentsWaitFolderShell)
+AgentsToolsMemberWaitFolderSweep(){
+	local agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 	local sweepDir sweepOwner sweepHere="" sweepSelf="" sweepBegan sweepNow="" sweepAged sweepList="" sweepPids sweepLine
 	agentsWaitFolderShell=""
 	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then sweepSelf="$$" ; else sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || : ; fi
 	case "$sweepSelf" in ''|*[!0-9]*) return 0 ;; esac
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$agentsLib/run/AgentsTools.RunProcessesBegan.decl.include"
 	for sweepDir in "$MMDAPP/.local/temp/mdat-member-wait.$1."* ; do
 		[ -d "$sweepDir" ] && [ ! -L "$sweepDir" ] || continue
-		sweepOwner="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitFolderOwner.awk" "$sweepDir/owner" 2> /dev/null )" || sweepOwner=""
+		sweepOwner="$( LC_ALL=C awk -f "$agentsLib/wait/AgentsWaitFolderOwner.awk" "$sweepDir/owner" 2> /dev/null )" || sweepOwner=""
 		[ ! -f "$sweepDir/kept" ] || sweepOwner=""
 		if [ -z "$sweepOwner" ] ; then
-			type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+			type AgentsToolsFileMtime > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FileMtime.decl.include"
 			AgentsToolsFileMtime sweepAged "$sweepDir" || sweepAged=""
 			[ -n "$sweepNow" ] || sweepNow="$( date +%s )"
 			case "$sweepAged" in ''|*[!0-9]*) continue ;; esac
@@ -81,13 +81,13 @@ AgentsToolsMemberWaitFolderEnd(){
 	return 0
 }
 
-AgentsToolsMemberWaitFolderOwn(){ ## the working directory
+AgentsToolsMemberWaitFolderOwn(){
 	local ownHere
 	ownHere="$( hostname -s 2> /dev/null )" || ownHere="unknown"
 	printf 'host: %s\nprocess: %s\n' "$ownHere" "${agentsWaitFolderShell:-}" > "$1/owner"
 }
 
-AgentsToolsMemberWaitLost(){ ## the working directory -- rc 0 once it, or a file a step noted, is not there
+AgentsToolsMemberWaitLost(){
 	[ -d "$1" ] || agentsWaitLost="$1"
 	[ -n "${agentsWaitLost:-}" ]
 }

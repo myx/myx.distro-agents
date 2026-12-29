@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+
+## AgentsTools.SlackIdentitiesRest.decl.include -- the other Slack identity helpers, loaded on first call.
+
+AgentsToolsSlackIdentitiesSlackIdentityRows(){
+	local rowsFile ; AgentsToolsSlackIdentities rowsFile
+	[ -s "$rowsFile" ] || return 0
+	awk 'index( $0, "=" ) > 1' "$rowsFile"
+}
+AgentsToolsSlackIdentitiesSlackIdentityMember(){ ## user id, --not-owner to pass the human-owner by
+	local rowsFile ; AgentsToolsSlackIdentities rowsFile
+	[ -s "$rowsFile" ] || return 0
+	awk -F= -v userId="$1" -v notOwner="${2:-}" 'index( $0, "=" ) > 1 && $2 == userId && !( notOwner != "" && $1 == "human-owner" ) { print $1 ; exit ; }' "$rowsFile"
+}
+AgentsToolsSlackIdentitiesSlackIdentityTeamIds(){
+	local rowsFile ; AgentsToolsSlackIdentities rowsFile
+	[ -s "$rowsFile" ] || return 0
+	LC_ALL=C awk -F= 'index( $0, "=" ) > 1 && $2 ~ /^U[A-Z0-9]+$/ { print $2 ; }' "$rowsFile"
+}
+AgentsToolsSlackIdentitiesSlackIdentityOwnIdsInto(){ ## variable, --not-owner (optional)
+	local idsFile idsName idsId idsRest idsOwner="" idsList=" " idsToken
+	AgentsToolsSlackIdentities idsFile
+	if [ -s "$idsFile" ] ; then
+		while IFS='=' read -r idsName idsId idsRest || [ -n "$idsName" ] ; do
+			[ -n "$idsName" ] || continue
+			[ "$idsName" != "human-owner" ] || [ -n "$idsOwner" ] || [ "$idsId" = "-" ] || idsOwner="$idsId"
+			case "$idsId" in U|U*[!A-Z0-9]*|[!U]*|'') continue ;; esac
+			case "$idsList" in *" $idsId "*) ;; *) idsList="$idsList$idsId " ;; esac
+		done < "$idsFile"
+	fi
+	for idsToken in "${MMDAPP:-/nonexistent}/.local/cache/comms/slack"/.user-id-*.txt ; do
+		[ -f "$idsToken" ] || continue
+		while read -r idsName idsId idsRest || [ -n "$idsName" ] ; do
+			case "$idsId" in U|U*[!A-Z0-9]*|[!U]*|'') continue ;; esac
+			case "$idsList" in *" $idsId "*) ;; *) idsList="$idsList$idsId " ;; esac
+		done < "$idsToken"
+	done
+	[ "${2:-}" != "--not-owner" ] || [ -z "$idsOwner" ] || idsList="${idsList/ $idsOwner / }"
+	printf -v "$1" '%s' "$idsList"
+}
+AgentsToolsSlackIdentitiesSlackIdentityKnown(){ ## user id
+	[ -n "$1" ] && [ -n "$( AgentsToolsSlackIdentitiesSlackIdentityMember "$1" )" ]
+}
+AgentsToolsSlackIdentitiesSlackIdentityOwn(){ ## user id
+	local ownIds
+	[ -n "$1" ] || return 1
+	AgentsToolsSlackIdentitiesSlackIdentityOwnIdsInto ownIds
+	case "$ownIds" in *" $1 "*) return 0 ;; esac
+	return 1
+}
+AgentsToolsSlackIdentitiesSlackIdentityPairs(){
+	local rowsFile ; AgentsToolsSlackIdentities rowsFile
+	[ -s "$rowsFile" ] || return 0
+	LC_ALL=C awk -F= 'index( $0, "=" ) > 1 && $1 ~ /^[A-Za-z0-9_.-]+$/ && $2 ~ /^[A-Z0-9]+$/ { print $2 "=" $1 ; }' "$rowsFile"
+}
+## The cached person whose handle, real name or display name is the text, ASCII case-insensitive: "<member> TAB <id>" per match.
+AgentsToolsSlackIdentitiesCommsSlackMentionFindByName(){ ## text
+	local rowsFile ; AgentsToolsSlackIdentities rowsFile
+	[ -s "$rowsFile" ] || return 0
+	LC_ALL=C awk -F= -v wantText="$1" 'BEGIN { wantText = tolower( wantText ) ; } index( $0, "=" ) > 1 && NF >= 6 && $2 != "-" && ( tolower( $3 ) == wantText || tolower( $4 ) == wantText || tolower( $5 ) == wantText ) { printf "%s\t%s\n", $1, $2 ; }' "$rowsFile"
+}

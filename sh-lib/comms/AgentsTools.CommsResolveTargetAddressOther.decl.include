@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+
+## AgentsTools.CommsResolveTargetAddressOther.decl.include -- the non-team target forms of the resolver, sharing its locals.
+
+AgentsToolsCommsResolveTargetAddressOther(){
+	case "$freshTarget" in
+		## The two virtual session addresses, each one thread: session-current is the session thread of the coworking session the calling member works in, session-parent the thread of the session that started it (a third line names the parent session); a name that names nowhere is refused, rc 3, with the one line that says why and what to pass instead, and with :<ts> the name is the message with that ts in that thread. A session whose external side is its own printback channel (`printback:<session>`, no ts) or the tooling thread (the `track` kind, `<channel>:<ts>` read from the session's event-track record, AgentsToolsCommsPrintbackTrackThread) has no session thread, and the address names that channel or thread.
+		session-current|session-current:*|session-parent|session-parent:*)
+			sessionName="${freshTarget%%:*}" sessionMessage="" sessionFound="" sessionRc=0 sessionWhy="" sessionChannelSession="" sessionPrintback="" sessionTooling=""
+			type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+			case "$freshTarget" in *:*) sessionMessage="${freshTarget#*:}" ;; esac
+			case "$sessionName" in
+				session-current)
+					sessionFound="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || sessionRc=$?
+					sessionWhy="this session has no session thread"
+					## A thread the caller was handed is its kind in use, whatever the session's own record holds.
+					[ "$sessionRc" = "0" ] || sessionChannelSession="$( AgentsToolsSessionCurrentId )"
+				;;
+				session-parent)
+					type AgentsToolsSessionParentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionParentThreadFind.decl.include"
+					sessionFound="$( AgentsToolsSessionParentThreadFind 2> /dev/null )" || sessionRc=$?
+					case "$sessionRc" in
+						0) freshParent="${sessionFound#* }" ; sessionFound="${sessionFound%% *}" ; sessionWhy="the parent session $freshParent has no recorded thread" ;;
+						2) freshParent="$sessionFound" ; sessionWhy="the parent session $sessionFound has no recorded thread" ;;
+						*) sessionWhy="this session has no recorded parent session" ;;
+					esac
+					sessionChannelSession="$freshParent"
+				;;
+			esac
+			if [ -n "$sessionChannelSession" ] ; then
+				type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+				AgentsToolsCommsPrintbackSessionInUse "$sessionChannelSession" && sessionPrintback="true" || sessionPrintback=""
+			fi
+			if [ -n "$sessionPrintback" ] ; then
+				if [ -n "$sessionMessage" ] ; then
+					printf "'%s' names no message: %s is the root-native printback channel of session %s, which holds one conversation and no message ts. Pass printback:%s as it is, with no :<ts> after it.\n" "$1" "printback:$sessionChannelSession" "$sessionChannelSession" "$sessionChannelSession"
+					return 3
+				fi
+				printf 'CHANNEL=printback:%s\nTHREAD_TS=\n' "$sessionChannelSession"
+				[ -z "$freshParent" ] || printf 'PARENT_SESSION_ID=%s\n' "$freshParent"
+				return 0
+			fi
+			## The tooling thread, where the session's own record names that kind: the copy of a message addressed to the session goes there.
+			if [ -n "$sessionChannelSession" ] ; then
+				type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+				sessionTooling="$( AgentsToolsCommsPrintbackTrackThread "$sessionChannelSession" 2> /dev/null )" || :
+			fi
+			if [ -n "$sessionTooling" ] ; then
+				printf 'CHANNEL=%s\nTHREAD_TS=%s\n' "${sessionTooling%%:*}" "${sessionMessage:-${sessionTooling#*:}}"
+				[ -z "$freshParent" ] || printf 'PARENT_SESSION_ID=%s\n' "$freshParent"
+				return 0
+			fi
+			## A recorded value that is no <channel>:<ts> names no thread either.
+			case "$sessionRc:$sessionFound" in
+				0:?*:?*) ;;
+				*)
+					printf '%s, so %s names nowhere. Pass the thread as <channel>:<ts> instead.\n' "$sessionWhy" "$sessionName"
+					return 3
+				;;
+			esac
+			freshChannel="${sessionFound%%:*}"
+			freshThreadTs="${sessionMessage:-${sessionFound#*:}}"
+		;;
+		## <channel>:<ts>, one message or the thread under it: the conversation by its Slack id; a word that is no id names no conversation (refused, rc 3, with the one line that says what to pass). The driver `slack:` of a full pointer is taken off before this.
+		*:*)
+			freshChannel="${freshTarget%%:*}"
+			freshThreadTs="${freshTarget#*:}"
+			case "$freshChannel" in
+				*[!A-Z0-9]*)
+					printf "'%s' names no conversation: '%s' is not a Slack id. Pass the id of the conversation and the ts of the message, <channel>:<ts>, with no other word in front of them.\n" "$1" "$freshChannel"
+					return 3
+				;;
+			esac
+		;;
+		## Bare uppercase id: a whole conversation, so THREAD_TS stays empty and the send posts at top level; it must stay after `*:*`.
+		?????????*)
+			case "$freshTarget" in [!A-Z]*|*[!A-Z0-9]*) return 2 ;; esac
+			freshChannel="$freshTarget"
+		;;
+		*)
+			return 2
+		;;
+	esac
+	if [ -z "$freshChannel" ] ; then
+		## A named conversation whose setting is not there names nowhere, as a session address with no thread does: refused, rc 3, with one line saying why and what to pass; any other address with no channel in it is rc 1.
+		aliasSetting="$( AgentsToolsCommsChannel "${freshTarget%%:*}" )" || :
+		[ -n "$aliasSetting" ] || return 1
+		printf 'the setting %s is not set in this workspace, so %s names nowhere. Pass the conversation by its id instead.\n' "$aliasSetting" "${freshTarget%%:*}"
+		return 3
+	fi
+	## The message, after a named conversation or an id alike, is a ts as Slack gives it (seconds, a dot, then digits); anything else names no message (refused, rc 3), none at all is the conversation itself.
+	case "$freshThreadTs" in
+		''|*[0-9].[0-9]*) ;;
+		*) freshThreadTs="not-a-ts:$freshThreadTs" ;;
+	esac
+	case "$freshThreadTs" in
+		*[!0-9.]*|*.*.*)
+			printf "'%s' names no message: '%s' is not a message ts. Pass the ts of the message as Slack gives it, such as 1700000000.000100, after the conversation: <channel>:<ts>.\n" "$1" "${freshTarget#*:}"
+			return 3
+		;;
+	esac
+	printf 'CHANNEL=%s\nTHREAD_TS=%s\n' "$freshClientMark$freshChannel" "$freshThreadTs"
+	[ -z "$freshParent" ] || printf 'PARENT_SESSION_ID=%s\n' "$freshParent"
+	return 0
+}

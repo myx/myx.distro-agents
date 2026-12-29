@@ -8,9 +8,11 @@
 ## One authenticated Atlassian request. Arguments in order: acting member,
 ## product, method, path, calling context, JSON body (empty for none), and a
 ## local file sent as a multipart attachment under its own base name (empty for
-## none, never with a JSON body). Response body on stdout, every diagnostic on stderr.
+## none, never with a JSON body), and a local file the response body is saved to
+## (empty for none), for a file of the site: a redirect is then followed, over https
+## alone, and one over 2 MB is refused with 10. Response body on stdout, every diagnostic on stderr.
 AgentsToolsAtlassianRequest() {
-	local actingMember="$1" productName="$2" methodName="$3" pathText="$4" callContext="$5" jsonBody="$6" attachFile="${7:-}" keyPrefix siteHost userEmail apiToken credentialScope="" siteEnvName userEnvName apiEnvName missingKeys="" configNewline=$'\n' curlArgs=() curlOut curlRc=0 httpStatus responseBody
+	local actingMember="$1" productName="$2" methodName="$3" pathText="$4" callContext="$5" jsonBody="$6" attachFile="${7:-}" saveFile="${8:-}" keyPrefix siteHost userEmail apiToken credentialScope="" siteEnvName userEnvName apiEnvName missingKeys="" configNewline=$'\n' curlArgs=() curlOut curlRc=0 httpStatus responseBody
 	## curl -F reads ; , and a double quote in its value as its own syntax.
 	case "$attachFile" in
 		*';'*|*','*|*'"'*)
@@ -120,7 +122,9 @@ AgentsToolsAtlassianRequest() {
 		;;
 	esac
 
-	curlArgs=( -sS --connect-timeout 10 --max-time 120 -X "$methodName" "https://$siteHost$pathText" -H @- -H 'Accept: application/json' -w '\n%{http_code}' )
+	curlArgs=( -sS --connect-timeout 10 --max-time 120 -X "$methodName" "https://$siteHost$pathText" -H @- -w '\n%{http_code}' )
+	## curl keeps the header of the token from another host a redirect names.
+	if [ -n "$saveFile" ] ; then curlArgs+=( -L --proto-redir =https --max-filesize 2097152 -o "$saveFile" ) ; else curlArgs+=( -H 'Accept: application/json' ) ; fi
 
 	## The header goes in on curl's stdin, so the token never reaches argv or a
 	## file. `tr -d` because base64 line-wraps on some platforms and the flag that
@@ -136,6 +140,8 @@ AgentsToolsAtlassianRequest() {
 		## Confluence refuses an upload without this header, as a cross-site request guard.
 		[ -z "$attachFile" ] || curlArgs+=( -H 'X-Atlassian-Token: no-check' -F "file=@$attachFile" )
 		printf '%s\n' "Authorization: Basic $( printf '%s' "$userEmail:$apiToken" | base64 | tr -d '\n' )" | curl ${curlArgs[@]+"${curlArgs[@]}"} )" || curlRc=$?
+	## 63 is a file over the limit
+	[ "$curlRc" -ne 63 ] || return 10
 	if [ "$curlRc" -ne 0 ] ; then
 		printf '%s\n' "⛔ ERROR: $MDSC_CMD --$callContext: curl exit $curlRc" >&2
 		return 3

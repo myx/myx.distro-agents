@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+## AgentsTools.PendingPathsKeysTail.decl.include -- the keys scan and match of the pending store, sharing the caller's locals.
+
+AgentsToolsPendingPathsKeysTail(){
+	## The kept list: rc 3 where its first line is another, rc 2 where it cannot be read.
+	if [ "$MMDAPP/.local/agents/pending-keys.kept" -nt "$MMDAPP/.local/agents/pending" ] ; then
+		AgentsToolsPendingPathsKeysMatch "$keysMode" "$keysHead" "$MMDAPP/.local/agents/pending-keys.kept" "$@" || keysRc=$?
+		[ "$keysRc" = "3" ] || [ "$keysRc" = "2" ] || return "$keysRc"
+	fi
+	keysMark="$( mktemp "$MMDAPP/.local/agents/pending-keys.kept.XXXXXX" 2> /dev/null )" || :
+	## A header field counts only between a record's first two `---` lines; a ts line counts anywhere in it.
+	keysList="$( LC_ALL=C grep -a -H -E '^(---$|(question|thread)-ts: |(status|session-id|item|address-to|collect): )' "$MMDAPP/.local/agents/pending"/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$MMDAPP/.local/agents/pending/" '
+		index( $0, keysPrefix ) != 1 { next ; }
+		{ keysRest = substr( $0, length( keysPrefix ) + 1 ) ; keysCut = index( keysRest, ".md:" ) ; if ( keysCut < 2 ) next ; keysId = substr( keysRest, 1, keysCut - 1 ) ; keysLine = substr( keysRest, keysCut + 4 ) ; }
+		keysId != keysLast { keysLast = keysId ; keysDashes = 0 ; }
+		keysLine == "---" { keysDashes++ ; next ; }
+		keysDashes == 1 || keysLine ~ /^(question|thread)-ts: / { print keysId "\t" keysLine ; }
+	' )"
+	## Kept only where pending/ is still older than a mark made before the walk, once the list is written: its change is older than the clock's second, and the walk saw it.
+	if [ -n "$keysMark" ] ; then
+		{ printf '%s\n' "$keysHead" ; [ -z "$keysList" ] || printf '%s\n' "$keysList" ; } > "$keysMark.list" 2> /dev/null \
+			&& [ "$keysMark" -nt "$MMDAPP/.local/agents/pending" ] && mv -f "$keysMark.list" "$MMDAPP/.local/agents/pending-keys.kept" 2> /dev/null || :
+		rm -f "$keysMark" "$keysMark.list" 2> /dev/null || :
+	fi
+	{ printf '%s\n' "$keysHead" ; [ -z "$keysList" ] || printf '%s\n' "$keysList" ; } | AgentsToolsPendingPathsKeysMatch "$keysMode" "$keysHead" - "$@"
+}

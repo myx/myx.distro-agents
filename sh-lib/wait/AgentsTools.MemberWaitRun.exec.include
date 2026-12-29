@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-## AgentsTools.MemberWaitRun.exec.include -- the wait itself: its directory, its floors, the rounds of probes, dot-sourced inside the --wait-for-input arm. A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
-
-		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"
 
 
 		local waitDir waitDirWhy="" agentsWaitLost=""
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
-		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWait.decl.include"
 		AgentsToolsMemberWaitFolderSweep "$memberName"
 
 		local waitDirKept="" waitSeenBefore=""
 		if [ -n "${waitStateDir:-}" ] && [ -d "${waitStateDir%/wait}" ] && [ "$waitMode" != "once" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitKept.exec.include" || return $?
+			. "$agentsLib/wait/AgentsTools.MemberWaitKept.exec.include" || return $?
 		fi
 		if [ -n "$waitDirKept" ] && mkdir -p "$waitDirKept" 2> /dev/null && AgentsToolsMemberWaitFolderOwn "$waitDirKept" 2> /dev/null && cp -f "$waitDirKept/owner" "$waitDirKept/.held" 2> /dev/null ; then
 			waitDir="$waitDirKept"
@@ -49,20 +48,20 @@
 
 		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt
 		if [ -n "$waitSources" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitPlan.exec.include" || return $?
+			. "$agentsLib/wait/AgentsTools.MemberWaitPlan.exec.include" || return $?
 		fi
 
 		local waitFloorOf=() waitFloorNew=() waitFloorsUsed="" floorIndex=0 floorStored floorStoredIndex floorStoredSource floorSameHere
 		[ "$waitMode" != "continue" ] || waitBaselineMode="stored"
 		local collectKey="" collectStored
 		if [ -n "$waitCollect" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCollect.exec.include" || return $?
+			. "$agentsLib/wait/AgentsTools.MemberWaitCollect.exec.include" || return $?
 		fi
 		if [ "$waitMode" = "default" ] && [ -z "$waitHeldSet" ] && [ -n "${waitDirKept:-}" ] && [ -n "${waitStoredSources// /}" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMove.exec.include" || return $?
+			. "$agentsLib/wait/AgentsTools.MemberWaitMove.exec.include" || return $?
 		fi
 		if [ -n "$waitSources" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloors.exec.include" || return $?
+			. "$agentsLib/wait/AgentsTools.MemberWaitFloors.exec.include" || return $?
 		fi
 		[ "$waitMode" != "default" ] || [ -n "$waitHeldSet" ] || rm -f "$waitStateDir"/base.* 2> /dev/null || :
 
@@ -84,7 +83,7 @@
 		case " ${waitSources:-} " in
 			*" tagged:"*|*" scan:"*|*" mentions:"*|*" dms:"*|*" slack:"*)
 				if [ -n "$waitStateDir" ] ; then
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbed.exec.include" || return $?
+					. "$agentsLib/wait/AgentsTools.MemberWaitProbed.exec.include" || return $?
 				fi
 			;;
 		esac
@@ -114,12 +113,12 @@
 			roundNow=$(( waitStart + SECONDS - waitSecs0 ))
 			agentsWaitRoundNow="$roundNow"
 			if [ -n "$waitSources" ] ; then
-				type AgentsToolsMemberWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRound.decl.include"
+				type AgentsToolsMemberWaitRound > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitRound.decl.include"
 				AgentsToolsMemberWaitRound
 			fi
 			waitWakeReread=""
 			if [ -n "$waitDeferred" ] ; then
-				type AgentsToolsWaitRoundDeferred > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRoundDeferred.exec.include" || return $?
+				type AgentsToolsWaitRoundDeferred > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundDeferred.exec.include" || return $?
 				AgentsToolsWaitRoundDeferred
 			fi
 			[ "$waitOutcome" != "LOST" ] || break
@@ -130,22 +129,22 @@
 			[ -n "$waitDeadline" ] || [ ${#waitReadAt[@]} -gt 0 ] || break
 
 			if [ -n "$waitWakeSeen" ] ; then
-				type AgentsToolsWaitRoundWakeReread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRoundWakeReread.exec.include" || return $?
+				type AgentsToolsWaitRoundWakeReread > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundWakeReread.exec.include" || return $?
 				AgentsToolsWaitRoundWakeReread
 			fi
 			if [ "$waitNow" -ge "$waitRemindNext" ] ; then
 				waitRemindNext=$(( waitNow + 60 ))
 				if [ "${MDAT_WAIT_REMIND:-}" != "off" ] && [ -d "$MMDAPP/.local/agents/pending" ] && { [ -n "$waitSessionId" ] || case " $waitSources" in *" ask:"*) true ;; *) false ;; esac ; } ; then
-					type AgentsToolsMemberWaitRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRemind.decl.include"
+					type AgentsToolsMemberWaitRemind > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitRemind.decl.include"
 					AgentsToolsMemberWaitRemind "$waitSessionId" "$waitSources" "$waitDir" || :
 				fi
 			fi
 			if [ -n "$waitDeadline" ] && [ "$waitNow" -ge "$waitDeadline" ] ; then
 				break
 			fi
-			type AgentsToolsWaitRoundNap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRoundNap.exec.include" || return $?
+			type AgentsToolsWaitRoundNap > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundNap.exec.include" || return $?
 			AgentsToolsWaitRoundNap
 		done
 		[ -z "$waitNapFifo" ] || exec 6>&-
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitResult.exec.include"
+		. "$agentsLib/wait/AgentsTools.MemberWaitResult.exec.include"
 		return $?

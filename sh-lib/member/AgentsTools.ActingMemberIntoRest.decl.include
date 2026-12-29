@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+
+## AgentsTools.ActingMemberIntoRest.decl.include -- the acting-member resolution after its empty early return, sharing its locals.
+
+AgentsToolsActingMemberIntoRest(){
+		if [ -z "$actingName" ] && [ -n "${MMDAPP:-}" ] ; then
+			case "${MDAT_SESSION_ID:-}" in
+				''|*/*|.|..) ;;
+				*)
+					if [ -f "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID/rig-client.session" ] ; then
+						type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
+						AgentsToolsRigSessionRead "$MDAT_SESSION_ID" && actingName="$rssIdentity"
+						[ -z "$actingName" ] || [ -z "${MDAT_RIG_ACTS_AS:-}" ] || actingName="$MDAT_RIG_ACTS_AS"
+					fi
+				;;
+			esac
+		fi
+		if [ -z "$actingName" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] ; then
+			case "$MDAT_SPAWN_SESSION_ID" in
+				*/*|.|..) ;;
+				*)
+					type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+					AgentsToolsSessionStoreSessionRunRecordInto actingRecord "$MDAT_SPAWN_SESSION_ID" || :
+					for actingRecord in ${actingRecord:+"$actingRecord"} ; do
+						[ -f "$actingRecord" ] || continue
+						type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+						actingName="$( AgentsToolsFrontmatterKey "$actingRecord" owner )" || :
+						[ -z "$actingName" ] || break
+					done
+				;;
+			esac
+		fi
+		if [ -z "$actingName" ] && [ -n "${MMDAPP:-}" ] ; then
+			actingStore="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+			case "$actingStore" in
+				''|*/*|.|..) ;;
+				*)
+					type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+					type AgentsToolsRoutineRootHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.decl.include"
+					type AgentsToolsRootSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.RootSession.decl.include"
+					AgentsToolsRootSessionMemberInto actingName "$actingStore" || :
+					for actingHome in "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" "$MMDAPP" ; do
+						[ -z "$actingName" ] || break
+						AgentsToolsSessionStoreSessionKnownIn "$actingHome" "$actingStore" || continue
+						if AgentsToolsRoutineRootHarnessInto actingRoutine "$actingStore" "$actingHome" ; then
+							actingName="${actingRoutine%%.*}"
+							break
+						fi
+						type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+						type AgentsSessionSoleChecklistMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSoleChecklistMemberInto.decl.include"
+						AgentsSessionSoleChecklistMemberInto actingName "$actingHome" "$actingStore" || actingOne=$?
+						[ "$actingOne" != 1 ] || continue
+						break
+					done
+				;;
+			esac
+		fi
+		printf -v "$1" '%s' "$actingName"
+}

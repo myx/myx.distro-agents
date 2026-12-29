@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-
-## AgentsTools.MemberWaitRound.decl.include -- one round of a wait: every source read once, in the wait's own scope and with its locals. Sourced, never run; a wait with no source never reads it. A comment here is one line, since every Wait lexes them.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 AgentsToolsMemberWaitRound(){
 	for roundSource in $waitSources ; do
@@ -15,7 +14,7 @@ AgentsToolsMemberWaitRound(){
 		[ "$waitRound" = "1" ] || [ $(( ( waitRound - 1 ) % roundEvery )) = "0" ] || continue
 		case " $waitSources " in
 			*" slack:"*|*" ask:"*|*" scan:"*|*" tagged:"*|*" dms:"*|*" mentions:"*)
-				type AgentsToolsWaitRoundThrottle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRoundThrottle.exec.include" || return $?
+				type AgentsToolsWaitRoundThrottle > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundThrottle.exec.include" || return $?
 				AgentsToolsWaitRoundThrottle
 			;;
 		esac
@@ -51,7 +50,7 @@ AgentsToolsMemberWaitRound(){
 			waitCacheOnly="${MDAT_WAIT_CACHE_ONLY:-}"
 			if [ -z "$waitCacheOnly" ] ; then
 				if [ -e "$MMDAPP/.local/agents/comms/lock" ] || [ -L "$MMDAPP/.local/agents/comms/lock" ] ; then
-					type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.decl.include"
+					type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionCommsLive.decl.include"
 					if AgentsToolsSessionCommsLive > /dev/null 2>&1 ; then waitCacheOnly=true ; else waitCacheOnly=false ; fi
 				else
 					waitCacheOnly=false
@@ -59,7 +58,7 @@ AgentsToolsMemberWaitRound(){
 			fi
 		fi
 		if [ -n "$roundProbeTimeout" ] && [ "$waitCacheOnly" != "true" ] ; then
-			type AgentsToolsWaitRoundProbeTask > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRoundProbeTask.exec.include" || return $?
+			type AgentsToolsWaitRoundProbeTask > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundProbeTask.exec.include" || return $?
 			AgentsToolsWaitRoundProbeTask
 		else
 			roundCacheWait=0 roundCacheUntil=""
@@ -72,20 +71,20 @@ AgentsToolsMemberWaitRound(){
 			MDAT_SLACK_READ_BOUND_SECONDS="$roundReadBound" MDAT_COMMS_CACHE_ONLY="$waitCacheOnly" MDAT_COMMS_CACHE_WAIT_SECONDS="$roundCacheWait" MDAT_COMMS_CACHE_WAIT_UNTIL="$roundCacheUntil" MDAT_COMMS_CACHE_STALE_OK="$roundStaleOk" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" "$roundFn" "$memberName" "$roundTarget" "${waitFloorOf[$roundIndex]}" "$waitDir/now.$roundIndex" "${waitAddressee% }" "$waitIncludeOwn" "$waitDir/base.$roundIndex" || roundRc=$?
 		fi
 		if [ "$roundRc" != "0" ] || [ -n "${waitProbedDirty:-}" ] ; then
-			type AgentsToolsWaitRoundAfterProbe > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRoundAfterProbe.exec.include" || return $?
+			type AgentsToolsWaitRoundAfterProbe > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundAfterProbe.exec.include" || return $?
 			AgentsToolsWaitRoundAfterProbe
 		fi
 		waitReadAt[$roundIndex]=1
 		[ ! -e "$waitDir/now.$roundIndex.partial" ] || case "$waitProbeFailures" in *"[$roundSource]"*) ;; *) waitProbeFailures="$waitProbeFailures[$roundSource] " ;; esac
 
 		AgentsToolsMemberWaitCoreOwnFile "$waitDir/now.$roundIndex" || { waitOutcome="LOST" ; break ; }
-		case "$roundKind" in slack|replies|mentions|tagged|dms) [ -z "$waitMode" ] || [ -n "$waitCollect" ] || [ -z "${MDAT_WAIT_SEEN_OWN:-}" ] || [ ! -s "$waitDir/now.$roundIndex" ] || { type AgentsToolsMemberWaitCoreSeenDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreSeenDrop.decl.include" ; AgentsToolsMemberWaitCoreSeenDrop "$roundKind" "$waitDir/now.$roundIndex" ; } ;; esac
+		case "$roundKind" in slack|replies|mentions|tagged|dms) [ -z "$waitMode" ] || [ -n "$waitCollect" ] || [ -z "${MDAT_WAIT_SEEN_OWN:-}" ] || [ ! -s "$waitDir/now.$roundIndex" ] || { type AgentsToolsMemberWaitCoreSeenDrop > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCoreSeenDrop.decl.include" ; AgentsToolsMemberWaitCoreSeenDrop "$roundKind" "$waitDir/now.$roundIndex" ; } ;; esac
 		if [ "$roundKind" = "replies" ] && [ ! -s "$waitDir/now.$roundIndex" ] ; then
-			type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
+			type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.OwnPosts.decl.include"
 			AgentsOwnPostsReplace "$roundTarget" "$waitDir/now.$roundIndex.advance"
 		fi
 		if [ "$roundKind" = "chat" ] && [ ! -s "$waitDir/now.$roundIndex" ] ; then
-			type AgentsToolsMemberWaitChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.decl.include"
+			type AgentsToolsMemberWaitChat > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitChat.decl.include"
 			AgentsToolsMemberWaitChatCommit "$roundTarget" "$memberName" "$waitDir/now.$roundIndex.newest"
 		fi
 		if [ ! -f "$waitDir/base.$roundIndex" ] ; then
@@ -109,7 +108,7 @@ AgentsToolsMemberWaitRound(){
 		if ! AgentsToolsMemberWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" \
 			&& { grep -q '[^[:space:]]' "$waitDir/now.$roundIndex" 2> /dev/null || case " $agentsWaitKindEmptyBaseline slack process " in *" $roundKind "*) false ;; *) true ;; esac ; } \
 			&& case " $agentsWaitKindArrivalsOnly " in
-				*" $roundKind "*) awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitAddedLines.awk" "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ;;
+				*" $roundKind "*) awk -f "$agentsLib/wait/AgentsWaitAddedLines.awk" "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ;;
 				*) true ;;
 			esac \
 			&& { [ "$roundKind" != "replies" ] || LC_ALL=C grep -q -E -e '^[0-9]+\.[0-9]+ \| ' -e '^reactions on your post ' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then

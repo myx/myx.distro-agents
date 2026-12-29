@@ -7,6 +7,7 @@
 ##      the list is read again.
 ##   2. `r` on the same session asks `--manager-session-resume --session-id <id>` the same way, and its answer names what the pause held.
 ##   3. `p` on the row that goes up, which is no session, asks nothing: the command's own rule refuses it in the status line, with no box.
+##   4. `p` on a session that holds, and `r` on one with no pause, say why they do nothing, and ask nothing (S7.40).
 ## Red before S7.19: both keys were declared with no handler, so each said `is not built yet` and called nothing: rows 1 and 2 fail.
 ## Offline: no operation of the real tooling is called, and no session of this machine is read.
 set -u
@@ -55,6 +56,7 @@ rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 ## What the pause and the resume print, by the session they are asked for.
 rigRow pause "$rigSessionOne" "/rig/ws/.local/agents/sessions/$rigSessionOne/paused" > "$rigFixtureDir/rows.--manager-session-pause --session-id $rigSessionOne"
 rigRow resume "$rigSessionOne" "/rig/ws/.local/agents/sessions/$rigSessionOne/paused" "2026-10-13_02:20_+0000_magic-coordinator" > "$rigFixtureDir/rows.--manager-session-resume --session-id $rigSessionOne"
+rigRow pause "$rigSessionOne" > "$rigFixtureDir/pause-row"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
@@ -104,6 +106,7 @@ rigAssert "then the list is read again" "$( rigCalls --manager-session-active-li
 
 echo "-- 2. r resumes it the same way, and says what the pause held --"
 rigCase resume
+cat "$rigFixtureDir/pause-row" >> "$MANAGER_SCREEN_RIG/rows"
 rigScript <<'RIGSCRIPT'
 keys ENTER
 wait sessions 30
@@ -127,6 +130,49 @@ keys p
 get asked
 RIGSCRIPT
 rigAssert "the status line refuses the key for what is selected, no box opens, and nothing is called" "[$( rigVal asked.notice )] [$( rigVal asked.dialog )] $( rigCalls --manager-session-pause )" "[Pause: for a session or an agent, not for what is selected] [] 0"
+
+echo "-- 4. a key that would change nothing says why --"
+rigCase held
+awk 'BEGIN { FS = OFS = "\t" ; } $1 == "session" { $4 = "paused" ; } { print ; }' "$rigFixtureDir/rows" > "$MANAGER_SCREEN_RIG/rows"
+rigScript <<'RIGSCRIPT'
+keys ENTER
+wait sessions 30
+keys DOWN
+keys p
+get held
+RIGSCRIPT
+rigAssert "p on a session that holds says so, and asks nothing" "[$( rigVal held.notice )] $( rigCalls --manager-session-pause )" "[Pause: this session is paused already] 0"
+rigCase marked
+cat "$rigFixtureDir/pause-row" >> "$MANAGER_SCREEN_RIG/rows"
+rigScript <<'RIGSCRIPT'
+keys ENTER
+wait sessions 30
+keys DOWN
+show page
+keys p
+get marked
+RIGSCRIPT
+rigAssert "p on a session whose pause no run holds yet says so, and asks nothing" "[$( rigVal marked.notice )] $( rigCalls --manager-session-pause )" "[Pause: this session is paused already] 0"
+rigAssert "the page of that session names the pause" "$( printf '%s\n' "$rigOut" | awk 'index($0, "set, and no run holds yet") { pageNamed = 1 ; } END { print pageNamed + 0 ; }' )" 1
+rigCase finished
+awk 'BEGIN { FS = OFS = "\t" ; } $1 == "session" { $4 = "finished" ; } { print ; }' "$rigFixtureDir/rows" > "$MANAGER_SCREEN_RIG/rows"
+rigScript <<'RIGSCRIPT'
+keys ENTER
+wait sessions 30
+keys DOWN
+keys p
+get finished
+RIGSCRIPT
+rigAssert "p on a finished session says so, and asks nothing" "[$( rigVal finished.notice )] $( rigCalls --manager-session-pause )" "[Pause: this session is finished] 0"
+rigCase unpaused
+rigScript <<'RIGSCRIPT'
+keys ENTER
+wait sessions 30
+keys DOWN
+keys r
+get unpaused
+RIGSCRIPT
+rigAssert "r on a session with no pause says so, and asks nothing" "[$( rigVal unpaused.notice )] $( rigCalls --manager-session-resume )" "[Resume: this session is not paused] 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN PAUSE RESUME CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitLocalDirectory.decl.include -- a branch body of AgentsTools.MemberWaitLocal.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitLocalDirectory(){
+		## A DIRECTORY IS LISTED BY THE SHELL ITSELF, as a file is read by it: this probe runs once a tick,
+		## and a process a tick per source is the load the tick must not be. A directory that cannot be
+		## read is a failed probe, never an empty listing, which would read as an arrival.
+		probeListing=""
+		[ -r "$probeTarget" ] && [ -x "$probeTarget" ] || return 2
+		for probeEntry in "$probeTarget"/* ; do
+			[ -e "$probeEntry" ] || continue
+			probeListing="$probeListing${probeEntry##*/}"$'\n'
+		done
+		## Written only where it differs (AgentsToolsMemberWaitCorePut): a quiet tick writes no file.
+		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+		AgentsToolsMemberWaitCorePut "$probeOut" "$probeListing" || return 2
+		return 0
+}

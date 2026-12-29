@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitMentionsDirectCall.decl.include -- a branch body of AgentsTools.MemberWaitMentions.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitMentionsDirectCall(){
+		## ONE call that answers: the member's own user token, else the team identity that may search.
+		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+		for probeAs in $probeTokens ; do
+			probeRc=0
+			probeJson="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$probeAs" --api search.messages --identity user \
+				--form "query=$probeQuery${probeAfter:+ after:$probeAfter}" --form sort=timestamp --form sort_dir=desc --form count=100 \
+				--context "wait: the mentions of $probeMember" 2> "$probeOut.err" )" || probeRc=$?
+			if [ "$probeRc" = 0 ] ; then
+				probeFound="$( LC_ALL=C awk -v cutoffTs="$probePointer" -v channelMark=1 \
+					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSearchMatches.awk" <<< "$probeJson" 2>> "$probeOut.err" )" || probeRc=$?
+				## Kept only where it differs (AgentsToolsMemberWaitCorePut): a search that found the same messages again leaves the file alone.
+				[ "$probeRc" != 0 ] || AgentsToolsMemberWaitCorePut "$probeOut.found" "$probeFound"
+				case "$probeRc" in 0|3) break ;; esac
+			fi
+			probeErr="$probeErr${probeErr:+; }$probeAs: $( LC_ALL=C grep -m 1 -o -E 'missing_scope|not_allowed_token_type|invalid_auth|not_authed|no (SLACK_USER_TOKEN|user token)[^.]*' "$probeOut.err" 2> /dev/null || printf 'the search was refused' )"
+		done
+		case "$probeRc" in
+			0|3) ;;
+			*)
+				## Denied for want of a permission: an error of its own in the header (rc 4), never an empty result and never a source left unread.
+				printf 'no identity may search the mentions of %s: search.messages needs a user token with search:read (%s); its mentions are unknown, not none\n' "$probeMember" "$probeErr" > "$probeOut.permission"
+				echo "⛔ ERROR: mentions:$probeMember: no identity may search its mentions (search.messages needs a user token with search:read) -- $probeErr. This is NOT an empty result: its mentions are unknown." >&2
+				return 4
+			;;
+		esac
+}

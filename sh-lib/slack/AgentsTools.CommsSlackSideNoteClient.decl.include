@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+AgentsToolsCommsSlackSideNoteClient(){
+			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+			if AgentsToolsCommsClientSide "$1" ; then
+				printf ' -- this call is on the side of the other organisation, where only the settings %s itself holds are read, never the team’s' "$1"
+			else
+				type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+				[ -z "${MDAT_COMMS_OP:-}" ] || { AgentsContextFrontTableAudienceInto noteAudience "$MDAT_COMMS_OP" ; [ "$noteAudience" != coordinator ] ; } || noteRun=", which magic-coordinator runs with --client-operation-run,"
+				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+				AgentsToolsActingMemberInto noteActing
+				[ "$noteActing" = magic-coordinator ] && noteRun=", which magic-coordinator runs with --client-operation-run,"
+				printf ' -- this call is on our own organisation’s side, where %s has no Slack settings of its own: what it holds is the other organisation’s, read in a --client-* operation%s or for a client:<addressee> address' "$1" "$noteRun"
+			fi
+}

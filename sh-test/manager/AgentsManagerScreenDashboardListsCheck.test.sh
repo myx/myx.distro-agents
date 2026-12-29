@@ -34,6 +34,8 @@ for rigPair in ".local:$rigLocal" "source:$rigSource" "deploy:$rigDeploy" ; do
 	rigAssert "$rigWho lists The Machine at the root" "$( rigHasRootPanel "$rigList" machine | sed -n 1p | cut -f1-3 )" "panel	root	machine"
 	rigAssert "$rigWho lists Disk Space at the root" "$( rigHasRootPanel "$rigList" disk | sed -n 1p | cut -f1-3 )" "panel	root	disk"
 done
+## The roots the screens of the two packages register, against the places the panels lead to.
+rigAssert "every place a panel leads to is a root of the console" "$( { LC_ALL=C grep -ho '"root": {"id": "[^"]*"' "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/manager/*.py "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/manager/*.py | cut -d'"' -f6 ; echo = ; LC_ALL=C awk -F'\t' '$1 == "panel" && NF > 7 { print substr($8, 2) ; }' "$rigAgents" ; } | awk '$0 == "=" { placesFollow = 1 ; next ; } ! placesFollow { rootIds[$0] ; next ; } { placeCount++ ; if (! ($0 in rootIds)) print "no root: " $0 ; } END { print ( placeCount > 0 ? "read" : "none" ) ; }' )" "read"
 rigAssert "remote lists no dashboard panel" "$( LC_ALL=C awk -F'\t' '$1 == "panel" { panelCount++ ; } END { print panelCount + 0 ; }' "$rigRemote" )" "0"
 
 if [ "$rigFail" -ne 0 ] ; then

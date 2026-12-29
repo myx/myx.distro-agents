@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+
+AgentsToolsMemberWaitDmsRosterInto(){
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	printf -v "$1" '%s/.local/agents/sessions/%s/dms-roster.%s' "${MMDAPP%/}" "$2" "$3"
+}
+
+AgentsToolsMemberWaitDmsCachedNewestInto(){
+	local cachedAsBot=false cachedAt="" cachedFrom="" cachedNewest="" cachedDir=""
+	[ "$4" != "bot" ] || cachedAsBot=true
+	type AgentsToolsCommsCache > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsCache.decl.include" || return 1
+	AgentsToolsCommsCacheSlackDirInto cachedDir "$2" "$cachedAsBot" "$3" || return 0
+	{ read -r cachedAt cachedFrom cachedNewest < "$cachedDir/.state.txt" ; } 2> /dev/null || return 0
+	case "$cachedNewest" in [[:digit:]]*.[[:digit:]]*) printf -v "$1" '%s' "$cachedNewest" ;; esac
+	return 0
+}

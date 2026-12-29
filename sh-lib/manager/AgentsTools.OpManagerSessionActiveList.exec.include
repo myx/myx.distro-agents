@@ -6,14 +6,20 @@
 ## AgentsTools.ManagerSession.exec.include with the operation's arguments. The sessions whose thread runs now, each with its runs,
 ## then one row of counters: the same rows `--manager-session-list` prints, and built from the live blocks alone. It opens no
 ## closed session's folder, record or store, so its cost is what is live and never what the workspace holds.
-		local listOp="$1"
+## Last come `pause <session-id>` rows, one for each of them with a pause on it, held already or not yet.
+		local listOp="$1" listRows listKind listSession
 		shift
 		while [ $# -gt 0 ] ; do
 			echo "⛔ ERROR: $MDSC_CMD $listOp: syntax is [], got: $1" >&2
 			set +e ; return 1
 		done
 		type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
-		AgentsToolsManagerSessionRowsActiveRows "$listOp" || { set +e ; return 1 ; }
+		listRows="$( AgentsToolsManagerSessionRowsActiveRows "$listOp" )" || { set +e ; return 1 ; }
+		printf '%s\n' "$listRows"
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || { set +e ; return 1 ; }
+		while IFS=$'\t' read -r listKind listSession _ ; do
+			[ "$listKind" != session ] || ! AgentsToolsSessionStoreSessionMarked "$listSession" paused || printf 'pause\t%s\n' "$listSession"
+		done <<< "$listRows"
 		local viewLock=""
 		## THE LIST OF THE SESSIONS ASKS FOR THE SCHEDULE, as `--manager-session-list` does: a live thread costs one read of its lock and one kill -0.
 		[ "${MDAT_SCHEDULE_THREAD:-}" = off ] || { IFS= read -r viewLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$viewLock" ] ; } 2> /dev/null || viewLock=""

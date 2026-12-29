@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-##
 
-AgentsToolsTeamDataRoot(){ ## workspace path
+AgentsToolsTeamDataRoot(){
 	local rootWs="${1%/}" rootDir=""
 	[ -n "$rootWs" ] && [ -d "$rootWs" ] || return 1
 	type LocalToolsConfigScopeRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
@@ -23,11 +23,11 @@ AgentsToolsTeamDataRoot(){ ## workspace path
 	return 0
 }
 
-AgentsSessionDataRootInto(){ ## variable, session
+AgentsSessionDataRootInto(){
 	local rootFolder="" rootLine=""
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionFolderInto rootFolder "${MMDAPP:-}" "$2" || return 0
 	[ -s "$rootFolder/data-root" ] || return 0
 	IFS= read -r rootLine < "$rootFolder/data-root" || :

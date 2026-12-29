@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+
+AgentsToolsWaitRoundThrottleSlack(){
+						[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
+						roundTtl="${waitRoundTtl[$roundIndex]}"
+						case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
+						roundQuietFrom="${waitFloorOf[$roundIndex]%%.*}"
+						case "$roundQuietFrom" in ''|*[!0-9]*) roundQuietFrom="$waitStart" ;; *) [ "$roundQuietFrom" -ge "$waitStart" ] || roundQuietFrom="$waitStart" ;; esac
+						roundQuiet=$(( roundNow - roundQuietFrom ))
+						[ "$roundQuiet" -ge 0 ] || roundQuiet=0
+						[ "$roundQuiet" -le $(( roundTtl * 200 )) ] || roundQuiet=$(( roundTtl * 200 ))
+						roundTtl=$(( roundTtl + 19 * roundQuiet / 200 ))
+						if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
+							[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
+							return 10
+						fi
+	return 0
+}

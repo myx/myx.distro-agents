@@ -64,6 +64,7 @@ rigSession(){ ## folder, session id, name, product or -
 }
 rigSession box1 s-one 'Care for the "fleet" \ north' rmm2
 rigSession box2 s-two "Night build" -
+"${rigEnv[@]}" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPauseSet.decl.include" && AgentsToolsSessionPauseSet s-one ada' > /dev/null || rigRefuse "the pause could not be written"
 printf '# Checklist\n\n- [x] Read the fleet\n- [ ] Restart it\n' > "$rigAgents/spawned/box1/keeper-x.checklist.md"
 
 ## What was said, a row a message: session, speaker, time, text with `\n` for a line end. `s-gone` is a session the rig no longer lists.

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+## AgentsTools.TeamDataGateRest.decl.include -- the active and refusal gate helpers, loaded on first call.
+
+AgentsToolsTeamDataGateActive(){
+	local activeRig=""
+	if [ -z "${agentsRigHostKept:-}" ] || [ "${agentsRigHostKeptFor:-}" != "${MMDAPP:-}" ] ; then
+		AgentsToolsTeamDataGateMode > /dev/null
+		agentsRigHostKept=yes agentsRigHostKeptFor="${MMDAPP:-}"
+		if [ "${agentsWorkspaceModeKept%% *}" = "team-rig" ] ; then
+			activeRig="$( set -- --agents-config-option magic-team --select MDAT_RIG_HOST ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
+			[ -n "$activeRig" ] && [ "$activeRig" = "${HOSTNAME:-}" ] || agentsRigHostKept=no
+		fi
+	fi
+	[ "$agentsRigHostKept" = yes ]
+}
+AgentsToolsTeamDataGateRefuse(){ ## what is refused (an operation's name)
+	local refuseMode="" refuseSource=""
+	read -r refuseMode refuseSource <<< "$( AgentsToolsTeamDataGateMode )" || :
+	[ "$refuseMode" != "team-rig" ] || return 0
+	echo "$MDSC_CMD: ⛔ ERROR: $1: this workspace keeps no team data -- its mode is ${refuseMode:-just-agents} ($refuseSource), and only a team rig keeps a board, inboxes, an audit, contacts and a team-data store -- nothing was written" >&2
+	return 1
+}

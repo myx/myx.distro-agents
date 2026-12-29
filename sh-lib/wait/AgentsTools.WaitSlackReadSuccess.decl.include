@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitSlackReadSuccess.decl.include -- the rendered-read success tail after the error return, sharing its locals.
+
+AgentsToolsMemberWaitSlackReadSuccess(){
+	AgentsToolsMemberWaitCoreOwnFile "$readOut.read" || return 2
+	if [ "$readKind" = "thread" ] ; then
+		## The one rendering: the function the read operation and the comms cache render through.
+		AgentsToolsCommsSlackFormatPagedConversation "$readMember" "$( < "$readOut.read" )" > "$readOut" 2>> "$readOut.err" || readRc=$?
+	else
+		## A conversation comes formatted, less its `## target=` mark.
+		awk 'NR == 1 && /^## target=/ { next ; } { print ; }' < "$readOut.read" > "$readOut.new" 2>> "$readOut.err" || readRc=$?
+		## A conversation read again with nothing new is the same rendering: the file stands as it is, unwritten.
+		if [ "$readRc" = "0" ] ; then
+			IFS= read -r -d '' sameNew < "$readOut.new" || :
+			{ IFS= read -r -d '' sameOld < "$readOut" ; } 2> /dev/null || :
+			if [ -f "$readOut" ] && [ "$sameNew" = "$sameOld" ] ; then rm -f "$readOut.new" ; else mv -f "$readOut.new" "$readOut" ; fi
+		fi
+	fi
+	AgentsToolsMemberWaitCoreOwnFile "$readOut" || return 2
+	if [ "$readRc" != "0" ] ; then
+		[ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2
+		return 2
+	fi
+	type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
+	AgentsToolsMemberWaitCoreTrackingDropFile "$readMember" "$readOut"
+	return 0
+}

@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+## AgentsTools.WaitSourcesGeneral.exec.include -- the general Wait source setup, loaded for a wait with a mode, session, poll, held set or other option.
+
+		if [ "$waitListOnly" = "true" ] ; then
+			type AgentsToolsWaitSourcesList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitSourcesList.exec.include" || return $?
+			AgentsToolsWaitSourcesList
+			return $?
+		fi
+
+		case "$waitSources" in *slack:session-*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSessionSources.exec.include" || return $? ;; esac
+		local waitNamedSources="$waitSources"
+		local waitStateDir="" waitStateLine waitStoredSources="" waitStoredAddressee="" waitOwnPost="" waitOwnSecond="" waitSessionStart="" waitStartSources="" waitFilled="" waitHeldSet="" waitStartFilled="" waitHeldAddressee="" waitHeldOwn="" waitFillSources=""
+		if [ -n "$waitMode" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitStored.exec.include" || return $?
+		fi
+
+		waitStartFilled="$waitFilled"
+		if [ -z "$waitReplace$waitFilled" ] && case "$waitMode:$waitSources" in :|default:|continue:*|once:*|add:*|drop:*) ;; *) false ;; esac ; then
+			local defaultSessionSources="" defaultOwnThread=""
+			if [ -n "${MDAT_SESSION_ID:-}${harnessSessionId:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}${MDAT_SESSION_THREAD:-}${MDAT_CONVERSATION_THREADS:-}" ] ; then
+				type AgentsToolsWaitSourcesDefaultLookup > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitSourcesDefaultLookup.exec.include" || return $?
+				AgentsToolsWaitSourcesDefaultLookup || return $?
+			fi
+			case "$waitMode:$defaultSessionSources" in
+				*:) ;;
+				add:*|drop:*) waitFilled="true" ; waitFillSources="$defaultSessionSources" ;;
+				*)
+					waitFilled="true"
+					local fillSource
+					for fillSource in $defaultSessionSources ; do
+						case " $waitSources " in *" $fillSource "*) ;; *) waitSources="$waitSources${waitSources:+ }$fillSource " ;; esac
+					done
+				;;
+			esac
+		fi
+		[ -z "$waitReplace" ] || waitFilled="true"
+		if [ "$waitMode" = "default" ] && [ -n "$waitStoredSources" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCarry.exec.include" || return $?
+		fi
+		if [ -n "$waitSessionId" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "continue" ] || [ "$waitMode" = "once" ] ; } ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include" || return $?
+		fi
+		[ ! -s "$MMDAPP/.local/agents/schedule/holding" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitHeld.exec.include" || return $?
+		if [ -n "$waitSessionId" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "continue" ] || [ "$waitMode" = "once" ] ; } ; then
+			local orderOne orderFirst="" orderScans=""
+			for orderOne in $waitSources ; do
+				case "$orderOne" in
+					scan:*) orderScans="$orderScans$orderOne " ;;
+					*) orderFirst="$orderFirst$orderOne " ;;
+				esac
+			done
+			waitSources="$orderFirst$orderScans"
+		fi
+		local waitBackoff="false" waitActivity="" waitWakeSeen="" waitWakeGraced=""
+		[ -n "$waitPoll" ] || waitPoll="${MDAT_WAIT_POLL_SECONDS:-}"
+
+		case "$waitTimeout" in
+			'') ;;
+			*[!0-9]*)
+				echo "WAIT-RESULT: ERROR"
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-timeout must be a whole number of seconds, got: $waitTimeout" >&2
+				set +e ; return 1
+			;;
+		esac
+		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+		[ -n "$waitPoll" ] || { waitPoll="$agentsWaitTickSeconds" ; waitBackoff="true" ; }
+		if [ -n "$waitSessionId" ] && [ "${waitTimeout:-}" != "0" ] ; then
+			type AgentsToolsWaitSourcesCli > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitSourcesCli.exec.include" || return $?
+			AgentsToolsWaitSourcesCli || return $?
+		fi
+		if [ "$waitBackoff" != "true" ] ; then
+			type AgentsToolsWaitSourcesPoll > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitSourcesPoll.exec.include" || return $?
+			AgentsToolsWaitSourcesPoll || return $?
+		fi
+		if [ -n "$waitSince" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSince.exec.include" || return $?
+		fi
+
+		local checkSource checkKind checkTarget checkFn checkNames=""
+		if [ -n "$waitSources" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChecks.exec.include" || return $?
+		fi
+
+		if [ "$waitMode" = "add" ] || [ "$waitMode" = "drop" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include"
+			return $?
+		fi
+
+		if [ -n "$waitAddressee" ] || [ "$waitIncludeOwn" = "true" ] || case " $waitSources" in *" slack:"*) true ;; *) false ;; esac ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitThreads.exec.include" || return $?
+		fi
+		local reactSet reactId reactEmoji reactOk reactFailed="" reactSummary="" reactNew="" reactSlack=0 reactChannel=""
+		if [ -n "$waitReactions" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitReact.exec.include" || return $?
+		else
+			reactSummary="seen=0 note=0 done=0 wait=0 failed=none"
+		fi
+
+		if [ "$waitMode" = "close" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include"
+			return $?
+		fi
+		[ -z "$waitSessionId" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || { type AgentsToolsMemberWaitActivityIdle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitActivityIdle.decl.include" ; AgentsToolsMemberWaitActivityIdle "$waitSources" ; }
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRun.exec.include"
+		return $?

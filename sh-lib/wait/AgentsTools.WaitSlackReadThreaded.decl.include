@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitSlackReadThreaded.decl.include -- the cached-thread branch of a rendered wait read, sharing its locals.
+
+AgentsToolsMemberWaitSlackReadThreaded(){
+		type AgentsToolsMemberWaitSlackThreadCached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackThreadCached.decl.include"
+		AgentsToolsMemberWaitSlackThreadCached "$readMember" "$readTarget" "$readOut" "${MDAT_WAIT_READ_AS_BOT:-false}" || readRc=$?
+		case "$readRc" in
+			0) [ -n "${agentsWaitThreadUnchanged:-}" ] || { type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include" ; AgentsToolsMemberWaitCoreTrackingDropFile "$readMember" "$readOut" ; } ; return 10 ;;
+			2) [ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2 ; return 11 ;;
+		esac
+		## A cache-only wait never reads Slack itself (AgentsToolsCommsCacheSlackThread): a thread the cache does not hold, its file absent or not, is unread and the caller keeps what it had.
+		if [ "${MDAT_COMMS_CACHE_ONLY:-}" = "true" ] && [ "${MDAT_COMMS_CACHE_PULLER:-}" != "true" ] ; then agentsWaitThreadUnchanged="yes" ; return 10 ; fi
+		readRc=0
+}

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 
-##
 
 if ! type AgentsToolsBareName >/dev/null 2>&1 ; then
-	AgentsToolsBareName(){ ## value, label, context
+	AgentsToolsBareName(){
 		case "$1" in
 			''|.|..|-*|*/*)
 				echo "$MDSC_CMD: $3: ❗ ASSERT: $2 must be a bare name -- one path segment of letters, digits, '.', '_' or '-', not '.'/'..', no leading '-', no '/': $1" >&2

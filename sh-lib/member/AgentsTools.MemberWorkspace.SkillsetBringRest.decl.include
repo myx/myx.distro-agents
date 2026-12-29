@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## AgentsTools.MemberWorkspace.SkillsetBringRest.decl.include -- the bring check after the empty-workspace early return, sharing its locals.
+
+AgentsToolsMemberWorkspaceSkillsetBringRest(){
+	[ -n "$bringWorkspace" ] || return 0
+	bringRoot="${bringWorkspace%/}/.local/agents/members"
+	if [ ! -d "$bringRoot/$1" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD $2: member '$1' cannot be brought into the workspace this operation runs from, ${MMDAPP%/}: its skillset cannot be read -- nothing was done. Looked for its member directory at $bringRoot/$1, in $bringWorkspace, the workspace the machine's members index (${HOME:-}/.agents/magic-team/members.registry) says it is set up in." >&2
+		return 1
+	fi
+	if [ ! -d "$bringRoot/magic-team" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD $2: member '$1' cannot be brought into the workspace this operation runs from, ${MMDAPP%/}: the team's own folder cannot be read where its skillset is -- nothing was done. Looked for the team's directory at $bringRoot/magic-team, in $bringWorkspace, the workspace the machine's members index (${HOME:-}/.agents/magic-team/members.registry) says the member is set up in." >&2
+		return 1
+	fi
+	printf '%s\t%s\n' "$bringRoot" "$bringWorkspace"
+}

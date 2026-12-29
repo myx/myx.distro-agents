@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitLocalRest.decl.include -- the process, inbox and checklist probes, loaded on first call.
+
+## A detached Bash process's output, owned by the session: its stdout and stderr so far,
+## each line prefixed with > for stdout and ! for stderr, under a State line so a wait
+## wakes on new output AND on the process ending. The target is the handle the Bash
+## start returned, and the rendering is the harness's own, read through the owner of the session's
+## processes folder: this probe names a session and a handle, never a path.
+## A STOPPED handle is rendered only as far as it stood when the stop took effect, so a child
+## that outlived the stop cannot make a closed handle look like it wrote something new.
+AgentsToolsMemberWaitLocalProcess(){
+	local probeTarget="$2" probeOut="$4" probeRendered=""
+	[ -n "${waitSessionId:-}" ] || return 2
+	[ -n "$probeTarget" ] || return 2
+	## An ended task a result already delivered renders as nothing, so it arrives once and never wakes a later wait.
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	if [ -n "${waitStateDir:-}" ] && [ -f "$waitStateDir/delivered.$probeTarget" ] ; then AgentsToolsMemberWaitCorePut "$probeOut" "" || return 2 ; return 0 ; fi
+	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
+	AgentsHarnessProcessProbeInto probeRendered "$waitSessionId" "$probeTarget" || return 2
+	## Written only where it differs (AgentsToolsMemberWaitCorePut): a quiet tick writes no file.
+	AgentsToolsMemberWaitCorePut "$probeOut" "${probeRendered:+$probeRendered$'\n'}" || return 2
+	return 0
+}
+## The own inbox, its inquiries and one board state are listings of a directory, so they are the file probe over it.
+## The inbox listing is names only, deliberately: an arrival adds a name and wakes the wait.
+## THE INBOX IS LISTED WHOLE: every item in its incoming/ (AgentsTools.InboxPlace.decl.include), whatever its date. An item there is input
+## not yet handled, and a member that was busy while it came must find it on its next wait, not lose it to a floor set when the wait
+## began (an idle wait of keeper-app read nothing three rounds running while four items stood in incoming/). What is new is what the
+## rendering holds and the baseline does not: marking an item handled moves it out of incoming/ and is the waiting member's own act,
+## never new input for it. No date process per item.
+## THE INQUIRIES SOURCE IS THE SAME LISTING, held to the `inquiry-*` items alone: the notes and reflections of the inbox are read by an input scan, never waited on.
+AgentsToolsMemberWaitLocalInbox(){ ## kind, target, ts, out file
+	AgentsToolsMemberWaitLocalInboxListing "" "$@"
+}
+## THE CALLER'S OWN CHECKLIST: the open items of its list, as the CheckList tool keeps them, so a member may
+## name its pending work as one source of a wait. A rendering that changes is an arrival: an item another session
+## appended, or an item closed. An item past its due time is rendered with its own line first, so a due duty arrives
+## rather than waiting for something else to move: an item whose due moment is still ahead is no due item yet, and is
+## said once, as an open item. The list is placed where the CheckList tool places it: the sandbox of the session's own
+## spawn record, else the session's folder.
+AgentsToolsMemberWaitLocalChecklist(){
+	local probeOut="$4" probeSpawn="${waitSessionId:-${MDAT_SPAWN_SESSION_ID:-}}" probeFile="" probeLine probeDue="" probeOpen="" probeNow="" probeDueText="" probeDueAt=""
+	[ "$2" = "$1" ] || return 2
+	case "$probeSpawn" in ''|*/*|.|..) return 2 ;; esac
+	## The list is found once for the wait, by the session owner's locator, and kept once it exists: this probe runs once a tick
+	## in every wait, and a record lookup that globs every spawn folder of the workspace, hundreds of them, must not run a tick.
+	if [ "${agentsWaitChecklistKey:-}" = "$probeSpawn:$1" ] && [ -n "${agentsWaitChecklistFile:-}" ] ; then
+		probeFile="$agentsWaitChecklistFile"
+	else
+		type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+		AgentsSessionChecklistFileInto probeFile "$probeSpawn" "$1" || return 2
+		[ ! -f "$probeFile" ] || { agentsWaitChecklistKey="$probeSpawn:$1" ; agentsWaitChecklistFile="$probeFile" ; }
+	fi
+	if [ ! -f "$probeFile" ] ; then
+		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+		AgentsToolsMemberWaitCorePut "$probeOut" "" || return 2
+		return 0
+	fi
+	## Read by the shell itself: this probe runs once a tick, and a process per tick per source is the load the tick must not be.
+	## A due mark is compared against now, as the Wait's own block compares it: the mark's presence alone is not due-ness, and a
+	## duty some hours off would otherwise arrive as due and be said twice. One reader call per due-marked item, as the block does.
+	probeNow="${roundNow:-}"
+	case "$probeNow" in ''|*[!0-9]*) probeNow="$( date +%s )" ;; esac
+	while IFS= read -r probeLine || [ -n "$probeLine" ] ; do
+		case "$probeLine" in
+			'- [ ] '*|'- [~] '*) ;;
+			*) continue ;;
+		esac
+		case "$probeLine" in
+			*' (due: '*)
+				probeDueText="${probeLine#* (due: }"
+				probeDueText="${probeDueText%%)*}"
+				probeDueAt="$( printf '%s\n' "$probeDueText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
+				case "$probeDueAt" in
+					''|*[!0-9]*) ;;
+					*) [ "$probeDueAt" -gt "$probeNow" ] || probeDue="$probeDue"$'due\t'"$probeLine"$'\n' ;;
+				esac
+			;;
+		esac
+		probeOpen="$probeOpen"$'open\t'"$probeLine"$'\n'
+	done < "$probeFile"
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	AgentsToolsMemberWaitCorePut "$probeOut" "$probeDue$probeOpen" || return 2
+	return 0
+}

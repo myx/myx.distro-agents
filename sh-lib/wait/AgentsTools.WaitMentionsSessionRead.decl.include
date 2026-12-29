@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitMentionsSessionRead.decl.include -- a branch body of AgentsTools.MemberWaitMentions.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitMentionsSessionRead(){
+		probeParts=$(( probeParts + 1 ))
+		type AgentsToolsMemberWaitSlackReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackReadRendered.decl.include"
+		if AgentsToolsMemberWaitSlackReadRendered "$probeMember" "$probeThread" thread "" "$probeOut.session" ; then
+			probeFyi=""
+			type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+			type AgentsToolsSessionMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionMemberPresent.decl.include"
+			AgentsToolsSessionMemberPresent "$probeSession" "$probeMember" 2> /dev/null && probeFyi="the session chat thread of $probeMember's instance"
+			## A thread the cache does not hold yet has no rendering, and nothing to say yet.
+			probePart=""
+			type AgentsToolsMemberWaitSlackTaggedPart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlackTaggedPart.decl.include"
+			[ ! -f "$probeOut.session" ] || probePart="$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "$probeThread" mentions "$probeFloor" "$probeOut.session" "$probeOut" "" "$probeFyi" )" || probeFailed=$(( probeFailed + 1 ))
+			[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
+		else
+			probeFailed=$(( probeFailed + 1 ))
+		fi
+}

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+
+## AgentsContextRest.decl.include -- the Agents console entry and system context helpers, loaded on first call.
+
+AgentsContextSystem(){
+	type DistroSystemContext >/dev/null 2>&1 && return 0
+	local keptDetail="${MDSC_DETAIL:-}" keptInmode="${MDSC_INMODE:-}" keptSource="${MDSC_SOURCE:-}" keptCached="${MDSC_CACHED:-}" keptOutput="${MDSC_OUTPUT:-}" keptOption="${MDSC_OPTION:-}"
+	. "$MDLT_ORIGIN/myx/myx.distro-system/sh-lib/SystemContext.include" '' 2> /dev/null || { echo "⛔ ERROR: AgentsContextSystem: SystemContext.include did not load from $MDLT_ORIGIN" >&2 ; return 1 ; }
+	MDSC_DETAIL="$keptDetail" MDSC_INMODE="$keptInmode" MDSC_SOURCE="$keptSource" MDSC_CACHED="$keptCached" MDSC_OUTPUT="$keptOutput" MDSC_OPTION="$keptOption"
+}
+Agents(){
+	if [[ -n "$COMP_LINE" || -n "$COMP_WORDS" ]] && [ "${1#--completion}" = "$1" ]; then
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsole.CompletionFunction.exec.include"
+		return 0
+	fi
+	case "$1" in
+		''|--*)
+			( set -e ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsole.exec.include" "$@" )
+			return 0
+		;;
+	esac
+	local distroCommand="$1" ; shift
+	if ! declare -F "${distroCommand%.fn.sh}" >/dev/null ; then
+		if command -v "${distroCommand%.fn.sh}.fn.sh" >/dev/null 2>&1; then
+			. "${distroCommand%.fn.sh}.fn.sh"
+		elif ! type "${distroCommand%.fn.sh}" >/dev/null 2>&1 ; then
+			echo "⛔ ERROR: unknown command: ${distroCommand%.fn.sh}" >&2
+			set +e ; return 1
+		fi
+	fi
+
+	set +e ; "${distroCommand%.fn.sh}" "$@" || {
+		EXITCODE=$?
+		echo "⛔ ERROR: exited with error status ($EXITCODE)" >&2
+		set +e ; return $EXITCODE
+	}
+	return 0
+}

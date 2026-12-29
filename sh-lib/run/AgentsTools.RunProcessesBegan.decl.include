@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-##
 
-AgentsToolsRunProcessesBegan(){ ## -- stdin: process ids, a line each
+AgentsToolsRunProcessesBegan(){
 	local beganPids="" beganPid beganStat beganDay beganMonth beganDate beganTime beganYear
 	while IFS=' ' read -r beganPid _ || [ -n "$beganPid" ] ; do
 		case "$beganPid" in ''|*[!0-9]*) ;; *) beganPids="${beganPids:+$beganPids,}$beganPid" ;; esac

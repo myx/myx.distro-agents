@@ -53,6 +53,8 @@ def parseSessionRows(text):
                 "session": fields[1], "spawn": fields[2], "member": fields[3], "status": fields[4],
                 "live": fields[5], "state": fields[6], "started": fields[7], "resolved": fields[8],
                 "host": fields[9], "workspace": fields[10], "activity": fields[11]})
+        elif fields[0] == "pause" and len(fields) >= 2 and fields[1] in sessions:
+            sessions[fields[1]]["session"]["pauseSet"] = True
     for row in rows:
         session = row["session"]
         if not session["name"] and len(session["runs"]) == 1:
@@ -179,6 +181,7 @@ def sessionLines(session, width, info=None, wrap=True):
     pairs = [
         ("state", session["state"], stateLook(session["state"])),
         ("chapter", session.get("chapter", "")),
+        ("pause", "set, and no run holds yet" if session.get("pauseSet") and session["state"] != "paused" else ""),
         ("control", control, stateLook(control.partition(";")[0])),
         ("started", registryDate(session["started"])),
         ("ended", registryDate(session["stateAt"])),
@@ -715,6 +718,22 @@ def askControl(state, row):
     return "control thread asked of the tooling: the session %s" % row["label"]
 
 
+## Why `p` does nothing at a session: it is finished, or a pause is on it.
+def pauseRefusal(state, row):
+    session = controlTargetOf(state, row)
+    if session is None:
+        return ""
+    if session["state"] == SESSION_FINISHED:
+        return "this session is finished"
+    return "this session is paused already" if session["state"] == "paused" or session.get("pauseSet") else ""
+
+
+## Why `r` does nothing at a session: no pause is on it.
+def resumeRefusal(state, row):
+    session = controlTargetOf(state, row)
+    return "" if session is None or session["state"] == "paused" or session.get("pauseSet") else "this session is not paused"
+
+
 ## `p` and `r`: no confirmation, since neither ends anything.
 def askPauseOrResume(state, row, which):
     key = "p" if which == "pause" else "r"
@@ -938,6 +957,10 @@ ACTION_HANDLERS["prompt"] = askPrompt
 ACTION_HANDLERS["unstarted"] = askUnstarted
 ACTION_FITS["kill"] = killFits
 ACTION_FITS["control"] = controlFits
+ACTION_FITS["pause"] = lambda state, row: not pauseRefusal(state, row)
+ACTION_FITS["resume"] = lambda state, row: not resumeRefusal(state, row)
+ACTION_REFUSALS["pause"] = pauseRefusal
+ACTION_REFUSALS["resume"] = resumeRefusal
 ACTION_FITS["launch"] = launchFits
 ACTION_FITS["unstarted"] = unstartedFits
 ACTION_REFUSALS["kill"] = killRefusal

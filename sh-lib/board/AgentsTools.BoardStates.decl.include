@@ -1,149 +1,33 @@
 #!/usr/bin/env bash
 
-##
-## AgentsTools.BoardStates.decl.include -- the states of the board, what a state means for a round, the one
-## function that makes the board ready to be written, and the readers of its state folders and items.
-## Sourced, never run. Functions only.
-##
-## THE BOARD is $MDAT_DATA_ROOT/board: a folder a state, and an item a `.md` file that
-## moves between them. git keeps no empty folder, so a clone of the team data has only the
-## states that hold an item, and a new store has none: a state folder that is not there is
-## an EMPTY STATE, never a fault. Whoever only reads the board takes it so and makes
-## nothing. Whoever writes it calls AgentsToolsBoardStates first.
-##
-## THE FIVE ACTIVE STATES are the states a sweep gives a round or a recheck to. A round is one
-## iteration on one document, and `AgentsToolsBoardStatesItemDue` is the one answer to whether a
-## document is due one. Its period is `agentsBoardStaleWindowSeconds`, the one
-## constant the code carries for it.
-##
-
-## THE ONE LIST of the states a board item can be in. A state added here has its folder made by
-## AgentsToolsBoardStates with no further code, and is one the item lookup searches. Every group of
-## states a reader needs is a named subset below, so no reader outside this file holds a state name
-## of its own, and a state added here is placed in the subsets it belongs to.
 agentsBoardStates="backlog pending running review blocked parked processed archived retained"
 
-## THE OPEN STATES: an item whose work may still be done. THE CONCLUDED STATES: an item whose work is
-## over. THE SETTLED STATES: the concluded states an item does not leave again. Retained is concluded
-## and live, so a pointer may still bring it back to processed.
 agentsBoardOpenStates="backlog pending running review blocked parked"
 agentsBoardConcludedStates="processed archived retained"
 agentsBoardSettledStates="processed archived"
 
-## THE LIVE STATES: a state a `blocked-by` or `spawned-by` pointer may come from, so a concluded item
-## stays live while a live one points at it. Processed and retained are not live.
 agentsBoardLiveStates="backlog pending running review blocked parked archived"
 
-## THE ACTIVE STATES: what a sweep gives a round or a recheck to, and no other. Backlog is grooming's
-## work, and a done state is nobody's. THE UNDERWAY STATES: the four states a concern acts on an item
-## of an epic in.
 agentsBoardActiveStates="pending running review blocked parked"
 agentsBoardUnderwayStates="pending running review blocked"
 
-## THE AWAITING STATES: an item still to be acted on, with none set aside for a later condition.
 agentsBoardAwaitingStates="backlog pending running review blocked"
 
-## THE WORK STATES: an item a run is at work on. THE WAITING-REPLY STATES: an item a run may hold while
-## it waits for an answer. THE QUEUED STATES: what a start pass reads, pending to start and running
-## already started.
 agentsBoardWorkStates="running review"
 agentsBoardWaitingReplyStates="running blocked"
 agentsBoardQueuedStates="pending running"
 
-## THE MOVING STATES: what the morning review samples item by item, from the states an item moves out
-## of to the one it is filed in.
 agentsBoardMovingStates="running review blocked parked processed"
 
-## THE DISPLAY STATES: every state, in the order the console prints the board's counts.
 agentsBoardDisplayStates="running review blocked pending backlog parked retained processed archived"
 
-## THE STALENESS WINDOW, in seconds: how long a document a round has visited stays out of the
-## next sweep's set. Stated once, here, and every reader asks this name.
 agentsBoardStaleWindowSeconds=3600
 
-## Makes the board ready to be written: its folder, and the folder of every state of the one list, or of the states
-## named where a caller names some. Called by the one operation every board write goes through
-## (--intern-op-board-upsert-move-edit), by the writers that put a file into the board themselves, and by the step
-## that sets a workspace up (--owner-setup-storage --apply). A named state outside the one list is refused: a folder
-## the vocabulary does not know is a state no reader would ever read. Makes folders only, never a file, so it adds
-## nothing a commit of the team data would carry. rc 1, saying which, where a folder cannot be made.
-AgentsToolsBoardStates(){ ## state...
-	local readyState
-	[ $# -gt 0 ] || set -- $agentsBoardStates
-	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
-	for readyState in "$@" ; do
-		case " $agentsBoardStates " in
-			*" $readyState "*) ;;
-			*) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: no such board state: $readyState" >&2 ; return 1 ;;
-		esac
-		[ -d "$MDAT_DATA_ROOT/board/$readyState" ] || mkdir -p "$MDAT_DATA_ROOT/board/$readyState" 2> /dev/null || {
-			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: can't create board state directory: $MDAT_DATA_ROOT/board/$readyState" >&2
-			return 1
-		}
-	done
-	return 0
-}
 
-## The board's own root folder, into the named variable. The one place the board's root is named; no other concern builds it.
-AgentsToolsBoardStatesRootInto(){ ## variable
-	printf -v "$1" '%s' ""
-	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
-	printf -v "$1" '%s/board' "$MDAT_DATA_ROOT"
-	return 0
-}
 
-## One board state's folder, into the named variable. The one place a state folder is named; no other concern builds it.
-AgentsToolsBoardStatesStateDirInto(){ ## variable, state
-	printf -v "$1" '%s' ""
-	case "${2:-}" in ''|*/*|.|..) return 1 ;; esac
-	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
-	printf -v "$1" '%s/board/%s' "$MDAT_DATA_ROOT" "$2"
-	return 0
-}
 
-## The board path of an item in one named state, into the named variable, rc 1 where the state or the name is none:
-## no process, and no caller builds a board state's path of its own.
-AgentsToolsBoardStatesStatePathInto(){ ## variable, state, item file name
-	local pathDir=""
-	printf -v "$1" '%s' ""
-	case "${3:-}" in ''|*/*|.|..) return 1 ;; esac
-	AgentsToolsBoardStatesStateDirInto pathDir "${2:-}" || return 1
-	printf -v "$1" '%s/%s' "$pathDir" "$3"
-	return 0
-}
 
-## THE BOARD'S ITEMS, into the named array, a path each: those whose file name starts with the prefix (empty for every item),
-## in the states named, else in every state folder the board holds. The one walk of the board's folders; a reader of many
-## items takes it and never names the folders. No process. Empty where there are none.
-AgentsToolsBoardStatesItemsInto(){ ## array variable, name prefix, state...
-	local itemsVar="$1" itemsPrefix="${2:-}" itemsOne itemsState
-	case "$itemsVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
-	eval "$itemsVar=()"
-	## An unresolved data root is a context not loaded where this workspace keeps a store, never a quiet empty board.
-	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
-		[ ! -d "${MMDAPP:-/nonexistent}/.local/agents/team-data-root/board" ] || printf '🙋 WARNING: board-items: no team data root is resolved in this call, so no board item was read: load the tooling context\n' >&2
-		return 0
-	fi
-	case "$itemsPrefix" in */*) return 1 ;; esac
-	shift 2 2> /dev/null || shift $#
-	if [ $# -eq 0 ] ; then
-		for itemsOne in "$MDAT_DATA_ROOT/board"/*/"$itemsPrefix"*.md ; do
-			[ -f "$itemsOne" ] && eval "$itemsVar+=( \"\$itemsOne\" )"
-		done
-		return 0
-	fi
-	for itemsState in "$@" ; do
-		case "$itemsState" in ''|*/*|.|..) continue ;; esac
-		for itemsOne in "$MDAT_DATA_ROOT/board/$itemsState/$itemsPrefix"*.md ; do
-			[ -f "$itemsOne" ] && eval "$itemsVar+=( \"\$itemsOne\" )"
-		done
-	done
-	return 0
-}
 
-## THE BOARD'S STATE FOLDERS, into the named array, a path each: those of the states named, else of every state of the one list
-## (agentsBoardStates, above). A folder the board does not hold yet is named all the same: an empty state is no fault, and a
-## writer makes it. The lookup folders a reader of one item takes, so no other part builds one. No process.
 AgentsToolsBoardStatesStateFoldersInto(){ ## array variable, state...
 	local foldersVar="$1" foldersState
 	case "$foldersVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
@@ -159,84 +43,53 @@ AgentsToolsBoardStatesStateFoldersInto(){ ## array variable, state...
 	return 0
 }
 
-## Whether a board item of that name stands in one of the states named: rc 0 it does. No process: a permission check
-## on every tool call asks it.
-AgentsToolsBoardStatesItemInStates(){ ## item name (with or without .md), state...
-	local inName="${1##*/}" inState
-	inName="${inName%.md}"
-	[ -n "$inName" ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 1
-	case "$inName" in .|..|-*) return 1 ;; esac
-	shift
-	for inState in "$@" ; do
-		[ ! -f "$MDAT_DATA_ROOT/board/$inState/$inName.md" ] || return 0
-	done
-	return 1
+AgentsToolsBoardStates(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStates "$@"
 }
 
-## The first of the states named whose folder the board holds but cannot list, printed; rc 1 where every one that exists
-## reads. A state the board does not have is no failure: a fresh board holds only the states it uses.
-AgentsToolsBoardStatesStateUnreadable(){ ## state...
-	local badState
-	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
-	for badState in "$@" ; do
-		[ -e "$MDAT_DATA_ROOT/board/$badState" ] || continue
-		[ -d "$MDAT_DATA_ROOT/board/$badState" ] && [ -r "$MDAT_DATA_ROOT/board/$badState" ] && continue
-		printf '%s' "$badState"
-		return 0
-	done
-	return 1
+AgentsToolsBoardStatesRootInto(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStatesRootInto "$@"
 }
 
-## The board item of that name into the named variable, in whichever state holds it, as the item handle the board's own readers take.
-## The active states are searched first, then the rest of the board's one list, so a live state beats the backlog. rc 1, the variable empty,
-## where no state holds it. No process.
-AgentsToolsBoardStatesItemInto(){ ## variable, item name (with or without .md)
-	local itemName="${2##*/}" itemState itemSeen=" "
-	printf -v "$1" '%s' ""
-	itemName="${itemName%.md}"
-	[ -n "$itemName" ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 1
-	case "$itemName" in .|..|-*) return 1 ;; esac
-	for itemState in $agentsBoardActiveStates $agentsBoardStates ; do
-		case "$itemSeen" in *" $itemState "*) continue ;; esac
-		itemSeen="$itemSeen$itemState "
-		## AN ITEM NAMED WITHOUT `.md` IS THE SAME ITEM: the name as it stands is tried first, then the `.md` form every writer gives it.
-		[ -f "$MDAT_DATA_ROOT/board/$itemState/$itemName" ] || [ -f "$MDAT_DATA_ROOT/board/$itemState/$itemName.md" ] || continue
-		if [ -f "$MDAT_DATA_ROOT/board/$itemState/$itemName" ] ; then
-			printf -v "$1" '%s' "$MDAT_DATA_ROOT/board/$itemState/$itemName"
-		else
-			printf -v "$1" '%s' "$MDAT_DATA_ROOT/board/$itemState/$itemName.md"
-		fi
-		return 0
-	done
-	return 1
+AgentsToolsBoardStatesStateDirInto(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStatesStateDirInto "$@"
 }
 
-## The state and the headers of the board item of that name, in one read: the state into the state variable, then each
-## `<variable>=<key>` pair, the first line of its key in the item's first frontmatter block. rc 1, every variable empty,
-## where no state holds the item. One awk and no other process: a supervise round reads every held run's item with it.
-AgentsToolsBoardStatesItemHeadersInto(){ ## item name, state variable, variable=key...
-	local headItem="" headPair headOne headKeys="" headValues=""
-	printf -v "$2" '%s' ""
-	for headPair in "${@:3}" ; do printf -v "${headPair%%=*}" '%s' "" ; headKeys="$headKeys ${headPair#*=}" ; done
-	AgentsToolsBoardStatesItemInto headItem "$1" || return 1
-	headOne="${headItem%/*}" ; printf -v "$2" '%s' "${headOne##*/}"
-	[ $# -gt 2 ] || return 0
-	headValues="$( LC_ALL=C awk -v fmKeys="$headKeys" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$headItem" 2> /dev/null )"
-	{ for headPair in "${@:3}" ; do IFS= read -r headOne || headOne="" ; printf -v "${headPair%%=*}" '%s' "$headOne" ; done ; } <<< "$headValues"
-	return 0
+AgentsToolsBoardStatesStatePathInto(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStatesStatePathInto "$@"
 }
 
-## ONE STRING THAT CHANGES WHEN ONE BOARD ITEM DOES: its state, and its whole file. A Wait on `board:<item name>` keeps it as
-## the source's rendering, so an item that moves between two states, leaves the board or is rewritten is an arrival, and an item
-## the board does not hold renders `absent`. No process: the lookup and the read are the board's own, and a tick may call it.
-AgentsToolsBoardStatesItemSignatureInto(){ ## variable, item name (with or without .md)
-	local sigName="${2##*/}" sigItem="" sigText=""
-	printf -v "$1" '%s' "absent"
-	sigName="${sigName%.md}"
-	case "$sigName" in ''|.|..|-*) return 0 ;; esac
-	AgentsToolsBoardStatesItemInto sigItem "$sigName" || return 0
-	IFS= read -r -d '' sigText < "$sigItem" 2> /dev/null || :
-	sigItem="${sigItem%/*}"
-	printf -v "$1" '%s' "${sigItem##*/}"$'\n'"$sigText"
-	return 0
+AgentsToolsBoardStatesItemsInto(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStatesItemsInto "$@"
 }
+
+AgentsToolsBoardStatesItemInStates(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStatesItemInStates "$@"
+}
+
+AgentsToolsBoardStatesStateUnreadable(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStatesStateUnreadable "$@"
+}
+
+AgentsToolsBoardStatesItemInto(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStatesItemInto "$@"
+}
+
+AgentsToolsBoardStatesItemHeadersInto(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStatesItemHeadersInto "$@"
+}
+
+AgentsToolsBoardStatesItemSignatureInto(){
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	AgentsToolsBoardStatesItemSignatureInto "$@"
+}
+

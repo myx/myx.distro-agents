@@ -113,6 +113,27 @@ check("anyone else gets a table without the columns that need it, whether its ro
     {"kind": "table", "columns": [{"name": "lamp"}], "rows": [{"cells": {"lamp": "desk"}}, {"lamp": "hall"}]}])
 check("and a record inside another block without such a field, in the rows it holds too", lampBlocks("hal")[2], {"kind": "message", "text": "Sold", "detail": {"kind": "record", "fields": [["Place", "hall"], {"name": "parts", "kind": "rows", "fields": [{"name": "part"}]}], "values": {"parts": [{"part": "bulb"}, ["wire"]]}}})
 
+DIM_ITEM, HOME_ITEM = {"name": "Dim", "call": "dim"}, {"name": "Home", "call": "home"}
+CALL_DATA = {"kind": "record", "fields": [{"name": "call"}], "values": {"call": "dim"}}
+CALL_BLOCKS = [
+    {"kind": "record", "fields": [], "values": {}, "commands": [DIM_ITEM, HOME_ITEM]},
+    {"kind": "table", "columns": ["Lamp"], "rows": [{"cells": ["hall"], "menu": [DIM_ITEM, HOME_ITEM]}, {"call": "dim"}]},
+    {"kind": "tabs", "pages": [{"name": "Lamp", "block": CALL_DATA}, {"name": "Again", "address": "home"}, {"name": "Log", "address": "log"}]},
+    {"kind": "select", "options": [{"name": "Dim", "block": {"kind": "form", "call": "dim"}}, {"name": "Lamp", "block": CALL_DATA}]},
+    {"kind": "message", "text": "Sold", "detail": {"kind": "form", "call": "dim"}},
+    {"kind": "form", "call": "dim"},
+    {"kind": "menu", "items": [DIM_ITEM, {"name": "Other", "call": "not-declared"}]}]
+callAnswers = [callPart(accountName, "tier-client", "lamp", "home", {"line": "please-give", "blocks": CALL_BLOCKS, "entries": [{"id": "one", "name": "One", **DIM_ITEM, "values": {"level": 1}}]}, roleName) for accountName, roleName in (("lil", "role:lighting"), ("hal", ""))]
+check("who may make a call gets every button, page and form that leads to it, without a page of a call that is closed", callAnswers[0]["blocks"], [*CALL_BLOCKS[:2], {"kind": "tabs", "pages": CALL_BLOCKS[2]["pages"][:2]}, *CALL_BLOCKS[3:]])
+check("anyone else gets none of them, and what is data stays", callAnswers[1]["blocks"], [
+    {"kind": "record", "fields": [], "values": {}, "commands": [HOME_ITEM]},
+    {"kind": "table", "columns": ["Lamp"], "rows": [{"cells": ["hall"], "menu": [HOME_ITEM]}, {"call": "dim"}]},
+    {"kind": "tabs", "pages": CALL_BLOCKS[2]["pages"][:2]},
+    {"kind": "select", "options": CALL_BLOCKS[3]["options"][1:]},
+    {"kind": "message", "text": "Sold"},
+    {"kind": "menu", "items": CALL_BLOCKS[6]["items"][1:]}])
+check("what waits for a person stays without the call that opens it", callAnswers[1]["entries"], [{"id": "one", "name": "Dim"}])
+
 homeAnswer = callPart("ada", "tier-contact", "gauge", "home", {"line": "$( touch x ) \" \\ '"})
 check("a call gives the program the call, the tier held for the product, and the values as data", (homeAnswer["blocks"], homeAnswer["given"]["arguments"]["values"]), ([{"kind": "text", "text": "home tier-admin"}], {"line": "$( touch x ) \" \\ '"}))
 check("a call that reads is not logged", logRows(), [])

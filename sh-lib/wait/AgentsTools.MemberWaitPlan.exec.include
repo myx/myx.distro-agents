@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-## AgentsTools.MemberWaitPlan.exec.include -- the sources read shortest check interval first, sorted once before the first round. Dot-sourced by AgentsTools.MemberWaitRun.exec.include for a wait that has sources, sharing its locals. A comment here is one line, since every Wait lexes them.
-
-type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include"
+type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.SourceTtl.decl.include"
 for roundPlanSource in $waitSources ; do
 	roundPlanTtl=""
 	case "$waitTtls" in *" $roundPlanSource="*) roundPlanTtl="${waitTtls#* $roundPlanSource=}" ; roundPlanTtl="${roundPlanTtl%% *}" ;; esac

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitMentionsCacheOnly.decl.include -- a branch body of AgentsTools.MemberWaitMentions.decl.include, sharing its locals.
+
+AgentsToolsMemberWaitMentionsCacheOnly(){
+		type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+		probeDir="$MMDAPP/.local/cache/comms/slack/slack-mentions-$probeMember"
+		AgentsToolsCommsCacheInterest "$probeDir" "$probeNow" "$probeTtl"
+		## Fresh is read as it stands; stale or absent is wanted from the thread, and absent still is never read.
+		if ! { AgentsToolsCommsCacheState "$probeDir" && [ $(( probeNow - agentsCommsCacheAt )) -lt "$probeTtl" ] && [ -s "$probeDir/found.json" ] ; } ; then
+			AgentsToolsCommsCacheWanted "$probeDir" "slack-mentions $probeMember"
+			{ [ "${MDAT_COMMS_CACHE_STALE_OK:-}" = "true" ] && [ -s "$probeDir/found.json" ] ; } || AgentsToolsCommsCacheWaitReady "$probeDir" "${MDAT_COMMS_CACHE_WAIT_SECONDS:-0}" || :
+			## Unserved: the check stamp is taken back, so the next round asks again.
+			if [ ! -s "$probeDir/found.json" ] ; then
+				if [ -n "$probeKey" ] ; then AgentsToolsSessionChatPointerSet "$probeKey" "mentions-checked:$probeMember" "$probeChecked" 2> /dev/null || : ; else printf '%s\n' "$probeChecked" > "$probeOut.checked" 2> /dev/null || : ; fi
+				return 5
+			fi
+		fi
+		probeRc=0
+		probeFound="$( LC_ALL=C awk -v cutoffTs="$probePointer" -v channelMark=1 \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSearchMatches.awk" "$probeDir/found.json" 2> /dev/null )" || probeRc=$?
+		case "$probeRc" in 0|3) ;; *) return 5 ;; esac
+		[ "$probeRc" != 0 ] || AgentsToolsMemberWaitCorePut "$probeOut.found" "$probeFound"
+}

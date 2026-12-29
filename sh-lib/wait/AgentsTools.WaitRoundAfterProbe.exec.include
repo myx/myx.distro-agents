@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-
-## AgentsTools.WaitRoundAfterProbe.exec.include -- how a round reads a probe status and a partial rendering.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 AgentsToolsWaitRoundAfterProbe(){
-		## A source denied by a permission is an error of its own, said in the header, and is not a source never read.
 		if [ "$roundRc" = "4" ] ; then
-			## A probe whose own files went with the wait's directory is no denial: the wait ends on it.
 			if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
 			case "$waitPermissionErrors" in
 				*"[$roundSource]"*) ;;
@@ -18,14 +15,10 @@ AgentsToolsWaitRoundAfterProbe(){
 			: > "$waitDir/now.$roundIndex"
 			continue
 		fi
-		## rc 5: the comms thread has not pulled this source, so it stays unread and its check stamp is taken back.
 		[ "$roundRc" != "5" ] || { waitProbedAt[$roundIndex]=0 ; continue ; }
-		## Written at most every 30 seconds and when the state is stored, never ahead of the rc 5 above: a kept time reads as a read.
-		[ -z "${waitProbedDirty:-}" ] || [ $(( SECONDS - ${waitProbedFlushedAt:--100} )) -lt 30 ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
+		[ -z "${waitProbedDirty:-}" ] || [ $(( SECONDS - ${waitProbedFlushedAt:--100} )) -lt 30 ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
 		if [ "$roundRc" != "0" ] ; then
-			## A probe that missed what this wait itself wrote is no unreachable source: the wait ends on it.
 			if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
-			## A probe that cannot run is reported and the wait carries on over the sources that can.
 			case "$waitProbeFailures" in
 				*"[$roundSource]"*) ;;
 				*) waitProbeFailures="$waitProbeFailures[$roundSource] " ;;

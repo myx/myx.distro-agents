@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+AgentsToolsInboxPlaceFolderInto(){
+	local folderWanted=""
+	[ -n "$2" ] || return 1
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
+	case "$3" in incoming|processed) ;; *) return 1 ;; esac
+	printf -v folderWanted '%s/inboxes/%s/%s' "$MDAT_DATA_ROOT" "$2" "$3"
+	printf -v "$1" '%s' "$folderWanted"
+}

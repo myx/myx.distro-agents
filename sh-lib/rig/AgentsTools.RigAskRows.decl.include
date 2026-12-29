@@ -13,7 +13,7 @@ if ! type AgentsToolsRigAskRows > /dev/null 2>&1 ; then
 			case "${asksFile##*/}" in inquiry-*-portal-"$1"-*) asksPicked+=( "$asksFile" ) ;; esac
 		done
 		## /dev/null keeps awk off stdin where no file is picked
-		asksRows="$( ASKS_ACCOUNT="$1" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalAsksRows.awk" ${asksPicked[@]+"${asksPicked[@]}"} /dev/null )" || return 2
+		asksRows="$( ASKS_ACCOUNT="$1" ASKS_SEEN="$MMDAPP/.local/agents/rig-portal/asks-seen/$1.list" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalAsksRows.awk" ${asksPicked[@]+"${asksPicked[@]}"} /dev/null )" || return 2
 		## the name of an ask begins with its moment, so the newest stands first
 		LC_ALL=C sort -r <<< "$asksRows" || return 2
 	}

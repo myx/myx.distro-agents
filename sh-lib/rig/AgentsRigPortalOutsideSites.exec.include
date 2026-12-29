@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalOutsideSites.exec.include -- the command `outside-sites` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the address of the rig’s own Jira and Confluence, so that a link to them opens in the Hub. An empty address is a site the rig has not.
+## It is for whom `outside-read` is for, and asks nothing of the sites.
+local outsideKey outsideSite outsideSites=()
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+case "$( AgentsToolsRigPortalField role )" in ''|workspace) ;; *) echo "the sites are those of the whole rig, not of one product" >&2 ; return 1 ;; esac
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 2
+type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include" || return 2
+type AgentsToolsCommsScopeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsScopeOf.decl.include" || return 2
+for outsideKey in JIRA_SITE CONFLUENCE_SITE ; do
+	outsideSite="${!outsideKey:-}"
+	## a site that is not set has no address
+	[ -n "$outsideSite" ] || outsideSite="$( AgentsToolsConfigOption "$( AgentsToolsCommsScopeOf magic-coordinator "${outsideKey%SITE}" )" --select "$outsideKey" 2> /dev/null )" || outsideSite=""
+	case "$outsideSite" in ''|*[!A-Za-z0-9.:-]*) outsideSites+=( "" ) ;; *) outsideSites+=( "https://$outsideSite" ) ;; esac
+done
+printf '{"command":"outside-sites","arguments":{"jira":"%s","confluence":"%s"}}\n' "${outsideSites[@]}"
