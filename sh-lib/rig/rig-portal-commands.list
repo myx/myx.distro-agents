@@ -19,6 +19,7 @@ create-group	later	tier-contact	rig	own	hub-groups
 leave-group	later	tier-contact	group	own	hub-groups
 group-invite-member	later	tier-client	group	own	hub-groups
 drop-membership	later	tier-client	group	own	hub-groups
+product-read	tool	tier-contact	group	look	hub-groups
 actions-drop	later	tier-contact	rig	own	-
 try-link	later	tier-contact	rig	own	hub-sessions
 link-device	later	tier-client	rig	own	hub-sessions

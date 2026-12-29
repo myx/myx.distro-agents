@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.RigProductCard.decl.include -- what one product is and how its work stands, for the rig portal and the console: its row of `--product-map`, a row `site <jira|confluence> <host>` for each site set where the product has keys,
+## then, where its work is asked for, its rows of `--product-items` and `--product-sessions`, the active sessions of the rig as `--manager-session-list` gives them, and its rows of AgentsRigPortalStuckRows.awk. rc 1, and no row, where the map has no such product.
+## It reads the whole board, so it is called only while a person looks. The caller has loaded AgentsContext.UseAgentsTools.exec.include and has `set +u`.
+if ! type AgentsToolsRigProductCard > /dev/null 2>&1 ; then
+	AgentsToolsRigProductCard(){ ## product id, the product map, yes to have its work too or empty
+		local cardRows cardPart cardSite cardFields=()
+		cardRows="$( LC_ALL=C awk -F '\t' -v productId="$1" '$1 == "product" && $2 == productId' <<< "$2" )" || return 2
+		[ -n "$cardRows" ] || return 1
+		IFS=$'\t' read -r -a cardFields <<< "$cardRows"
+		for cardSite in "confluence ${cardFields[4]}" "jira ${cardFields[5]}" ; do
+			case "$cardSite" in
+				*\ -) continue ;;
+				jira\ *) cardPart=JIRA_SITE ;;
+				*) cardPart=CONFLUENCE_SITE ;;
+			esac
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 2
+			## a site that is not set leaves the keys with no address
+			cardPart="$( AgentsToolsConfigOption magic-team --select "$cardPart" 2> /dev/null )" || cardPart=""
+			[ -z "$cardPart" ] || cardRows+=$'\nsite\t'"${cardSite%% *}"$'\t'"$cardPart"
+		done
+		if [ "$3" = yes ] ; then
+			type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
+			cardPart="$( AgentsToolsContactsProductItems --product-items --product "$1" --map-from-stdin <<< "$2" )" || return 2
+			cardRows+=$'\n'"$cardPart"
+			cardPart="$( AgentsToolsContactsProductSessions --product-sessions --product "$1" --map-from-stdin <<< "$2" )" || return 2
+			cardRows+=$'\n'"$cardPart"
+			type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include" || return 2
+			cardPart="$( AgentsToolsManagerSessionRows --manager-session-list active )" || return 2
+			cardRows+=$'\n'"$cardPart"
+			type AgentsToolsRigStuckRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigStuckRows.decl.include" || return 2
+			## as in the role of the product, where no question is the person’s own
+			cardPart="$( AgentsToolsRigStuckRows "" "$1" "" "$2" )" || return 2
+			cardRows+=$'\n'"$cardPart"
+		fi
+		printf '%s\n' "$cardRows"
+	}
+fi

@@ -62,7 +62,7 @@ AgentsToolsSpawnProxyClose(){
 		"completed-at: $( date -u +%Y-%m-%dT%H:%M:%SZ )" \
 		| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$itemTargetState" "$itemName" \
 		--from-state:"$itemState" \
-		--header:remove:status \
+		--header:upsert:status:dispatch-"$closeOutcome" \
 		--header:upsert:resolved-at:"${reviewNone:-$( date +"%Y-%m-%d %H:%M %z" )}" \
 		"${reviewHeaders[@]+"${reviewHeaders[@]}"}" \
 		--upsert-from-stdin \

@@ -1,5 +1,5 @@
 ## AgentsRigPortalRunsRows.awk -- the runs that one person may see. Takes the rows of `--manager-session-list`, of `--product-sessions` (not asked with `seesAll=yes`), then a line `history` and the rows of `--run-history`, newest first.
-## Gives a row for each run the list of sessions holds, in the order of the history, a TAB between the fields: `row <run> <id> <member> <routine> <state> <started> <ended>`, empty where there is nothing.
+## Gives a row for each run the list of sessions holds, in the order of the history, a TAB between the fields: `row <run> <id> <member> <routine> <state> <started> <ended>`, empty where there is nothing. A run that goes has no end, though one taken up again keeps the stamp of its first end.
 ## RUNS_HELD in the environment lists the products held, a line each, not asked with `seesAll=yes`.
 ## Use as `LC_ALL=C awk -v seesAll=<yes or empty> -f AgentsRigPortalRunsRows.awk`.
 function plainValue( fieldText ) { return ( fieldText == "-" ? "" : fieldText ) ; }
@@ -15,7 +15,7 @@ inHistory && $1 == "run" && $2 in runState {
 	if ( stateWord == "finished" || stateWord == "parked" ) { stateWord = "done" ; }
 	else if ( stateWord == "unclosed" ) { stateWord = "open" ; }
 	else if ( stateWord != "failed" && stateWord != "starting" ) { stateWord = "going" ; }
-	print "row", $2, plainValue( $3 ), plainValue( $4 ), plainValue( $5 ), stateWord, plainValue( $7 ), plainValue( $8 )
+	print "row", $2, plainValue( $3 ), plainValue( $4 ), plainValue( $5 ), stateWord, plainValue( $7 ), ( stateWord == "going" ? "" : plainValue( $8 ) )
 	next
 }
 $1 == "run" { runState[$3] = $7 ; next ; }

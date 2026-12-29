@@ -4,7 +4,7 @@
 ## AgentsRigPortalKeywordPlan.exec.include -- the command `keyword-plan` {id, keyword, act} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: what a keyword would change for a contact, or for a role as `role:<id>`, before it is given or taken.
 ## AgentsRigPortalKeywordPlan.awk says the frame. It writes nothing, and `person-keyword` alone says who may do it.
 local planId planWord planAct planRows
-type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
 planId="$( AgentsToolsRigPortalField arguments.id )"
 planWord="$( AgentsToolsRigPortalField arguments.keyword )"
 planAct="$( AgentsToolsRigPortalField arguments.act )"
@@ -16,11 +16,11 @@ set +u
 case "$planId" in
 	role:*) [[ "$planId" =~ ^role:[A-Za-z0-9._@/-]+$ ]] || { echo "no such role" >&2 ; return 1 ; } ;;
 	*)
-		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || return 2
 		AgentsToolsContactsRecord "$1" || return 2
 		AgentsToolsContactsRecordSlug "$planId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$planId.md" || { echo "no such person" >&2 ; return 1 ; }
 	;;
 esac
-type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include" || return 2
 planRows="$( AgentsToolsContactsKeywordAccess --access-change "$planId" "$planAct" "$planWord" )" || return 2
 PLAN_ID="$planId" PLAN_KEYWORD="$planWord" PLAN_ACT="$planAct" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalKeywordPlan.awk" <<< "$planRows"

@@ -273,7 +273,8 @@ class PortalHandler(http.server.SimpleHTTPRequestHandler):
         if requestPath == parsedArgs.path + "/sign-in-return":
             _, httpSession = self.findSession()
             if httpSession is None or httpSession.redirectPlan is None:
-                self.sendRedirect("/?sign-in=refused", [])
+                ## the service was started again, or this return came too late or twice: nobody refused anything
+                self.sendRedirect("/?sign-in=expired", [])
                 return
             (providerName, isKept), httpSession.redirectPlan = httpSession.redirectPlan, None
             answerFrame = httpSession.askApi("sign-in-verify", {"provider": providerName, "code": queryData.get("code", ""), "state": queryData.get("state", "")})

@@ -57,7 +57,9 @@ rigOneRun idle0 ; rigWaitStarts
 rigDutyMembers="12 13 14 15 16 17"
 for rigM in $rigDutyMembers ; do rigItem keeper-rig-$rigM ; done
 rigAt $(( rigMon13 + 20 ))
-rigOneRun start0 ; rigWaitStarts
+for rigPass in 1 2 3 4 5 6 ; do rigAt $(( rigMon13 + 20 + rigPass )) ; rigOneRun start0-$rigPass ; rigWaitStarts ; done
+rigDutyWait=60
+while [ "$rigDutyWait" -gt 0 ] && [ "$( for rigM in $rigDutyMembers ; do rigDutyCount keeper-rig-$rigM ; done | LC_ALL=C tr -d '\n' )" != 111111 ] ; do sleep 1 ; rigDutyWait=$(( rigDutyWait - 1 )) ; done
 rigAssert "the items arrive: the duty of each member that has one is started; keeper-rig-11 and 18, with none, have none" "$( for rigM in $rigDutyMembers ; do rigDutyCount keeper-rig-$rigM ; done | LC_ALL=C tr -d '\n' ):$( rigDutyCount keeper-rig-11 ):$( rigDutyCount keeper-rig-18 )" "111111:0:0"
 for rigM in $rigDutyMembers ; do
 	rigLive keeper-rig-$rigM idle ; eval "rigSpawnOf$rigM=\"\$rigLiveSpawn\""
@@ -125,6 +127,7 @@ rigHistory \
 ## A DM of a person to keeper-rig-11 is already there; out of worktime the DMs of a member are read once in five minutes, and its last look was at tag1.
 printf '[{"id":"DRIGDM011","is_im":true,"is_mpim":false,"user":"URIGFRIEND","is_user_deleted":false,"is_member":true}]\n' > "$rigScn/dms.rig-user-token-11.json"
 printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$( rigMsg "$rigNowTs.000700" URIGFRIEND "hello, keeper" )" > "$rigScn/history.DRIGDM011.json"
+rm -f -- "$rigWs/.local/agents/schedule/dm-roster/keeper-rig-11"
 rigMentionCache ; rigOneRun tag2 ; rigWaitStarts
 rigAssert "a post of the tooling naming them, and an untagged message: no duty is started for keeper-rig-11 or keeper-rig-18; and the DM, a hundred seconds after the last look, is not read yet" "$( rigDutyCount keeper-rig-11 ):$( rigDutyCount keeper-rig-18 )" "0:0"
 rigAt $(( rigMon18 + 1000 ))

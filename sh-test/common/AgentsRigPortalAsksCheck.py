@@ -198,6 +198,13 @@ class SocketClient:
             if frameData["sequence"] == self.sequenceNumber:
                 return frameData
 
+    def notice(self, commandName):
+        ## the arguments of the next notification of that name
+        while True:
+            frameData = json.loads(self.webSocket.receiveMessage())
+            if frameData["sequence"] == 0 and frameData["command"] == commandName:
+                return frameData["arguments"]
+
 
 def signIn(portNumber, accountName):
     socketClient = SocketClient(portNumber)
@@ -209,11 +216,15 @@ def refusalOf(frameData):
     return (frameData["command"], frameData["arguments"].get("detail"))
 
 
-serviceProcess = subprocess.Popen(
-    [sys.executable, "-B", os.path.join(rigFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", os.path.join(rigFolder, "rig-portal-commands.list"),
-     "--state-root", os.path.join(scratchFolder, "state"), "--model-program", os.path.join(scratchFolder, "model.sh"), "--tool-program", os.path.join(scratchFolder, "tool.sh"), "--sign-in", "word=" + os.path.join(scratchFolder, "sign-in.sh"),
-     "--allow-origin", "https://rig.example", "--runner-program", os.path.join(scratchFolder, "runner.sh")],
-    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+def startService():
+    return subprocess.Popen(
+        [sys.executable, "-B", os.path.join(rigFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", os.path.join(rigFolder, "rig-portal-commands.list"),
+         "--state-root", os.path.join(scratchFolder, "state"), "--model-program", os.path.join(scratchFolder, "model.sh"), "--tool-program", os.path.join(scratchFolder, "tool.sh"), "--sign-in", "word=" + os.path.join(scratchFolder, "sign-in.sh"),
+         "--allow-origin", "https://rig.example", "--runner-program", os.path.join(scratchFolder, "runner.sh")],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+
+
+serviceProcess = startService()
 try:
     portNumber = int(serviceProcess.stdout.readline().split()[1])
     adaClient = signIn(portNumber, "ada")
@@ -223,6 +234,23 @@ try:
     ivyClient = signIn(portNumber, "ivy")
     check("one who looks as another person cannot ask", (ivyClient.ask("look-at", {"person": "ada"})["command"], refusalOf(ivyClient.ask("question-ask", {"text": "In the name of ada"}))[1]), ("command-done", "you only look here"))
     check("and neither refused call left an inquiry", sorted(askFiles() - beforeFiles), [])
+
+    print("-- 10. an answer is new until its asker has read it --")
+
+    def seenOf(socketClient):
+        return {itemData["id"]: itemData.get("isSeen") for itemData in socketClient.ask("asks-read")["arguments"]["items"] if itemData["state"] == "answered"}
+
+    check("the answer is not read yet", seenOf(adaClient), {FIRST: False})
+    otherClient = signIn(portNumber, "ada")
+    check("one who looks as another person cannot say it was read", refusalOf(ivyClient.ask("ask-seen", {"ask": FIRST})), ("notify-error", "you only look here"))
+    check("what names no ask is refused", [refusalOf(adaClient.ask("ask-seen", askArguments))[1] for askArguments in ({}, {"ask": 7}, {"ask": "../gone"}, {"ask": "inquiry-" + "a" * 400})], ["no such ask"] * 4)
+    check("the asker says it was read, twice too", [refusalOf(adaClient.ask("ask-seen", {"ask": FIRST})) for _ in range(2)], [("command-done", None)] * 2)
+    check("another window of the same person is told", otherClient.notice("notify-ask-seen"), {"ask": FIRST})
+    check("it is read in each window", [seenOf(adaClient), seenOf(otherClient)], [{FIRST: True}] * 2)
+    serviceProcess.kill()
+    serviceProcess.wait()
+    serviceProcess = startService()
+    check("and stays read when the service starts again", seenOf(signIn(int(serviceProcess.stdout.readline().split()[1]), "ada")), {FIRST: True})
 finally:
     serviceProcess.kill()
 

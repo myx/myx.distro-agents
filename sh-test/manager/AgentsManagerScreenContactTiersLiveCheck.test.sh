@@ -5,7 +5,7 @@
 ## a selected contact says its tier for the team and its tier at each scope; the Holders by scope level of Contacts lists the team and each scope with an entry, and the page of a scope is the table of the holders
 ## `--manager-team-data-holders <scope>` names, asked once, never the tool of the contacts. The tiers of the first three are read from `--manager-team-data-contacts`, asked once.
 ## `e` on a contact opens the form of one tier of it; its plan (`--manager-contact-tier ... --plan`) is shown first, and only the word typed whole writes it, by the same operation.
-## `k` on a contact opens the form of its keywords: one is typed and given, or one it holds is taken away, by `--manager-contact-keyword`; the page of the contact says them.
+## `k` on a contact opens the form of its keywords: one is typed and given, or one it holds is taken away; its plan (`--manager-contact-keyword ... --plan`) says first what that changes, and Write there writes it; the page of the contact says them.
 ## Offline: a rig workspace and team-data store of this check’s own, the real dispatcher, and no session of this machine.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -112,24 +112,40 @@ rigAssert "the word yes and Enter asks for the write once" "$( rigLiveCalls '^--
 rigAssert "and the record holds the tier" "$( grep -c '^scope-tiers: rmm2=tier-client,farm=tier-client$' "$rigStore/contacts/persons/ada.md" )" "1"
 
 echo "-- 6. the keywords of a contact: read, given and taken on its page --"
-rigDriveWord(){ ## tag, keys pressed in the form -- the form of the keywords of Ada, and the page once the write has come back
+rigRoleBrings(){ ## role, keyword -- a setting of the rig, by the store's own writer
+	( set +u ; export MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigStore" crKeywords=""
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" && AgentsToolsContactsRecord rig \
+			&& . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRole.decl.include" && AgentsToolsContactsRoleWrite rig "$1" "$2" give ) || rigRefuse "the setting of $1 could not be written"
+}
+rigDriveWord(){ ## tag, keys pressed in the form, keys pressed in its plan where one comes -- the form of the keywords of Ada, its plan, and the page once the write has come back
 	rigLiveWhere "$1"
 	{
 		printf 'turn\nwait list 10\nroot magic-team\nturn\nat magic-team\nturn\n'
 		printf 'at @contacts\nwait list 20\nturn\nselect ada\nturn\nshow BEFORE\n'
 		printf 'keys k\nturn\nget FORM\nshow FORM\n'
-		printf 'keys %s\nturn 3\nwait action 120\nwait list 20\nturn 4\nget DONE\nshow DONE\n' "$2"
+		printf 'keys %s\nturn 3\n' "$2"
+		[ -z "${3:-}" ] || printf 'wait plan 120\nturn 3\nget PLAN\nshow PLAN\nkeys %s\nturn 3\n' "$3"
+		printf 'wait action 120\nwait list 20\nturn 4\nget DONE\nshow DONE\n'
 	} | rigLiveDrive
 }
+rigRoleBrings role:care role:reader
 rigDriveWord kwnone "ENTER"
 rigAssert "k on a contact opens the form of its keywords" "$( rigLiveVal FORM dialog kwnone )" "contact-keyword:keyword|"
 rigAssert "a contact with no keyword has no line of them, and with no keyword typed nothing is written" "$( rigLines kwnone '^BEFORE[|].*keywords' ) $( rigLiveCalls '^--manager-contact-keyword' kwnone )" "0 0"
-rigDriveWord kwgive "r o l e : c a r e ENTER"
+rigDriveWord kwleft "r o l e : c a r e ENTER" "ESC"
+rigAssert "the plan of the keyword typed is read, and says what comes with it" "$( rigLiveCalls '^--manager-contact-keyword ada give role:care --plan$' kwleft ) $( rigLiveVal PLAN dialog kwleft | cut -d: -f1 ) $( rigLines kwleft '^PLAN[|].*role:reader +comes too' )" "1 contact-keyword-plan 1"
+rigAssert "Esc there writes nothing" "$( rigLiveCalls '^--manager-contact-keyword ada give role:care$' kwleft ) $( grep -c '^keywords:' "$rigStore/contacts/persons/ada.md" )" "0 0"
+rigDriveWord kwplain "l o g i n : a d a ENTER" "ESC"
+rigAssert "a keyword that brings nothing says so" "$( rigLines kwplain '^PLAN[|].*Nothing else changes by it' ) $( rigLines kwplain '^PLAN[|].*comes too' )" "1 0"
+rigDriveWord kwbad "a SPACE b ENTER" "ENTER"
+rigAssert "a plan that is refused says why, and Write writes nothing" "$( rigLines kwbad '^PLAN[|].*Nothing is written: ' ) $( rigLiveCalls '^--manager-contact-keyword ada give a b$' kwbad ) $( rigLiveVal DONE dialog kwbad | cut -d: -f1 )" "1 0 contact-keyword-plan"
+rigDriveWord kwgive "r o l e : c a r e ENTER" "ENTER"
 rigAssert "the keyword typed is given by one call" "$( rigLiveCalls '^--manager-contact-keyword ada give role:care$' kwgive ) $( grep -c '^keywords: role:care$' "$rigStore/contacts/persons/ada.md" )" "1 1"
 rigDriveWord kwboth "r o l e : n i g h t TAB DOWN SPACE ENTER"
 rigAssert "a keyword typed while another is chosen to be taken away writes nothing, and the form stays" "$( rigLiveCalls '^--manager-contact-keyword' kwboth ) $( grep -c '^keywords: role:care$' "$rigStore/contacts/persons/ada.md" ) $( rigLiveVal DONE dialog kwboth | cut -d: -f1 )" "0 1 contact-keyword"
-rigDriveWord kwtake "TAB DOWN SPACE ENTER"
+rigDriveWord kwtake "TAB DOWN SPACE ENTER" "ENTER"
 rigAssert "the page of the contact says its keywords, and the form offers to take each away" "$( rigLines kwtake '^BEFORE[|].*keywords +role:care' ) $( rigLines kwtake '^FORM[|].*Take away role:care' )" "1 1"
+rigAssert "its plan says what goes with it" "$( rigLines kwtake '^PLAN[|].*role:reader +goes too' )" "1"
 rigAssert "the one chosen is taken away by one call" "$( rigLiveCalls '^--manager-contact-keyword ada take role:care$' kwtake ) $( grep -c '^keywords:' "$rigStore/contacts/persons/ada.md" )" "1 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then

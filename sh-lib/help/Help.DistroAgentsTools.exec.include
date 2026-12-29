@@ -245,6 +245,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-manual-read <user|maintaine
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-project-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-project-read <project>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-product-list" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-read <place>" >&2
@@ -316,7 +317,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-read <projec
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-approve <project> <digest>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-drop <project>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]" >&2
-echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-keyword <id> give|take <keyword>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-keyword <id> give|take <keyword> [--plan]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>" >&2

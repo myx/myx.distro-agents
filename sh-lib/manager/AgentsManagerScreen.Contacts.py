@@ -116,7 +116,6 @@ def holdersSummary(state, path, row, form):
 
 ## The tier words, lowest first, as the tooling takes them.
 CONTACT_TIERS = ("tier-moot", "tier-contact", "tier-client", "tier-admin", "tier-owner")
-CONTACT_TIER_PLAN_READ = "full:contact-tier-plan"
 
 CALLS["contact-tier"] = ["--manager-contact-tier", "{id}"]
 PLAN_FORMS["contact-tier-plan"] = formRow("contact-tier-plan", lambda planContactTierText: planContactTierText, "reading-dialog")
@@ -153,48 +152,59 @@ def submitContactTier(state, dialog, button):
     scope = dialogValue(dialog, "scope").strip()
     tier = dialogValue(dialog, "tier")
     words = ["--scope-tier", "%s=%s" % (scope, tier)] if scope and scope != "team" else ["--tier", tier]
-    state.plans.pop(CONTACT_TIER_PLAN_READ, None)
-    state.forced.add(CONTACT_TIER_PLAN_READ)
+    return openContactPlan(state, about, "contact-tier", words)
+
+
+## What each plan of a contact says: `linesOf(rows)` gives its lines, or none where the operation printed no plan.
+CONTACT_PLANS = {}
+
+
+## The dialog of the plan, `<call>-plan`, in place of the form: it asks the operation of the call with the words and `--plan`.
+def openContactPlan(state, about, callName, words):
+    planName = callName + "-plan"
+    state.plans.pop("full:" + planName, None)
+    state.forced.add("full:" + planName)
     closeDialog(state)
-    openDialog(state, "contact-tier-plan",
+    openDialog(state, planName,
                {"about": {"lines": [("contact", about["name"]), "The plan is being read; nothing is written by reading it."]}},
-               {"id": about["id"], "name": about["name"], "words": words, "plan": None, "viewKey": about["viewKey"],
-                "target": {"kind": "contact-tier-plan", "id": about["id"], "level": "", "read": ["--manager-contact-tier", about["id"]] + words + ["--plan"]}})
+               {"id": about["id"], "name": about["name"], "call": callName, "words": words, "plan": None, "viewKey": about["viewKey"],
+                "target": {"kind": planName, "id": about["id"], "level": "", "read": callWords(callName, about["id"]) + words + ["--plan"]}})
     return None
 
 
-## At every turn while the dialog of the plan is open: once the plan has answered, its rows stand in it, or why it was refused.
-def fillContactTierPlan(state, dialog):
-    about = dialog["about"]
+## At every turn while the dialog of a plan is open: once the plan has answered, its rows stand in it, or why it was refused.
+def fillContactPlan(state, dialog):
+    about, planRead = dialog["about"], "full:" + dialog["name"]
     if about["plan"] is not None:
         return
-    plan = state.plans.get(CONTACT_TIER_PLAN_READ)
-    if plan is None or plan["words"] != readWords(READS[CONTACT_TIER_PLAN_READ], state, {"id": about["id"], "_operation": about["target"]["read"]}, False):
+    plan = state.plans.get(planRead)
+    if plan is None or plan["words"] != readWords(READS[planRead], state, {"id": about["id"], "_operation": about["target"]["read"]}, False):
         return
-    state.plans.pop(CONTACT_TIER_PLAN_READ, None)
-    rows = [line.split("\t") for line in plan["rows"].splitlines() if line.startswith("tier\t")]
-    blocked = plan["error"] or ("" if rows else "the operation printed no plan")
-    about["plan"] = {"blocked": blocked}
-    lines = [("contact", about["name"])]
-    if blocked:
-        lines.append("Nothing is written: %s" % blocked)
-    else:
-        lines.extend("%s  %s  ->  %s" % tuple(fields[1:4]) for fields in rows)
-        lines.append("The word %s, typed whole, and Write or Enter: that writes. Cancel and Esc write nothing." % KILL_WORD)
-    dialogControl(dialog, "about")["lines"] = lines
+    state.plans.pop(planRead, None)
+    planLines = None if plan["error"] else CONTACT_PLANS[dialog["name"]]["linesOf"]([line.split("\t") for line in plan["rows"].splitlines()])
+    about["plan"] = {"blocked": plan["error"] or ("" if planLines else "the operation printed no plan")}
+    dialogControl(dialog, "about")["lines"] = [("contact", about["name"])] + (planLines or ["Nothing is written: %s" % about["plan"]["blocked"]])
 
 
 ## Write: only with a plan that was shown and was not refused.
-def submitContactTierPlan(state, dialog, button):
+def submitContactPlan(state, dialog, button):
     about = dialog["about"]
     if about["plan"] is None:
         return "the plan is being read: Write waits for it"
     if about["plan"]["blocked"]:
         return "nothing is written: the plan was refused"
-    askCall(state, "contact-tier", about["id"], callWords("contact-tier", about["id"]) + about["words"], None, {"viewKey": about["viewKey"]})
-    state.notice = "asked of the tooling: the tier of %s" % about["name"]
+    askCall(state, about["call"], about["id"], callWords(about["call"], about["id"]) + about["words"], None, {"viewKey": about["viewKey"]})
+    state.notice = "asked of the tooling: %s of %s" % (CONTACT_PLANS[dialog["name"]]["what"], about["name"])
     state.noticeOf = None
     return None
+
+
+def contactTierPlanLines(rows):
+    tierLines = ["%s  %s  ->  %s" % tuple(fields[1:4]) for fields in rows if fields[0] == "tier"]
+    return tierLines and tierLines + ["The word %s, typed whole, and Write or Enter: that writes. Cancel and Esc write nothing." % KILL_WORD]
+
+
+CONTACT_PLANS["contact-tier-plan"] = {"what": "the tier", "linesOf": contactTierPlanLines}
 
 
 ## What the write printed: its rows for the left pane, its `CONTACT:` line for the status line.
@@ -205,8 +215,8 @@ def contactTierAnswer(text, about, width):
 
 
 DIALOG_HANDLERS["contact-tier"] = submitContactTier
-DIALOG_HANDLERS["contact-tier-plan"] = submitContactTierPlan
-DIALOG_FILLS["contact-tier-plan"] = fillContactTierPlan
+DIALOG_HANDLERS["contact-tier-plan"] = submitContactPlan
+DIALOG_FILLS["contact-tier-plan"] = fillContactPlan
 ACTION_HANDLERS["contacttier"] = askContactTier
 ACTION_FITS["contacttier"] = lambda state, row: bool(row and row.get("contact"))
 ACTION_REFUSALS["contacttier"] = lambda state, row: "that is no contact"
@@ -216,22 +226,27 @@ ACTION_ANSWERS["contact-tier"] = contactTierAnswer
 ## ---- a keyword given or taken on the page ----
 
 CALLS["contact-keyword"] = ["--manager-contact-keyword", "{id}"]
+PLAN_FORMS["contact-keyword-plan"] = formRow("contact-keyword-plan", lambda planContactKeywordText: planContactKeywordText, "reading-dialog")
 
 DIALOGS["contact-keyword"] = {"title": "Keywords of a contact", "feeds": "contactkeyword", "first": "keyword",
                               "controls": ({"name": "about", "kind": "text"},
                                            {"name": "keyword", "kind": "input", "label": "Keyword to give, as login:<account> or role:<role>"},
                                            {"name": "act", "kind": "radios", "label": "What is done"}),
-                              "buttons": (("write", "Write"), ("cancel", "Cancel"))}
+                              "buttons": (("plan", "Show the plan"), ("cancel", "Cancel"))}
+DIALOGS["contact-keyword-plan"] = {"title": "Write the keyword", "feeds": "contactkeyword", "reads": ("full:{kind}",),
+                                   "controls": ({"name": "about", "kind": "text"},),
+                                   "buttons": (("write", "Write"), ("cancel", "Cancel"))}
+readingDialogs("contact-keyword-plan")
 
 
-## `k` on a contact: the form that gives the keyword typed, or takes away one the contact holds.
+## `k` on a contact: the form that gives the keyword typed, or takes away one the contact holds, once its plan was shown.
 def askContactKeyword(state, row):
     person = row.get("contact") if row else None
     if person is None:
         return ""
     state.answer = None
     openDialog(state, "contact-keyword",
-               {"about": {"lines": [("contact", person["name"]), "A keyword gives what the projects declare for it."]},
+               {"about": {"lines": [("contact", person["name"]), "A keyword gives what the projects declare for it.", "The plan is shown next: nothing is written before it."]},
                 "act": {"options": [("", "Give the keyword typed above")] + [(wordText, "Take away " + wordText) for wordText in person["keywords"]], "value": ""}},
                {"id": person["id"], "name": person["name"], "viewKey": viewKeyOf(state)})
     return ""
@@ -245,10 +260,20 @@ def submitContactKeyword(state, dialog, button):
     actWords = ["take", takenWord] if takenWord else ["give", typedWord]
     if not actWords[1]:
         return "nothing is written: no keyword is typed"
-    askCall(state, "contact-keyword", about["id"], callWords("contact-keyword", about["id"]) + actWords, None, {"viewKey": about["viewKey"]})
-    state.notice = "asked of the tooling: a keyword of %s" % about["name"]
-    state.noticeOf = None
-    return None
+    return openContactPlan(state, about, "contact-keyword", actWords)
+
+
+## Every feature whose state changes with its two states and what it is for, and every role or keyword that comes or goes with the one named.
+def contactKeywordPlanLines(rows):
+    planLines = ["This is what changes:"]
+    for _, kind, _, before, after, title, purpose in (fields for fields in rows if fields[0] == "change"):
+        planLines.append("%s  %s" % (title, "%s  ->  %s" % (before, after) if kind == "feature" else "comes too" if after == "held" else "goes too"))
+        if purpose:
+            planLines.append("  " + purpose)
+    return (planLines if len(planLines) > 1 else ["Nothing else changes by it."]) + ["Write or Enter writes. Cancel and Esc write nothing."]
+
+
+CONTACT_PLANS["contact-keyword-plan"] = {"what": "a keyword", "linesOf": contactKeywordPlanLines}
 
 
 ## What the write printed is its `CONTACT:` line alone, for the status line.
@@ -258,6 +283,8 @@ def contactKeywordAnswer(text, about, width):
 
 
 DIALOG_HANDLERS["contact-keyword"] = submitContactKeyword
+DIALOG_HANDLERS["contact-keyword-plan"] = submitContactPlan
+DIALOG_FILLS["contact-keyword-plan"] = fillContactPlan
 ACTION_HANDLERS["contactkeyword"] = askContactKeyword
 ACTION_FITS["contactkeyword"] = lambda state, row: bool(row and row.get("contact"))
 ACTION_REFUSALS["contactkeyword"] = lambda state, row: "that is no contact"
@@ -275,8 +302,9 @@ CONTACTS_READS = {
     ## The scopes the holders are asked for, and the holders of one scope, read once it is selected.
     "list:contacts/holders": {"operation": ["--manager-team-data-contacts"], "rows": "contactscopes"},
     "list:contacts/holders/*": {"operation": ["--manager-team-data-holders", "{level}"], "rows": "holders"},
-    ## The plan of a tier's write, asked while its dialog is open; it writes nothing.
-    CONTACT_TIER_PLAN_READ: {"operation": ["--manager-contact-tier"], "rows": "contact-tier-plan", "kind": "plan", "demand": True},
+    ## The plan of a tier's write and of a keyword's, asked while its dialog is open; it writes nothing.
+    "full:contact-tier-plan": {"operation": ["--manager-contact-tier"], "rows": "contact-tier-plan", "kind": "plan", "demand": True},
+    "full:contact-keyword-plan": {"operation": ["--manager-contact-keyword"], "rows": "contact-keyword-plan", "kind": "plan", "demand": True},
 }
 
 registerPlugin({

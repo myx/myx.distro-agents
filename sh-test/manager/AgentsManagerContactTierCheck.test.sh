@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the console's writes of a contact's tiers and keywords, run rather than read, against a rig workspace built here:
-## `--manager-contact-tier <id> [--tier <t>] [--scope-tier <scope>=<tier>]... [--plan]` and `--manager-contact-keyword <id> give|take <keyword>`.
+## `--manager-contact-tier <id> [--tier <t>] [--scope-tier <scope>=<tier>]... [--plan]` and `--manager-contact-keyword <id> give|take <keyword> [--plan]`.
 ## Held: a row `tier <team or scope> <tier now> <tier asked>` for each tier named; with `--plan` nothing is written; without it the record holds the new tiers, its `reached-by` is as it was and its log names who wrote.
 ## Who may write: the human-owner's console account. Refused, rc 1, nothing written and nothing asked: any other account, with `--plan` too; a rig client's session and a member's session (the family's own rule);
 ## a contact nobody recorded; a word that is no tier; a scope that is no scope word; no tier at all.
@@ -42,6 +42,11 @@ rigRun(){ ## words... -- one dispatcher call as a clean child of the workspace: 
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="${rigCommon%/*}:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" ${rigSessionId:+MDAT_SESSION_ID="$rigSessionId"} ${rigMember:+MDAT_SPAWN_AGENT="$rigMember"} ${rigInject:+contactsConsoleWriter="$rigInject"} \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
+}
+rigRoleBrings(){ ## role, keyword -- a setting of the rig, by the store's own writer
+	( set +u ; export MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" crKeywords=""
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" && AgentsToolsContactsRecord rig \
+			&& . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRole.decl.include" && AgentsToolsContactsRoleWrite rig "$1" "$2" give ) || rigRefuse "the setting of $1 could not be written"
 }
 rigOut(){ tr '\t\n' ' |' < "$rigTmp/out" ; }
 rigField(){ ## id, key -- the value of one front matter line, or a hyphen
@@ -107,6 +112,16 @@ rigRun --manager-contact-keyword ada give role:care
 rigAssert "a second one stands beside it" "$rigRc $( rigField ada keywords )" "0 login:ada, role:care"
 rigRun --manager-team-data-contacts
 rigAssert "the row of the contact ends with its keywords, and that of one with none with a hyphen" "$( awk -F'\t' '$1 == "contact" { printf "%s=%s|", $2, $8 ; }' "$rigTmp/out" )" "ada=login:ada, role:care|fay=-|"
+rigRoleBrings role:night role:reader
+rigRoleBrings role:care role:reader
+rigBefore="$( rigSums )"
+rigRun --manager-contact-keyword ada take role:care --plan
+rigAssert "the plan of one that is taken: what goes with it" "$rigRc $( rigOut )" "0 change role role:reader held - role:reader |"
+rigRun --manager-contact-keyword ada give role:night --plan
+rigAssert "the plan of one that brings what is held already is empty" "$rigRc $( rigOut )" "0 "
+rigRun --manager-contact-keyword fay give role:night --plan
+rigAssert "the plan of one that is given: what comes with it" "$rigRc $( rigOut )" "0 change role role:reader - held role:reader |"
+rigAssert "a plan wrote nothing" "$( rigSums )" "$rigBefore"
 rigRun --manager-contact-keyword ada take login:ada
 rigAssert "one is taken, and the other stays" "$rigRc $( rigOut ) $( rigField ada keywords )" "0 CONTACT: ada updated| role:care"
 rigRefused "a contact nobody recorded is not made" --manager-contact-keyword nobody give login:ada
@@ -115,8 +130,12 @@ rigRefused "an act that is neither give nor take" --manager-contact-keyword ada 
 rigRefused "no keyword at all" --manager-contact-keyword ada give
 rigRefused "an empty keyword" --manager-contact-keyword ada take ''
 rigRefused "a word after the keyword" --manager-contact-keyword ada give role:one role:two
+rigRefused "a word after the plan" --manager-contact-keyword ada give role:one --plan role:two
+rigRefused "the plan of a contact nobody recorded" --manager-contact-keyword nobody give role:one --plan
+rigRefused "the plan of a word that is no keyword" --manager-contact-keyword ada give 'a b' --plan
 rigOwnerIs "someone-else-rig"
 rigRefused "a console account that is not the owner's gives no keyword" --manager-contact-keyword ada give role:night
+rigRefused "and is shown no plan of one" --manager-contact-keyword ada give role:night --plan
 rigOwnerIs "$rigAcct"
 rigMember=magic-coordinator
 rigRun --manager-contact-keyword ada give role:night

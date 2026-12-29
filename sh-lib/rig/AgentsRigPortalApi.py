@@ -805,6 +805,9 @@ class PortalApi:
             with apiPeer.peerLock:
                 if askedAs is not None and (apiPeer.sentUser is None or askedAs != (apiPeer.sentUser["account"], apiPeer.sentUser["role"])):
                     raise ApiRefusal("the role was changed")
+                if commandName == "product-read":
+                    ## the tool does not know the lists of the role, so the number of any other goes here
+                    answerData["arguments"]["counts"] = {listName: countData for listName, countData in answerData["arguments"]["counts"].items() if listName in apiPeer.sentUser["lists"]}
                 if commandName == "part-call":
                     ## these are for the log of the rig alone
                     for logKey in ("log", "subject"):

@@ -190,6 +190,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-project-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-project-read <project>
 📘 syntax: DistroAgentsTools.fn.sh --manager-product-list
+📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-read <place>
@@ -259,7 +260,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-approve <project> <digest>
 📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-drop <project>
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]
-📘 syntax: DistroAgentsTools.fn.sh --manager-contact-keyword <id> give|take <keyword>
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-keyword <id> give|take <keyword> [--plan]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>
@@ -4258,6 +4259,24 @@
 			where its tier for the team does. Exit 1 with one error line,
 			and nothing on stdout, for an argument.
 
+		--manager-product-read <product-id>
+			One of the console's own operations (see Notes). One product,
+			for the console's Products page: what it is, how its work
+			stands and what is stuck in it. It only reads, and it goes
+			over the whole board, so the console asks it once, for the
+			product selected. On stdout, in this order:
+			one line of JSON, the card of the product as the rig portal
+			gets it: its name, summary, projects, the keys of its tracker
+			and its wiki with their addresses, and its counts, by the
+			state of the board, of its active sessions and of what is
+			stuck in it;
+			a row for each thing stuck in it, as `--manager-stuck-list`
+			gives them;
+			the line `record` and the text of its record, where it has
+			one.
+			Exit 1 with one error line, and nothing on stdout, for an id
+			that is no product and for a wrong count of words.
+
 		--manager-deploy-target-list
 			One of the console's own operations (see Notes). Lists the
 			ssh deploy targets the workspace's projects declare, as
@@ -5632,12 +5651,14 @@
 			One of the console's own operations (see Notes): what stands
 			still on this rig, a row for each cause, with a TAB between
 			the fields: `<kind> <id> <name> <state> <since> <waits>
-			<holds> <products> <device>`. <kind> is `question`, `review`,
-			`item`, `session` or `run`. <since> is a date, or seconds
-			since 1970. <waits> is whom or what it waits for, <holds> how
-			many items it holds up, and <device> its session. What holds
-			up most comes first, then the oldest. It reads the whole
-			board, so the console asks it only while its list is shown.
+			<holds> <products> <device> <run>`. <kind> is `question`,
+			`review`, `item`, `session` or `run`. <since> is a date, or
+			seconds since 1970. <waits> is whom or what it waits for,
+			<holds> how many items it holds up, <device> its session, and
+			<run>, of a failed run alone, the id of the last one that
+			failed. What holds up most comes first, then the oldest. It
+			reads the whole board, so the console asks it only while its
+			list is shown.
 
 		--manager-asked-list
 			One of the console's own operations (see Notes): what the
@@ -5768,13 +5789,16 @@
 			`--count` prints one number instead: how many projects wait
 			for an approval, the ones that changed since theirs included.
 
-		--manager-contact-keyword <id> give|take <keyword>
+		--manager-contact-keyword <id> give|take <keyword> [--plan]
 			One of the console's own operations (see Notes). Gives one
 			recorded contact a keyword, or takes one away. The keyword
 			and the record are those of `--collect-contact`, and who may
 			write is as for `--manager-contact-tier`. Prints `CONTACT:
-			<id> updated` or `unchanged`. Exit 1 with one error line on
-			a refusal, which writes nothing.
+			<id> updated` or `unchanged`. With `--plan` it writes
+			nothing, and prints what the keyword would change instead,
+			as `DistroAgentsContacts.fn.sh --access-change` does: no row
+			where nothing else changes. Exit 1 with one error line on a
+			refusal, which writes nothing.
 
 		--manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]
 			One of the console's own operations (see Notes). Writes the

@@ -13,6 +13,7 @@
 ##   5. AN EMPTY CHECKLIST IS SAID IN WORDS, in the member's own name, in the session's summary as in the participant's.
 ##   6. A PROVIDER-REFUSAL FLAG ITS RUN HAS GONE ON PAST IS DROPPED. One that still holds is shown with the time it was set.
 ##   7. THE SECOND LOOK SHOWS THE SAME LINES as the first: a refresh never drops a section the first view showed.
+##   8. A SESSION THAT WAS LAUNCHED AND NEVER BEGAN SAYS SO, in place of a missing CheckList a member; one with an event has begun.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -139,6 +140,30 @@ rigAssert "the participant's Summary says what it does now, how long since its l
 	"$( rigPaneHolds f 'work       tool Wait, round 41, 2h ago' ) $( rigPaneHolds f 'called 20m ago' ) $( rigPaneHolds f 'waits on' )" "1 1 1"
 rigAssert "it holds its last events, and no sentence about a CheckList of its own" \
 	"$( rigPaneHolds f '19:40:00 TOOL Read path=/rig/a -> ok 40B/2L, 20m ago' ) $( rigPaneHolds f 'keeper-ae3 has no checklist in this session.' )" "1 1"
+
+echo "-- 2a. a session that was launched and never began --"
+rigUnbegun(){ ## name, whether its run has an event -- the page of a session that is starting
+	rigCase "$1"
+	local unbegunSession unbegunRun
+	unbegunSession="$( rigRow session "$rigSessionOne" launched_alone starting 2026-12-04_18:00_+0000 - 1 starting=1 - - - - - - - active )"
+	unbegunRun="$( rigRow run "$rigSessionOne" "$rigRunOne" keeper-ae3 spawn-started - starting 2026-12-04_18:00_+0000 - rig-host ws-rig starting )"
+	printf '%s\n' "$unbegunSession" "$unbegunRun" "$( rigRow counters 0 0 0 0 0 0.10 )" > "$MANAGER_SCREEN_RIG/rows.--manager-session-active-list"
+	{ printf '%s\n' "$unbegunSession" "$unbegunRun" ; [ "$2" = no ] || rigEventRowOne ; } > "$MANAGER_SCREEN_RIG/rows.--manager-session-read"
+	rigScript <<RIGSCRIPT
+at @activity active-sessions
+wait sessions 30
+keys DOWN
+wait view 30
+get s
+show s
+RIGSCRIPT
+}
+rigUnbegun unbegun no
+rigAssert "it says that it was launched and has not begun, once, and tells of no missing CheckList" \
+	"$( rigPaneHolds s ' state    starting' ) $( rigPaneHolds s 'has not begun' ) $( rigPaneHolds s 'has no checklist' ) $( rigPaneHolds s 'CheckList of' )" "1 1 0 0"
+rigUnbegun begun yes
+rigAssert "one whose run has an event has begun, and its member with no CheckList is told" \
+	"$( rigPaneHolds s ' state    starting' ) $( rigPaneHolds s 'has not begun' ) $( rigPaneHolds s 'has no checklist' )" "1 0 1"
 
 echo "-- 3. a second look shows the same, and nothing is dropped on a refresh --"
 rigCase second

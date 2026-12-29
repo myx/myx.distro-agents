@@ -1,5 +1,5 @@
 ## AgentsRigPortalStuckRows.awk -- the causes of a standstill that one person may see. Takes the rows of `--product-items` in the order of the names, of `--product-sessions`, of AgentsBoardItemCards.awk, of `--manager-session-list`, the blocks of `--read-pending-reply`, then a line `history` and the rows of `--run-history`, newest first.
-## Gives a row a cause, a TAB between the fields: `row <holds> <minutes> <id> <kind> <name> <state> <since> <waits> <products> <device>`.
+## Gives a row a cause, a TAB between the fields: `row <holds> <minutes> <id> <kind> <name> <state> <since> <waits> <products> <device> <run>`, the last one only of a run.
 ## STUCK_HELD in the environment lists the products held, a line each, not asked with `seesAll=yes`; STUCK_ACCOUNT the account whose own questions are shown with their text, or empty.
 ## Use as `LC_ALL=C awk -v seesAll=<yes or empty> -f AgentsManagerDateMinutes.awk -f AgentsRigPortalStuckRows.awk`.
 function plainValue( fieldText ) { return ( fieldText == "-" ? "" : fieldText ) ; }
@@ -29,10 +29,10 @@ function reachCount( seedText,   walkList, walkTotal, walkAt, waiterList, waiter
 	return walkTotal ;
 }
 ## `sinceText` is seconds since 1970, or a date with blanks or `_` for them.
-function addRow( rowKind, rowId, rowName, rowState, sinceText, rowWaits, rowProducts, rowDevice, rowHolds,   sinceMinutes, sinceDate ) {
+function addRow( rowKind, rowId, rowName, rowState, sinceText, rowWaits, rowProducts, rowDevice, rowHolds, rowRun,   sinceMinutes, sinceDate ) {
 	if ( sinceText ~ /^[1-9][0-9]*$/ ) { sinceMinutes = int( sinceText / 60 ) ; } else { sinceDate = sinceText ; gsub( " ", "_", sinceDate ) ; sinceMinutes = dateMinutes( sinceDate ) ; gsub( "_", " ", sinceText ) ; }
 	gsub( /\t/, " ", rowName )
-	printf "row\t%d\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", rowHolds, sinceMinutes, rowId, rowKind, rowName, rowState, sinceText, rowWaits, rowProducts, rowDevice ;
+	printf "row\t%d\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", rowHolds, sinceMinutes, rowId, rowKind, rowName, rowState, sinceText, rowWaits, rowProducts, rowDevice, rowRun ;
 }
 BEGIN {
 	FS = "\t"
@@ -46,7 +46,7 @@ inHistory && $1 == "run" && $3 != "-" {
 	isFailed = ( runState[$2] == "failed" )
 	if ( ! ( groupKey in groupSeen ) ) {
 		groupSeen[groupKey] = 1
-		if ( isFailed ) { groupOpen[groupKey] = 1 ; groupKeys[++groupTotal] = groupKey ; groupSession[groupKey] = $3 ; groupMember[groupKey] = plainValue( $4 ) ; groupRoutine[groupKey] = plainValue( $5 ) ; groupSince[groupKey] = plainValue( $7 ) ; }
+		if ( isFailed ) { groupOpen[groupKey] = 1 ; groupKeys[++groupTotal] = groupKey ; groupRun[groupKey] = $2 ; groupSession[groupKey] = $3 ; groupMember[groupKey] = plainValue( $4 ) ; groupRoutine[groupKey] = plainValue( $5 ) ; groupSince[groupKey] = plainValue( $7 ) ; }
 	} else if ( groupKey in groupOpen ) {
 		if ( isFailed ) { groupSince[groupKey] = plainValue( $7 ) ; } else { delete groupOpen[groupKey] ; }
 	}
@@ -138,6 +138,6 @@ END {
 		if ( sessionId in sessionRow || sessionId in sessionAsks ) { continue ; }
 		rowProducts = shownProducts( sessionProducts[sessionId] )
 		if ( seesAll != "yes" && rowProducts == "" ) { continue ; }
-		addRow( "run", sessionId, groupMember[groupKey], groupRoutine[groupKey], groupSince[groupKey], "", rowProducts, sessionId, reachCount( sessionItems[sessionId] ) )
+		addRow( "run", sessionId, groupMember[groupKey], groupRoutine[groupKey], groupSince[groupKey], "", rowProducts, sessionId, reachCount( sessionItems[sessionId] ), groupRun[groupKey] )
 	}
 }

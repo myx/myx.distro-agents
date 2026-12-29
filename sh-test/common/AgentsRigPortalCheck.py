@@ -282,7 +282,10 @@ try:
                                                                                                         {"name": "Of", "group": "product:p1"}, {"name": "Of", "group": "product:p2"}, {"name": "Fed by", "node": "mains"}]}, {"id": "mains"}]}})
     check("an edge of a part leads to what the role shows, and no other is sent", [[list(edgeData.values())[1] for edgeData in nodeData.get("edges", [])] for nodeData in calWindow.ask("part-call", {"part": "lamps", "call": "known"})["arguments"]["nodes"]],
           [["kay", "s8", "product:p1", "mains"], []])
+    check("the card of a product has the numbers of the lists of the role, and no other", [roleWindows[windowKey][0].ask("product-read", {"group": "product:p1"})["arguments"].get("counts") for windowKey in (("cal", "product:p1"), ("mia", "product:p1"), ("mia", "role:night"))],
+          [{"dispatch": [], "sessions": 2, "stuck": 1}, {"sessions": 2, "stuck": 1}, {"dispatch": [], "stuck": 1}])
     callCount = len(toolCalls())
+    check("a product the role does not show is none there", errorOf(calWindow.ask("product-read", {"group": "product:p2"}))[2], "no such group")
     check("a question of another product is no question there", [errorOf(calWindow.ask(commandName, {"question": "q4"}))[2] for commandName in ("question-read", "question-answer")], ["no such question"] * 2)
     check("a session of another product is no session there", errorOf(calWindow.ask("execute-action", {"action": "pause", "device": "s9"}))[2], "no such device")
     check("in the role for the whole rig a higher tier of a product counts for nothing", errorOf(nedWindow.ask("execute-action", {"action": "pause", "device": "s8"}))[2], "this needs tier-admin")

@@ -56,8 +56,11 @@ def toolOffersOf(offerBlock):
         return [(str(offerBlock.get("name") or offerBlock.get("command") or offerBlock["call"]), offerBlock)] + offerList
     if offerKind == "menu":
         return [(str(offerItem["name"]), offerItem) for offerItem in offerBlock["items"]] + offerList
-    if offerKind in ("select", "list"):
-        offerInner = [offerOption["block"] for offerOption in offerBlock["options"]] if offerKind == "select" else [offerItem for offerItem in offerBlock["items"] if isinstance(offerItem, dict)]
+    if offerKind == "tabs":
+        ## a page that is read on its own is offered by its name, as the call that reads it
+        return [offerFound for tabPage in offerBlock["pages"] for offerFound in ([(str(tabPage["name"]), {"name": tabPage["name"], "call": tabPage["address"], "values": tabPage.get("values") or {}})] if tabPage.get("address") else toolOffersOf(tabPage["block"]))] + offerList
+    if offerKind in ("select", "list", "columns"):
+        offerInner = [offerOption["block"] for offerOption in offerBlock["options"]] if offerKind == "select" else [offerItem for offerItem in offerBlock["items" if offerKind == "list" else "blocks"] if isinstance(offerItem, dict)]
         return [offerFound for innerBlock in offerInner for offerFound in toolOffersOf(innerBlock)] + offerList
     for offerNumber, offerRow in enumerate(offerBlock["rows"] if offerKind == "table" else (), 1):
         if isinstance(offerRow, dict) and offerRow.get("menu"):
@@ -169,6 +172,14 @@ def toolBlockLines(state, blockItem, blockAlone=False, dialogWidth=0):
     if blockKind == "select":
         for selectOption in blockItem["options"]:
             blockLines += [looked(str(selectOption["name"]), BOLD)] + toolBlockLines(state, selectOption["block"], False, dialogWidth)
+        return blockLines
+    if blockKind == "tabs":
+        for tabPage in blockItem["pages"]:
+            blockLines += [looked(str(tabPage["name"]), BOLD)] + ([] if tabPage.get("address") else toolBlockLines(state, tabPage["block"], False, dialogWidth))
+        return blockLines
+    if blockKind == "columns":
+        for columnBlock in blockItem["blocks"]:
+            blockLines += toolBlockLines(state, columnBlock, False, dialogWidth)
         return blockLines
     if blockKind == "form":
         return blockLines + factLines([("form", str(blockItem.get("name") or blockItem.get("command") or blockItem["call"]))], blockWidth)

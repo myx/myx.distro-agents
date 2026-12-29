@@ -45,6 +45,11 @@ case "$1" in
 		return 0
 	;;
 
+	--manager-product-read)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerProductRead.exec.include"
+		return $?
+	;;
+
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 		set +e ; return 1

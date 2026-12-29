@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 
 ## AgentsTools.OpManagerContactKeyword.exec.include -- the operation `--manager-contact-keyword`, sourced from its own arm of AgentsTools.Manager.exec.include with the operation's arguments: one keyword given to a contact, or taken away.
-## Who may write, what a keyword is and how the record is kept are the collect's own, as for `--manager-contact-tier`.
-local contactsConsoleWriter="" wordFlag=""
-case "$#:${2:-}:${3:-}" in
-	4:?*:give) wordFlag=--keyword ;;
-	4:?*:take) wordFlag=--drop-keyword ;;
+## Who may write, what a keyword is and how the record is kept are the collect's own, as for `--manager-contact-tier`. With --plan it writes nothing and gives the rows of `--access-change`.
+local contactsConsoleWriter="" contactsConsolePlan="" wordFlag=""
+case "$#:${2:-}:${3:-}:${5:-}" in
+	4:?*:give:|5:?*:give:--plan) wordFlag=--keyword ;;
+	4:?*:take:|5:?*:take:--plan) wordFlag=--drop-keyword ;;
 esac
-[ -n "$wordFlag" ] && [ -n "$4" ] || { echo "⛔ ERROR: $MDSC_CMD $1: syntax is <id> give|take <keyword>" >&2 ; set +e ; return 1 ; }
+[ -n "$wordFlag" ] && [ -n "$4" ] || { echo "⛔ ERROR: $MDSC_CMD $1: syntax is <id> give|take <keyword> [--plan]" >&2 ; set +e ; return 1 ; }
 type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 type AgentsToolsContactsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.decl.include"
-## set after the load above, which drops the name
-contactsConsoleWriter="user-$( AgentsToolsConsoleAccount )"
+## set after the load above, which drops both names
+contactsConsoleWriter="user-$( AgentsToolsConsoleAccount )" contactsConsolePlan="${5:-}"
 AgentsToolsContactsCollectContact "$1" --id "$2" "$wordFlag" "$4" || { set +e ; return 1 ; }
+[ -n "$contactsConsolePlan" ] || return 0
+type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+AgentsToolsContactsKeywordAccess --access-change "$2" "$3" "$4" || { set +e ; return 1 ; }
 return 0

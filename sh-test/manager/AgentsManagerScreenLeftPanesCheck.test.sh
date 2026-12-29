@@ -419,6 +419,43 @@ rowids two
 RIGSCRIPT
 rigAssert "a full page 1 leaves the row, and an empty page 2 takes it away" "$( rigVal one )|$( rigVal two ) $( rigAsked 2 )" ".. $( rigIds c 01 39 | cut -c2- )$( rigIds p 01 40 ) older|.. $( rigIds c 01 39 | cut -c2- )$( rigIds p 01 40 ) 1"
 
+## What Is Stuck leads to one session that the first page holds, one of an older page and one the rig holds no more
+printf 'session\tS-%s\t%s\tunclosed\t1793000000\t-\t0\t-\tS-%s\t\n' c05 closed_05 c05 p30 past_30 p30 gone lost gone > "$MANAGER_SCREEN_RIG/rows.--manager-stuck-list"
+rigClosed p30 past_30 1 > "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id S-p30"
+printf 'fail\n' > "$MANAGER_SCREEN_RIG/mode.--manager-session-read --session-id S-gone"
+rigOlderRun <<'RIGSCRIPT'
+at @activity stuck
+wait stuck 10
+turn
+keys DOWN ENTER
+turn
+turn
+get heldAt
+at @activity stuck
+turn
+keys HOME DOWN DOWN ENTER
+turn
+wait wanted 10
+turn
+get wantedAt
+rowids wantedRows
+keys END ENTER
+wait older 10
+turn
+rowids wantedPaged
+at @activity stuck
+turn
+keys HOME DOWN DOWN DOWN ENTER
+turn
+wait wanted 10
+turn
+get goneAt
+RIGSCRIPT
+rigAssert "a session of the first page is selected there" "$( rigVal heldAt.path ) $( rigVal heldAt.selected )" "magic-team/activity/closed-sessions S-c05"
+rigAssert "one of an older page stands under the first page, selected, and the older sessions may still be asked for" "$( rigVal wantedAt.selected ) $( rigVal wantedRows )" "S-p30 .. $( rigIds c 01 39 | cut -c2- ) S-p30 older"
+rigAssert "the older page then brings each session once" "$( rigVal wantedPaged | tr ' ' '\n' | sort | uniq -d | wc -l | tr -d ' ' ) $( rigVal wantedPaged | tr ' ' '\n' | grep -c '^S-p' )" "0 40"
+rigAssert "one the rig holds no more is said in a box" "$( rigVal goneAt.dialog )" "message:ok|"
+
 { rigClosed c01 closed_01 1 ; for rigNo in $( seq -f %02g 2 39 ) ; do rigClosed "c$rigNo" "closed_$rigNo" 1 ; done ; } > "$rigPage"
 rigOlderRun <<'RIGSCRIPT'
 rowids short

@@ -62,9 +62,9 @@ ownerData = readStuck("boss", "tier-owner")
 ownerRows = rowsById(ownerData)
 consoleRun = subprocess.run(["bash", os.path.join(packageRoot, "sh-scripts/DistroAgentsTools.fn.sh"), "--manager-stuck-list"], capture_output=True, text=True)
 check("the console has the rows of the owner, in their order", (consoleRun.returncode, [rowLine.split("\t") for rowLine in consoleRun.stdout.splitlines()]),
-      (0, [[str(rowData[fieldName]) for fieldName in ("kind", "id", "name", "state", "since", "waits", "holds", "products", "device")] for rowData in ownerData["items"]]))
+      (0, [[str(rowData[fieldName]) for fieldName in ("kind", "id", "name", "state", "since", "waits", "holds", "products", "device", "run")] for rowData in ownerData["items"]]))
 check("the frame holds counts, items and more, and nothing else", sorted(ownerData), ["counts", "items", "more"])
-check("a row holds these fields", sorted(ownerData["items"][0]) if ownerData["items"] else [], ["device", "holds", "id", "kind", "name", "products", "since", "state", "waits"])
+check("a row holds these fields", sorted(ownerData["items"][0]) if ownerData["items"] else [], ["device", "holds", "id", "kind", "name", "products", "run", "since", "state", "waits"])
 check("each cause is one row, and a held item, a second of a circle and an asking session are none", sorted(ownerRows),
       sorted([ASK_ONE, ASK_ADA, ASK_DROP, ASK_ZETA, BASE, LOOPA, WAIT, LONE, REV, ASKREV, ZHID, "s-idle", "s-f2", "s-zfail", "s-dead"]))
 check("the numbers of the kinds", (ownerData["counts"], ownerData["more"]), ({"question": 4, "review": 2, "item": 5, "session": 1, "run": 3}, False))
@@ -76,7 +76,8 @@ check("an item since it was groomed holds the chain behind it", pick(ownerRows.g
 check("a circle shows one row, that holds the other", pick(ownerRows.get(LOOPA), "kind", "holds"), ("item", 1))
 check("an item blocked by a running one stands, with its condition and its date", pick(ownerRows.get(WAIT), "kind", "since", "waits", "holds"), ("item", "2026-11-03 08:00 +0200", "waits for the engine", 0))
 check("a session that is not closed, since its start, holds the items of the session", pick(ownerRows.get("s-idle"), "kind", "name", "device", "state", "since", "holds", "products"), ("session", "Night build", "s-idle", "unclosed", "2026-11-07 10:00 +0200", 1, "rmm2"))
-check("a run that failed, since the first failure of the unbroken row", pick(ownerRows.get("s-f2"), "kind", "name", "state", "device", "since"), ("run", "keeper-x", "nightly", "s-f2", "2026-11-09 09:00 +0200"))
+check("a run that failed, since the first failure of the unbroken row, by the number of the last one", pick(ownerRows.get("s-f2"), "kind", "name", "state", "device", "since", "run"), ("run", "keeper-x", "nightly", "s-f2", "2026-11-09 09:00 +0200", "box-f2"))
+check("no other cause names a run", sorted({rowData.get("run") for rowData in ownerData["items"] if rowData["kind"] != "run"}), [""])
 check("a run that died is one that failed, whatever word its close left, and one that a person ended is none", (pick(ownerRows.get("s-dead"), "kind", "state"), "s-kill" in ownerRows), (("run", "weekly"), False))
 check("the largest weight first, then the oldest", [rowData["id"] if rowData["kind"] != "question" else "question" for rowData in ownerData["items"]],
       [BASE, "question", LOOPA, "s-idle", "question", "question", "question", REV, WAIT, LONE, ASKREV, ZHID, "s-f2", "s-zfail", "s-dead"])

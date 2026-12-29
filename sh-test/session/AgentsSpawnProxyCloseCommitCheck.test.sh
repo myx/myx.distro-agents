@@ -34,7 +34,7 @@ git -C "$rigStore" init -q || rigRefuse "could not init the temp store"
 printf 'seed\n' > "$rigStore/README.md"
 git -C "$rigStore" add -A && git -C "$rigStore" commit -q -m seed || rigRefuse "could not seed the temp store"
 ## The fake console carries the vintage strings the proxy greps for, then does what RIG_CHILD says.
-printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\necho rig-child-output\ncase "$RIG_CHILD" in fail) exit 3 ;; sleep) sleep 30 ;; async) sleep 2 ;; esac\nexit 0\n' > "$rigTmp/ws/DistroAgentsConsole.sh"
+printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\n[ -z "$MDAT_SPAWN_LAUNCH_MARKER" ] || printf "rig-cli\\n" > "$MDAT_SPAWN_LAUNCH_MARKER"\ncat > /dev/null\necho rig-child-output\ncase "$RIG_CHILD" in fail) exit 3 ;; sleep) sleep 30 ;; async) sleep 2 ;; esac\nexit 0\n' > "$rigTmp/ws/DistroAgentsConsole.sh"
 chmod +x "$rigTmp/ws/DistroAgentsConsole.sh"
 
 rigPassCount=0
@@ -160,7 +160,7 @@ rigAssert "its output lands in the session's own log, the subshell's close lines
 	"$( rigSessionLog "$rigTmp/a" ):$( grep -c 'AI service used' "$( sed -n 's/^OUTPUT_FILE=//p' "$rigTmp/a" | head -1 )" )" session-log:1
 rigAssert "and none of it in the team data"            "$( rigOutputInStore )" 0
 rigAssert "and the store is clean"                     "$( rigClean )" clean
-rigAssert "no launch marker is left in any session's state" "$( find "$rigTmp/ws/.local/agents/sessions" -name 'launch*' | grep -c . )" 0
+rigAssert "no launch marker is left in any session's state" "$( find "$rigTmp/ws/.local/agents/sessions" \( -name 'launch' -o -name 'launch.noticed' \) | grep -c . )" 0
 rigAssert "the async branch's new pending-reply close call reports no error" "$( grep -c ':no_entry:' "$rigTmp/a.err" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

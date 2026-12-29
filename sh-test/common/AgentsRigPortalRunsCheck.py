@@ -37,8 +37,8 @@ def addRun(runName, sessionId, statusWord, hoursAgo, productName, routineName=""
 
 addRun("box-fail", "s-fail", "spawn-failed", 1, "rmm2", "nightly", 0.5)
 addRun("box-start", "s-start", "spawn-starting", 2, "rmm2")
-## the check itself is the process of the live run
-addRun("box-live", "s-live", "spawn-started", 3, "rmm2", moreLines=["run-process: %d pid:%d" % (os.getpid(), os.getpid())])
+## the check itself is the process of the live run, which was taken up again and still has the end of its first time
+addRun("box-live", "s-live", "spawn-started", 3, "rmm2", endedAgo=2.5, moreLines=["run-process: %d pid:%d" % (os.getpid(), os.getpid())])
 addRun("box-done", "s-done", "spawn-succeeded", 4, "rmm2")
 addRun("box-open", "s-open", "spawn-started", 5, "rmm2")
 addRun("box-dead", "s-dead", "spawn-ended-without-close", 6, "rmm2", "weekly")

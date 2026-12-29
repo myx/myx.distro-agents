@@ -283,11 +283,11 @@ writeText("providers/google.conf", 'issuer: http://127.0.0.1:%d\nclient-id: port
 portalProcess, portalPort = startListener(["python3", os.path.join(rigFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", os.path.join(rigFolder, "rig-portal-commands.list"),
                                            "--state-root", scratchPath("state"), "--model-program", scratchPath("model.sh"), "--tool-program", scratchPath("tool.sh"),
                                            "--sign-in", "google=" + os.path.join(rigFolder, "AgentsRigPortalSignInOidc.sh")])
-refusedAnswer = ("/?sign-in=refused", "")
+refusedAnswer, expiredAnswer = ("/?sign-in=refused", ""), ("/?sign-in=expired", "")
 try:
     (lastUrl, tokenCookie), returnUrl, sessionCookie = signOn()
     check("the sign-in ends on the first page, with the token kept for the visit", (lastUrl, re.sub("=[A-Za-z0-9_-]{43};", "=TOKEN;", tokenCookie)), ("/", "portal-token=TOKEN; SameSite=Strict; Path=/api; HttpOnly; Secure"))
-    check("the same return again is refused", fetch(returnUrl, sessionCookie.split(";")[0]), refusedAnswer)
+    check("the same return again is of a sign-in that is over", fetch(returnUrl, sessionCookie.split(";")[0]), expiredAnswer)
     httpConnection = http.client.HTTPConnection("127.0.0.1", portalPort, timeout=30)
     httpConnection.request("POST", "/api", '{"serial":1,"frame":{"sequence":1,"command":"restore-session"}}', {"Cookie": tokenCookie.split(";")[0]})
     httpAnswer = httpConnection.getresponse()
@@ -298,7 +298,7 @@ try:
     suspendedWord("yes")
     check("a suspended person is refused, with no address to ask for access with", signOn()[0], refusedAnswer)
     suspendedWord("no")
-    check("a return with no session is refused", fetch(returnUrl), refusedAnswer)
+    check("a return the service no longer knows is told as over, and not as refused", fetch(returnUrl), expiredAnswer)
     check("another state is refused", signOn(wrongState=True)[0], refusedAnswer)
     for claimName, claimValue in (("email_verified", False), ("email", "eve@example.org"), ("email", ""), ("aud", "other"), ("exp", 1), ("nonce", "x"), ("iss", "https://evil.example")):
         check("a token with %s %r is refused" % (claimName, claimValue), signOn({claimName: claimValue})[0],

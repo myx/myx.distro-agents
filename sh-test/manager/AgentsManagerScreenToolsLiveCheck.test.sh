@@ -89,13 +89,14 @@ rigAssert "the parts and the first answer were each asked once" "$( rigLiveCalls
 
 echo "-- 3. the calls inside a part --"
 rigCall(){ ## tag, how many rows down the call stands
-	rigDrive "$1" "keys DOWN\nturn\nkeys ENTER\nturn\nkeys$( printf ' DOWN%.0s' $( seq 1 "$2" ) )\nturn\nwait view 20\nturn\nshow PAGE\nget PAGE\n"
+	rigDrive "$1" "size 220 70\nturn\nkeys DOWN\nturn\nkeys ENTER\nturn\nkeys$( printf ' DOWN%.0s' $( seq 1 "$2" ) )\nturn\nwait view 20\nturn\nshow PAGE\nget PAGE\n"
 }
 rigCall facts 1
 rigHold "a message with its detail, a record by its labels, and figures" facts "The north gauge is old." "It was made long ago." "North" "State" "open" "Load" "1h 1m" "Hall side" "Gauges" "2 of three"
 rigAssert "a hidden field stays out" "$( rigLiveHolds facts 'unseen-field' )" "no"
 rigHold "a kind the screen does not know shows its text, and a block written wrong says so while the next one stands" facts "A dial reads seven." "This block could not be drawn." "After the broken one."
 rigHold "a message with its reason and code, the commands of a block, a link with its address and hint, a value alone, a numbered list, and a value with the address of another field" facts "No oil" "E-7" "Oil it, Forget it" "The shop (https://shop.example/oil)" "Open on weekdays" "1h 1m" "1. Drain it" "2. Fill it" "Acme (https://acme.example)" "From the plate" "S-1"
+rigHold "the pages of tabs one below another, one that is read on its own by its name, and the blocks of columns" facts "Wear" "Little worn." "Past" "Left side." "Turn it"
 rigCall views 2
 rigHold "a chart with its labels, Markdown, an option with its block, and the names of a form and a menu" views "Reads of the days" "1 mon" "0.5" "one" "Read the manual first." "Older reads" "Nothing older." "Set a gauge" "Start again"
 rigCall late 3
@@ -149,7 +150,7 @@ rigAssert "a colour written wrong stays in the dialog" "$( rigLiveVal SHADE dial
 rigAssert "a number out of its bounds stays in the dialog" "$( rigLiveVal SIZE dialogSays paint )" "Size: 9 is above 5"
 rigHold "the call gets the colour and the number" paint "set {shade:#12ab34,size:4}"
 rigAsk bar 1 'get PAGE\nkeys o\nget OFFER\n'
-rigAssert "the commands of a block are offered by their names" "$( rigLiveVal OFFER dialogOptionWords bar )" "offer=Oil it,Forget it"
+rigAssert "the commands of a block are offered by their names" "$( rigLiveVal OFFER dialogOptionWords bar )" "offer=Oil it,Forget it,Past,Turn it"
 rigAsk nothing 4 'get PAGE\nkeys o\nget OFFER\n'
 rigAssert "an answer that offers nothing opens no list" "$( rigLiveVal OFFER dialog nothing )" ""
 

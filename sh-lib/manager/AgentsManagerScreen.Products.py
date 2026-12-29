@@ -71,6 +71,36 @@ def productsSummary(state, path, row, form):
     return lines
 
 
+## What `--manager-product-read` printed: the card as the rig portal gets it, the rows of what is stuck in the product, and its record after the line `record`.
+def parseProductRead(text):
+    cardText, recordMark, recordText = text.partition("\nrecord\n")
+    cardLine, lineBreak, stuckText = cardText.partition("\n")
+    return {"card": json.loads(cardLine)["arguments"], "stuck": stuckLevels("", "stuck", stuckText)["stuck"], "record": recordText}
+
+
+VIEW_FORMS["product-read"] = dict(formRow("product-read", parseProductRead, "always"), fills="info")
+
+
+## The left window of a product: what it is and its keys with their addresses, how its work stands, what is stuck in it, and its record. Until its read has come, what the list knows of it.
+def productFocus(state, row):
+    if not row.get("product"):
+        return None
+    held, info = row["product"], state.view["info"]
+    if not info or info["card"]["id"] != "product:" + row["id"]:
+        readFailed = state.failed.get("view:" + viewKeyOf(state))
+        return [looked(held["name"], BOLD)] + factLines([("summary", held["summary"]), ("projects", absent(held["projects"])), ("tracker", absent(held["jira"])), ("wiki", absent(held["confluence"]))], state.viewWidth) + [
+            "", "its work could not be read: %s" % readFailed if readFailed else "its work is being read"]
+    card, counts = info["card"], {one["state"]: str(one["count"]) for one in info["card"]["counts"]["dispatch"]}
+    siteKeys = lambda keyList: ", ".join(one["address"] or one["key"] for one in keyList)
+    lines = [looked(card["name"], BOLD)] + factLines([("summary", held["summary"]), ("projects", ", ".join(card["projects"])), ("tracker", siteKeys(card["tracker"])), ("wiki", siteKeys(card["wiki"]))], state.viewWidth)
+    lines += headingLines("Its work") + factLines([(stateName, counts.get(stateName, "")) for stateName in PLANNING_BOARD_STATES] + [("sessions", str(card["counts"]["sessions"])), ("stuck", str(card["counts"]["stuck"]))], state.viewWidth)
+    if info["stuck"]:
+        lines += headingLines("What is stuck") + stuckTable(state, info["stuck"])
+    if info["record"]:
+        lines += headingLines("The record") + (rawLines(info["record"].splitlines(), state.viewWidth) if textRawShown(state) else subsystemReadmeLines(state, info["record"]))
+    return lines
+
+
 ## ---- the plugin: `Products` ----
 
 PRODUCTS_READS = {
@@ -78,8 +108,8 @@ PRODUCTS_READS = {
     "list:products": {"operation": ["--manager-team-data-products"], "rows": "products", "also": ("list:products/tiers",)},
     ## The tiers held at each product, read beside the list.
     "list:products/tiers": {"operation": ["--manager-product-list"], "rows": "product-tiers"},
-    ## One record, whole, read once it is selected.
-    "view:products:product": {"operation": ["--manager-team-data-products", "{id}"], "once": True},
+    ## One product: its card, what is stuck in it and its record. It goes over the whole board, so it is read once, when the product is selected.
+    "view:products:product": {"operation": ["--manager-product-read", "{id}"], "rows": "product-read", "once": True},
 }
 
 registerPlugin({
@@ -89,6 +119,7 @@ registerPlugin({
     "root": {"id": "products", "label": "Products", "group": "team",
              "when": {"shown": "teamDataHere", "says": "no team data is configured for this workspace"}},
     "summaries": {"products": {"lines": "productsSummary"}},
+    "focus": {"products": "productFocus"},
     "reads": PRODUCTS_READS,
     "integrates": {
         "markdown": {"on": ("products:product",)},

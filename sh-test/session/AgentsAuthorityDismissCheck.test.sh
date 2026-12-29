@@ -351,9 +351,7 @@ rigAssert "the session that started the run stops it: no refusal, nothing asked,
 	"$( grep -c -F -- 'needs the authority' "$rigTmp/op.out" ):$( [ -n "$( rigNewRequest )" ] && printf asked || printf none ):$( rigAlive "$rigOwnChildPid" )" "0:none:gone"
 rigAssert "control: the record carries the kill mark" "$( rigMarked "$rigS10" "$rigOwnChild" )" marked
 rigChild rigOtherChild "$rigS10" "$rigClient"
-echo "DEBUG before: $( rigAlive "$rigOtherChildPid" ) $rigOtherChild $rigOtherChildPid" ; cat "$rigTmp/op.out"
 rigClientCall "rig-auth-stranger-$rigTag" TaskStop "{\"task_id\":\"$rigOtherChild\"}"
-echo "DEBUG stranger:" ; cat "$rigTmp/op.out" "$rigTmp/op.err"
 rigSettle
 rigAssert "a client session that did not start it: refused, the run alive" \
 	"$( rigRefusal "$rigClient:magic-coordinator" 1 ):$( rigAlive "$rigOtherChildPid" )" "refused:names-it:wait:enqueue:alive"

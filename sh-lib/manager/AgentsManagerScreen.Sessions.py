@@ -200,6 +200,10 @@ def sessionLines(session, width, info=None, wrap=True):
                 "item " + dispatch["item"] if dispatch["item"] else "") if word)))
     runs = info["runs"] if info and info["runs"] else session["runs"]
     lines.extend(factLines(pairs, width))
+    ## launched, and no run of it kept an event or a CheckList: one sentence, in place of a missing CheckList a member
+    neverBegan = session["state"] == "starting" and info is not None and not any((info.get("events") or {}).values()) and not any((info.get("checklists") or {}).values())
+    if neverBegan:
+        lines.extend(wrapToCells("This session was launched and has not begun: nothing was said or done in it.", max(10, width - 1)))
     if runs:
         ## each state in its colour; a column empty for every run is left out
         agentWords = [[column[1](run, run.get("store") or {}) for column in AGENT_COLUMNS] for run in runs]
@@ -216,7 +220,7 @@ def sessionLines(session, width, info=None, wrap=True):
             lines.extend(wrapToCells(item, max(10, width - 1)))
     lines.extend([""] + factLines([("session", session["id"])], width))
     ## A member with no CheckList says so, after the id: a section left out reads as a hang.
-    for member in (sorted(set(unspaced(run["member"]) for run in runs)) if info is not None else ()):
+    for member in (sorted(set(unspaced(run["member"]) for run in runs)) if info is not None and not neverBegan else ()):
         if ((info.get("checklists") or {}).get(member)):
             continue
         lines.extend(headingLines("CheckList of " + member))
@@ -1033,6 +1037,15 @@ def closedHeld(state):
     return held + below
 
 
+## The read of one closed session that a link leads to and no page read so far holds; its id is kept under the same key as its rows.
+WANTED_READ = "wanted:closed-sessions"
+WANTED_OF = "closed-wanted"
+
+
+def closedWantedWords(state):
+    return [state.rows.get(WANTED_OF, "-")]
+
+
 ## The sessions that are closed: every one the list gave a phase other than `active`.
 def closedSessionRows(state, path):
     ## THE LIVE LIST STANDS IN UNTIL THE WINDOW ANSWERS: it carries closed sessions too, shown rather than nothing.
@@ -1042,6 +1055,15 @@ def closedSessionRows(state, path):
         held = state.rows.get(SESSIONS_OF)
     if held is None:
         return None
+    if window and WANTED_READ in state.plans:
+        wantedRow = next((one for one in state.plans.pop(WANTED_READ)["rows"] if one["session"]["phase"] != "active"), None)
+        if wantedRow is None:
+            tell(state, "Closed Sessions", "This rig holds no closed session %s." % state.rows[WANTED_OF])
+        else:
+            if all(one["id"] != wantedRow["id"] for one in held):
+                state.rows[OLDER_OF] = dict(state.rows.get(OLDER_OF) or {"page": 0, "full": closedPageFull(held)}, rows=held + [wantedRow])
+                held = state.rows[OLDER_OF]["rows"]
+            state.cursors.setdefault(levelKey(pluginPath("activity") + ["closed-sessions"]), {"index": 0, "top": 0})["key"] = rowKey(wantedRow)
     ## `Closed Sessions` is the sessions this console has seen closed: another host's, `unknown-foreign`, is never one of them.
     rows = [one for one in held if one["session"]["phase"] != "active" and one["session"]["state"] != "unknown-foreign"]
     older = state.rows.get(OLDER_OF)
@@ -1210,6 +1232,8 @@ def activityTree():
                 ## The next older page, asked by Enter on its row alone: `demand`, since `once` would still read every next page as its number changes.
                 OLDER_READ: {"operation": ["--manager-session-closed-list", "--page"], "extra": "closedOlderWords", "rows": OLDER_OF,
                              "kind": "older", "demand": True},
+                WANTED_READ: {"operation": ["--manager-session-read", "--session-id"], "extra": "closedWantedWords", "rows": WANTED_OF,
+                              "kind": "wanted", "demand": True},
                 ## Kill plans are read when the confirmation opens, never on the period.
                 "plan:kill:session": {"operation": ["--manager-session-kill", "--session-id", "{id}", "--plan"], "rows": "kill", "kind": "plan", "once": True},
                 "plan:kill:run": {"operation": ["--manager-session-kill", "--session-id", "{id}", "--run", "--plan"], "rows": "kill", "kind": "plan", "once": True},
@@ -1224,7 +1248,7 @@ def activityTree():
         ## Closed lists read the closed window; the rest read the live blocks, `Top Tokens` among them.
         if name in ("closed-sessions",):
             tree["reads"]["list:" + level] = {"operation": ["--manager-session-closed-list"], "rows": "closed-sessions", "kind": "closed-sessions",
-                                              "also": (OLDER_READ,)}
+                                              "also": (OLDER_READ, WANTED_READ)}
         else:
             tree["reads"]["list:" + level] = {"from": "list:activity"}
         tree["reads"]["view:%s:record" % level] = {"operation": ["--manager-session-read", "--session-id", "{id}"], "rows": "session-read", "needs": "session"}
@@ -1374,3 +1398,4 @@ def closedSessionsLevels(readKey, level, text):
 ROW_FORMS["closed-sessions"] = {"parse": closedSessionsLevels}
 ## An older page is no level of its own: it is kept as an answer, and closedHeld takes it in.
 PLAN_FORMS[OLDER_OF] = formRow(OLDER_OF, parseSessionRows, "always")
+PLAN_FORMS[WANTED_OF] = formRow(WANTED_OF, parseSessionRows, "always")

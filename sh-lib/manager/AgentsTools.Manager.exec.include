@@ -128,7 +128,7 @@ case "$1" in
 		local managerStuckRows=""
 		managerStuckRows="$( AgentsToolsContactsProductMap map 2> /dev/null )" || :
 		managerStuckRows="$( AgentsToolsRigStuckRows yes "" "" "$managerStuckRows" )" || { set +e ; return 1 ; }
-		LC_ALL=C awk -F '\t' -v OFS='\t' '$1 == "row" { print $5, $4, $6, $7, $8, $9, $2, $10, $11 ; }' <<< "$managerStuckRows"
+		LC_ALL=C awk -F '\t' -v OFS='\t' '$1 == "row" { print $5, $4, $6, $7, $8, $9, $2, $10, $11, $12 ; }' <<< "$managerStuckRows"
 		return 0
 	;;
 

@@ -464,7 +464,6 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		stopOf="Dispatch item $itemName, session $sessionId"
 	fi
 	## THE AUTHORITY to stop another run: whoever it reports to, the owners role, or a grant of it.
-printf 'DBGSTOP agent=[%s] sid=[%s] team=[%s] harness=[%s] target=[%s]\n' "${MDAT_SPAWN_AGENT:-}" "${MDAT_SPAWN_SESSION_ID:-}" "${MDAT_TEAM_MEMBER:-}" "${harnessAgent:-}" "$sessionId"
 	if [ "$sessionId" != "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 		type AgentsHarnessMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
 		AgentsHarnessAuthorityAsk "the stop of run $sessionId" "$sessionId" TaskStop "$( printf '{"task_id":"%s","force":"%s"}' "$toolHandle" "${toolForce:-false}" )" || return 0

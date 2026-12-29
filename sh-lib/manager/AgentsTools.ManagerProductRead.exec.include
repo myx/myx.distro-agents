@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerProductRead.exec.include -- `--manager-product-read <product id>`: one product for the console’s Products page, by the step the rig portal draws its card with, so both give the same counts.
+## The body of the operation, loaded by its arm in AgentsTools.ManagerProduct.decl.include. It only reads.
+##
+
+if [ $# -ne 2 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD $1: takes one product id" >&2
+	set +e ; return 1
+fi
+case "$2" in ''|*[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD $1: an id is lowercase letters, digits and hyphens: $2" >&2 ; set +e ; return 1 ;; esac
+local managerProductMap="" managerProductRows="" managerProductStatus=0
+type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 1
+managerProductMap="$( AgentsToolsContactsProductMap map 2> /dev/null )" || :
+type AgentsToolsRigProductCard > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProductCard.decl.include" || return 1
+managerProductRows="$( AgentsToolsRigProductCard "$2" "$managerProductMap" yes )" || managerProductStatus=$?
+case "$managerProductStatus" in
+	0) ;;
+	1) echo "⛔ ERROR: $MDSC_CMD $1: no product $2 in this team data" >&2 ; set +e ; return 1 ;;
+	*) set +e ; return 1 ;;
+esac
+LC_ALL=C awk -v hasCounts=yes -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalProductFrame.awk" <<< "$managerProductRows"
+LC_ALL=C awk -F '\t' -v OFS='\t' '$1 == "row" { print $5, $4, $6, $7, $8, $9, $2, $10, $11, $12 ; }' <<< "$managerProductRows"
+## a product that only a project or a contact names has no record
+[ ! -f "$MDAT_DATA_ROOT/contacts/products/$2.md" ] || { echo record ; cat "$MDAT_DATA_ROOT/contacts/products/$2.md" ; }
+return 0

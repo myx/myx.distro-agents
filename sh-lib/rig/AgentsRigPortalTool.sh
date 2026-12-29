@@ -13,6 +13,7 @@
 ##   stuck-read         what stands still that the person may see, a row for each cause, and what waits for it (AgentsRigPortalStuck.exec.include)
 ##   runs-read          the last runs the person may see, by how they ended, first the ones that failed lately (AgentsRigPortalRuns.exec.include)
 ##   closed-read        the closed sessions the person may see, a page of the closed index, the newest first (AgentsRigPortalClosed.exec.include)
+##   product-read       what a product is and how its work stands, in numbers (AgentsRigPortalProduct.exec.include)
 ##   stop-plan          the runs a stop of one session would reach, looked at and not done (AgentsRigPortalStopPlan.exec.include)
 ##   parts-read         the parts that projects offer to the portal, those the person may open (AgentsRigPortalParts.exec.include)
 ##   part-call          one call of one part (AgentsRigPortalPartCall.exec.include)
@@ -94,6 +95,7 @@ case "${1:-}" in
 	stuck-read) ToolInclude --stuck-read AgentsRigPortalStuck.exec.include ;;
 	runs-read) ToolInclude --runs-read AgentsRigPortalRuns.exec.include ;;
 	closed-read) ToolInclude --closed-read AgentsRigPortalClosed.exec.include ;;
+	product-read) ToolInclude --product-read AgentsRigPortalProduct.exec.include ;;
 	stop-plan) ToolInclude --stop-plan AgentsRigPortalStopPlan.exec.include ;;
 	parts-read) ToolInclude --parts-read AgentsRigPortalParts.exec.include ;;
 	part-call) ToolInclude --part-call AgentsRigPortalPartCall.exec.include ;;
