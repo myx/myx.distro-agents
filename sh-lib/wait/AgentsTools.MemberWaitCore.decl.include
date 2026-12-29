@@ -1,69 +1,45 @@
 #!/usr/bin/env bash
 
 ##
-## AgentsTools.MemberWaitCore.decl.include -- the helpers --wait-for-input shares between its probes, and the floor advance
-## the session chat calls. Functions only: nothing runs when it is sourced.
-##
 
-## What the other sources of this wait read, spaced: <channel> or <channel>:<thread>; `?` until needed.
 agentsWaitCovered=""
 agentsWaitCoverSources=""
 
-## The record of an ask into the variable, from the live pending store, its closed one or the questions store (AgentsToolsPendingPathsRecordPathInto); where none holds it, the live store's path, which is no file. Every reader of an ask: source resolves it here.
-AgentsToolsMemberWaitCore(){ ## variable, pending id
-	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include" || return 1
-	AgentsToolsPendingPathsRecordPathInto "$1" "$2" 2> /dev/null || printf -v "$1" '%s' "${MMDAPP:-/nonexistent}/.local/agents/pending/$2.md"
+AgentsToolsMemberWaitCore(){ ## see its use
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+	AgentsToolsWaitCoreMore_Do "$@"
 }
 
-## Whether ts $1 is strictly newer than $2, never compared as a float.
-AgentsToolsMemberWaitCoreTsNewer(){ ## candidate, floor
-	local tsNewerSec="${1%%.*}" tsFloorSec="${2%%.*}" tsNewerFrac="" tsFloorFrac=""
-	case "$1" in *.*) tsNewerFrac="${1#*.}" ;; esac
-	case "$2" in *.*) tsFloorFrac="${2#*.}" ;; esac
-	tsNewerFrac="${tsNewerFrac}000000" tsFloorFrac="${tsFloorFrac}000000"
-	tsNewerFrac="${tsNewerFrac:0:6}" tsFloorFrac="${tsFloorFrac:0:6}"
-	case "$tsNewerSec" in ''|*[!0-9]*) tsNewerSec=0 ;; esac
-	case "$tsFloorSec" in ''|*[!0-9]*) tsFloorSec=0 ;; esac
-	case "$tsNewerFrac" in *[!0-9]*) tsNewerFrac=000000 ;; esac
-	case "$tsFloorFrac" in *[!0-9]*) tsFloorFrac=000000 ;; esac
-	[ $(( 10#$tsNewerSec * 1000000 + 10#$tsNewerFrac )) -gt $(( 10#$tsFloorSec * 1000000 + 10#$tsFloorFrac )) ]
+AgentsToolsMemberWaitCoreTsNewer(){ ## see its use
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+	AgentsToolsWaitCoreMore_TsNewerDo "$@"
 }
 
-## A source is skipped inside its own TTL; the TTLs are in MAGIC.md, "The Wait includes".
 
-## The immediate sources of a work-duty are read at the DM poll, within 15 seconds.
 agentsWaitImmediateGap=15
 agentsWaitImmediateKinds="dms mentions tagged"
 
-AgentsToolsMemberWaitCoreEmpty(){ ## file
-	[ -f "$1" ] && [ ! -s "$1" ] && return 0
-	: > "$1"
+AgentsToolsMemberWaitCoreEmpty(){ ## see its use
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+	AgentsToolsWaitCoreMore_EmptyDo "$@"
 }
 
-## A rendering emptied only where it holds something: a quiet tick writes no file.
 AgentsToolsMemberWaitCoreClear(){ ## file
 	[ ! -f "$1" ] || [ -s "$1" ] || return 0
 	: > "$1"
 }
 
-## A rendering written only where its content differs: a quiet tick writes no file.
-AgentsToolsMemberWaitCorePut(){ ## file, text
-	local putOld=""
-	if [ -f "$1" ] ; then
-		IFS= read -r -d '' putOld < "$1" 2> /dev/null || :
-		[ "$putOld" != "$2" ] || return 0
-	fi
-	printf '%s' "$2" > "$1"
+AgentsToolsMemberWaitCorePut(){ ## see its use
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+	AgentsToolsWaitCoreMore_PutDo "$@"
 }
 
-## rc 0 while a step's file is there; the first one missed ends the wait on ERROR.
 AgentsToolsMemberWaitCoreOwnFile(){ ## a file a step of this wait wrote -- rc 0 while it is there
 	[ ! -f "$1" ] || return 0
 	agentsWaitLost="${agentsWaitLost:-$1}"
 	return 1
 }
 
-## The backoff is measured from the newest activity on what a wait watches, never from the call start alone.
 AgentsToolsMemberWaitCoreNewestActivityInto(){ ## variable, call start (epoch), session id, sources, floors used ("<source>=<ts> ...") -- "<epoch><tab><what>"
 	local actVar="$1"
 	shift
@@ -76,17 +52,14 @@ AgentsToolsMemberWaitCoreNewestActivityInto(){ ## variable, call start (epoch), 
 	done
 	if [ -n "$2" ] && { type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include" ; } && AgentsToolsOwnPosts "$2" ; then
 		actOwn="$( AgentsOwnPostsLast "$2" )"
-		## The record's first line is its latest post, and its first two words are the thread and the ts.
 		actOwnWhere="${actOwn%% *}" ; actOwnTs="${actOwn#* }" ; actOwnTs="${actOwnTs%% *}" ; actOwnTs="${actOwnTs%%.*}"
 		case "$actOwnTs" in ''|*[!0-9]*) actOwnTs="" ;; esac
 	fi
 	for actSource in $3 ; do
-		## Here and below, a slack source's shape is read past a client: marker.
 		case "${actSource/#slack:client:/slack:}" in
 			slack:*:*:conversation) actOne="${actSource#slack:}" ; [ "${actOne%:conversation}" != "$actOwnWhere" ] || actOwnSeen=1 ;;
 			slack:*:*) [ "${actSource#slack:}" != "$actOwnWhere" ] || actOwnSeen=1 ;;
 			slack:*) actOwnSeen=1 ;;
-			## The replies to the run's own posts carry the reply to any of them.
 			replies:*) actOwnSeen=1 ;;
 			ask:*)
 				AgentsToolsMemberWaitCore actRecord "${actSource#ask:}"
@@ -116,10 +89,7 @@ AgentsToolsMemberWaitCoreNewestActivityInto(){ ## variable, call start (epoch), 
 	printf -v "$actVar" '%s\t%s' "$actBest" "$actWhat"
 }
 
-## One nap of the default backoff: 5 seconds, plus 1 for every 20 since the newest activity, capped at 300.
-AgentsToolsMemberWaitCoreBackoffNapInto(){ ## variable, now (epoch), newest activity (epoch)
-	local napSeconds=5
-	[ "$2" -le "$3" ] || napSeconds=$(( 5 + ( $2 - $3 ) / 20 ))
-	[ "$napSeconds" -le 300 ] || napSeconds=300
-	printf -v "$1" '%s' "$napSeconds"
+AgentsToolsMemberWaitCoreBackoffNapInto(){ ## see its use
+	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
+	AgentsToolsWaitCoreMore_BackoffNapIntoDo "$@"
 }

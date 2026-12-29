@@ -1,39 +1,9 @@
 #!/usr/bin/env bash
 
-## AgentsTools.MemberWaitOptions.exec.include -- the options of a --wait-for-input call read into the wait's locals. Dot-sourced by AgentsTools.MemberWait.exec.include for a call that has options, sharing its locals and its arguments. A comment here is one line, since every Wait lexes them.
+## AgentsTools.MemberWaitOptions.exec.include -- the wait's simple mode, timeout and session options; any other option loads the full parser.
 
-local sourceSpec sourceTail sourceTtl sourceMode optionReadNow=""
 while [ $# -gt 0 ] ; do
 	case "$1" in
-		## The arms a duty and a plain wait take come first.
-		--wait-source)
-			if [ -z "${2:-}" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source: value required (<kind>:<target>)" >&2
-				set +e ; return 1
-			fi
-			## A source may end in #short or #full, and in #ttl=<seconds>. --wait-source-ttl before it gives the same.
-			sourceSpec="$2" ; sourceTtl="$waitTtlNext" ; sourceMode=""
-			waitTtlNext=""
-			while : ; do
-				case "$sourceSpec" in *'#'*) ;; *) break ;; esac
-				sourceTail="${sourceSpec##*#}" ; sourceSpec="${sourceSpec%'#'*}"
-				case "$sourceTail" in
-					short|full) sourceMode="$sourceTail" ;;
-					ttl=[123456789]*) case "${sourceTail#ttl=}" in *[!0-9]*) sourceTail="" ;; *) sourceTtl="${sourceTail#ttl=}" ;; esac ;;
-					*) sourceTail="" ;;
-				esac
-				if [ -z "$sourceTail" ] ; then
-					echo "WAIT-RESULT: ERROR"
-					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$2': what follows # is short, full or ttl=<seconds>, and nothing else. Nothing was waited on." >&2
-					set +e ; return 1
-				fi
-			done
-			[ -z "$sourceMode" ] || waitModes="$waitModes$sourceSpec=$sourceMode "
-			[ -z "$sourceTtl" ] || waitTtls="$waitTtls$sourceSpec=$sourceTtl "
-			waitSources="$waitSources$sourceSpec "
-			shift 2
-		;;
 		--wait-timeout)
 			if [ -z "${2:-}" ] ; then
 				echo "WAIT-RESULT: ERROR"
@@ -52,7 +22,7 @@ while [ $# -gt 0 ] ; do
 			waitSessionId="$2"
 			shift 2
 		;;
-		--wait-default|--wait-continue|--wait-replace|--wait-once|--read-from-sources|--sources-add|--sources-drop|--sources-reset|--wait-add|--wait-drop|--wait-close)
+		--wait-default|--wait-continue|--wait-replace|--wait-once)
 			if [ -n "$waitMode" ] ; then
 				echo "WAIT-RESULT: ERROR"
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: modes are mutually exclusive, and this call names $waitModeFlag and $1. Nothing was waited on." >&2
@@ -62,115 +32,13 @@ while [ $# -gt 0 ] ; do
 			case "$1" in
 				--wait-default|--wait-continue|--wait-once) waitMode="${1#--wait-}" ;;
 				--wait-replace) waitMode="default" ; waitReplace="replace" ;;
-				--read-from-sources) waitMode="continue" ; optionReadNow="true" ;;
-				--sources-reset) waitMode="close" ;;
-				--sources-*) waitMode="${1#--sources-}" ;;
-				*) waitMode="${1#--wait-}" ;;
 			esac
 			shift
-		;;
-		## --unwait is --sources-drop with its source in one flag.
-		--unwait)
-			if [ -n "$waitMode" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: modes are mutually exclusive, and this call names $waitModeFlag and --unwait. Nothing was waited on." >&2
-				set +e ; return 1
-			fi
-			waitModeFlag="$1"
-			if [ -z "${2:-}" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --unwait: value required (<kind>:<target> to drop from the stored wait)" >&2
-				set +e ; return 1
-			fi
-			waitMode="drop"
-			waitSources="$waitSources${2%%#*} "
-			shift 2
-		;;
-		## Each id is kept as <set>=<id>, and gated byte-wise here before it can reach a command line.
-		--wait-react-seen|--wait-react-note|--wait-react-done|--wait-react-wait)
-			if [ -z "${2:-}" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $1: value required (message ids, space-separated)" >&2
-				set +e ; return 1
-			fi
-			case "$2" in
-				*[!0-9A-Za-z._:\ -]*)
-					echo "WAIT-RESULT: ERROR"
-					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $1: a message id holds only letters, digits, '.', ':', '-' and '_'. Nothing was reacted to or waited on." >&2
-					set +e ; return 1
-				;;
-			esac
-			for reactWord in $2 ; do
-				waitReactions="$waitReactions${1#--wait-react-}=$reactWord "
-			done
-			shift 2
-		;;
-		--wait-source-ttl)
-			case "${2:-}" in
-				''|*[!0-9]*|0)
-					echo "WAIT-RESULT: ERROR"
-					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source-ttl: whole seconds above zero, the TTL of the --wait-source after it" >&2
-					set +e ; return 1
-				;;
-			esac
-			waitTtlNext="$2"
-			shift 2
-		;;
-		--wait-poll-interval)
-			if [ -z "${2:-}" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-poll-interval: value required (whole seconds)" >&2
-				set +e ; return 1
-			fi
-			waitPoll="$2"
-			shift 2
-		;;
-		--wait-since-utime)
-			if [ -z "${2:-}" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-since-utime: value required (epoch seconds)" >&2
-				set +e ; return 1
-			fi
-			waitSince="$2"
-			shift 2
-		;;
-		--wait-addressee)
-			if [ -z "${2:-}" ] ; then
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-addressee: value required (the Slack account id the question was addressed to)" >&2
-				set +e ; return 1
-			fi
-			## Resolved ids only, never a name, because a second resolution here could disagree with the send.
-			waitAddressee="$waitAddressee$2 "
-			shift 2
-		;;
-		--wait-list-sources)
-			waitListOnly="true"
-			shift
-		;;
-		--wait-include-own)
-			waitIncludeOwn="true"
-			shift
-		;;
-		## A collect is a wait of a window of seconds that returns early on an immediate arrival. The tags are immediate and every other source collects until the window ends.
-		--wait-collect)
-			case "${2:-}" in
-				''|*[!0-9]*|0)
-					echo "WAIT-RESULT: ERROR"
-					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-collect: value required (the window, in whole seconds, one or more)" >&2
-					set +e ; return 1
-				;;
-			esac
-			waitCollect="$2"
-			shift 2
 		;;
 		*)
-			echo "WAIT-RESULT: ERROR"
-			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: invalid option: $1" >&2
-			set +e ; return 1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitOptionsFull.exec.include" || return $?
+			break
 		;;
 	esac
 done
-## --read-from-sources never blocks, whatever bound was named.
-[ -z "$optionReadNow" ] || waitTimeout=0
 return 0

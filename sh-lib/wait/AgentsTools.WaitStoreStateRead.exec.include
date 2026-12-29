@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitStoreStateRead.exec.include -- part of the stored wait of a session.
+
+AgentsToolsWaitStoreStateRead(){
+	while IFS= read -r storeLine ; do
+		case "$storeLine" in
+			"sources:"*) storeStored=" ${storeLine#sources:} " ;;
+			"filled: "*) storeStoredFilled="true" ;;
+			"mode "*|"ttl "*|"floor "*) storeForms="$storeForms$storeLine"$'\n' ;;
+		esac
+	done < "$waitStateDir/state"
+}

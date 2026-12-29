@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitStoreSource.exec.include -- part of the stored wait of a session.
+
+AgentsToolsWaitStoreSource(){
+		case "$storeSource" in
+			slack:*)
+				## A source added mid-round keeps the floor its add stored.
+				if [ "${waitKeepAt[$storeIndex]}" != "0" ] ; then
+					echo "floor $storeSource ${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}"
+				else
+					case "$storeForms" in *$'\n'"floor $storeSource "*) storeRest="${storeForms#*$'\n'"floor $storeSource "}" ; echo "floor $storeSource ${storeRest%%$'\n'*}" ;; esac
+				fi
+			;;
+			## A tag, a DM and a mention keep their floor here too, or each call starts at its own start.
+			tagged:*|dms:*|mentions:*)
+				## A partial rendering handed over is the next Wait's baseline: with no floor moved, the same text is no arrival again.
+				[ ! -e "$waitDir/now.${waitKeepAt[$storeIndex]}.partial" ] || case " $waitHits" in *" ${waitKeepAt[$storeIndex]}=$storeSource "*) AgentsToolsMemberWaitCopy "$waitDir/now.${waitKeepAt[$storeIndex]}" "$waitStateDir/base.$storeIndex" ;; esac
+				storeNewestTs=""
+				case "$storeNewest" in
+					*$'\n'"$waitDir/now.${waitKeepAt[$storeIndex]}"$'\t'*)
+						storeNewestTs="${storeNewest#*$'\n'"$waitDir/now.${waitKeepAt[$storeIndex]}"$'\t'}" ; storeNewestTs="${storeNewestTs%%$'\n'*}"
+					;;
+				esac
+				echo "floor $storeSource ${storeNewestTs:-${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}}"
+			;;
+			## The replies keep their words in the record of the run's own posts, the chat file's reader in its pointers, not here.
+			replies:*|chat:*) ;;
+			*)
+				if [ -f "$waitDir/now.${waitKeepAt[$storeIndex]}" ] ; then
+					AgentsToolsMemberWaitCopy "$waitDir/now.${waitKeepAt[$storeIndex]}" "$waitStateDir/base.$storeIndex"
+				elif [ -f "$waitDir/base.${waitKeepAt[$storeIndex]}" ] ; then
+					AgentsToolsMemberWaitCopy "$waitDir/base.${waitKeepAt[$storeIndex]}" "$waitStateDir/base.$storeIndex"
+				fi
+			;;
+		esac
+}

@@ -39,9 +39,10 @@ AgentsToolsAuthorityCaller(){
 	{ type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" ; }
 	agentsAuthorityCallerId="user-$( AgentsToolsConsoleAccount || printf 'unknown\n' )"
 	agentsAuthorityCallerRun="" agentsAuthorityCallerSession="" agentsAuthorityCallerRecord=""
-	[ -n "${MDAT_SPAWN_AGENT:-}" ] || return 0
+	## A served call of a root session has no MDAT_SPAWN_AGENT: the harness names its member in harnessAgent.
+	[ -n "${MDAT_SPAWN_AGENT:-${harnessAgent:-}}" ] || return 0
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	agentsAuthorityCallerKind="member" agentsAuthorityCallerId="$MDAT_SPAWN_AGENT" agentsAuthorityCallerRun="${MDAT_SPAWN_SESSION_ID:-}"
+	agentsAuthorityCallerKind="member" agentsAuthorityCallerId="${MDAT_SPAWN_AGENT:-$harnessAgent}" agentsAuthorityCallerRun="${MDAT_SPAWN_SESSION_ID:-}"
 	AgentsToolsSessionStoreSessionRunRecordInto agentsAuthorityCallerRecord "$agentsAuthorityCallerRun" || :
 	[ -z "$agentsAuthorityCallerRecord" ] || AgentsToolsSessionStoreSessionRunHeadersInto "$agentsAuthorityCallerRun" agentsAuthorityCallerSession=session-id || :
 	[ -n "$agentsAuthorityCallerSession" ] || agentsAuthorityCallerSession="${MDAT_SESSION_ID:-$agentsAuthorityCallerRun}"
@@ -740,6 +741,7 @@ AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), 
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 	AgentsToolsAuthorityCaller
 	gateHolder="$( AgentsToolsRunRoute "$gateRecord" )"
+printf 'DBGGATE holder=[%s] kind=[%s] id=[%s] mode=[%s] record=[%s] holds=[%s] acct=[%s]\n' "$gateHolder" "$agentsAuthorityCallerKind" "$agentsAuthorityCallerId" "${agentsAuthorityMode:-}" "${gateRecord##*/}" "$( AgentsToolsAuthorityHolds "$gateHolder" "rig-none" && echo yes || echo no )" "$( id -un )"
 	## The session of the run acted on: its record's; a run with no record here is a session of its own.
 	local gateRun="${gateRecord##*/}"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"

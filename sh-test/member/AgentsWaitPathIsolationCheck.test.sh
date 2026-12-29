@@ -53,8 +53,8 @@ rigPieceThreads="${RIG_WAIT_PIECE_THREADS:-AgentsTools.MemberWaitThreads.exec.in
 rigPieceCovered="${RIG_WAIT_PIECE_COVERED:-AgentsTools.MemberWaitCoreCoveredSet.decl.include}"
 rigPieceAskCheck="${RIG_WAIT_PIECE_ASKCHECK:-AgentsTools.MemberWaitAskCheck.exec.include}"
 rigPiecesArrived="${RIG_WAIT_PIECES_ARRIVED-AgentsTools.MemberWaitArrivals.exec.include AgentsTools.MemberWaitAddressConvInto.decl.include AgentsTools.MemberWaitCommit.exec.include}"
-## Files a wait of a session with a stored wait takes: its idle backoff, its floor, its baselines and its stored state.
-rigPiecesStored="${RIG_WAIT_PIECES_STORED-AgentsTools.MemberWaitActivityIdle.decl.include AgentsTools.MemberWaitBaseline.exec.include AgentsTools.MemberWaitFloor.exec.include AgentsTools.MemberWaitProbed.exec.include AgentsTools.MemberWaitStore.exec.include AgentsTools.MemberWaitStored.exec.include}"
+## Files a wait of a session with a stored wait takes: its floor, its baselines and its stored state.
+rigPiecesStored="${RIG_WAIT_PIECES_STORED-AgentsTools.MemberWaitBaseline.exec.include AgentsTools.MemberWaitFloor.exec.include AgentsTools.MemberWaitStore.exec.include AgentsTools.MemberWaitStored.exec.include}"
 ## the probe functions each piece holds
 rigProbesLocal="AgentsToolsMemberWaitLocal AgentsToolsMemberWaitLocalProcess AgentsToolsMemberWaitLocalInbox AgentsToolsMemberWaitLocalBoard AgentsToolsMemberWaitLocalWake"
 rigProbesSlack="AgentsToolsMemberWaitSlack AgentsToolsMemberWaitSlackPerson"
@@ -277,8 +277,8 @@ rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '
 ## A wait's floor is its routine's `wait-sources:`, and this session runs no routine: it holds the source its call names and what is
 ## addressed to the run (the replies to its posts, its session chat). The member's DMs and mentions are no part of it (AgentsWaitFloorByRoutineCheck).
 ## --wait-default with a source named adds that source to the set; it fills the set with no session-default conversation source.
-rigAssert "a wait of a file source in a session with no routine and no Slack read made: the arm, the core, Local, Replies and Owed, and no other: Slack and session-default sources are not loaded where no read names them" \
-	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSeenDrop" AgentsTools.MemberWaitOwed.exec.include $rigPiecesStored )" )" ok
+rigAssert "a wait of a file source in a session with no routine and no Slack read made: the arm, the core, Local, Replies and the stored floor pieces, and no other: Slack, session-default sources, idle backoff, Probed, SeenDrop and Owed are not loaded where no read or state needs them" \
+	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" $rigPiecesStored )" )" ok
 rigAssert "and it holds the probe functions of those pieces, and no other" \
 	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" )" )" ok
 

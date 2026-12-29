@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitSourcesCli.exec.include -- part of the wait source setup.
+
+AgentsToolsWaitSourcesCli(){
+			case "$waitMode" in
+				default|continue|once)
+					local waitRound=""
+					type AgentsToolsCliService > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.decl.include"
+					waitRound="$( AgentsToolsCliServiceWaitRound "$( AgentsToolsCliServiceOfSession "$waitSessionId" )" )"
+					case "$waitRound" in
+						''|*[!0-9]*) ;;
+						*) [ -n "$waitTimeout" ] && [ "$waitTimeout" -le "$waitRound" ] || waitTimeout="$waitRound" ;;
+					esac
+				;;
+			esac
+}

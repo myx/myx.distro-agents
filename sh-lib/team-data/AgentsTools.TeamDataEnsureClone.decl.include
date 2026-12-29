@@ -5,21 +5,17 @@
 AgentsToolsTeamDataEnsureClone(){ ## where
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	[ ! -e "$MDAT_DATA_ROOT/.git" ] || return 0
-	## Called for every op: a store holding content costs one test and no config read.
 	if [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2> /dev/null )" ] ; then
 		return 0
 	fi
-	## A workspace that keeps no team data (AgentsTools.TeamDataGate.decl.include) clones none: the remote it may have set is not read.
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	AgentsToolsTeamDataGateOpen || return 0
-	## Once per process tree: an op dispatching nested ops never tries, or warns, twice.
 	[ -z "${MDAT_TEAM_DATA_CLONE_TRIED:-}" ] || return 0
 	local cloneRemote="" cloneLock=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	cloneRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
 	[ -n "$cloneRemote" ] || return 0
 	export MDAT_TEAM_DATA_CLONE_TRIED=1
-	## Two first writers never both clone: the loser, once it holds the lock, finds the clone done.
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	if ! AgentsToolsLocalLockTakeInto cloneLock "team-data-clone" 30 "the team-data clone" ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $1: another writer holds the team-data clone lock, so this one did not clone" >&2

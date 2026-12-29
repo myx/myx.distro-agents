@@ -328,6 +328,63 @@ rigHolderAnswers "$( rigNewRequest )" deny
 rigAssert "denied: it stops with exit 1, its next step never run" "$( rigBgEnd "$rigBgPid" 30 ):$( LC_ALL=C grep -c DEPLOY-NEXT-STEP "$rigTmp/deploy.out" )" "1:0"
 rigAssert "and the run lives"                                 "$( rigAlive "$rigDeployed2Pid" )" alive
 
+echo "-- 10. TaskStop from a client session, served with no spawned member: it stops the runs it started, and no others --"
+rigClientCall(){ ## the client's session id, tool, arguments JSON -- one served call as the server makes it for a native client
+	rigOpRc=0
+	( cd "$rigWs" && printf '%s' "$3" | env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u ANTHROPIC_API_KEY -u OPENAI_API_KEY -u MDAT_SPAWN_CALLER_WAITS \
+		-u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID -u MDAT_TEAM_MEMBER -u harnessAgent -u harnessSessionId \
+		PATH="$rigTmp/served:/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" "${rigEnv[@]}" MDAT_SPAWN_SESSION_ID="$1" \
+		bash "$rigHarness" --intern-tool "$2" ) > "$rigTmp/op.out" 2> "$rigTmp/op.err"
+}
+rigChild(){ ## variable to set, the run's own session, the session that started it -- a run as that session's spawn records it
+	rigRun "$1" "$2" magic-tester spawned "$3:magic-coordinator"
+	local childFile="$rigWs/.local/agents/spawned/$2/${!1}.spawn.md"
+	LC_ALL=C awk -v parentId="$3" '$0 == "---" && ++fenceSeen == 2 { print "parent-session-id: " parentId ; print "parent-member: magic-coordinator" ; } { print ; }' "$childFile" > "$childFile.new" && mv -f "$childFile.new" "$childFile"
+}
+rigClient="rig-auth-client-$rigTag"
+rigS10="rig-auth-child-$rigTag"
+rigChild rigOwnChild "$rigS10" "$rigClient"
+rigSeenMark
+rigClientCall "$rigClient" TaskStop "{\"task_id\":\"$rigOwnChild\"}"
+rigSettle
+rigAssert "the session that started the run stops it: no refusal, nothing asked, the run gone" \
+	"$( grep -c -F -- 'needs the authority' "$rigTmp/op.out" ):$( [ -n "$( rigNewRequest )" ] && printf asked || printf none ):$( rigAlive "$rigOwnChildPid" )" "0:none:gone"
+rigAssert "control: the record carries the kill mark" "$( rigMarked "$rigS10" "$rigOwnChild" )" marked
+rigChild rigOtherChild "$rigS10" "$rigClient"
+echo "DEBUG before: $( rigAlive "$rigOtherChildPid" ) $rigOtherChild $rigOtherChildPid" ; cat "$rigTmp/op.out"
+rigClientCall "rig-auth-stranger-$rigTag" TaskStop "{\"task_id\":\"$rigOtherChild\"}"
+echo "DEBUG stranger:" ; cat "$rigTmp/op.out" "$rigTmp/op.err"
+rigSettle
+rigAssert "a client session that did not start it: refused, the run alive" \
+	"$( rigRefusal "$rigClient:magic-coordinator" 1 ):$( rigAlive "$rigOtherChildPid" )" "refused:names-it:wait:enqueue:alive"
+rigClientCall "" TaskStop "{\"task_id\":\"$rigOtherChild\"}"
+rigSettle
+rigAssert "a caller with no session at all: refused, the run alive" \
+	"$( rigRefusal "$rigClient:magic-coordinator" 1 ):$( rigAlive "$rigOtherChildPid" )" "refused:names-it:wait:enqueue:alive"
+## A member's run whose own id is the parent session's, as a restart of a session's member has: it is a member, not the session that asked.
+rigCall "$rigClient" keeper-myx "$rigClient" TaskStop "{\"task_id\":\"$rigOtherChild\"}"
+rigSettle
+rigAssert "a member's run under that id, not the named holder: refused, the run alive" \
+	"$( rigRefusal magic-coordinator 1 ):$( rigAlive "$rigOtherChildPid" )" "refused:names-it:wait:enqueue:alive"
+
+echo "-- 11. an allow-session answered to a client session holds for its next stop there --"
+rigS11="rig-auth-reuse-$rigTag"
+rigRun rigReuseOne "$rigS11" magic-tester spawned magic-coordinator
+rigRun rigReuseTwo "$rigS11" keeper-myx joined magic-coordinator
+rigStranger="rig-auth-stranger-$rigTag"
+rigClientCall "$rigStranger" TaskStop "{\"task_id\":\"$rigReuseOne\",\"escalate\":\"enqueue\"}"
+rigSettle
+rigReuseAsk="$( rigPendingId )"
+rigAssert "control: the first stop is asked, the run alive"   "$( rigAddressed "$rigReuseAsk" ):$( rigAlive "$rigReuseOnePid" )" "magic-coordinator:alive"
+rigHolderAnswers "$rigReuseAsk" allow-session
+rigWaitFor 20 eval '[ "$( rigAlive "$rigReuseOnePid" )" = gone ]'
+rigAssert "answered allow-session: the first run is stopped"  "$( rigAlive "$rigReuseOnePid" )" gone
+rigSeenMark
+rigClientCall "$rigStranger" TaskStop "{\"task_id\":\"$rigReuseTwo\"}"
+rigSettle
+rigAssert "the next stop in that session acts at once: nothing asked, the run gone" \
+	"$( grep -c -F -- 'needs the authority' "$rigTmp/op.out" ):$( [ -n "$( rigNewRequest )" ] && printf asked || printf none ):$( rigAlive "$rigReuseTwoPid" )" "0:none:gone"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ AUTHORITY DISMISS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

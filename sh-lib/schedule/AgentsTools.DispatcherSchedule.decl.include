@@ -695,7 +695,7 @@ AgentsToolsDispatcherScheduleDmTags(){ ## the members within their flags to look
 			[ ! -d "$dmRefresh" ] || [ -z "$( find "$dmRefresh" -maxdepth 0 -mmin +5 2> /dev/null )" ] || rm -rf "$dmRefresh"
 			if mkdir "$dmRefresh" 2> /dev/null ; then
 				( dmFresh="" dmFreshTemp=""
-					if dmFresh="$( DistroAgentsTools --slack-conversations-roster --team-member "$dmMember" --types im 2> /dev/null < /dev/null )" ; then
+					if dmFresh="$( DistroAgentsTools --slack-conversations-roster --team-member "$dmMember" --types im < /dev/null )" ; then
 						dmFreshTemp="$( mktemp "$dmStore/dm-roster/.$dmMember.XXXXXX" 2> /dev/null )" \
 							&& { date +%s ; [ -z "$dmFresh" ] || printf '%s\n' "$dmFresh" ; } > "$dmFreshTemp" 2> /dev/null \
 							&& mv -f "$dmFreshTemp" "$dmStore/dm-roster/$dmMember" 2> /dev/null || rm -f "${dmFreshTemp:-}" 2> /dev/null
@@ -704,7 +704,7 @@ AgentsToolsDispatcherScheduleDmTags(){ ## the members within their flags to look
 			fi
 		fi
 		if [ -z "$dmKeptAt" ] ; then
-			if dmRoster="$( DistroAgentsTools --slack-conversations-roster --team-member "$dmMember" --types im 2> /dev/null < /dev/null )" ; then
+			if dmRoster="$( DistroAgentsTools --slack-conversations-roster --team-member "$dmMember" --types im < /dev/null )" ; then
 				dmKeptTemp="$( mktemp "$dmStore/dm-roster/.$dmMember.XXXXXX" 2> /dev/null )" \
 					&& { printf '%s\n' "$dmNow" ; [ -z "$dmRoster" ] || printf '%s\n' "$dmRoster" ; } > "$dmKeptTemp" 2> /dev/null \
 					&& mv -f "$dmKeptTemp" "$dmStore/dm-roster/$dmMember" 2> /dev/null || rm -f "${dmKeptTemp:-}" 2> /dev/null

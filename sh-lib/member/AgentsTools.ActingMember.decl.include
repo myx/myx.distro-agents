@@ -6,81 +6,9 @@
 ## the four caller checks, and the 32 sites that ask it say so at the call.
 ##
 
-if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
-	## The member a session the tooling spawned acts as: MDAT_SPAWN_AGENT, else the harness's
-	## own harnessAgent, else the `owner:` of the spawn record MDAT_SPAWN_SESSION_ID names.
-	## An adopted root session has no spawn record: it acts as the member whose routine it runs,
-	## which its own store names. Empty otherwise: a human at the console.
-	AgentsToolsActingMemberInto(){ ## variable
-		local actingName="${MDAT_SPAWN_AGENT:-${harnessAgent:-}}" actingRecord actingStore actingRoutine actingHome="" actingOne=0
-		## A session a rig client’s connection is acts as the identity its record names, a word before the proof and `contact:<id>` after: never empty, which would read as a human at the console.
-		if [ -z "$actingName" ] && [ -n "${MMDAPP:-}" ] ; then
-			case "${MDAT_SESSION_ID:-}" in
-				''|*/*|.|..) ;;
-				*)
-					if [ -f "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID/rig-client.session" ] ; then
-						type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
-						AgentsToolsRigSessionRead "$MDAT_SESSION_ID" && actingName="$rssIdentity"
-						## The rig runs a call of a rig client as a member of its own, after its gate allowed it (AgentsToolsRigBoardCall): the child it starts carries the name.
-						[ -z "$actingName" ] || [ -z "${MDAT_RIG_ACTS_AS:-}" ] || actingName="$MDAT_RIG_ACTS_AS"
-					fi
-				;;
-			esac
-		fi
-		if [ -z "$actingName" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] ; then
-			case "$MDAT_SPAWN_SESSION_ID" in
-				*/*|.|..) ;;
-				*)
-					type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-					AgentsToolsSessionStoreSessionRunRecordInto actingRecord "$MDAT_SPAWN_SESSION_ID" || :
-					for actingRecord in ${actingRecord:+"$actingRecord"} ; do
-						[ -f "$actingRecord" ] || continue
-						type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-						actingName="$( AgentsToolsFrontmatterKey "$actingRecord" owner )" || :
-						[ -z "$actingName" ] || break
-					done
-				;;
-			esac
-		fi
-		if [ -z "$actingName" ] && [ -n "${MMDAPP:-}" ] ; then
-			## An MCP server hands its adopted root session down as MDAT_SPAWN_SESSION_ID, so that id is
-			## read here too: a root session has no spawn record, and its own store names its member.
-			actingStore="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-			case "$actingStore" in
-				''|*/*|.|..) ;;
-				*)
-					## The session's home is the workspace the call came from; a call run against another workspace
-					## reads that one second. A minted root session names its member by its routine; a native root
-					## session, never minted, by the one member whose CheckList its store keeps, the rule the spawn
-					## proxy names a root session's starter by. Several CheckLists in one store name no one.
-					type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-					type AgentsToolsRoutineRootHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.decl.include"
-					## A minted root session names its member in its own folder, whether or not mint could write its run record.
-					type AgentsToolsRootSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.RootSession.decl.include"
-					AgentsToolsRootSessionMemberInto actingName "$actingStore" || :
-					for actingHome in "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" "$MMDAPP" ; do
-						[ -z "$actingName" ] || break
-						AgentsToolsSessionStoreSessionKnownIn "$actingHome" "$actingStore" || continue
-						if AgentsToolsRoutineRootHarnessInto actingRoutine "$actingStore" "$actingHome" ; then
-							actingName="${actingRoutine%%.*}"
-							break
-						fi
-						type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
-						type AgentsSessionSoleChecklistMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSoleChecklistMemberInto.decl.include"
-						AgentsSessionSoleChecklistMemberInto actingName "$actingHome" "$actingStore" || actingOne=$?
-						[ "$actingOne" != 1 ] || continue
-						break
-					done
-				;;
-			esac
-		fi
-		printf -v "$1" '%s' "$actingName"
-	}
-	AgentsToolsActingMember(){
-		local actingOut=""
-		AgentsToolsActingMemberInto actingOut
-		printf '%s' "$actingOut"
-	}
+type AgentsToolsActingMember >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMemberCheck.decl.include"
+
+if ! type AgentsToolsActingSession >/dev/null 2>&1 ; then
 	## The session this call comes from, by the rule the spawn proxy names a parent with.
 	AgentsToolsActingSession(){
 		## A root session, never minted through a spawn, names its own coworking session here
@@ -94,21 +22,6 @@ if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 		[ -n "${1:-}" ] || return 1
 		[ "$1" = "$( AgentsToolsActingSession )" ] && return 0
 		[ "$1" = "${MDAT_SESSION_ID:-}" ]
-	}
-	## A call naming another member than the spawned session it runs in is
-	## refused: rc 1 with the reason. A call from no such session keeps the name it gives.
-	AgentsToolsActingMemberCheck(){ ## named member, operation
-		local checkActing=""
-		AgentsToolsActingMemberInto checkActing
-		[ -n "$checkActing" ] && [ "$checkActing" != "$1" ] || return 0
-		## magic-coordinator acts for another member inside our own team in the comms operations it shares with the members (it did so with the coordinator's forms the names merged into).
-		if [ "$checkActing" = magic-coordinator ] ; then
-			case " slack-read slack-send-message slack-react email-send email-mark-seen jira-board-list jira-board-read jira-board-issue-search jira-sprint-list jira-sprint-issue-search jira-issue-read confluence-space-list confluence-page-read " in
-				*" $2 "*) return 0 ;;
-			esac
-		fi
-		echo "$MDSC_CMD: $2: ⛔ ERROR: this session acts as $checkActing, so it cannot act as $1 -- nothing was done: ask $1 to run it, or the session's magic-coordinator to spawn one that acts as $1.$( AgentsToolsCallerRefusalId "$checkActing" "$2" "acts as $checkActing, named $1" )" >&2
-		return 1
 	}
 fi
 

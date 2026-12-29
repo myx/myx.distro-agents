@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitRoundProbeTask.exec.include -- a bounded probe handed to the task wrapper, read only when a probe has a timeout.
+
+AgentsToolsWaitRoundProbeTask(){
+			type AgentsToolsToolTask > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include"
+			## With no session id set, the task call runs the probe in line with no bound, so this wait passes its own session id.
+			MDAT_SLACK_READ_BOUND_SECONDS="$roundReadBound" MDAT_COMMS_CACHE_ONLY="$waitCacheOnly" MDAT_COMMS_CACHE_WAIT_SECONDS="$(( roundProbeTimeout < 30 ? roundProbeTimeout : 30 ))" MDAT_COMMS_CACHE_WAIT_UNTIL="$(( sourceNow + ( roundProbeTimeout < 30 ? roundProbeTimeout : 30 ) ))" MDAT_COMMS_CACHE_STALE_OK="$roundStaleOk" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" \
+				MDAT_SPAWN_SESSION_ID="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-$waitSessionId}}}" MDAT_TOOL_TASK_NO_MESSAGE=yes \
+				AgentsToolsToolTaskCall "wait probe $roundSource" "" "$roundProbeTimeout" return "$roundFn" "$memberName" "$roundTarget" "${waitFloorOf[$roundIndex]}" "$waitDir/now.$roundIndex" "${waitAddressee% }" "$waitIncludeOwn" "$waitDir/base.$roundIndex" \
+				|| roundRc=$?
+			if [ "$agentsTaskDetached" = yes ] ; then
+				## A detached probe ends no round: it is named as unread, and the round goes on to its remaining sources.
+				waitDetachedTask="$agentsTaskHandle ($roundSource)"
+				[ "$waitOutcome" = "RECEIVED" ] || waitOutcome="TIMEOUT"
+				continue
+			fi
+			[ "$agentsTaskRc" = 0 ] || roundRc="$agentsTaskRc"
+}

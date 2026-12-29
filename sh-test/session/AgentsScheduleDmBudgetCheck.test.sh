@@ -26,6 +26,8 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 mkdir -p "$rigTmp/.local/agents/schedule" || exit 1
+mkdir -p "$rigTmp/.local/agents/cache" || exit 1
+printf 'rig-b=URIGrig-b\n' > "$rigTmp/.local/agents/cache/slack-identities.cache"
 
 rigPassCount=0
 rigFailCount=0
@@ -49,7 +51,7 @@ rigLook(){ ## budget, force, members within flags...
 	[ "${RIG_KEEP_ROSTER:-}" = yes ] || rm -rf "$rigTmp/.local/agents/schedule/dm-roster"
 	mkdir -p "$rigTmp/inflight"
 	env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SCHEDULE_DM_BUDGET_SECONDS="$lookBudget" RIG_TMP="$rigTmp" RIG_FORCE="$lookForce" RIG_MEMBERS="$*" RIG_BOT="${RIG_BOT:-}" \
-		RIG_CONVS="${RIG_CONVS:-2}" RIG_SLEEP="${RIG_SLEEP:-1}" bash -c '
+		RIG_CONVS="${RIG_CONVS:-2}" RIG_SLEEP="${RIG_SLEEP:-1}" RIG_WARN="${RIG_WARN:-}" bash -c '
 		MMDAPP="$RIG_TMP" ; export MMDAPP
 		set +e +u
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
@@ -58,6 +60,7 @@ rigLook(){ ## budget, force, members within flags...
 		AgentsToolsDispatcherScheduleTagNote(){ printf "note:%s=%s\n" "$1" "$2" >> "$RIG_TMP/notes" ; }
 		AgentsToolsSessionChatMemberId(){ printf "URIG%s\n" "$1" ; }
 		DistroAgentsTools(){
+			[ "$1" != --slack-conversations-roster ] || [ -z "$RIG_WARN" ] || printf "RIG-ROSTER-WARNING\n" >&2
 			if [ "$RIG_BOT" = yes ] ; then
 				case "$1" in
 					--slack-conversations-roster) printf "CONV|identity=bot|id=DBOT1|kind=im\n" ;;
@@ -77,8 +80,8 @@ rigLook(){ ## budget, force, members within flags...
 		}
 		agentsSchedulePassNow=1794236000
 		AgentsToolsDispatcherScheduleDmTags "$RIG_MEMBERS" "" "$RIG_FORCE"
-		printf "reads=%s\n" "$( wc -l < "$RIG_TMP/reads" 2> /dev/null | LC_ALL=C tr -d " " )"
-		printf "rosters=%s most=%s\n" "$( wc -l < "$RIG_TMP/rosters" 2> /dev/null | LC_ALL=C tr -d " " )" "$( cat "$RIG_TMP/most" 2> /dev/null )"
+		printf "reads=%s\n" "$( if [ -f "$RIG_TMP/reads" ] ; then wc -l < "$RIG_TMP/reads" | LC_ALL=C tr -d " " ; fi )"
+		printf "rosters=%s most=%s\n" "$( if [ -f "$RIG_TMP/rosters" ] ; then wc -l < "$RIG_TMP/rosters" | LC_ALL=C tr -d " " ; fi )" "$( cat "$RIG_TMP/most" 2> /dev/null )"
 		for memberName in $RIG_MEMBERS ; do
 			if [ -f "$RIG_TMP/.local/agents/schedule/dm-looked/$memberName" ] ; then stampWord=yes ; else stampWord=no ; fi
 			if [ -f "$RIG_TMP/.local/agents/schedule/dms/$memberName" ] ; then floorText="$( cat "$RIG_TMP/.local/agents/schedule/dms/$memberName" )" ; else floorText="-" ; fi
@@ -152,6 +155,10 @@ rigOut="$( RIG_KEEP_ROSTER=yes rigLook 60 no rig-a rig-b )"
 rigAssert "with rosters past their hour every conversation is still read in the look" "$( printf '%s\n' "$rigOut" | grep -c '^reads=4$' )" "1"
 rigWaited=0 ; while [ -n "$( find "$rigTmp/.local/agents/schedule/dm-roster" -name '.*.reading' 2> /dev/null )" ] && [ "$rigWaited" -lt 20 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "each roster is read again beside the look, and kept with a fresh first line" "$( for rigM in rig-a rig-b ; do head -1 "$rigTmp/.local/agents/schedule/dm-roster/$rigM" ; done | awk '$1 > 1794228800 { freshCount++ ; } END { print freshCount + 0 ; }' )" "2"
+
+## 11. A warning from the roster is shown, not swallowed by the caller.
+rigOut="$( RIG_WARN=yes rigLook 60 no rig-a )"
+rigAssert "the roster's stderr reaches the look's output" "$( printf '%s\n' "$rigOut" | grep -c '^RIG-ROSTER-WARNING$' )" "1"
 
 printf '%s: %s passed, %s failed\n' "${0##*/}" "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

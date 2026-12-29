@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitRoundDeferred.exec.include -- the source list a collect defers.
+
+AgentsToolsWaitRoundDeferred(){
+			if [ -n "$waitDeferred" ] ; then
+				local deferOne deferKept=""
+				for deferOne in $waitDeferred ; do
+					case " $deferKept" in *" $deferOne "*) ;; *) deferKept="$deferKept$deferOne " ;; esac
+				done
+				waitDeferred="$deferKept"
+			fi
+}

@@ -4,15 +4,11 @@
 
 		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 
-		## default does not remove the stored state: its floors are kept (see the floor loop below).
 
-		## The directory comes from mktemp and never from $$, because every call in one long-lived process shares one PID.
 		local waitDir waitDirWhy="" agentsWaitLost=""
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
-		## A unique name per call leaves stale directories, so the wait sweeps them on the way in, only where their wait is proven gone.
 		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 		AgentsToolsMemberWaitFolderSweep "$memberName"
-		## One working folder per member is kept in its session across Waits and held by one Wait at a time. Otherwise the wait makes its own under .local/temp.
 
 		local waitDirKept="" waitSeenBefore=""
 		if [ -n "${waitStateDir:-}" ] && [ -d "${waitStateDir%/wait}" ] && [ "$waitMode" != "once" ] ; then
@@ -40,84 +36,68 @@
 			set +e ; return 1
 		fi
 
-		## With a cut-off named, the first probe is judged against an empty baseline. With none, the first probe is the baseline.
 		local waitBaselineMode="first-probe"
 		[ -z "$waitSince" ] || waitBaselineMode="empty"
 
 		local waitStart waitSecs0 waitCallerPid waitDeadline=""
 		waitStart="$( date +%s )"
-		## The one clock of this wait is the shell's own second count, so a quiet tick starts no date process.
 		waitSecs0=$SECONDS
-		## A collect ends at its own window and follows no caller: in a thread the starting process is long gone.
 		[ -n "$waitCollect" ] || waitCallerPid=$PPID
 		[ -z "$waitTimeout" ] || waitDeadline=$(( waitStart + waitTimeout ))
 
-		## What a probe reads from is not what the baseline is taken against. With no cut-off, a source that can narrow reads from the wait's start.
 		local waitReadFloor="${waitSince:-$waitStart}"
 
-		## Sources are read shortest check interval first, sorted once before the first round: no interval changes while a wait runs.
 		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt
 		if [ -n "$waitSources" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitPlan.exec.include" || return $?
 		fi
 
-		## One floor per source, and a stored floor is never dropped. The rules that combine it with a since are in MAGIC.md.
 		local waitFloorOf=() waitFloorNew=() waitFloorsUsed="" floorIndex=0 floorStored floorStoredIndex floorStoredSource floorSameHere
 		[ "$waitMode" != "continue" ] || waitBaselineMode="stored"
-		## A collect resumes each Slack source and the tags from the pointer the session kept for it, and has no stored wait.
 		local collectKey="" collectStored
 		if [ -n "$waitCollect" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCollect.exec.include" || return $?
 		fi
-		## In the kept folder a source's own working files (now.<index>.*) move with it when its index changes.
 		if [ "$waitMode" = "default" ] && [ -z "$waitHeldSet" ] && [ -n "${waitDirKept:-}" ] && [ -n "${waitStoredSources// /}" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMove.exec.include" || return $?
 		fi
 		if [ -n "$waitSources" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloors.exec.include" || return $?
 		fi
-		## The stored baselines are taken over above; what is stored again is this wait's own.
 		[ "$waitMode" != "default" ] || [ -n "$waitHeldSet" ] || rm -f "$waitStateDir"/base.* 2> /dev/null || :
 
-		## The nap starts no process: a timed read on a fifo stands in for `sleep`, which would fork every tick.
 		local waitNapFifo="" waitNapLine="" waitNapPointer=""
 		if mkfifo "$waitDir/nap.fifo" 2> /dev/null || [ -p "$waitDir/nap.fifo" ] ; then
-			## The redirection is on the block, not on `exec`, which would keep its stderr redirect for the whole shell.
 			{ exec 6<> "$waitDir/nap.fifo" ; } 2> /dev/null && waitNapFifo="yes"
 		fi
-		## A session's wait folder is outside .local/temp, so a pointer there names its nap fifo for the writers that poke it.
 		if [ -n "$waitNapFifo" ] && [ -n "$waitSessionId" ] ; then
 			waitNapPointer="$MMDAPP/.local/temp/mdat-member-wait.$memberName/nap.run.${waitSessionId:-${waitDir##*/}}"
 			{ mkdir -p "${waitNapPointer%/*}" && printf '%s\n' "$waitDir/nap.fifo" > "$waitNapPointer" ; } 2> /dev/null || waitNapPointer=""
 		fi
 
-		## A probe that falls back to a live Slack read is bound by this base, and by the wait's deadline once read.
 		local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
 		case "$waitReadBoundBase" in ''|*[!0-9]*) waitReadBoundBase=120 ;; esac
 		local waitRound=0 waitOutcome="TIMEOUT" waitHits="" waitWakeReread=""
-		## This wait's own: a process that runs several waits never carries one wait's answer into the next.
 		local waitCacheOnly="" waitProbedDirty="" waitProbedFlushedAt=""
 		local waitProbeFailures="" waitReadAt=() waitRemindNext=0 waitProbedAt=() waitDeferred="" waitReturned="" waitPermissionErrors="" waitDetachedTask=""
-		## The TTL holds across Waits. A source is checked only once its TTL has passed since any Wait of the session last checked it.
 		local waitProbedFile="" probedSource probedAt probedIndex=0 probedLines="" probedName probedWhen
-		if [ -n "$waitStateDir" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbed.exec.include" || return $?
-		fi
-		## What the other sources of this wait read, for the floor to leave to them (AgentsToolsMemberWaitCoreCoveredSet).
+		case " ${waitSources:-} " in
+			*" tagged:"*|*" scan:"*|*" mentions:"*|*" dms:"*|*" slack:"*)
+				if [ -n "$waitStateDir" ] ; then
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbed.exec.include" || return $?
+				fi
+			;;
+		esac
 		agentsWaitCovered="?" ; agentsWaitCoverSources="$waitSources"
-		## The probe function and the TTL of a source cannot change while this wait runs, so each is resolved once.
 		local waitRoundFn=() waitRoundTtl=() waitRoundIndex=0 waitRoundSource
 		for waitRoundSource in $waitSources ; do
 			waitRoundIndex=$(( waitRoundIndex + 1 ))
 			waitRoundFn[$waitRoundIndex]="${agentsWaitProbeOf#* ${waitRoundSource%%:*}:}" ; waitRoundFn[$waitRoundIndex]="${waitRoundFn[$waitRoundIndex]%% *}"
 		done
-		## A Slack look is served from the comms cache at the age waitCacheTtl, so a Wait never re-reads a long thread whole.
 		local waitCacheTtl=1
-		## TTL 0 takes no cached thread, so the wait reads Slack itself: cache-only, it would read none.
 		case "${MDAT_SLACK_THREAD_CACHE_SECONDS:-1}" in 0) waitCacheTtl=0 waitCacheOnly="${MDAT_WAIT_CACHE_ONLY:-false}" ;; esac
 		while : ; do
 			waitRound=$(( waitRound + 1 ))
-			## A caller that is gone takes its wait with it: signal 0 asks about the starting process and forks nothing.
 			case "$waitCallerPid" in
 				''|*[!0-9]*) ;;
 				*)
@@ -129,11 +109,9 @@
 					fi
 				;;
 			esac
-			## A wait whose directory was taken from under it reads nothing any more: it ends here (AgentsToolsMemberWaitLost).
 			if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
 			local roundSource roundKind roundTarget roundFn roundQuietFrom roundQuiet roundStaleOk roundIndex=0 roundRc roundEvery roundNow sourceNow roundTtl roundSlowGap="" roundProbeTimeout="" roundReadBound="" roundSecondsLeft="" roundCacheWait roundCacheUntil roundDenial
 			roundNow=$(( waitStart + SECONDS - waitSecs0 ))
-			## One clock a round: the probes read agentsWaitRoundNow where it is set, and fork no date.
 			agentsWaitRoundNow="$roundNow"
 			if [ -n "$waitSources" ] ; then
 				type AgentsToolsMemberWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRound.decl.include"
@@ -141,41 +119,23 @@
 			fi
 			waitWakeReread=""
 			if [ -n "$waitDeferred" ] ; then
-				local deferOne deferKept=""
-				for deferOne in $waitDeferred ; do
-					case " $deferKept" in *" $deferOne "*) ;; *) deferKept="$deferKept$deferOne " ;; esac
-				done
-				waitDeferred="$deferKept"
+				type AgentsToolsWaitRoundDeferred > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRoundDeferred.exec.include" || return $?
+				AgentsToolsWaitRoundDeferred
 			fi
 			[ "$waitOutcome" != "LOST" ] || break
 			[ "$waitOutcome" != "RECEIVED" ] || break
-			## THE ROUND'S END READS THE CLOCK AS IT STANDS, never roundNow.
 			local waitNow waitRemaining waitNap
 			waitNow=$(( waitStart + SECONDS - waitSecs0 ))
-			## A wait whose bound is spent returns now, its detached probe named in the header. The next call reads on.
 			[ -z "$waitDetachedTask" ] || { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || break ; }
-			## Unbounded, a first round that read no source at all returns TIMEOUT with WAIT-NEVER-READ at once.
 			[ -n "$waitDeadline" ] || [ ${#waitReadAt[@]} -gt 0 ] || break
 
-			## The wake marker was written, so every source is read again now; past the bound that is granted once.
-			if [ -n "$waitWakeSeen" ] && { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || [ -z "${waitWakeGraced:-}" ] ; } ; then
-				[ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || waitWakeGraced=1
-				waitWakeSeen=""
-				waitWakeReread=1
-				## The re-read belongs to the round that saw the marker.
-				waitRound=$(( waitRound - 1 ))
-				local waitWakeAt=0 waitWakeSource
-				for waitWakeSource in $waitSources ; do
-					waitWakeAt=$(( waitWakeAt + 1 ))
-					waitProbedAt[$waitWakeAt]=0
-				done
-				continue
+			if [ -n "$waitWakeSeen" ] ; then
+				type AgentsToolsWaitRoundWakeReread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRoundWakeReread.exec.include" || return $?
+				AgentsToolsWaitRoundWakeReread
 			fi
-
-			## The asks this wait stands for are reminded from here, after a round that brought nothing, at most once a minute.
 			if [ "$waitNow" -ge "$waitRemindNext" ] ; then
 				waitRemindNext=$(( waitNow + 60 ))
-				if [ "${MDAT_WAIT_REMIND:-}" != "off" ] && { [ -n "$waitSessionId" ] || case " $waitSources" in *" ask:"*) true ;; *) false ;; esac ; } ; then
+				if [ "${MDAT_WAIT_REMIND:-}" != "off" ] && [ -d "$MMDAPP/.local/agents/pending" ] && { [ -n "$waitSessionId" ] || case " $waitSources" in *" ask:"*) true ;; *) false ;; esac ; } ; then
 					type AgentsToolsMemberWaitRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRemind.decl.include"
 					AgentsToolsMemberWaitRemind "$waitSessionId" "$waitSources" "$waitDir" || :
 				fi
@@ -183,36 +143,8 @@
 			if [ -n "$waitDeadline" ] && [ "$waitNow" -ge "$waitDeadline" ] ; then
 				break
 			fi
-			## The nap is the nearest pending check, never longer than the caller's own interval.
-			waitNap="$waitPoll"
-			## A wait woken by pokes naps its long fallback: the interval was not named, the nap is a fifo, and no source is one that no writer pokes.
-			if [ -n "$waitNapFifo" ] && [ "$waitBackoff" = "true" ] && [ "$waitNap" -lt "${agentsWaitIdleSeconds:-0}" ] 2> /dev/null ; then
-				case " $waitSources" in *" file:"*|*" process:"*|*" ask:"*) ;; *) waitNap="$agentsWaitIdleSeconds" ;; esac
-			fi
-			local napIndex=0 napNext="" napGap
-			for roundPlanSource in $waitSources ; do
-				napIndex=$(( napIndex + 1 ))
-				[ -n "${waitRoundTtl[$napIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl napNext "$roundPlanSource" ; waitRoundTtl[$napIndex]="$napNext" ; }
-				napNext="${waitRoundTtl[$napIndex]}"
-				case "$napNext" in ''|*[!0-9]*|0) continue ;; esac
-				napGap=$(( ${waitProbedAt[$napIndex]:-0} + napNext - waitNow ))
-				[ "$napGap" -gt 0 ] || napGap=1
-				[ "$waitNap" -le "$napGap" ] || waitNap="$napGap"
-			done
-			## THE LAST ROUND IS READ INSIDE THE BOUND.
-			if [ -n "$waitDeadline" ] ; then
-				waitRemaining=$(( waitDeadline - waitNow ))
-				if [ "$waitNap" -ge "$waitRemaining" ] ; then
-					waitNap="$waitRemaining"
-					[ "$waitNap" -le 1 ] || waitNap=$(( waitNap - 1 ))
-				fi
-			fi
-			## The only thing this process does between probes. No spin, no token, and no process.
-			if [ -n "$waitNapFifo" ] ; then
-				IFS= read -r -t "$waitNap" -u 6 waitNapLine || :
-			else
-				sleep "$waitNap"
-			fi
+			type AgentsToolsWaitRoundNap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRoundNap.exec.include" || return $?
+			AgentsToolsWaitRoundNap
 		done
 		[ -z "$waitNapFifo" ] || exec 6>&-
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitResult.exec.include"

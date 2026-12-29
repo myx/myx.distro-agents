@@ -130,6 +130,7 @@ rigSaidWorkInferred="$( rigPathCall DistroAgentsSession.fn.sh waitinferred "$rig
 rigPathCallEnv=()
 rigWorkComms="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.decl.include" "AgentsTools.MemberWaitRun.exec.include" )" || rigWorkComms="the classifier did not run"
 rigWorkChat="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionChat.decl.include" "AgentsTools.MemberWaitRun.exec.include" )" || rigWorkChat="the classifier did not run"
+rigWorkLean="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.CliService.decl.include AgentsTools.ConfigOption.decl.include AgentsTools.MemberCommsSlack.decl.include AgentsTools.SessionThreads.decl.include AgentsTools.SessionStore.decl.include AgentsTools.SessionStore.Paths.decl.include AgentsTools.MemberWaitOwed.exec.include AgentsTools.MemberWaitProbed.exec.include AgentsTools.MemberWaitCoreSeenDrop.decl.include AgentsTools.MemberWaitActivityIdle.decl.include AgentsTools.MemberWaitRemind.decl.include" "AgentsTools.MemberWaitRun.exec.include" )" || rigWorkLean="the classifier did not run"
 printf '++ . %s\n++ . %s\n' "$rigPackage/sh-lib/session/AgentsTools.SessionComms.decl.include" "$rigPackage/sh-lib/session/AgentsTools.SessionChat.decl.include" > "$rigTmp/trace.heavy"
 rigHeavyComms="$( rigClassify "$rigTmp/trace.heavy" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.decl.include" "" )" || rigHeavyComms="the classifier did not run"
 rigHeavyChat="$( rigClassify "$rigTmp/trace.heavy" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionChat.decl.include" "" )" || rigHeavyChat="the classifier did not run"
@@ -167,6 +168,8 @@ rigAssert "control: a trace within the cap reads as clean" "$( rigField "$rigSai
 rigAssert "the work-duty Wait round reached the Wait's run file, so the rows below measure a round and not a refusal" "$( rigField "$rigWorkComms" parsed-what-it-must )" "1"
 rigAssert "the work-duty Wait round does not parse AgentsTools.SessionComms.decl.include" "$( rigField "$rigWorkComms" parsed-what-it-should-not )" "0"
 rigAssert "the work-duty Wait round does not parse AgentsTools.SessionChat.decl.include" "$( rigField "$rigWorkChat" parsed-what-it-should-not )" "0"
+rigAssert "the work-duty Wait round parses only its floor pieces: no service, thread or source-store helpers, and no Owed, Probed, SeenDrop, ActivityIdle or Remind" "$( rigField "$rigWorkLean" parsed-what-it-should-not )" "0"
+rigAssert "control: that same trace reaches the Wait run file" "$( rigField "$rigWorkLean" parsed-what-it-must )" "1"
 rigAssert "control: a trace naming AgentsTools.SessionComms.decl.include and AgentsTools.SessionChat.decl.include reads each as parsed" "$( rigField "$rigHeavyComms" parsed-what-it-should-not )$( rigField "$rigHeavyChat" parsed-what-it-should-not )" "11"
 rigAssert "a member-fronted Wait sources the front door once" "$( rigLoadsOf workwait AgentsContext.FrontDoor.exec.include )" "1"
 rigAssert "an inferred-member Wait sources the front door once" "$( rigLoadsOf waitinferred AgentsContext.FrontDoor.exec.include )" "1"

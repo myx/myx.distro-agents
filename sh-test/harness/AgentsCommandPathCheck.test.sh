@@ -61,6 +61,7 @@ rigAssert "the .local scripts stand before the agents'" "$( env -i PATH="$rigPat
 	| awk -F: -v localPath="$rigOrigin/myx/myx.distro-.local/sh-scripts" -v agentsPath="$rigOrigin/myx/myx.distro-agents/sh-scripts" -f "$rigOrigin/myx/myx.distro-agents/sh-test/harness/AgentsPathEntryOrder.awk" )" yes
 rigAssert "a project command of the prepared index resolves" "$( rigResolve with RigCustom.fn.sh )" "$rigCustom"
 rigAssert "a second sourcing appends nothing"       "$( env -i PATH="$rigPath" MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigTmp/ws" bash -c '. "$1" ; one="$PATH" ; . "$1" ; [ "$one" = "$PATH" ] && printf same || printf grew' _ "$rigInclude" 2> /dev/null )" same
+rigAssert "the include adds the remote family folder when a console already holds .local" "$( env -i PATH="$rigPath:$rigOrigin/myx/myx.distro-.local/sh-scripts" MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigTmp/ws" bash -c '. "$1" ; command -v DistroRemoteTools.fn.sh 2> /dev/null || printf none' _ "$rigInclude" 2> /dev/null )" "$rigOrigin/myx/myx.distro-remote/sh-scripts/DistroRemoteTools.fn.sh"
 ## Read, not timed (the hot-path rule): a line of the include that substitutes a command, pipes, or tests a folder is a cost per call.
 ## A pipe between spaces is a pipeline; the bar of a case alternative (`a|b)`) is not one.
 rigAssert "the include starts no process and tests no folder or file" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -e '\$(' -e '`' -e ' | ' -e '\[ -' -e '\[ ! -' -e '\[\[ ' )" 0

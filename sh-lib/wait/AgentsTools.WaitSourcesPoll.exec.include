@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitSourcesPoll.exec.include -- part of the wait source setup.
+
+AgentsToolsWaitSourcesPoll(){
+	case "$waitPoll" in
+			''|*[!0-9]*)
+				echo "WAIT-RESULT: ERROR"
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-poll-interval must be a whole number of seconds, got: $waitPoll" >&2
+				set +e ; return 1
+			;;
+			*[123456789]*) ;;
+			*)
+				echo "WAIT-RESULT: ERROR"
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-poll-interval must be at least 1 second -- a zero interval is a spin, not a poll." >&2
+				set +e ; return 1
+			;;
+		esac
+}

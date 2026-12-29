@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitRepliesHelpers.decl.include -- the replies helpers a probe loads once it has own posts to read.
+
+## A value of a side file the reading awk wrote, `<key> <value>` a line, into the variable, read by the shell: no process.
+AgentsToolsMemberWaitRepliesSide(){ ## variable, side file, key
+	local sideKey sideValue sideFound=""
+	while read -r sideKey sideValue || [ -n "$sideKey" ] ; do
+		[ "$sideKey" != "$3" ] || { sideFound="$sideValue" ; break ; }
+	done 2> /dev/null < "$2"
+	printf -v "$1" '%s' "$sideFound"
+}
+
+## One due post: rc 0 looked, 1 left alone, 2 unread, 3 not cached yet; an unread one keeps its words and moves its check time.
+AgentsToolsMemberWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering file, a number for its working files
+	local lookRc=0 lookFail
+	type AgentsToolsMemberWaitRepliesLookRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRepliesLookRead.decl.include"
+	AgentsToolsMemberWaitRepliesLookRead "$@" || lookRc=$?
+	if [ "$lookRc" = "2" ] || [ "$lookRc" = "6" ] ; then
+		lookFail="$( awk -v nowEpoch="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " nowEpoch ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' <<< "$3" )"
+		[ "$lookRc" != "6" ] || lookFail="$lookFail unseen"
+		printf '%s\n' "$lookFail" >> "$4.advance"
+		[ "$lookRc" != "6" ] || lookRc=2
+	fi
+	return "$lookRc"
+}
+
+## The run's launch moment, read once, never printed: a capture would lose the variable.
+AgentsToolsMemberWaitRepliesStart(){
+	[ -z "${agentsWaitRepliesStartSeen:-}" ] || return 0
+	agentsWaitRepliesStartSeen="yes"
+	type AgentsToolsSessionStoreSessionLaunchEpochInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionLaunchEpochInto.decl.include"
+	AgentsToolsSessionStoreSessionLaunchEpochInto agentsWaitRepliesStart "${waitSessionId:-}" "${MDAT_SPAWN_LAUNCH_MARKER:-}"
+	return 0
+}
+
+
+## The replies to a post of the member, read by its own wait: the member's, and delivered by that wait.
+AgentsToolsMemberWaitRepliesChatImportReplies(){ ## member, conversation:thread of the post, the rendering file
+	local repliesSession
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	repliesSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	[ -n "$repliesSession" ] || return 0
+	AgentsToolsSessionChatImport "$repliesSession" "$2" "$3" "reply:$1" "$1"
+	return 0
+}
+
+## The include gate, named as its file.
+AgentsToolsWaitRepliesHelpers(){ : ; }

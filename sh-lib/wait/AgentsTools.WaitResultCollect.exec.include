@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitResultCollect.exec.include -- the collect result resolution.
+
+AgentsToolsWaitResultCollect(){
+			if [ "$waitOutcome" = "RECEIVED" ] || [ -n "$waitDeferred" ] ; then
+				for collectOne in $waitSources ; do
+					collectAt=$(( collectAt + 1 ))
+					case " $waitHits $waitDeferred " in *" $collectAt=$collectOne "*) collectAll="$collectAll$collectAt=$collectOne " ;; esac
+				done
+				waitHits="$collectAll"
+				waitOutcome="RECEIVED"
+			fi
+			[ -n "$waitReturned" ] || waitReturned="window"
+}

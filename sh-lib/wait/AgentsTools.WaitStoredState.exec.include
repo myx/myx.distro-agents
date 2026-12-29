@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitStoredState.exec.include -- the stored wait's state read into the wait's locals, for the modes that use it.
+
+## close names its reaction ids against the stored sources.
+if [ "$waitMode" = "continue" ] || [ "$waitMode" = "close" ] ; then
+	while IFS= read -r waitStateLine ; do
+		case "$waitStateLine" in
+			"sources: "*) waitSources="${waitStateLine#sources: }" ; waitStartSources="$waitSources" ;;
+			"addressee: "*) waitAddressee="${waitStateLine#addressee: }" ;;
+			"include-own: "*) waitIncludeOwn="${waitStateLine#include-own: }" ;;
+			"filled: "*) waitFilled="true" ;;
+			"ttl "*)
+				waitStateLine="${waitStateLine#ttl }"
+				waitTtls="$waitTtls${waitStateLine% *}=${waitStateLine##* } "
+			;;
+			"mode "*)
+				waitStateLine="${waitStateLine#mode }"
+				waitModes="$waitModes${waitStateLine% *}=${waitStateLine##* } "
+			;;
+			"floor "*)
+				waitStateLine="${waitStateLine#floor }"
+				waitFloors="$waitFloors${waitStateLine% *}=${waitStateLine##* } "
+			;;
+		esac
+	done < "$waitStateDir/state"
+fi
+## default keeps every stored floor: never dropped, only reused or replaced by an explicit since. once reads them and stores nothing.
+if [ "$waitMode" = "default" ] || [ "$waitMode" = "once" ] || [ "$waitMode" = "add" ] || [ "$waitMode" = "drop" ] ; then
+	while IFS= read -r waitStateLine ; do
+		case "$waitStateLine" in
+			"sources: "*) waitStoredSources="${waitStateLine#sources: }" ; waitStartSources="$waitStoredSources" ;;
+			"addressee: "*) waitStoredAddressee="${waitStateLine#addressee: }" ;;
+			"filled: "*) waitFilled="true" ;;
+			## Appended after the call's own, so the call's form and TTL win.
+			"ttl "*) waitStateLine="${waitStateLine#ttl }" ; waitTtls="$waitTtls${waitStateLine% *}=${waitStateLine##* } " ;;
+			"mode "*) waitStateLine="${waitStateLine#mode }" ; waitModes="$waitModes${waitStateLine% *}=${waitStateLine##* } " ;;
+			## A floor lives only for a source of the stored set: one stored for a source that left it is stale, and a source that comes back starts at the wait's start.
+			"floor "*)
+				waitStateLine="${waitStateLine#floor }"
+				case " $waitStoredSources " in
+					*" ${waitStateLine% *} "*) waitFloors="$waitFloors${waitStateLine% *}=${waitStateLine##* } " ;;
+				esac
+			;;
+		esac
+	done < "$waitStateDir/state"
+fi

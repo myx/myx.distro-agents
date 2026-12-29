@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitStoreAdded.exec.include -- part of the stored wait of a session.
+
+AgentsToolsWaitStoreAdded(){
+for storeSource in $storeStored ; do
+	case " ${waitStartSources:-} $waitSources " in *" $storeSource "*) continue ;; esac
+	waitKeepCount=$(( waitKeepCount + 1 ))
+	waitKeepList[$waitKeepCount]="$storeSource"
+	waitKeepAt[$waitKeepCount]=0
+	rm -f "$waitStateDir/base.$waitKeepCount"
+	case "$storeForms" in *$'\n'"mode $storeSource "*) storeRest="${storeForms#*$'\n'"mode $storeSource "}" ; waitModes="$waitModes$storeSource=${storeRest%%$'\n'*} " ;; esac
+	case "$storeForms" in *$'\n'"ttl $storeSource "*) storeRest="${storeForms#*$'\n'"ttl $storeSource "}" ; waitTtls="$waitTtls$storeSource=${storeRest%%$'\n'*} " ;; esac
+done
+}

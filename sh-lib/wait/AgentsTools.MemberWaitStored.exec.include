@@ -29,7 +29,6 @@ if [ "$waitMode" = "add" ] || [ "$waitMode" = "drop" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $waitModeFlag takes one or more --wait-source and nothing else, since the since, addressee and include-own of a stored wait are shared by all its sources. Nothing was changed." >&2
 		set +e ; return 1
 	fi
-	## A drop names a source and nothing else: only an add needs the since and addressee a thread source carries.
 	[ "$waitMode" != "add" ] || for editSource in $waitSources ; do
 		case "${editSource/#slack:client:/slack:}" in
 			slack:*:*:conversation) ;;
@@ -43,59 +42,15 @@ if [ "$waitMode" = "add" ] || [ "$waitMode" = "drop" ] ; then
 fi
 waitStateDir="$MMDAPP/.local/agents/sessions/$waitSessionId/wait"
 echo "# --wait-for-input: mode=$waitMode member=$memberName session=$waitSessionId" >&2
-## close names its reaction ids against the stored sources.
-if [ -f "$waitStateDir/state" ] && { [ "$waitMode" = "continue" ] || [ "$waitMode" = "close" ] ; } ; then
-	while IFS= read -r waitStateLine ; do
-		case "$waitStateLine" in
-			"sources: "*) waitSources="${waitStateLine#sources: }" ; waitStartSources="$waitSources" ;;
-			"addressee: "*) waitAddressee="${waitStateLine#addressee: }" ;;
-			"include-own: "*) waitIncludeOwn="${waitStateLine#include-own: }" ;;
-			"filled: "*) waitFilled="true" ;;
-			"ttl "*)
-				waitStateLine="${waitStateLine#ttl }"
-				waitTtls="$waitTtls${waitStateLine% *}=${waitStateLine##* } "
-			;;
-			"mode "*)
-				waitStateLine="${waitStateLine#mode }"
-				waitModes="$waitModes${waitStateLine% *}=${waitStateLine##* } "
-			;;
-			"floor "*)
-				waitStateLine="${waitStateLine#floor }"
-				waitFloors="$waitFloors${waitStateLine% *}=${waitStateLine##* } "
-			;;
-		esac
-	done < "$waitStateDir/state"
+if [ -f "$waitStateDir/state" ] ; then
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitStoredState.exec.include" || return $?
 fi
-## default keeps every stored floor: never dropped, only reused or replaced by an explicit since. once reads them and stores nothing.
-if [ -f "$waitStateDir/state" ] && case "$waitMode" in default|once|add|drop) ;; *) false ;; esac ; then
-	while IFS= read -r waitStateLine ; do
-		case "$waitStateLine" in
-			"sources: "*) waitStoredSources="${waitStateLine#sources: }" ; waitStartSources="$waitStoredSources" ;;
-			"addressee: "*) waitStoredAddressee="${waitStateLine#addressee: }" ;;
-			"filled: "*) waitFilled="true" ;;
-			## Appended after the call's own, so the call's form and TTL win.
-			"ttl "*) waitStateLine="${waitStateLine#ttl }" ; waitTtls="$waitTtls${waitStateLine% *}=${waitStateLine##* } " ;;
-			"mode "*) waitStateLine="${waitStateLine#mode }" ; waitModes="$waitModes${waitStateLine% *}=${waitStateLine##* } " ;;
-			## A floor lives only for a source of the stored set: one stored for a source that left it is stale, and a source that comes back starts at the wait's start.
-			"floor "*)
-				waitStateLine="${waitStateLine#floor }"
-				case " $waitStoredSources " in
-					*" ${waitStateLine% *} "*) waitFloors="$waitFloors${waitStateLine% *}=${waitStateLine##* } " ;;
-				esac
-			;;
-		esac
-	done < "$waitStateDir/state"
-fi
-## An edit waits on nothing, so it needs no floor of a thread.
 case "$waitMode" in add|drop|close) return 0 ;; esac
-## The session's own last post, "<channel> <ts>": the floor of a thread source with none stored.
 type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
 waitOwnPost="$( AgentsOwnPostsLast "$waitSessionId" )"
-## Its first two words only, the thread and the ts of the latest post: the rest of the line is the floor's.
 case "$waitOwnPost" in
 	*" "*" "*) waitOwnSecond="${waitOwnPost#* }" ; waitOwnPost="${waitOwnPost%% *} ${waitOwnSecond%% *}" ;;
 esac
-## The launcher's marker file, written once at launch, is the floor of a thread with no stored floor and no own post.
 if [ -n "${MDAT_SPAWN_LAUNCH_MARKER:-}" ] && [ -f "$MDAT_SPAWN_LAUNCH_MARKER" ] ; then
 	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 	AgentsToolsFileMtime waitSessionStart "$MDAT_SPAWN_LAUNCH_MARKER" || waitSessionStart=""

@@ -6,44 +6,24 @@ local waitStateTmp waitKeepList waitKeepAt waitKeepCount storeIndex storeAsk sto
 local storeLock storeAsks storeOpen="" storeNow storeNewest="" storeStored=" " storeForms=$'\n' storeStoredFilled=""
 local storeFilled="$waitFilled" storeAddressee="$waitAddressee" storeOwn="$waitIncludeOwn"
 waitKeepCount=0 ; storeIndex=0 ; storeAsk="" ; storeNewestTs="" ; storeLock="" ; storeAsks=() ; storeNow=()
-## Held, the round’s set is not the stored one: a continue stores nothing, any other call edits its own set in.
 if [ -n "$waitHeldSet" ] ; then
-	[ "$waitMode" = "default" ] || return 0
-	(
-		waitAddressee="$waitHeldAddressee" waitIncludeOwn="$waitHeldOwn"
-		[ -z "$waitReplace" ] || { waitMode=close waitSources="" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include" || exit 1 ; }
-		waitMode=add waitSources="$waitHeldSet"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include"
-	) > /dev/null
+	type AgentsToolsWaitStoreHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitStoreHeld.exec.include" || return $?
+	AgentsToolsWaitStoreHeld
 	return $?
 fi
-## What is stored is what is still open: a closed ask leaves the stored wait, and a kept source keeps its base and floor files.
 case " $waitSources" in *" ask:"*)
-	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
-	for storeSource in $waitSources ; do
-		case "$storeSource" in ask:*) AgentsToolsMemberWaitCore storeAsk "${storeSource#ask:}" ; [ ! -f "$storeAsk" ] || storeAsks+=( "$storeAsk" ) ;; esac
-	done
-	## One process names the records a wait keeps (AgentsWaitAskState.awk).
-	[ "${#storeAsks[@]}" = "0" ] || storeOpen="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitAskState.awk" "${storeAsks[@]}" 2> /dev/null )" || storeOpen=""
+	type AgentsToolsWaitStoreAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitStoreAsk.exec.include" || return $?
+	AgentsToolsWaitStoreAsk
 ;; esac
-## The state is read and written back under the lock --sources-add takes too, so an add never lands between the read and the rename; a lock not had in ten seconds is written without.
 type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 AgentsToolsLocalLockTakeInto storeLock "wait-state-$waitSessionId" 10 || echo "# NOTE: the lock of the stored wait of session $waitSessionId was not had in ten seconds, so it is written without." >&2
-## The state as it stands now holds the edits made while this round ran.
 if [ -f "$waitStateDir/state" ] ; then
-	while IFS= read -r storeLine ; do
-		case "$storeLine" in
-			"sources:"*) storeStored=" ${storeLine#sources:} " ;;
-			"filled: "*) storeStoredFilled="true" ;;
-			"mode "*|"ttl "*|"floor "*) storeForms="$storeForms$storeLine"$'\n' ;;
-		esac
-	done < "$waitStateDir/state"
+	type AgentsToolsWaitStoreStateRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitStoreStateRead.exec.include" || return $?
+	AgentsToolsWaitStoreStateRead
 fi
-## A reset made since the round began stays a reset.
 [ -n "$storeStoredFilled" ] || [ -z "${waitStartFilled:-}" ] || { storeFilled="" storeAddressee="" storeOwn="false" ; }
 for storeSource in $waitSources ; do
 	storeIndex=$(( storeIndex + 1 ))
-	## A source of the round's start that the state no longer holds was dropped since.
 	case " ${waitStartSources:-} " in
 		*" $storeSource "*)
 			case "$storeSource:$storeStored" in chat:*|replies:*|*" $storeSource "*) ;; *) continue ;; esac
@@ -54,7 +34,6 @@ for storeSource in $waitSources ; do
 			AgentsToolsMemberWaitCore storeAsk "${storeSource#ask:}"
 			case $'\n'"$storeOpen"$'\n' in
 				*$'\n'"$storeAsk"$'\n'*) ;;
-				## A closed ask the caller named is stored with its own base, so a later call naming it again stays quiet.
 				*) case " $waitNamedSources " in *" $storeSource "*) ;; *) continue ;; esac ;;
 			esac
 		;;
@@ -63,17 +42,10 @@ for storeSource in $waitSources ; do
 	waitKeepList[$waitKeepCount]="$storeSource"
 	waitKeepAt[$waitKeepCount]="$storeIndex"
 done
-## A source added since is kept with its forms and with no base: the round's own set was read before it.
-for storeSource in $storeStored ; do
-	case " ${waitStartSources:-} $waitSources " in *" $storeSource "*) continue ;; esac
-	waitKeepCount=$(( waitKeepCount + 1 ))
-	waitKeepList[$waitKeepCount]="$storeSource"
-	waitKeepAt[$waitKeepCount]=0
-	rm -f "$waitStateDir/base.$waitKeepCount"
-	case "$storeForms" in *$'\n'"mode $storeSource "*) storeRest="${storeForms#*$'\n'"mode $storeSource "}" ; waitModes="$waitModes$storeSource=${storeRest%%$'\n'*} " ;; esac
-	case "$storeForms" in *$'\n'"ttl $storeSource "*) storeRest="${storeForms#*$'\n'"ttl $storeSource "}" ; waitTtls="$waitTtls$storeSource=${storeRest%%$'\n'*} " ;; esac
-done
-## One process gives the newest ts of every rendering that keeps a floor by it; a partial one moves no floor.
+case "$storeStored" in *[![:space:]]*)
+	type AgentsToolsWaitStoreAdded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitStoreAdded.exec.include" || return $?
+	AgentsToolsWaitStoreAdded
+;; esac
 for (( storeIndex = 1 ; storeIndex <= waitKeepCount ; storeIndex++ )) ; do
 	case "${waitKeepList[$storeIndex]}" in tagged:*|dms:*|mentions:*) [ ! -f "$waitDir/now.${waitKeepAt[$storeIndex]}" ] || [ -e "$waitDir/now.${waitKeepAt[$storeIndex]}.partial" ] || storeNow+=( "$waitDir/now.${waitKeepAt[$storeIndex]}" ) ;; esac
 done
@@ -99,38 +71,13 @@ mkdir -p "$waitStateDir" && waitStateTmp="$( mktemp "$waitStateDir/state.XXXXXX"
 		storeIndex=$(( storeIndex + 1 ))
 		storeSource="${waitKeepList[$storeIndex]}"
 		case "$storeSource" in
-			slack:*)
-				## A source added mid-round keeps the floor its add stored.
-				if [ "${waitKeepAt[$storeIndex]}" != "0" ] ; then
-					echo "floor $storeSource ${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}"
-				else
-					case "$storeForms" in *$'\n'"floor $storeSource "*) storeRest="${storeForms#*$'\n'"floor $storeSource "}" ; echo "floor $storeSource ${storeRest%%$'\n'*}" ;; esac
-				fi
-			;;
-			## A tag, a DM and a mention keep their floor here too, or each call starts at its own start.
-			tagged:*|dms:*|mentions:*)
-				## A partial rendering handed over is the next Wait's baseline: with no floor moved, the same text is no arrival again.
-				[ ! -e "$waitDir/now.${waitKeepAt[$storeIndex]}.partial" ] || case " $waitHits" in *" ${waitKeepAt[$storeIndex]}=$storeSource "*) AgentsToolsMemberWaitCopy "$waitDir/now.${waitKeepAt[$storeIndex]}" "$waitStateDir/base.$storeIndex" ;; esac
-				storeNewestTs=""
-				case "$storeNewest" in
-					*$'\n'"$waitDir/now.${waitKeepAt[$storeIndex]}"$'\t'*)
-						storeNewestTs="${storeNewest#*$'\n'"$waitDir/now.${waitKeepAt[$storeIndex]}"$'\t'}" ; storeNewestTs="${storeNewestTs%%$'\n'*}"
-					;;
-				esac
-				echo "floor $storeSource ${storeNewestTs:-${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}}"
-			;;
-			## The replies keep their words in the record of the run's own posts, the chat file's reader in its pointers, not here.
 			replies:*|chat:*) ;;
 			*)
-				if [ -f "$waitDir/now.${waitKeepAt[$storeIndex]}" ] ; then
-					AgentsToolsMemberWaitCopy "$waitDir/now.${waitKeepAt[$storeIndex]}" "$waitStateDir/base.$storeIndex"
-				elif [ -f "$waitDir/base.${waitKeepAt[$storeIndex]}" ] ; then
-					AgentsToolsMemberWaitCopy "$waitDir/base.${waitKeepAt[$storeIndex]}" "$waitStateDir/base.$storeIndex"
-				fi
+				type AgentsToolsWaitStoreSource > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitStoreSource.exec.include" || return $?
+				AgentsToolsWaitStoreSource
 			;;
 		esac
 	done
-	## A floor lives only for a source of the set stored above: none of a source that is not in it is written again.
 } > "$waitStateTmp" && mv -f "$waitStateTmp" "$waitStateDir/state" || {
 	rm -f "$waitStateTmp"
 	AgentsToolsLocalLockGive "$storeLock"

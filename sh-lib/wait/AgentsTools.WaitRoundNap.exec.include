@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitRoundNap.exec.include -- the nap of a wait and the next check time, for a round that waits on.
+
+AgentsToolsWaitRoundNap(){
+			## The nap is the nearest pending check, never longer than the caller's own interval.
+			waitNap="$waitPoll"
+			## A wait woken by pokes naps its long fallback: the interval was not named, the nap is a fifo, and no source is one that no writer pokes.
+			if [ -n "$waitNapFifo" ] && [ "$waitBackoff" = "true" ] && [ "$waitNap" -lt "${agentsWaitIdleSeconds:-0}" ] 2> /dev/null ; then
+				case " $waitSources" in *" file:"*|*" process:"*|*" ask:"*) ;; *) waitNap="$agentsWaitIdleSeconds" ;; esac
+			fi
+			local napIndex=0 napNext="" napGap
+			for roundPlanSource in $waitSources ; do
+				napIndex=$(( napIndex + 1 ))
+				[ -n "${waitRoundTtl[$napIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl napNext "$roundPlanSource" ; waitRoundTtl[$napIndex]="$napNext" ; }
+				napNext="${waitRoundTtl[$napIndex]}"
+				case "$napNext" in ''|*[!0-9]*|0) continue ;; esac
+				napGap=$(( ${waitProbedAt[$napIndex]:-0} + napNext - waitNow ))
+				[ "$napGap" -gt 0 ] || napGap=1
+				[ "$waitNap" -le "$napGap" ] || waitNap="$napGap"
+			done
+			## THE LAST ROUND IS READ INSIDE THE BOUND.
+			if [ -n "$waitDeadline" ] ; then
+				waitRemaining=$(( waitDeadline - waitNow ))
+				if [ "$waitNap" -ge "$waitRemaining" ] ; then
+					waitNap="$waitRemaining"
+					[ "$waitNap" -le 1 ] || waitNap=$(( waitNap - 1 ))
+				fi
+			fi
+			## The only thing this process does between probes. No spin, no token, and no process.
+			if [ -n "$waitNapFifo" ] ; then
+				IFS= read -r -t "$waitNap" -u 6 waitNapLine || :
+			else
+				sleep "$waitNap"
+			fi
+}

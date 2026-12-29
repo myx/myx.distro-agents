@@ -2,26 +2,16 @@
 
 ## AgentsTools.MemberWait.decl.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "Harness tools". A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
 
-## The kinds this build carries, one word per adapter, in the order they are offered to a caller.
 agentsWaitSourceKinds="slack file inbox inquiries board ask replies chat checklist scan tagged dms mentions process wake"
 agentsWaitKindEvery="slack:1 file:1 inbox:1 inquiries:1 board:1 ask:1 replies:1 chat:1 checklist:1 scan:1 tagged:1 dms:1 mentions:1 process:1 wake:1"
-## The probe function of each kind, read by two expansions where it is used: `x="${agentsWaitProbeOf#* <kind>:}" ; x="${x%% *}"`.
 agentsWaitProbeOf=" slack:AgentsToolsMemberWaitSlack file:AgentsToolsMemberWaitLocal inbox:AgentsToolsMemberWaitLocalInbox inquiries:AgentsToolsMemberWaitLocalInquiries board:AgentsToolsMemberWaitLocalBoard ask:AgentsToolsMemberWaitAsk replies:AgentsToolsMemberWaitReplies chat:AgentsToolsMemberWaitChat checklist:AgentsToolsMemberWaitLocalChecklist scan:AgentsToolsMemberWaitChatProbeScan tagged:AgentsToolsMemberWaitMentionsProbeTagged dms:AgentsToolsMemberWaitDms mentions:AgentsToolsMemberWaitMentions process:AgentsToolsMemberWaitLocalProcess wake:AgentsToolsMemberWaitLocalWake "
-## The tick and the slow look: local sources are read every second, and sources that cost a request are read on the slow gap.
 agentsWaitKindLocal="file inbox inquiries board process chat replies checklist wake"
-## The local kinds minus chat and replies, which still make a real Slack call and need the bound wrapper.
 agentsWaitKindUnbounded="file inbox inquiries board process checklist wake"
-## The seconds of the tick, when no interval was named: an arrival in a local source is woken on within it.
 agentsWaitTickSeconds=10
-## The nap of a poke-woken wait with no interval named and no file source.
 agentsWaitIdleSeconds="${MDAT_WAIT_IDLE_SECONDS:-30}"
-## Kinds whose rendering holds arrivals only start from an empty baseline, so an arrival already there returns at once.
 agentsWaitKindEmptyBaseline="ask replies chat scan tagged dms mentions inbox inquiries"
-## The kinds of the floor every wait holds, the session's own replies and chat: delivered ahead of every other source of a return.
 agentsWaitKindFloor="replies chat"
-## Kinds whose rendering is a list of arrivals from a floor, so an item taken away is no arrival.
 agentsWaitKindArrivalsOnly="inbox inquiries"
-## How far a floor may lead this host's clock, in seconds. A floor further ahead is refused before anything is waited on.
 agentsWaitFloorAhead=300
 
 AgentsToolsMemberWait(){
@@ -34,7 +24,6 @@ AgentsToolsMemberWait(){
 	return 0
 }
 
-## Two renderings hold the same bytes, rc 0 when they do, read by builtin in place of a cmp process a tick.
 AgentsToolsMemberWaitSameFile(){ ## a, b
 	local sameA="" sameB=""
 	IFS= read -r -d '' sameA < "$1" 2> /dev/null || :
@@ -42,17 +31,14 @@ AgentsToolsMemberWaitSameFile(){ ## a, b
 	[ "$sameA" = "$sameB" ]
 }
 
-## A file is copied only where the copy differs, so a quiet call writes no baseline. rc as cp's.
 AgentsToolsMemberWaitCopy(){ ## from, to
 	[ -f "$2" ] && AgentsToolsMemberWaitSameFile "$1" "$2" && return 0
 	cp "$1" "$2"
 }
 
-## The working directory of a wait and whose it is: stale ones of the member are swept by owner, never by age.
 AgentsToolsMemberWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for the record (agentsWaitFolderShell)
 	local sweepDir sweepOwner sweepHere="" sweepSelf="" sweepBegan sweepNow="" sweepAged sweepList="" sweepPids sweepLine
 	agentsWaitFolderShell=""
-	## This shell's own process: `$$` at the top of the process, else the parent of a child, as `$$` names no subshell.
 	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then sweepSelf="$$" ; else sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || : ; fi
 	case "$sweepSelf" in ''|*[!0-9]*) return 0 ;; esac
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
@@ -72,7 +58,6 @@ AgentsToolsMemberWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <
 		[ "${sweepOwner%%$'\t'*}" = "$sweepHere" ] || continue
 		sweepList="$sweepList${sweepOwner#*$'\t'}"$'\t'"$sweepDir"$'\n'
 	done
-	## The pids of the list and this shell's own, and this shell's line of their reading, by the shell itself.
 	sweepPids="$sweepSelf"
 	while IFS= read -r sweepLine ; do [ -z "$sweepLine" ] || sweepPids="$sweepPids"$'\n'"${sweepLine%% *}" ; done <<< "$sweepList"
 	sweepBegan="$( printf '%s\n' "$sweepPids" | AgentsToolsRunProcessesBegan )" || :
@@ -86,12 +71,10 @@ AgentsToolsMemberWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <
 	return 0
 }
 
-## The end of a Wait's folder: a kept one only lets its hold go, one of its own under .local/temp goes whole. Run in the wait's scope.
 AgentsToolsMemberWaitFolderEnd(){
 	[ -z "${waitNapPointer:-}" ] || rm -f "$waitNapPointer" 2> /dev/null
 	if [ -n "${waitDirKept:-}" ] ; then
 		rm -f "$waitStateDir/work.$memberName/.held" 2> /dev/null
-	## A probe detached at the bound still writes into this directory, so the detached task cleans up once it ends.
 	elif [ -z "${waitDetachedTask:-}" ] ; then
 		rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$memberName.${waitDir##*.}" 2> /dev/null
 	fi

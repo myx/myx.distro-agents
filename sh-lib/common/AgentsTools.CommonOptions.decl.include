@@ -4,13 +4,10 @@
 
 agentsCommonOptions=" --team-member --session-id --spawn-id --select-workspace --tooling-origin "
 
-## The member a call acts as: the spawned session's member, else user-<account>. Nothing for no account (a console with USER empty).
 AgentsToolsCommonOptions(){
 	local teamActing teamAccount
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	teamActing="$( AgentsToolsActingMember )"
-	## A root session, never minted through a spawn, names itself here: no tooling
-	## file read this before, so it fell to user-<account> even where it was a real member.
 	[ -n "$teamActing" ] || teamActing="${MDAT_TEAM_MEMBER:-}"
 	if [ -n "$teamActing" ] ; then printf '%s' "$teamActing" ; return 0 ; fi
 	teamAccount="$( AgentsToolsConsoleAccount )" || return 0
@@ -18,18 +15,13 @@ AgentsToolsCommonOptions(){
 	printf 'user-%s' "$teamAccount"
 }
 
-## The entry of a tool's main, when the options are in the way: --team-member etc. consumed, the member placed, the context set, the call made again.
-## AgentsToolsCommonOptionsCommonRun <main function> <tool script> "$@"; the caller returns its result.
 AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, arguments...
 	local runFn="$1" runScript="$2" runOp="$3" runActing runMember="" runSession="" runSpawn="" runWs="" runOrigin="" runName runFirst runHere runRootSession runSelectTarget
 	local runGivenMember="" runGivenSession="" runGivenSpawn="" runGivenWs="" runGivenOrigin="" runRest=() runIsFirst=no agentsCommonPlaced=no runBrought="" runWsAbs="" runOriginAbs="" agentsCommonFronted=1 agentsCommonNeeds agentsCommonFirst
 	shift 3
-	## The run of options after the operation word. A call that gives none parses neither its reading nor its checks.
 	[ $# -eq 0 ] || case "$agentsCommonOptions" in *" $1 "*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonParse.exec.include" || return 1 ;; esac
 	runRest=( "$@" )
 
-	## REQUIRED WHERE THE CONTEXT DOES NOT HOLD IT: an operation whose syntax writes a common option unbracketed needs its value, from the option or from its variable;
-	## with neither, the call is refused naming the option, and never runs with an empty value.
 	type AgentsCommonSyntax > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.decl.include"
 	AgentsCommonSyntax "$runScript" "$runOp"
 	for runName in --team-member --session-id --spawn-id ; do
@@ -53,15 +45,10 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 				echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: needs --team-member: no MDAT_SPAWN_AGENT in this context and no account (USER) -- nothing was done" >&2
 				return 1
 			fi
-			## The harness Wait alone still names this same member first: that word is the member, not an argument of the operation.
 			[ "$runOp" != --wait-for-input ] || [ "$runFirst" != "$runMember" ] || runRest=( "${runRest[@]:1}" )
-			## agentsCommonPlaced tells the operation that its first word is this placed member, so it shifts that word and no other.
 			runRest=( "$runMember" ${runRest[@]+"${runRest[@]}"} )
 			agentsCommonPlaced=yes
 			type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
-			## NOTHING CARRIES THE MEMBER'S FOLDER: the bring answers whether the member can be brought at all and
-			## which of its settings are read elsewhere; the call goes on here, and each reader of its folder resolves that folder
-			## from the member registries at its own entry.
 			runBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$runMember" "$runOp" )" || return 1
 			[ -z "$runBrought" ] || { type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceSettingsBorrowedSay "$runMember" "$runOp" "${runBrought#*$'\t'}" ; }
 		fi
@@ -69,7 +56,6 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 		if [ -n "$runActing" ] ; then
 			AgentsToolsActingMemberCheck "$runGivenMember" "${runOp#--}" || return 1
 		else
-			## The console answers as user-<account>, never as a member it names: its own default, or nothing.
 			runMember="$( AgentsToolsCommonOptions )"
 			if [ "$runGivenMember" != "$runMember" ] ; then
 				echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this is the console, which answers as ${runMember:-user-<account>} and never as another member, and --team-member names $runGivenMember -- nothing was done" >&2
@@ -78,9 +64,7 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 		fi
 	fi
 
-	## Nothing given and nothing placed: the call goes on as it was, in the caller (rc 9).
 	[ -n "$runGivenMember$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] || [ "$agentsCommonPlaced" = yes ] || return 9
-	## Only a member placed, or a member named that changes no environment: the call is made again in place.
 	if [ -z "$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] ; then
 		"$runFn" "$runOp" ${runRest[@]+"${runRest[@]}"}
 		return $?

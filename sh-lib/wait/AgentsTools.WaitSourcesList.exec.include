@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitSourcesList.exec.include -- part of the wait source setup.
+
+AgentsToolsWaitSourcesList(){
+			echo "WAIT-RESULT: RECEIVED"
+			echo "# input source kinds this build carries:"
+			type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+			local listKind listFn
+			for listKind in $agentsWaitSourceKinds ; do
+				listFn="${agentsWaitProbeOf#* $listKind:}" ; printf '%s\t%s\n' "$listKind" "${listFn%% *}"
+			done
+			return 0
+}

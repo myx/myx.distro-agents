@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitResultReceived.exec.include -- the settle and lost-hit check of a received result.
+
+AgentsToolsWaitResultReceived(){
+			case " $waitHits" in *"=slack:"*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSettle.exec.include" || return $? ;; esac
+			for waitLostHit in $waitHits ; do
+				AgentsToolsMemberWaitCoreOwnFile "$waitDir/now.${waitLostHit%%=*}" || { waitOutcome="LOST" ; break ; }
+			done
+}

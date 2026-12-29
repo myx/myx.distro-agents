@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
 ## Where a member of another workspace is set up, and whether it can be brought into the one this call runs from. Split from
-## AgentsTools.MemberWorkspace.decl.include: every member-first call brings its member, and parses nothing of the switch or the borrowed settings.
 
 AgentsToolsMemberWorkspaceSkillsetBring(){ ## member, operation
 	local bringWorkspace bringRoot
@@ -36,8 +35,6 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 	resolveRows="${resolveRows#*$'\n'}"
 	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${BASH_SOURCE%/*}/../../../..}/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 	resolveTracked="$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig )"
-	## A workspace this machine knows by the tooling's own record is tracked too: the places API lists what a person registered, and a
-	## workspace an invited member came from is often known only there.
 	resolveTracked="$resolveTracked"$'\n'"$( awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null )"
 	resolveHome="$( awk -F'\t' -v memberName="$resolveMember" '$1 == memberName { print $2 ; exit ; }' "${HOME:-}/.agents/magic-team/member-homes.registry" 2> /dev/null )" || :
 	for resolveWanted in home source-symlink any ; do
@@ -47,7 +44,6 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 				home) [ -n "$resolveHome" ] && [ "$resolveRoot" = "$resolveHome" ] || continue ;;
 				source-symlink) [ "$resolveKind" = "source-symlink" ] || continue ;;
 			esac
-			## Only a known workspace is switched to.
 			case $'\n'"$resolveTracked"$'\n' in
 				*$'\n'"$resolveRoot"$'\n'*) resolvePath="$resolveRoot" ; break ;;
 			esac

@@ -1,13 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-## AgentsTools.SessionPause.decl.include -- the paused state of a session or of one run: the flag, the one question
-## every pause point asks, and the end that removes it. Sourced, never run. Functions only.
-## The flag is `paused` in `sessions/<id>/`, holding `<when> <by>`; the folder is the session's or one run's.
-## MAGIC.md, "A session or a run is paused", states what holds it and where the points ask.
-##
 
-## rc 0 while the named run, or the session it belongs to, is paused.
 AgentsToolsSessionPause(){ ## run id, session id (may be empty)
 	local pauseRun="${1:-}" pauseSession="${2:-}"
 	[ -n "${MMDAPP:-}" ] || return 1
@@ -20,14 +14,10 @@ AgentsToolsSessionPause(){ ## run id, session id (may be empty)
 	return 1
 }
 
-## The pause of this process's own run or of the session it joined: one call for a pause point, so no point restates
-## which two ids are asked. Both arguments are the harness's own where the caller names none.
 AgentsToolsSessionPauseOwn(){ ## the run's id (may be empty), the session's id (may be empty)
 	AgentsToolsSessionPause "${1:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}" "${2:-${MDAT_SESSION_ID:-}}"
 }
 
-## Waits while the pause stands, a check every 5 seconds. The one loop, so each pause point is a call and no point
-## carries a copy of the flag's path.
 AgentsToolsSessionPauseWait(){ ## the run's id (may be empty), the session's id (may be empty)
 	while AgentsToolsSessionPauseOwn "${1:-}" "${2:-}" ; do sleep 5 ; done
 }

@@ -4,13 +4,12 @@ case "$1" in
 
 	## The member stub and its implementation, one arm: a wait runs under the named member's own credentials.
 	--wait-for-input|--intern-op-wait-for-input)
-		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMemberCheck.decl.include"
 		if [ "$1" = --wait-for-input ] && [ -n "${2:-}" ] && ! AgentsToolsActingMemberCheck "$2" wait-for-input ; then
 			echo "WAIT-RESULT: ERROR"
 			set +e ; return 1
 		fi
 		shift
-		## A wait is held at its START, so a paused run reads nothing of its sources while it holds.
 		type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
 		AgentsToolsSessionPauseWait
 		memberName="$1"
@@ -33,7 +32,6 @@ case "$1" in
 			set +e ; return 1
 		}
 
-		## A run holding its routine's lock keeps it while it waits: its own record, at its exact path, says so.
 		waitLockRecord=""
 		case "${MDAT_SPAWN_SESSION_ID:-}" in ''|*/*|.|..) ;; *)
 			waitLockRecord="${MDAT_SPAWN_SANDBOX_ROOT:-}/$MDAT_SPAWN_SESSION_ID.spawn.md"
@@ -49,14 +47,12 @@ case "$1" in
 			waitHadOptions=yes
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitOptions.exec.include" || return $?
 		fi
-		## A --wait-timeout that names the window itself says nothing new and is taken (the work-duty scan passes both); another bound is refused.
 		if [ -n "$waitCollect" ] && { [ -n "$waitMode" ] || { [ -n "$waitTimeout" ] && [ "$waitTimeout" != "$waitCollect" ] ; } ; } ; then
 			echo "WAIT-RESULT: ERROR"
 			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-collect is a call of its own: the window is its bound, and the floors it resumes from are the pointers of the session (session.chat.pointers), not a stored wait. It takes no mode, and no --wait-timeout other than its own window. Nothing was waited on." >&2
 			set +e ; return 1
 		fi
 		[ -z "$waitCollect" ] || waitTimeout="$waitCollect"
-		## Only a Slack source has a short and a full form in this build: the one kind whose messages are text a person wrote.
 		for modeOne in $waitModes ; do
 			case "${modeOne%=*}" in
 				slack:*) ;;
@@ -68,7 +64,6 @@ case "$1" in
 			esac
 		done
 
-		## A bare wait with no session source, held source or poll interval watches nothing: load none of the source or probe machinery.
 		if [ -z "$waitHadOptions" ] && [ -z "${MDAT_SESSION_ID:-}${harnessSessionId:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}${MDAT_SESSION_THREAD:-}${MDAT_CONVERSATION_THREADS:-}${MDAT_WAIT_POLL_SECONDS:-}" ] && [ ! -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEmpty.exec.include"
 			return $?

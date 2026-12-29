@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitResultCollectPointer.exec.include -- the collect floor of a Slack source it did not read.
+
+AgentsToolsWaitResultCollectPointer(){
+		if [ -n "$waitCollect" ] && [ -n "$collectKey" ] && [ -n "$waitProbeFailures$waitNeverRead" ] ; then
+			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+			for owedSource in $waitSources ; do
+				case "$owedSource" in slack:*|tagged:*|dms:*) ;; *) continue ;; esac
+				case "$waitProbeFailures$waitNeverRead" in *"[$owedSource]"*) ;; *) continue ;; esac
+					AgentsToolsSessionChatPointerInto collectStored "$collectKey" "collect:$memberName:$owedSource" 2> /dev/null \
+						|| AgentsToolsSessionChatPointerSet "$collectKey" "collect:$memberName:$owedSource" "$waitStart.000000" || :
+			done
+		fi
+}

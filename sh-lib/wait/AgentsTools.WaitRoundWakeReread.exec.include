@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitRoundWakeReread.exec.include -- a wake marker is taken as read and every source is read again.
+
+AgentsToolsWaitRoundWakeReread(){
+			## The wake marker was written, so every source is read again now; past the bound that is granted once.
+			if [ -n "$waitWakeSeen" ] && { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || [ -z "${waitWakeGraced:-}" ] ; } ; then
+				[ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || waitWakeGraced=1
+				waitWakeSeen=""
+				waitWakeReread=1
+				## The re-read belongs to the round that saw the marker.
+				waitRound=$(( waitRound - 1 ))
+				local waitWakeAt=0 waitWakeSource
+				for waitWakeSource in $waitSources ; do
+					waitWakeAt=$(( waitWakeAt + 1 ))
+					waitProbedAt[$waitWakeAt]=0
+				done
+				continue
+			fi
+
+}

@@ -154,6 +154,16 @@ rigAssert "TaskStop of the founder, through its dispatch item: its process is en
 	"$( rigEnded "$rigFa" && echo stopped || echo runs ):$( rigThreadIs fa-run "$rigThreadA" )" "stopped:alive:holds:0"
 rigAssert "control: both stops were made and said so" "$( grep -c -e 'STOPPED' -e 'TERM was sent' "$rigTmp/stop-pa.out" "$rigTmp/stop-fa.out" | awk -F: '$NF >= 1 { saidCount++ ; } END { print saidCount + 0 ; }' )" "2"
 
+## A root session is spawned by nothing, so it names no MDAT_SPAWN_AGENT: its served TaskStop is its member's, never the console person's.
+rigReportsTo=keeper-rig
+rigRec ra-run ra-run keeper-myx ; rigStand ra-run ; rigRa="$rigStandPid"
+rigReportsTo=""
+printf '%s\n' '{"task_id":"ra-run"}' > "$rigTmp/stop.args"
+rigCall bash -c 'exec bash "$0" --intern-tool TaskStop < "$1"' "$rigHarness" "$rigTmp/stop.args" > "$rigTmp/stop-ra.out" 2>&1
+rigWaitFor 20 rigEnded "$rigRa"
+rigAssert "TaskStop served to a root session stops a run that reports to another member, as magic-coordinator, and asks nobody" \
+	"$( rigEnded "$rigRa" && echo stopped || echo runs ):$( LC_ALL=C grep -c -F -- 'does not hold the authority' "$rigTmp/stop-ra.out" ):$( [ -e "$rigTmp/curl.calls" ] && echo asked || echo none )" "stopped:0:none"
+
 echo "-- 2. a kill from the console leaves the control thread of the session alive --"
 rigRec fb-run fb-run keeper-rig ; rigStand fb-run ; rigFb="$rigStandPid"
 rigRec pb-run fb-run keeper-myx ; rigStand pb-run ; rigPb="$rigStandPid"

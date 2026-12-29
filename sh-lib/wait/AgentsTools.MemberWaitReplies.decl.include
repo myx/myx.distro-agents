@@ -2,11 +2,8 @@
 
 ## AgentsTools.MemberWaitReplies.decl.include -- the probe of the replies to the run's own posts, for --wait-for-input.
 
-## `replies:<session id>`, a plain Wait's floor: every post the run made, from sessions/<id>/last-own-post.
-## A thread post is watched in its thread; a top post also its conversation until ten siblings. A look is stored only once returned.
 agentsWaitRepliesSiblings=10
 
-## Accounts that react for the team: such a reaction alone is no input. Read once a process.
 AgentsToolsMemberWaitRepliesOursReactIds(){
 	if [ -z "${agentsWaitOursReactIds+set}" ] ; then
 		agentsWaitOursReactIds=""
@@ -19,40 +16,8 @@ AgentsToolsMemberWaitRepliesOursReactIds(){
 	printf '%s' "${agentsWaitOursReactIds% }"
 }
 
-## A value of a side file the reading awk wrote, `<key> <value>` a line, into the variable, read by the shell: no process.
-AgentsToolsMemberWaitRepliesSide(){ ## variable, side file, key
-	local sideKey sideValue sideFound=""
-	while read -r sideKey sideValue || [ -n "$sideKey" ] ; do
-		[ "$sideKey" != "$3" ] || { sideFound="$sideValue" ; break ; }
-	done 2> /dev/null < "$2"
-	printf -v "$1" '%s' "$sideFound"
-}
-
-## One due post: rc 0 looked, 1 left alone, 2 unread, 3 not cached yet; an unread one keeps its words and moves its check time.
-AgentsToolsMemberWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering file, a number for its working files
-	local lookRc=0 lookFail
-	type AgentsToolsMemberWaitRepliesLookRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRepliesLookRead.decl.include"
-	AgentsToolsMemberWaitRepliesLookRead "$@" || lookRc=$?
-	if [ "$lookRc" = "2" ] || [ "$lookRc" = "6" ] ; then
-		lookFail="$( awk -v nowEpoch="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " nowEpoch ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' <<< "$3" )"
-		[ "$lookRc" != "6" ] || lookFail="$lookFail unseen"
-		printf '%s\n' "$lookFail" >> "$4.advance"
-		[ "$lookRc" != "6" ] || lookRc=2
-	fi
-	return "$lookRc"
-}
-
-## The run's launch moment, read once, never printed: a capture would lose the variable.
-AgentsToolsMemberWaitRepliesStart(){
-	[ -z "${agentsWaitRepliesStartSeen:-}" ] || return 0
-	agentsWaitRepliesStartSeen="yes"
-	type AgentsToolsSessionStoreSessionLaunchEpochInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionLaunchEpochInto.decl.include"
-	AgentsToolsSessionStoreSessionLaunchEpochInto agentsWaitRepliesStart "${waitSessionId:-}" "${MDAT_SPAWN_LAUNCH_MARKER:-}"
-	return 0
-}
 
 
-## Every due post, longest due first; unreadable only where every look failed.
 AgentsToolsMemberWaitReplies(){
 	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeStart probeAttempted=0 probeFailed=0 probeRc probeTake probeWatched probeLines=() probeInfo probeOrder probeCovered=" "
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
@@ -62,16 +27,13 @@ AgentsToolsMemberWaitReplies(){
 	AgentsToolsBareName "$probeSession" "<session-id>" replies > /dev/null 2>&1 || return 2
 	type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
 	AgentsToolsOwnPosts "$probeSession" || return 0
-	## The round's own moment where there is one: no date process per tick.
+	type AgentsToolsWaitRepliesHelpers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WaitRepliesHelpers.decl.include"
 	probeNow="${roundNow:-}"
 	case "$probeNow" in ''|*[!0-9]*) probeNow="$( date +%s )" ;; esac
 	while IFS= read -r probeLine ; do
 		[ -z "$probeLine" ] || { probeCount=$(( probeCount + 1 )) ; probeLines[$probeCount]="$probeLine" ; }
 	done <<< "$( AgentsOwnPostsLines "$probeSession" )"
-	## Every post is watched, three looks a round, ordered by due moment, never dropped for age or count.
 	probeTake="${agentsWaitRepliesWatched:-3}"
-	## Posts not due take no place of the three; a post another line of its thread covers is passed over, a top post never.
-	## One awk gives both: covered indexes, then the order.
 	probeInfo="$( printf '%s\n' "${probeLines[@]}" | LC_ALL=C awk -v nowEpoch="$probeNow" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitRepliesWatch.awk" 2> /dev/null )"
 	probeCovered=" ${probeInfo%%$'\n'*} " ; probeOrder="${probeInfo#*$'\n'}"
 	probeWatched=0
@@ -89,20 +51,9 @@ AgentsToolsMemberWaitReplies(){
 		esac
 	done
 	if [ "$probeAttempted" != "0" ] && [ "$probeFailed" -ge "$probeAttempted" ] ; then
-		## The round that returns this stops short of the commit of a source that ran: the pacing is stored here.
 		AgentsOwnPostsReplace "$probeSession" "$probeOut.advance"
 		return 2
 	fi
-	return 0
-}
-
-## The replies to a post of the member, read by its own wait: the member's, and delivered by that wait.
-AgentsToolsMemberWaitRepliesChatImportReplies(){ ## member, conversation:thread of the post, the rendering file
-	local repliesSession
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
-	repliesSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-	[ -n "$repliesSession" ] || return 0
-	AgentsToolsSessionChatImport "$repliesSession" "$2" "$3" "reply:$1" "$1"
 	return 0
 }
 

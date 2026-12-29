@@ -2,7 +2,6 @@
 
 ## The options given after the operation word, taken off "$@". Sourced inside AgentsToolsCommonOptionsCommonRun: its locals and arguments.
 
-## The run of options after the operation word.
 while [ $# -gt 0 ] ; do
 	case "$agentsCommonOptions" in *" $1 "*) ;; *) break ;; esac
 	if [ "$runOp" != --intern-context-show ] && { type AgentsToolsCommonOptionsCommonOwns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonOwns.decl.include" ; } && AgentsToolsCommonOptionsCommonOwns "$runOp" "$1" ; then break ; fi
@@ -11,7 +10,6 @@ while [ $# -gt 0 ] ; do
 		echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: $runName takes a value -- nothing was done" >&2 ; return 1
 	fi
 	case "$runName" in
-		## A value given twice the same way is one value (the same member both times); two different values are refused.
 		--team-member) [ -z "$runGivenMember" ] || [ "$runGivenMember" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --team-member is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenMember="$2" ;;
 		--session-id) [ -z "$runGivenSession" ] || [ "$runGivenSession" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --session-id is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenSession="$2" ;;
 		--spawn-id) [ -z "$runGivenSpawn" ] || [ "$runGivenSpawn" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --spawn-id is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenSpawn="$2" ;;

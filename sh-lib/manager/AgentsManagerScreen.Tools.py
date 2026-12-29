@@ -48,16 +48,17 @@ def toolsSummary(state, path, row, form):
 TOOL_WRONG = (AttributeError, IndexError, KeyError, TypeError, ValueError)
 
 
-## What a block offers to do, each as its name and its entry: a form, the entries of a menu, and those of a row by the first cell of that row.
+## What a block offers to do, each as its name and its entry: the commands of any block, a form, the entries of a menu, and those of a row by the first cell of that row.
 def toolOffersOf(offerBlock):
     offerKind = offerBlock.get("kind")
+    offerList = [(str(offerItem["name"]), offerItem) for offerItem in offerBlock.get("commands") or ()]
     if offerKind == "form":
-        return [(str(offerBlock.get("name") or offerBlock.get("command") or offerBlock["call"]), offerBlock)]
+        return [(str(offerBlock.get("name") or offerBlock.get("command") or offerBlock["call"]), offerBlock)] + offerList
     if offerKind == "menu":
-        return [(str(offerItem["name"]), offerItem) for offerItem in offerBlock["items"]]
-    if offerKind == "select":
-        return [offerFound for offerOption in offerBlock["options"] for offerFound in toolOffersOf(offerOption["block"])]
-    offerList = []
+        return [(str(offerItem["name"]), offerItem) for offerItem in offerBlock["items"]] + offerList
+    if offerKind in ("select", "list"):
+        offerInner = [offerOption["block"] for offerOption in offerBlock["options"]] if offerKind == "select" else [offerItem for offerItem in offerBlock["items"] if isinstance(offerItem, dict)]
+        return [offerFound for innerBlock in offerInner for offerFound in toolOffersOf(innerBlock)] + offerList
     for offerNumber, offerRow in enumerate(offerBlock["rows"] if offerKind == "table" else (), 1):
         if isinstance(offerRow, dict) and offerRow.get("menu"):
             offerCells = offerRow.get("cells", offerRow)
@@ -121,9 +122,18 @@ def toolValueText(state, valueGiven, valueField):
     return " ".join(str(valueGiven).split())
 
 
+## The same, with the address after it where another field of the record or the row holds one.
+def toolLinkedText(state, fieldValues, valueGiven, valueField):
+    linkAddress = fieldValues.get(valueField.get("addressFrom"))
+    return toolValueText(state, valueGiven, valueField) + (" (%s)" % linkAddress if linkAddress else "")
+
+
 ## The lines of one block, for the left window, or for a dialog where its width is given. `blockAlone` says that the window shows this block and no other, so its table takes the keys of a table. A kind that is not known gives its text.
 def toolBlockLines(state, blockItem, blockAlone=False, dialogWidth=0):
     blockKind, blockWidth = blockItem.get("kind"), dialogWidth or state.viewWidth
+    if blockItem.get("commands"):
+        return (toolBlockLines(state, {**blockItem, "commands": None}, False, dialogWidth)
+                + factLines([("commands", ", ".join(str(commandItem["name"]) for commandItem in blockItem["commands"]))], blockWidth))
     blockLines = [looked(str(blockItem["title"]), BOLD)] if blockItem.get("title") else []
     if blockKind == "table":
         tableColumns = [tableColumn if isinstance(tableColumn, dict) else {"name": tableColumn} for tableColumn in blockItem["columns"]]
@@ -132,17 +142,19 @@ def toolBlockLines(state, blockItem, blockAlone=False, dialogWidth=0):
             tableCells = tableRow.get("cells", tableRow) if isinstance(tableRow, dict) else tableRow
             if isinstance(tableCells, list):
                 tableCells = dict(zip((tableColumn["name"] for tableColumn in tableColumns), tableCells))
-            tableRows.append([toolValueText(state, tableCells.get(tableColumn["name"]), tableColumn) for tableColumn in tableColumns if not tableColumn.get("hidden")])
+            tableRows.append([toolLinkedText(state, tableCells, tableCells.get(tableColumn["name"]), tableColumn) for tableColumn in tableColumns if not tableColumn.get("hidden")])
         tableHeads = [str(tableColumn.get("label", tableColumn["name"])) for tableColumn in tableColumns if not tableColumn.get("hidden")]
         return blockLines + (tableSummaryLines(state, tableHeads, tableRows) if blockAlone else summaryTable(tableHeads, tableRows, blockWidth))
     if blockKind == "record":
-        recordFacts = []
-        for recordField in blockItem["fields"]:
+        ## a field marked `isExtra` stands after the others; a mark and a hint are said beside the value
+        recordFacts, recordValues = [], blockItem.get("values") or {}
+        for recordField in sorted(blockItem["fields"], key=lambda oneField: isinstance(oneField, dict) and bool(oneField.get("isExtra"))):
             if isinstance(recordField, list):
                 recordFacts.append((str(recordField[0]), toolValueText(state, recordField[1], {})))
             elif not recordField.get("hidden"):
-                recordValue = (blockItem.get("values") or {}).get(recordField["name"])
-                recordFacts.append((str(recordField.get("label", recordField["name"])), toolValueText(state, recordField.get("value") if recordValue is None else recordValue, recordField)))
+                recordValue = recordValues.get(recordField["name"])
+                recordText = toolLinkedText(state, recordValues, recordField.get("value") if recordValue is None else recordValue, recordField)
+                recordFacts.append((str(recordField.get("label", recordField["name"])), ", ".join(filter(None, (recordText, recordField.get("hint"))))) + ((BOLD,) if recordField.get("isMarked") else ()))
         return blockLines + factLines(recordFacts, blockWidth)
     if blockKind == "figures":
         return blockLines + factLines([(str(figureItem["name"]), "%s %s" % (toolValueText(state, figureItem["value"], {}), figureItem.get("note") or ""), stateLook(str(figureItem.get("state")))) for figureItem in blockItem["items"]], blockWidth)
@@ -162,6 +174,16 @@ def toolBlockLines(state, blockItem, blockAlone=False, dialogWidth=0):
         return blockLines + factLines([("form", str(blockItem.get("name") or blockItem.get("command") or blockItem["call"]))], blockWidth)
     if blockKind == "menu":
         return blockLines + factLines([("menu", ", ".join(str(menuItem["name"]) for menuItem in blockItem["items"]))], blockWidth)
+    if blockKind == "link":
+        return blockLines + factLines([("link", toolValueText(state, {"address": blockItem["address"], "name": blockItem.get("name")}, {}) + (", %s" % blockItem["hint"] if blockItem.get("hint") else ""))], blockWidth)
+    if blockKind == "value":
+        return blockLines + wrapToCells(toolValueText(state, blockItem["value"], blockItem.get("field") or {}), max(10, blockWidth - 1))
+    if blockKind == "list":
+        for itemNumber, listItem in enumerate(blockItem["items"], 1):
+            blockLines += wrapToCells(("%d. " % itemNumber if blockItem.get("isNumbered") else "- ") + toolValueText(state, listItem, {}), max(10, blockWidth - 1))
+        return blockLines
+    if blockItem.get("reason") or blockItem.get("code"):
+        blockLines.append(looked(" ".join(str(blockItem[headName]) for headName in ("reason", "code") if blockItem.get(headName)), BOLD))
     blockLook = {"error": LEVEL_BAD, "warn": LEVEL_WARN}.get(blockItem.get("level"))
     for blockText in str(blockItem["text"]).split("\n"):
         blockLines += [looked(blockPiece, blockLook) if blockLook else blockPiece for blockPiece in wrapToCells(blockText, max(10, blockWidth - 1))]

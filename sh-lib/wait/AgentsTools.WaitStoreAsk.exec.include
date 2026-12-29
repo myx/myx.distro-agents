@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+## AgentsTools.WaitStoreAsk.exec.include -- part of the stored wait of a session.
+
+AgentsToolsWaitStoreAsk(){
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	for storeSource in $waitSources ; do
+		case "$storeSource" in ask:*) AgentsToolsMemberWaitCore storeAsk "${storeSource#ask:}" ; [ ! -f "$storeAsk" ] || storeAsks+=( "$storeAsk" ) ;; esac
+	done
+	## One process names the records a wait keeps (AgentsWaitAskState.awk).
+	[ "${#storeAsks[@]}" = "0" ] || storeOpen="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitAskState.awk" "${storeAsks[@]}" 2> /dev/null )" || storeOpen=""
+}

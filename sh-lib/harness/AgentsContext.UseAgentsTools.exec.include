@@ -1,43 +1,25 @@
 #!/usr/bin/env bash
 
 ## Sourced from inside an entry-point function: that is what puts `local` into
-## the caller's own scope and reads the caller's own "$@", the same shape as
-## SystemContext.UseStandardOptions.include. The caller sets its own MDSC_CMD first.
 
-## No Python run by this tooling leaves bytecode in the source tree (no sh-lib/__pycache__).
 export PYTHONDONTWRITEBYTECODE=1
 
-## Guarded like MDAT_SKILLSET_ROOT below: identical behaviour when set, and
-## no unbound-variable death for a caller that runs under `set -u`. No
-## shipped caller does today -- this is idiom, not a fix for a live fault.
 [ -z "${MDSC_DETAIL:-}" ] || echo "> $MDSC_CMD $@" >&2
 set -e
 
-## The skillset root, resolved once here for the same reason MDAT_DATA_ROOT
-## is: this workspace's own member index (AgentsTools.TeamRegistry.decl.include), whose
-## members/ view holds this workspace's own members only; a member of another workspace
-## is found through the shared registry. Never a vendor link folder ($HOME/.claude/skills and the rest are
-## generated from this data, and nothing of ours reads them back). An index not built
-## yet is built by --make-workspace-integrations; the rule of the root is the resolver's alone.
 type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 AgentsToolsMemberWorkspaceRoot MDAT_SKILLSET_ROOT "${MMDAPP:-}"
 export MDAT_SKILLSET_ROOT
 
 if [ "${1:-}" != "--agents-config-option" ] ; then
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
-		## ONE IMPLEMENTATION of the rule, shared with the supervisor's reads of another rig (AgentsTools.TeamDataRoot.decl.include, S13.12).
 		type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
 		MDAT_DATA_ROOT="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" )" || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
 		MDAT_DATA_ROOT_OF="${MMDAPP%/}"
 		export MDAT_DATA_ROOT MDAT_DATA_ROOT_OF
 	elif [ "${MDAT_DATA_ROOT_OF:-}" != "${MMDAPP%/}" ] ; then
-		## A root inherited from a process of another workspace is judged, and resolved again where it is not this one’s.
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.DataRootInherited.exec.include"
 	fi
-	## One site for every op: a remote set and no local board yet clones before any writer touches it. The clear of a Just Agents workspace
-	## (--owner-clear-just-agents, F13.2) touches settings alone, never team data: it clones nothing, whatever it is about to clear.
-	## A store that already holds content is ensure-clone's own first early return: the include that carries it is not read for it.
-	## The emptiness of the store is read by a glob, never by an `ls` process: this line runs on every call of a store with no `.git`.
 	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ "${1:-}" != "--owner-clear-just-agents" ] ; then
 		agentsContextStoreHeld=""
 		if [ -d "$MDAT_DATA_ROOT" ] ; then

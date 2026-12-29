@@ -51,7 +51,7 @@ DistroAgentsSessionTools(){
 ## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.exec.include.
 DistroAgentsSessionMoved(){
 	local MDSC_CMD='DistroAgentsSession' frontDone="" frontRc=0
-	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Session.decl.include"
 	if [ -z "${agentsCommonFronted:-}" ] ; then . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include" ; else . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoorPost.exec.include" ; fi
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
@@ -92,7 +92,7 @@ DistroAgentsSessionMoved(){
 }
 
 DistroAgentsSession(){
-	local MDSC_CMD='DistroAgentsSession' commonRc=0 checkpointOp=""
+	local MDSC_CMD='DistroAgentsSession'
 	## The family's context, here and in this file's arm, for a console that calls this function.
 	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext > /dev/null 2>&1 ; then
 		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
@@ -100,7 +100,7 @@ DistroAgentsSession(){
 		AgentsContext --distro-path-auto
 	fi
 	## F1.4: a name that came here from DistroAgentsTools.fn.sh runs its operation in the function below.
-	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Session.decl.include"
 	if AgentsContextFrontTable DistroAgentsSession "$@" ; then
 		DistroAgentsSessionMoved "$@"
 		return $?
@@ -117,6 +117,7 @@ DistroAgentsSession(){
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
+			local commonRc=0
 			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
 			AgentsToolsCommonOptionsCommonRun DistroAgentsSession DistroAgentsSession.fn.sh "$@" || commonRc=$?
 			return "$commonRc"
@@ -231,7 +232,7 @@ DistroAgentsSession(){
 		## write a request that the harness of the run reads at the end of the round; in the run of a native client, or where the routine does
 		## not allow them, they take no checkpoint and say so.
 		--executor-checkpoint-push|--executor-checkpoint-rewind|--executor-checkpoint-exit)
-			checkpointOp="${1#--executor-checkpoint-}"
+			local checkpointOp="${1#--executor-checkpoint-}"
 			shift
 			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionCheckpoint "$checkpointOp" "$@"

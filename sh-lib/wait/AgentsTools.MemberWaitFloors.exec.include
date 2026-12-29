@@ -26,7 +26,6 @@ for checkSource in $waitSources ; do
 	elif [ -z "$waitSince" ] ; then
 		case "${checkSource/#slack:client:/slack:}" in
 			slack:*:*:conversation)
-				## The older of the two is the floor, so a message that landed before the member's own last post still arrives.
 				convFloorCandidate=""
 				if [ -n "$waitOwnPost" ] && [ "$checkSource" = "slack:${waitOwnPost%% *}:conversation" ] ; then
 					convFloorCandidate="${waitOwnPost##* }"
