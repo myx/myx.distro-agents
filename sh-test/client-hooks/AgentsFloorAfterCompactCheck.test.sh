@@ -113,7 +113,7 @@ rigAssert "no folder value, and the parts file is installed: the folder comes fr
 	"$( [ -f "$rigMarker" ] && printf written || printf none ):$rigRc" "written:0"
 ## The store's leaf moved in the parts file alone: the hook follows the file, so the marker lands in the new place only.
 rigMoved="$rigWs/.local/agents/sessions-moved/$rigId/floor-dropped"
-sed 's|^agentsSessionPartsLeaf=".*"$|agentsSessionPartsLeaf=".local/agents/sessions-moved"|' "$rigParts" > "$rigTmp/parts.moved" && mv -f "$rigTmp/parts.moved" "$rigParts"
+sed 's|\.local/agents/sessions|.local/agents/sessions-moved|g' "$rigParts" > "$rigTmp/parts.moved" && mv -f "$rigTmp/parts.moved" "$rigParts"
 rm -f "$rigMarker"
 rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDAT_SESSION_FOLDER=""
 rigAssert "the store leaf moved in the parts file alone: the marker follows it, and the old path stays empty" \

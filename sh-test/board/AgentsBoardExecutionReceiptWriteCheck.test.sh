@@ -18,8 +18,8 @@ rcOut="$( MMDAPP="$rcRoot" MDAT_DATA_ROOT="$rcData" MDAT_WORKSPACE_MODE=team-rig
 	. "'"$rcInclude"'" 2> /dev/null
 	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261126T125830Z-running-fixture.md 01234567-89ab-cdef-0123-456789abcdef 2026-11-27T01:40:00Z ; printf "running=%s\n" "$?"
 	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261127T0140Z-review-fixture.md 01234567-89ab-cdef-0123-456789abcdef 2026-11-27T01:40:00Z ; printf "review=%s\n" "$?"
-	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261127T0140Z-not-there.md 01234567-89ab-cdef-0123-456789abcdef ; printf "missing=%s\n" "$?"
-	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261127T0140Z-review-fixture.md "" ; printf "nosession=%s\n" "$?"
+	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261127T0140Z-not-there.md 01234567-89ab-cdef-0123-456789abcdef || printf "missing=%s\n" "$?"
+	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261127T0140Z-review-fixture.md "" || printf "nosession=%s\n" "$?"
 ' 2> /dev/null )"
 rcPasses=0 rcFails=0
 rcAssert(){ ## what, got, want

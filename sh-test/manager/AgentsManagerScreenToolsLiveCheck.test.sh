@@ -60,6 +60,7 @@ printf 'part\tHall gauges\tline\ttier-client\ncall\thome\tread\ttier-client\ncal
 ## the calls with the newer kinds, options as records and conditions, after the others
 {
 	printf 'call\tbook\twrite\ttier-client\nabout\tbook\tBooks a hall\ncall\tmore\tread\ttier-client\nabout\tmore\tMore of a hall\n'
+	printf 'call\toff\twrite\ttier-client\ncall\ton\twrite\ttier-client\ncall\tbare\tread\ttier-client\nabout\tbare\tA bare read\n'
 	printf 'field\tbook\troom\tchoice\trequired\t\tRoom\n'
 	printf 'option\tbook\troom\t%s\t%s\t%s\t\t%s\n' hall 'Great hall' 'seats forty' '' yard Yard '' '' shed Shed '' 'it is shut' tent Tent '' ''
 	printf 'field\tbook\t%s\t%s\t%s\t\t%s\n' cover flag optional 'Under cover' cook text required Cook rain text optional Rain cups number optional Cups weight number optional Weight date day optional 'On day' at clock optional At post mail optional 'Mail to' tel phone optional Phone marks map optional Marks note text optional Note
@@ -83,7 +84,7 @@ rigHold "the row and the table name the part as its project does" rows "Hall gau
 rigHold "the answer of the first call is drawn: its title, the names of its columns, its cells" rows "Gauges of the hall" "Read at" "Size" "north" "south" "2.0K" "512B"
 rigHold "a moment is written in the time of the machine" rows "$( env -u TZ "$rigPython" -c 'import time ; print(time.strftime("%Y-%m-%d %H:%M", time.localtime(1790000000)))' )"
 rigAssert "a hidden column stays out" "$( rigLiveHolds rows 'unseen-cell' )" "no"
-rigAssert "inside the part a row for each described call, in the order of its list" "$( rigIds rows CALLS )" ".. facts views late odd set fill book more"
+rigAssert "inside the part a row for each described call, in the order of its list" "$( rigIds rows CALLS )" ".. facts views late odd set fill book more bare"
 rigAssert "the parts and the first answer were each asked once" "$( rigLiveCalls '^--part-list$' rows ) $( rigLiveCalls '^--part-call gauge home$' rows )" "1 1"
 
 echo "-- 3. the calls inside a part --"
@@ -198,7 +199,16 @@ rigAssert "a required field of a chosen option is asked for" "$( rigLiveVal NEED
 ## a value the entry brings keeps its place, first
 rigHold "the fields of the chosen options are sent, the typed value over the one brought" morebig "set {watts:9,size:b,wheels:four,brake:x,extras:[lamp],marks:{a:1,b:two}}"
 
-echo "-- 8. the screen names no part --"
+echo "-- 8. a call that ends with nothing to show --"
+rigBig actoff 8 'keys o\nkeys DOWN ENTER\nwait action 30\nturn\nget DONE\nshow PAGE\n'
+rigAssert "an act that answers a line for the log alone says that it is done" "$( rigLiveVal DONE notice actoff ) $( rigLiveCalls '^--part-call gauge off --from-stdin$' actoff )" "Switch off: done 1"
+rigHold "and what stood in the left window stays" actoff "a: 1, b: two"
+rigBig acton 8 'keys o\nkeys DOWN DOWN ENTER\nwait action 30\nturn\nget DONE\nshow PAGE\n'
+rigAssert "so does an act that answers an empty list of blocks" "$( rigLiveVal DONE notice acton ) $( rigLiveHolds acton "a: 1, b: two" )" "Switch on: done yes"
+rigCall bare 9
+rigHold "a read with nothing to show says so" bare "There is nothing here."
+
+echo "-- 9. the screen names no part --"
 rigNamed=""
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerScreen.Tools.py" ] || rigRefuse "the part of the screen that draws Tools is not at the origin"
 for rigPart in $( LC_ALL=C sed -n 's/.*magic-team:part:\([a-z0-9-]*\):.*/\1/p' "$MDLT_ORIGIN"/myx/*/project.inf "$MDLT_ORIGIN"/myx/*/*/project.inf ) gauge ; do

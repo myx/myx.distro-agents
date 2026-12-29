@@ -56,12 +56,12 @@ AgentsToolsMemberWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <
 	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then sweepSelf="$$" ; else sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || : ; fi
 	case "$sweepSelf" in ''|*[!0-9]*) return 0 ;; esac
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
-	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 	for sweepDir in "$MMDAPP/.local/temp/mdat-member-wait.$1."* ; do
 		[ -d "$sweepDir" ] && [ ! -L "$sweepDir" ] || continue
 		sweepOwner="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitFolderOwner.awk" "$sweepDir/owner" 2> /dev/null )" || sweepOwner=""
 		[ ! -f "$sweepDir/kept" ] || sweepOwner=""
 		if [ -z "$sweepOwner" ] ; then
+			type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 			AgentsToolsFileMtime sweepAged "$sweepDir" || sweepAged=""
 			[ -n "$sweepNow" ] || sweepNow="$( date +%s )"
 			case "$sweepAged" in ''|*[!0-9]*) continue ;; esac

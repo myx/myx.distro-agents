@@ -6,6 +6,7 @@ import json
 import os
 import re
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -63,7 +64,7 @@ class SocketClient:
         self.webSocket.wrappedSocket.settimeout(waitSeconds)
         try:
             messageText = self.webSocket.receiveMessage()
-        except TimeoutError:
+        except socket.timeout:
             return None
         self.frameTexts.append(messageText or "")
         return json.loads(messageText) if messageText else None

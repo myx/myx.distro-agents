@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # java-check.sh — mechanical checks for magic-developer/reference/java.md rules.
 # Usage: java-check.sh <file.java> ...   (any number of files)
 # Prints one line per finding: path:line: rule-id: text

@@ -36,9 +36,23 @@ def closeSessions(sessionList):
         sys.exit("⛔ ERROR: the sessions could not be closed -- refusing to report a result: " + writeResult.stderr[-600:])
 
 
-def askClosed(accountName, tierName, roleName="", **askArguments):
-    return subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "closed-read"],
+def askTool(commandName, accountName, tierName, roleName, askArguments):
+    return subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), commandName],
                           input=json.dumps({"person": {"account": accountName, "tier": tierName}, "role": roleName, "arguments": askArguments}), capture_output=True, text=True)
+
+
+def askClosed(accountName, tierName, roleName="", **askArguments):
+    return askTool("closed-read", accountName, tierName, roleName, askArguments)
+
+
+def openSession(personWords, sessionId, roleName=""):
+    ## what is opened, or the reason it is not
+    runResult = askTool("session-open", *personWords, roleName, {"id": sessionId})
+    return json.loads(runResult.stdout) if runResult.returncode == 0 else (runResult.returncode, (runResult.stderr.strip().splitlines() or [""])[-1])
+
+
+def cardsOf(openedFrame):
+    return [cardName for cardName in ("steps", "said") if cardName in openedFrame["arguments"]] if isinstance(openedFrame, dict) else openedFrame
 
 
 def readClosed(accountName, tierName, roleName="", **askArguments):
@@ -117,6 +131,17 @@ wordText = 'закрыта "сразу" \\ $(id)'
 closeSessions([("s-words", "rmm2", 'Ночной "обход"', wordText)])
 wordsItem = (readClosed(*ADA)["items"] or [{}])[0]
 check("words with quotes and Russian letters come through whole", (wordsItem.get("id"), wordsItem.get("routine"), wordsItem.get("word")), ("s-words", 'Ночной "обход"', wordText))
+
+NO_SESSION = (1, "no such session")
+openedFrame = openSession(BOSS, "s-39")
+openedData = openedFrame["arguments"] if isinstance(openedFrame, dict) else {}
+check("a closed session opens as a listed one does", (openedFrame["command"], openedData["device"], openedData["members"], openedData["started"]) if openedData else openedFrame, ("management-start", "s-39", "keeper-x", startedText))
+check("the owner is shown its checklist and its transcript, an admin the checklist, and others neither", [cardsOf(openSession(personWords, "s-40")) for personWords in (BOSS, ("ivy", "tier-admin"), ADA)], [["steps", "said"], ["steps"], []])
+check("a session of another product is none to a person of one", openSession(ADA, "s-39"), NO_SESSION)
+check("in the role of a product nobody opens one of another", [cardsOf(openSession(("ivy", "tier-admin"), sessionId, "product:zeta")) for sessionId in ("s-39", "s-40")], [["steps"], NO_SESSION])
+check("a lower tier held for its product counts", [cardsOf(openSession(("lou", "tier-owner"), sessionId)) for sessionId in ("s-39", "s-40")], [["steps", "said"], []])
+check("a name that is no session", [openSession(BOSS, sessionId) for sessionId in ("", "../ws", "s 1", "-")], [NO_SESSION] * 4)
+check("one the rig keeps nothing of is told to who sees all, and is none to others", [openSession(personWords, "s-none") for personWords in (BOSS, ADA)], [(1, "nothing is kept of this session any more"), NO_SESSION])
 
 pageBefore = readClosed(*BOSS)
 for folderName in ("spawned", "sessions"):

@@ -2,6 +2,7 @@
 ## AgentsRigPortalTool.sh <command> -- the tool program of the rig portal (AgentsRigPortalApi.py names the contract): one JSON object {"person", "arguments"} on stdin, one frame {"command", "arguments"} on stdout.
 ## The API has checked the tier of the person, and that the device or the group is one the person sees. Exit 1 refuses, with the reason on stderr, and any other failure is not told to the person.
 ##   try-manage   the opened session: its state and who takes part, from tier-admin its checklists, and for tier-owner alone the end of its transcript
+##   session-open the same of a session by its `id`, one that is closed too (AgentsRigPortalSessionOpen.exec.include)
 ##   knowledge-search   the documents the person may read, by words (AgentsRigPortalSearch.exec.include)
 ##   talk-search        what was said in the sessions of the rig, by words, for tier-owner of the team or of the project (AgentsRigPortalTalk.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
@@ -23,6 +24,7 @@
 ##   person-suspend     a contact kept out of every sign-in, or let in again (AgentsRigPortalPersonSuspend.exec.include)
 ##   person-access      what a contact has or a role brings, and the way each came, the own for anyone (AgentsRigPortalPersonAccess.exec.include)
 ##   access-holders     everyone who has one keyword, and each way it came (AgentsRigPortalAccessHolders.exec.include)
+##   keyword-plan       what one keyword would change for a person or a role, given or taken, looked at and not done (AgentsRigPortalKeywordPlan.exec.include)
 ##   project-read, project-approve, project-drop   the limited projects and what one declares, its approval for the digest shown, and that taken back (AgentsRigPortalProject.exec.include)
 ##   look-at, look-check   the person whose Hub the one who asks looks at, and the same again for the API, which is not logged (AgentsRigPortalLookAt.exec.include)
 ##   question-read, question-answer   the answers a question takes, and one answer under the name of the person it was put to (AgentsRigPortalQuestionAnswer.exec.include)
@@ -109,6 +111,7 @@ case "${1:-}" in
 	person-read) ToolInclude --person-read AgentsRigPortalPersonRead.exec.include ;;
 	person-access) ToolInclude --person-access AgentsRigPortalPersonAccess.exec.include ;;
 	access-holders) ToolInclude --access-holders AgentsRigPortalAccessHolders.exec.include ;;
+	keyword-plan) ToolInclude --keyword-plan AgentsRigPortalKeywordPlan.exec.include ;;
 	project-read) ToolInclude --project-read AgentsRigPortalProject.exec.include ;;
 	project-approve) ToolWrite AgentsRigPortalProject.exec.include "$1" project digest ;;
 	project-drop) ToolWrite AgentsRigPortalProject.exec.include "$1" project ;;
@@ -122,12 +125,26 @@ case "${1:-}" in
 	access-request-drop) ToolWrite - "$1" address ;;
 	feature-request) ToolWrite - "$1" - feature ;;
 	feature-request-drop|person-request-drop) ToolWrite - "$1" id keyword ;;
-	try-manage)
+	try-manage|session-open)
 		type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
-		toolDevice="$( AgentsToolsRigPortalField arguments.device )"
-		case "$toolDevice" in ''|.*|*[!A-Za-z0-9._-]*) echo "no such device" >&2 ; exit 1 ;; esac
-		toolTier="$( AgentsToolsRigPortalField person.tier )"
-		toolRows="$( ToolSessionRows "$toolDevice" "$toolTier" )" || { echo "⛔ ERROR: $MDSC_CMD: the session $toolDevice could not be read" >&2 ; exit 2 ; }
+		case "$1" in
+			session-open)
+				toolDevice="$( AgentsToolsRigPortalField arguments.id )"
+				case "$toolDevice" in ''|[.-]*|*[!A-Za-z0-9._-]*) echo "no such session" >&2 ; exit 1 ;; esac
+				toolTier="$( ToolInclude --session-open AgentsRigPortalSessionOpen.exec.include )" || exit $?
+			;;
+			*)
+				toolDevice="$( AgentsToolsRigPortalField arguments.device )"
+				case "$toolDevice" in ''|.*|*[!A-Za-z0-9._-]*) echo "no such device" >&2 ; exit 1 ;; esac
+				toolTier="$( AgentsToolsRigPortalField person.tier )"
+			;;
+		esac
+		toolRows="$( ToolSessionRows "$toolDevice" "$toolTier" )" || {
+			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || exit 2
+			AgentsToolsSessionStoreSessionKnown "$toolDevice" || { echo "nothing is kept of this session any more" >&2 ; exit 1 ; }
+			echo "⛔ ERROR: $MDSC_CMD: the session $toolDevice could not be read" >&2
+			exit 2
+		}
 		printf '%s\n' "$toolRows" | LC_ALL=C awk -v sessionId="$toolDevice" -v viewerTier="$toolTier" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalSessionView.awk"
 	;;

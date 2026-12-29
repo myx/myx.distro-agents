@@ -177,12 +177,18 @@ rigScript <<RIGSCRIPT
 at @activity failed-agents
 wait sessions 30
 rowids failed
+show table
 keys DOWN
 show s3
 keys R
 get asked
+at @activity waiting-agents
+turn
+show going
 RIGSCRIPT
 rigAssert "Failed Agents: the one of the session that goes on, then the one of the closed session, each once" "$( rigVal failed )" ".. $rigFailedLive $rigFailedClosed"
+rigAssert "the table of the failed agents says when each run ended and how long it took" "$( LC_ALL=C awk '/^table\|/ && / AGE .* ENDED .* TOOK/ { headSeen++ ; } /^table\|/ && / failed .* ago +(25m|1m)[^0-9a-z]/ { rowSeen++ ; } END { print headSeen + 0, rowSeen + 0 ; }' <<< "$rigOut" )" "1 2"
+rigAssert "a list where no run has ended has neither column" "$( LC_ALL=C awk '/^going\|/ && / AGE/ { headSeen++ ; } /^going\|/ && / (ENDED|TOOK)/ { endSeen++ ; } END { print headSeen + 0, endSeen + 0 ; }' <<< "$rigOut" )" "1 0"
 rigAssert "its pane says how long the failed run took" "$( LC_ALL=C sed -n 's/^s3|.*took  *\([^ ]*\) .*/\1/p' <<< "$rigOut" )" "25m"
 rigAssert "R on a failed agent asks the restart of that run" "$( rigVal asked.reading )" "action:restart:$rigFailedLive"
 

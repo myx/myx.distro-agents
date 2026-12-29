@@ -66,10 +66,10 @@ def toolOffersOf(offerBlock):
     return offerList
 
 
-## The blocks of the frame of `--part-call`, and what they offer to do; a program that answered something else is a message in their place.
+## The blocks of the frame of `--part-call`, none where the program brought none, and what they offer to do; a program that answered something else is a message in their place.
 def parseToolAnswer(text):
     try:
-        answerBlocks = json.loads(text)["arguments"]["blocks"]
+        answerBlocks = json.loads(text)["arguments"].get("blocks", [])
     except TOOL_WRONG:
         answerBlocks = None
     if not isinstance(answerBlocks, list):
@@ -179,7 +179,7 @@ def toolAnswerLines(state, answerBlocks, dialogWidth=0):
         except TOOL_WRONG:
             blockLines = [looked("This block could not be drawn.", LEVEL_BAD)]
         answerLines += ([""] if answerLines else []) + blockLines
-    return answerLines
+    return answerLines or ["There is nothing here."]
 
 
 ## The words of the condition of a field, by the label of the other field and the names of its values. `whenByName` holds the fields of the form by their names.
@@ -236,11 +236,13 @@ def askToolCall(state, callEntry, callValues):
     state.noticeOf = None
 
 
-## A call that failed printed nothing here: its reason stands in the box that opens.
+## A call that failed printed nothing here: its reason stands in the box that opens. An answer with no blocks leaves the left window as it is.
 def toolCallAnswer(text, about, width):
-    if text:
-        about["toolView"]["info"] = parseToolAnswer(text)
-    return about["toolName"], [], "%s: answered" % about["toolName"]
+    callAnswer = parseToolAnswer(text) if text else None
+    if callAnswer and callAnswer["blocks"]:
+        about["toolView"]["info"] = callAnswer
+        return about["toolName"], [], "%s: answered" % about["toolName"]
+    return about["toolName"], [], "%s: done" % about["toolName"]
 
 
 ACTION_ANSWERS["tool-call"] = toolCallAnswer

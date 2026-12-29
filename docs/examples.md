@@ -42,3 +42,13 @@ Sign in once with `claude auth login`. Every workspace on the machine then uses 
 
 	DistroAgentsTesting.fn.sh --retest-result <request-id>
 	DistroAgentsTesting.fn.sh --retest-cancel <request-id>
+
+## Give a test lane its own Python
+
+Make a disposable Python in `<lane-folder>/python`, with the requirements installed. The call prints the path of that Python:
+
+	DistroAgentsTesting.fn.sh --test-python <lane-folder> --python-version 3.11 --requirements <file>
+
+The lane folder is an absolute path. `--python-version` and `--requirements` are optional. Take the environment away, and keep the folder:
+
+	DistroAgentsTesting.fn.sh --test-python <lane-folder> --remove

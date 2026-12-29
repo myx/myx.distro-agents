@@ -516,6 +516,7 @@ echo "📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-read [--team-member <team-member>] <contact-id>|role:<id>|tier:<tier> [--role role:<id>|product:<id>] [--seen-by <tier>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-why [--team-member <team-member>] <contact-id> <keyword>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-card [--team-member <team-member>] <contact-id>" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --access-change [--team-member <team-member>] <contact-id>|role:<id> give|take <keyword>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-giver [--team-member <team-member>] <keyword>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-holders [--team-member <team-member>] <keyword>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-projects [--team-member <team-member>]" >&2

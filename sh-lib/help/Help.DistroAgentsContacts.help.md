@@ -257,6 +257,13 @@
 			the tier held. Last a row `offer <keyword> <kind> <one|many> <title>` for each feature, role and keyword that the
 			projects declare. It reads only.
 
+		--access-change <contact-id>|role:<id> give|take <keyword>
+			What would be otherwise for a contact once one keyword is given, or taken from its record, a row each:
+			`change <feature|role|keyword> <id> <before> <after> <title> <purpose>`. A feature is `open`, `shown` or `hidden`,
+			and a role or another keyword that comes along is `held` or `-`. No row where nothing changes, as where the same
+			still comes another way. For `role:<id>` it is what changes for somebody who has that role alone, once the
+			keyword is in the settings of the rig for it. It reads only, and does not say who may give the keyword.
+
 		--access-giver <keyword>
 			The lowest tier that may give one keyword or take it away: `giver <keyword> <tier>`. A project names it for each
 			feature, and for each other keyword by a row `keyword <keyword> <kind> <one|many> <giver> <title>`, where a

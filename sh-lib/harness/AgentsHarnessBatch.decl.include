@@ -187,7 +187,7 @@ AgentsHarnessCheckListAppendLines(){ ## folder, member, `own` for the member's o
 		AgentsToolsCheckListSourcesMark "$appendFile" "" "$appendItems" 2> /dev/null || :
 	fi
 	AgentsHarnessCheckListUnlock "$appendFile"
-	if [ "$appendCount" -gt 0 ] ; then
+	if [ "$appendCount" -gt 0 ] && [ "${3:-}" != own ] ; then
 		type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
 		AgentsHookFire mdat-store-changed wake "$2" || :
 	fi

@@ -77,6 +77,7 @@ rigForksOf(){ ## store name
 
 ## A CALL ON A PATH OF ITS OWN: a fresh store per call, since a working workspace takes a different branch of some of them, and the
 ## call refuses for its missing arguments, so only the load and the refusal run. Prints the classifier's line.
+rigPathCallEnv=()
 rigPathCall(){ ## tool script, store name, budget, arguments...
 	local callTool="$rigPackage/sh-scripts/$1" callStore="$rigTmp/store.$2" callBudget="$3"
 	shift 3
@@ -84,7 +85,7 @@ rigPathCall(){ ## tool script, store name, budget, arguments...
 	## A working workspace already keeps the common-options index, so it is built here, untraced, and the traced call measures the warm path.
 	( cd "$callStore" && env -i HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.decl.include" && AgentsCommonSyntax DistroAgentsTools.fn.sh --help' ) > /dev/null 2>&1 || :
 	( cd "$callStore" && env -i BASH_ENV="$rigTraceEnv" RIG_CALL_LINES="$callStore/lines" HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDLT_OPTION="${MDLT_OPTION:-}" MYXROOT="${MYXROOT:-}" bash -x "$callTool" "$@" ) > /dev/null 2> "$callStore/trace" || :
+		MDLT_OPTION="${MDLT_OPTION:-}" MYXROOT="${MYXROOT:-}" ${rigPathCallEnv[@]+"${rigPathCallEnv[@]}"} bash -x "$callTool" "$@" ) > /dev/null 2> "$callStore/trace" || :
 	rigClassify "$callStore/trace" "$callBudget" "$rigFileCap" "" ""
 }
 rigSpawnBudget=128000 rigPermissionBudget=128000 rigAskBudget=128000 rigWaitBudget=128000 rigScheduleBudget=128000 rigDutyBudget=128000
@@ -123,6 +124,10 @@ rigLoadsOf(){ ## store name, include file name -- how many times the traced call
 ## The work-duty Wait round, a call a duty makes constantly, parses neither the comms reader (SessionComms) nor the chat readers and writers (SessionChat).
 rigWorkTrace="$rigTmp/store.workwait/trace"
 rigSaidWork="$( rigPathCall DistroAgentsSession.fn.sh workwait "$rigWaitBudget" --wait-for-input --team-member magic-developer --wait-default --wait-session-id rig-session --wait-timeout 0 )" ; echo "  -- work-duty Wait round: $rigSaidWork forks=$( rigForksOf "workwait" )"
+## The same Wait with the member inferred from the environment instead of named: CommonOptionsCommonRun places it and re-enters.
+rigPathCallEnv=( MDAT_SPAWN_AGENT=magic-developer )
+rigSaidWorkInferred="$( rigPathCall DistroAgentsSession.fn.sh waitinferred "$rigWaitBudget" --wait-for-input --wait-default --wait-session-id rig-session --wait-timeout 0 )" ; echo "  -- inferred-member Wait round: $rigSaidWorkInferred forks=$( rigForksOf "waitinferred" )"
+rigPathCallEnv=()
 rigWorkComms="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.decl.include" "AgentsTools.MemberWaitRun.exec.include" )" || rigWorkComms="the classifier did not run"
 rigWorkChat="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionChat.decl.include" "AgentsTools.MemberWaitRun.exec.include" )" || rigWorkChat="the classifier did not run"
 printf '++ . %s\n++ . %s\n' "$rigPackage/sh-lib/session/AgentsTools.SessionComms.decl.include" "$rigPackage/sh-lib/session/AgentsTools.SessionChat.decl.include" > "$rigTmp/trace.heavy"
@@ -163,6 +168,10 @@ rigAssert "the work-duty Wait round reached the Wait's run file, so the rows bel
 rigAssert "the work-duty Wait round does not parse AgentsTools.SessionComms.decl.include" "$( rigField "$rigWorkComms" parsed-what-it-should-not )" "0"
 rigAssert "the work-duty Wait round does not parse AgentsTools.SessionChat.decl.include" "$( rigField "$rigWorkChat" parsed-what-it-should-not )" "0"
 rigAssert "control: a trace naming AgentsTools.SessionComms.decl.include and AgentsTools.SessionChat.decl.include reads each as parsed" "$( rigField "$rigHeavyComms" parsed-what-it-should-not )$( rigField "$rigHeavyChat" parsed-what-it-should-not )" "11"
+rigAssert "a member-fronted Wait sources the front door once" "$( rigLoadsOf workwait AgentsContext.FrontDoor.exec.include )" "1"
+rigAssert "an inferred-member Wait sources the front door once" "$( rigLoadsOf waitinferred AgentsContext.FrontDoor.exec.include )" "1"
+rigAssert "the member-fronted Wait's re-entry sources the post-option checks once" "$( rigLoadsOf workwait AgentsContext.FrontDoorPost.exec.include )" "1"
+rigAssert "the inferred-member Wait's re-entry sources the post-option checks once" "$( rigLoadsOf waitinferred AgentsContext.FrontDoorPost.exec.include )" "1"
 
 ## THE PERCENTAGES, per path; the threads a call left are ended first, so no row arrives while they are read.
 rigControlThreadsEnd "$rigTmp"

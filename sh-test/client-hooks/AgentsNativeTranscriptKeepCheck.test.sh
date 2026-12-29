@@ -160,7 +160,7 @@ rigAssert "no folder value, and the parts file is installed: the folder comes fr
 	"$( cat "$rigStore/native-log" 2> /dev/null ):$rigRc" "$rigCopy:0"
 ## The store's leaf moved in the parts file alone: the hook follows the file, so native-log lands in the new place only.
 rigMoved="$rigWs/.local/agents/sessions-moved/$rigId"
-sed 's|^agentsSessionPartsLeaf=".*"$|agentsSessionPartsLeaf=".local/agents/sessions-moved"|' "$rigParts" > "$rigTmp/parts.moved" && mv -f "$rigTmp/parts.moved" "$rigParts"
+sed 's|\.local/agents/sessions|.local/agents/sessions-moved|g' "$rigParts" > "$rigTmp/parts.moved" && mv -f "$rigTmp/parts.moved" "$rigParts"
 rm -rf "$rigStore" "$rigMoved"
 rigRun start "$( rigPayload "$rigId" "$rigLog" SessionStart )" MDAT_SESSION_FOLDER=""
 rigAssert "the store leaf moved in the parts file alone: native-log follows it, and the old path is not made" \

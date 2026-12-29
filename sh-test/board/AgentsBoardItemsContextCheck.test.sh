@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the board reader's empty-root guard (sh-lib/board/AgentsTools.ItemDecisions.decl.include,
+## Behavioural check on the board reader's empty-root guard (sh-lib/board/AgentsTools.BoardStates.decl.include,
 ## AgentsToolsBoardStatesItemsInto): a call that resolved no team data root, in a workspace that keeps a store, reads no item and
 ## must say so once. Held, run rather than read:
 ##   1. WITH NO DATA ROOT and a store on disk, the call warns and answers nothing.
@@ -9,7 +9,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+rigInclude="$rigPackage/sh-lib/board/AgentsTools.BoardStates.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1

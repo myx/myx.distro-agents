@@ -114,13 +114,13 @@ rigMarkdown(){
 	printf 'rig pdf bytes' > "$rigWork/report.pdf"
 }
 rigPublishJson(){ ## kind, title, document name
-	printf '{"to":"%s","file":"%s/%s","files":["%s/diagram.png","%s/report.pdf"],"title":"%s","kind":"%s","summary":"rig summary"}' \
-		"$rigMember" "$rigWork" "$3" "$rigWork" "$rigWork" "$2" "$1"
+	printf '{"to":"magic-team","file":"%s/%s","files":["%s/diagram.png","%s/report.pdf"],"title":"%s","kind":"%s","summary":"rig summary"}' \
+		"$rigWork" "$3" "$rigWork" "$rigWork" "$2" "$1"
 }
 
 echo "-- announcing a URL is as before --"
 rigStart announce
-rigCall '{"to":"magic-tester","url":"https://x.invalid/y","title":"Rig page","kind":"page"}'
+rigCall '{"to":"magic-team","url":"https://x.invalid/y","title":"Rig page","kind":"page"}'
 rigAssert "it posts the link"                               "$( rigPostHolds 'https://x.invalid/y' )$( rigPostHolds 'Rig page' )" yesyes
 rigAssert "and publishes nothing"                           "$( rigNothingSent )" yes
 rigCall '{"to":"magic-tester","url":"not-a-url"}'
@@ -155,7 +155,7 @@ rigAssert "both credentials and CONFLUENCE_SPACE: Confluence, not Google" "$( ri
 rigStart memberSpace
 rigMarkdown
 mkdir -p "$rigTmp/skillset/client-nrt" "$rigTmp/skillset/keeper-sou"
-printf 'CONFLUENCE_SITE=rig.atlassian.invalid\nCONFLUENCE_USER=nrt@example.invalid\nCONFLUENCE_API_TOKEN=rig-nrt-token\nCONFLUENCE_SPACE=TEAM\n' > "$rigScenarioDir/ws/.local/.agents/client-nrt.agent.env"
+printf 'CLIENT_CONFLUENCE_SITE=rig.atlassian.invalid\nCLIENT_CONFLUENCE_USER=nrt@example.invalid\nCLIENT_CONFLUENCE_API_TOKEN=rig-nrt-token\nCONFLUENCE_SPACE=TEAM\n' > "$rigScenarioDir/ws/.local/.agents/client-nrt.agent.env"
 printf 'GOOGLE_CLIENT_ID=rig-client\nGOOGLE_CLIENT_SECRET=rig-secret\nGOOGLE_REFRESH_TOKEN=rig-refresh\n' > "$rigScenarioDir/ws/.local/.agents/keeper-sou.agent.env"
 printf '[{"id":"root-1","name":"magic-team","parent":"x"}]\n' > "$rigScenarioDir/google/folders.json"
 rigPublishMember(){ ## member, title, output name -- the operation itself, in this scenario

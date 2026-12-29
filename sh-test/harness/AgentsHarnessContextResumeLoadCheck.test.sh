@@ -67,6 +67,23 @@ rigBare="$( < "$rigTmp/x/rec.1" ; printf X )"
 rigCat="$( cat "$rigTmp/x/rec.1" ; printf X )"
 rigAssert "the bare-redirect capture of that record reads nothing, its sentinel alone" "$rigBare" "X"
 rigAssert "the cat capture of the same record reads every byte of it" "$rigCat" "$( cat "$rigTmp/x/rec.1" )X"
+
+echo "-- 4. a call the dead run left without a result gets one at resume --"
+rigKeepMissed="$rigTmp/context-missed.jsonl"
+env "${rigEnv[@]}" harnessPrompt="RIG-TASK" harnessScratch="$rigTmp/scratch" MDAT_HARNESS_RESUME_CONTEXT="" \
+	bash -c '. "$1" || exit 9 ; . "$2" || exit 9 ; harnessMessages=( "$4" "$5" ) ; harnessContextFile="$3" ; AgentsHarnessContextBegin 0' \
+	rig-keep "$rigWire" "$rigLib" "$rigKeepMissed" \
+	'{"role":"user","content":"RIG-UNFINISHED-TASK"}' \
+	'{"role":"assistant","content":[{"type":"tool_use","id":"toolu_rig_missed","name":"RigMissing","input":{}}]}' \
+	> "$rigTmp/keep-missed.err" 2>&1 || {
+	echo "⛔ ERROR: the kept context with a call without a result could not be written: $( tail -1 "$rigTmp/keep-missed.err" )" >&2 ; exit 1 ; }
+env "${rigEnv[@]}" harnessPrompt="RIG-CORRECTIONS" harnessScratch="$rigTmp/scratch" MDAT_HARNESS_RESUME_CONTEXT="$rigKeepMissed" \
+	bash -c '. "$1" || exit 9 ; . "$2" || exit 9 ; AgentsHarnessContextResume || exit 7 ; rigAt=0 ; while [ "$rigAt" -lt "${#harnessMessages[@]}" ] ; do printf "%s\n" "${harnessMessages[$rigAt]}" ; rigAt=$(( rigAt + 1 )) ; done' \
+	rig-load "$rigWire" "$rigLib" > "$rigTmp/loaded-missed" 2> "$rigTmp/resume-missed.err" || {
+	echo "⛔ ERROR: the resume with a call without a result failed: $( tail -1 "$rigTmp/resume-missed.err" )" >&2 ; exit 1 ; }
+rigAssert "the kept unfinished call gets a tool_result before the corrections" "$( LC_ALL=C grep -c -F '"tool_use_id":"toolu_rig_missed"' "$rigTmp/loaded-missed" )" 1
+rigAssert "the tool_result says the call did not complete" "$( LC_ALL=C grep -c -F 'the run ended before this call gave a result' "$rigTmp/loaded-missed" )" 1
+rigAssert "four messages: the two kept records, the added tool_result, then the corrections" "$( LC_ALL=C grep -c . "$rigTmp/loaded-missed" )" 4
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS CONTEXT RESUME LOAD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1
 fi

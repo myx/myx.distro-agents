@@ -329,9 +329,11 @@ AgentsToolsArtifactPublish(){
 		artBackend=confluence
 		type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 		type AgentsToolsCommsScopeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsScopeOf.decl.include"
-		artScope="$( AgentsToolsCommsScopeOf "$artMember" CONFLUENCE_ )"
-		if ! AgentsToolsArtifactKeysSet "$artScope" CONFLUENCE_SITE CONFLUENCE_USER CONFLUENCE_API_TOKEN ; then
-			echo "🙋 WARNING: $artCmd: CONFLUENCE_SPACE names the team space $artSpace, and neither $artMember's own scope nor this workspace's magic-team scope holds CONFLUENCE_SITE/CONFLUENCE_USER/CONFLUENCE_API_TOKEN -- set them in one of the two. Nothing was published" >&2
+		local artKeys=CONFLUENCE
+		! AgentsToolsCommsClientSide "$artMember" || artKeys=CLIENT_CONFLUENCE
+		artScope="$( AgentsToolsCommsScopeOf "$artMember" "${artKeys}_" )"
+		if ! AgentsToolsArtifactKeysSet "$artScope" "${artKeys}_SITE" "${artKeys}_USER" "${artKeys}_API_TOKEN" ; then
+			echo "🙋 WARNING: $artCmd: CONFLUENCE_SPACE names the team space $artSpace, and neither $artMember's own scope nor this workspace's magic-team scope holds ${artKeys}_SITE/${artKeys}_USER/${artKeys}_API_TOKEN -- set them in one of the two. Nothing was published" >&2
 			return 6
 		fi
 	elif ! AgentsToolsArtifactKeysSet "$artMember" GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_TOKEN ; then

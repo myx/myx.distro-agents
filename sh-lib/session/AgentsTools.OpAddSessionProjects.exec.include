@@ -55,7 +55,7 @@ if [ -n "$projUnheld" ] ; then
 		--session-id "$projSession" \
 		--tool Read --target "$MMDAPP/source/$projUnheld/" \
 		--reason "--add-session-projects '$*' selects $projUnheld, whose folder the member's session does not hold Read on: the registration of the whole call is refused" \
-		| LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; q; }' )" || projRefusalId=""
+		| LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; }' )" || projRefusalId=""
 	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: REFUSED -- the session holds no Read on $MMDAPP/source/$projUnheld/, so the words '$*' register no project and stand in no chapter. REFUSAL-ID: ${projRefusalId:-none}. To register: RequestPermission with refusal_id ${projRefusalId:-none}, entries Read,Grep,Glob:project:$*, and a reason, then run this call again." >&2
 	set +e ; return 1
 fi

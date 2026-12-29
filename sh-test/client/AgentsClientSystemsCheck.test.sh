@@ -273,7 +273,7 @@ rigAssert "control: and of a member of ours that holds none says its own scope i
 
 echo "-- 8. help --"
 rigRun --member-help --team-member client-nrt
-rigAssert "a client is offered the client operations of mail, Trello and Google, and the presence and socket ones of Slack" "$rigRc $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-email-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-trello-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-google-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-slack-presence-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-slack-socket-' )" "0 4 4 10 3 3"
+rigAssert "a client is offered the client operations of mail, Trello and Google, and the presence and socket ones of Slack" "$rigRc $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-email-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-trello-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-google-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-slack-presence-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-slack-socket-' )" "0 4 4 11 3 3"
 rigRun --member-help --team-member keeper-here
 rigAssert "control: a member that is no client is offered none of them" "$rigRc $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-' )" "0 0"
 for rigFamily in email trello google ; do

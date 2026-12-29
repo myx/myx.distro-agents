@@ -3,8 +3,6 @@
 ## and the acts are refused until every one was (the member's armed file, the team's, and the rule files of the run's own set: the `references:` of its routine, else code-craft.md, shell.md and code-review.md). Held: a fresh session is not gated; markdown edits and reads are not refused; what is served since the cut lifts the refusal, a part of a file serves nothing;
 ## a second cut re-arms the gate and the hook says so; an apply, an accept and a duty dispatch naming code are refused; a session with no record is not gated; a harness run's cut and a rewind put back what they kept. Offline: MMDAPP, HOME and the skillset are this rig's own, and no call reaches an endpoint.
 set -u
-## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
-set +B
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done

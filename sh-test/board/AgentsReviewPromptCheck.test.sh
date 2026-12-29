@@ -367,16 +367,14 @@ echo "-- 9. a review settled another way: the prompt is closed, marked, and take
 rigStart settled
 rigWork human-owner
 rigHandback "rig work done"
-## An accept needs the item's two reads on record; the handback above put it in review.
-rigOp "$rigDir/read-conventions" bash "$rigItems" --record-review-read --team-member magic-coordinator "$rigItem.md" --read conventions
-rigOp "$rigDir/read-code" bash "$rigItems" --record-review-read --team-member magic-coordinator "$rigItem.md" --read code
-rigOp "$rigDir/typed" --accept-review --team-member magic-coordinator "$rigItem" --summary "last resort" --claim-checked "rig: the item was read"
-rigAssert "the coordinator's typed verdict is applied"     "$( cat "$rigDir/typed.rc" ):$( rigLoc )" "0:processed"
-rigAssert "the prompt's record is withdrawn, by whom and why" "$( rigField status ):$( rigField withdrawn-by ):$( rigField withdraw-reason )" "withdrawn:magic-coordinator:$rigItem was accepted by magic-coordinator"
+## His own item takes no verdict of the duty, so the typed one is his.
+rigOp "$rigDir/typed" --accept-review --team-member human-owner "$rigItem" --summary "typed" --claim-checked "rig: the item was read"
+rigAssert "his own typed verdict is applied"     "$( cat "$rigDir/typed.rc" ):$( rigLoc )" "0:processed"
+rigAssert "the prompt's record is withdrawn, by whom and why" "$( rigField status ):$( rigField withdrawn-by ):$( rigField withdraw-reason )" "withdrawn:human-owner:$rigItem was accepted by human-owner"
 rigAssert "its click answers are taken off, and it is marked" "$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" "+1 leftwards_arrow_with_hook x:no_entry_sign"
 rigAssert "its post is edited to the same text without How to answer" \
 	"$( grep -c -F 'handed back, and its work waits for your verdict' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null )" "1:0"
-rigAssert "its thread is told"                             "$( LC_ALL=C grep -l -F "This review is settled another way: $rigItem was accepted by magic-coordinator. The prompt above takes no answer any more." "$rigDir"/post.[0-9] 2> /dev/null | awk 'END { print NR + 0 ; }' )" 1
+rigAssert "its thread is told"                             "$( LC_ALL=C grep -l -F "This review is settled another way: $rigItem was accepted by human-owner. The prompt above takes no answer any more." "$rigDir"/post.[0-9] 2> /dev/null | awk 'END { print NR + 0 ; }' )" 1
 rigAssert "the item's Decisions hold the one verdict"      "$( rigDecisions '[a-z-]+ verdict: ' ):$( rigDecisions '[a-z-]+ dismissed: withdrawn' )" "1:0"
 rigThread "$( rigClick x URIGOWNER )" "$( rigReply 000950 URIGOWNER 'too late' )"
 rigRead
@@ -384,8 +382,8 @@ rigAssert "a click under it afterwards changes nothing"    "$( rigReadLine 'ESCA
 rigStart settled-return
 rigWork human-owner
 rigHandback "rig work done"
-rigOp "$rigDir/typed" --return-review --team-member magic-coordinator "$rigItem" --message "one more pass"
-rigAssert "a typed return closes the prompt too"           "$( rigLoc ):$( rigField status ):$( rigField withdraw-reason )" "running:withdrawn:$rigItem was returned by magic-coordinator"
+rigOp "$rigDir/typed" --return-review --team-member human-owner "$rigItem" --message "one more pass"
+rigAssert "a typed return closes the prompt too"           "$( rigLoc ):$( rigField status ):$( rigField withdraw-reason )" "running:withdrawn:$rigItem was returned by human-owner"
 rigStart settled-reject
 rigWork human-owner
 rigHandback "rig work done"
@@ -480,8 +478,8 @@ rigPostsWith(){ ## text -- how many posts of the scenario hold it
 	grep -l -F -- "$1" "$rigDir"/post.* 2> /dev/null | wc -l | tr -d ' '
 }
 rigConfirmPost="$( grep -l -F 'the accept of the review of' "$rigDir"/post.* 2> /dev/null | sed -n 1p )"
-rigAssert "the confirmation is its own message to the human-owner, naming the console account, the verdict and the item" \
-	"$( rigPostsWith 'the accept of the review of' ):$( rigHas "$rigConfirmPost" "$rigItem" ):$( rigHas "$rigConfirmPost" 'user-' ):$( rigHas "$rigConfirmPost" '"channel":"URIGOWNER"' )" "1:yes:yes:yes"
+rigAssert "the confirmation is its own message to the human-owner, naming the console account and the verdict, with no internal id" \
+	"$( rigPostsWith 'the accept of the review of' ):$( rigHas "$rigConfirmPost" 'the accept of the review of that one' ):$( rigHas "$rigConfirmPost" 'user-' ):$( rigHas "$rigConfirmPost" '"channel":"URIGOWNER"' )" "1:yes:yes:yes"
 ## HIS NO LEAVES IT OPEN, HIS YES GIVES IT: the confirmation is a request in the questions store; his reply in its thread is read by the sweep (--intern-op-pending-reply-collect).
 rigReqId="$( sed -n 's/^PENDING \([^ ]*\) .*/\1/p' "$rigDir/answer" | sed -n 1p )"
 rigReqTs="$( awk '/^question-ts: / { print $2 ; exit ; }' "$rigWs/.local/questions/$rigReqId.md" 2> /dev/null )"

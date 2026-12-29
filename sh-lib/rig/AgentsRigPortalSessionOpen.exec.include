@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalSessionOpen.exec.include -- the first half of the command `session-open` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: gives the tier by which the person is shown the session `id`, listed or closed (AgentsRigPortalSessionTier.awk), and refuses one the person may not see.
+local openMap openRows openStatus=0
+## the source tooling reads names that may be unset, and the product map would lose its projects without a word
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
+openRows="$( AgentsToolsContactsQuery --all-contacts )" || return 2
+type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
+openMap="$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+openRows+=$'\n'"$( AgentsToolsContactsProductSessions --product-sessions --map-from-stdin <<< "$openMap" )" || return 2
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+LC_ALL=C awk -v contactId="$( AgentsToolsRigPortalField person.account )" -v roleGroup="$( AgentsToolsRigPortalField role )" -v personTier="$( AgentsToolsRigPortalField person.tier )" -v sessionId="$toolDevice" \
+	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalSessionTier.awk" <<< "$openRows" || openStatus=$?
+case "$openStatus" in
+	0) ;;
+	3) echo "no such session" >&2 ; return 1 ;;
+	*) return 2 ;;
+esac

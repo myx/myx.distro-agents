@@ -10,8 +10,6 @@
 ## Offline: the batch engine, the context include and the pace reader of MDLT_ORIGIN, a rig workspace of this check's own, and a
 ## stand-in call that sleeps its span.
 set -u
-## Brace expansion splits the JSON a call carries inside "$( … )", on bash 3.2.
-set +B
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){

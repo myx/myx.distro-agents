@@ -8,6 +8,7 @@
 ## With ACCESS_GIVER, a keyword, and no person it gives `giver <keyword> <tier>` alone: the lowest tier that may give it, over all it brings.
 ## With ACCESS_HOLDERS, a keyword or its start with a colon at the end, and a row `person` for everyone it gives `holder <id> <name> <keyword> <layer> <source> <holders>` alone, for each way each of them has it. A feature is had by a star that names it too.
 ## With ACCESS_SEEN_BY, the tier of one who looks at the person, a feature that a keyword opens and that this tier may not give is `shown`. Such a keyword is left out, with each role that brings it, and what hides or shows a feature stays.
+## With ACCESS_CHANGE, give or take, and ACCESS_WORD, a keyword, it gives `change <feature|role|keyword> <id> <before> <after> <title> <purpose>` alone, for all that would be otherwise for the person once the keyword is given or taken: the state of a feature, `held` or `-` for the others. The keyword itself is not among them.
 ## With ACCESS_CARD it gives every `way` and `taken` first, and all of the above with the word that decides on a feature and its holders after the purpose. Last a row `offer <keyword> <kind> <one or many> <title>` for each feature, role and keyword the projects declare.
 BEGIN {
 	FS = "\t"
@@ -203,6 +204,34 @@ END {
 				lineText = "holder\t" substr( peopleList[personAt], 6 ) "\t" peopleNames[personAt] "\t" wayWords[wayAt] "\t" layerWords[wayLayers[wayAt]] "\t" waySources[wayAt] "\t" wayChains[wayAt]
 				if ( ! ( lineText in seenLines ) ) { seenLines[lineText] = 1 ; print lineText ; }
 			}
+		}
+		exit 0
+	}
+	if ( ENVIRON["ACCESS_CHANGE"] != "" ) {
+		changeWord = ENVIRON["ACCESS_WORD"] ; changeHolder = peopleList[1] ; sub( /^user:role:/, "role:", changeHolder )
+		for ( changePass = 1 ; changePass <= 2 ; changePass++ ) {
+			walkWays( peopleList[1] )
+			for ( featureAt = 1 ; featureAt <= featureCount ; featureAt++ ) { changeStates[changePass, featureAt] = substr( stateOf( featureOrder[featureAt] ), 1, 1 ) ; }
+			for ( wayAt = 1 ; wayAt <= wayCount ; wayAt++ ) {
+				if ( wayWords[wayAt] == changeWord || wayWords[wayAt] ~ /^(show:|hide:)?feature:/ ) { continue ; }
+				if ( ! ( wayWords[wayAt] in changeKnown ) ) { changeKnown[wayWords[wayAt]] = 1 ; changeOrder[++changeCount] = wayWords[wayAt] ; }
+				changeHeld[changePass, wayWords[wayAt]] = 1
+			}
+			if ( changePass == 2 ) { break ; }
+			if ( ENVIRON["ACCESS_CHANGE"] == "give" ) { addRow( changeHolder, 3, "requires", changeWord, "contact" ) ; continue ; }
+			for ( rowNumber = 1 ; ( changeHolder, 3, rowNumber ) in rowFields ; rowNumber++ ) {
+				if ( rowFields[changeHolder, 3, rowNumber] != "requires" ) { continue ; }
+				wordCount = split( rowTexts[changeHolder, 3, rowNumber], wordList, /[ ,]+/ ) ; keptText = ""
+				for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) { if ( wordList[wordAt] != changeWord ) { keptText = keptText " " wordList[wordAt] ; } }
+				rowTexts[changeHolder, 3, rowNumber] = keptText
+			}
+		}
+		for ( featureAt = 1 ; featureAt <= featureCount ; featureAt++ ) {
+			if ( changeStates[1, featureAt] != changeStates[2, featureAt] ) { print "change\tfeature\t" featureOrder[featureAt] "\t" stateWords[changeStates[1, featureAt]] "\t" stateWords[changeStates[2, featureAt]] "\t" featureTitles[featureOrder[featureAt]] "\t" featurePurposes[featureOrder[featureAt]] ; }
+		}
+		for ( changeAt = 1 ; changeAt <= changeCount ; changeAt++ ) {
+			wordText = changeOrder[changeAt]
+			if ( ( ( 1, wordText ) in changeHeld ) != ( ( 2, wordText ) in changeHeld ) ) { print "change\t" ( wordText ~ /^role:/ ? "role" : "keyword" ) "\t" wordText "\t" ( ( 1, wordText ) in changeHeld ? "held\t-" : "-\theld" ) "\t" ( wordText in roleTitles ? roleTitles[wordText] : wordText ) "\t" ; }
 		}
 		exit 0
 	}

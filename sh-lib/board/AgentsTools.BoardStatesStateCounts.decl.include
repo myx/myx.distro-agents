@@ -12,6 +12,7 @@
 AgentsToolsBoardStatesStateCounts(){ ## state...
 	local countState countSeen=" " countFolder countItem countCount
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	[ $# -gt 0 ] || set -- $agentsBoardStates
 	for countState in "$@" ; do
 		case "$countState" in ''|.|..|*/*) continue ;; esac

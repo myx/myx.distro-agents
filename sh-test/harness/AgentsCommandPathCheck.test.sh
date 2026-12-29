@@ -65,6 +65,11 @@ rigAssert "a second sourcing appends nothing"       "$( env -i PATH="$rigPath" M
 ## A pipe between spaces is a pipeline; the bar of a case alternative (`a|b)`) is not one.
 rigAssert "the include starts no process and tests no folder or file" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -e '\$(' -e '`' -e ' | ' -e '\[ -' -e '\[ ! -' -e '\[\[ ' )" 0
 rigAssert "with no index, the include is quiet and the family resolves" "$( env -i PATH="$rigPath" MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigTmp/no-such-ws" bash -c '. "$1" 2>&1 ; command -v DistroAgentsTools.fn.sh' _ "$rigInclude" )" "$rigWant"
+for rigConsoleRc in "$rigOrigin/myx/myx.distro-source/sh-lib/console-source-bashrc.rc" "$rigOrigin/myx/myx.distro-deploy/sh-lib/console-deploy-bashrc.rc" ; do
+	rigRcKind="${rigConsoleRc##*/}"
+	rigAssert "$rigRcKind reads the shared path include and never --shell-path-append" \
+		"$( LC_ALL=C grep -c -F 'console-.local-path.include' "$rigConsoleRc" ):$( LC_ALL=C grep -c -F -- '--shell-path-append' "$rigConsoleRc" )" "2:0"
+done
 
 echo "-- 2. execute resolves a command by name from a clean PATH --"
 rigAssert "execute resolves the name"                "$( cd "$rigTmp/ws" && printf 'command -v DistroAgentsTools.fn.sh\n' | env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_WORKSPACE_MODE=just-agents \

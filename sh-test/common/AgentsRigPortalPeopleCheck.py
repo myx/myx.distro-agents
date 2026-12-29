@@ -298,6 +298,12 @@ def hiddenOf(personId):
     return lookedAt("olga", personId, "hidden")
 
 
+def planOf(holderId, keywordText, actWord):
+    ## what the keyword would change, or the answer as it came where it is refused
+    planAnswer = act("keyword-plan", "ivy", id=holderId, keyword=keywordText, act=actWord)
+    return [list(changeData.values()) for changeData in planAnswer["changes"]] if isinstance(planAnswer, dict) else planAnswer
+
+
 def contactsTouched():
     return os.stat(os.path.join(os.environ["MMDAPP"], ".local/agents/contacts-index.wanted")).st_mtime_ns
 
@@ -311,7 +317,14 @@ touchedBefore = contactsTouched()
 check("an admin hides a list for a role, and the log names the role", logOf("person-keyword", "ivy", id="role:lighting", keyword="hide:feature:shelf", act="give"), [[stateWord, "ivy", "-", "-", "person-keyword", "role:lighting", "give hide:feature:shelf"] for stateWord in ("asked", "done")])
 check("whoever has the role has it hidden, and is read anew at the next call", (hiddenOf("hal"), hiddenOf("role:lighting"), contactsTouched() > touchedBefore), ([{"": ["shelf"], "role:lighting": ["shelf"]}], [{"": ["shelf"], "role:lighting": ["shelf"]}], True))
 check("the card says that it is a setting of the rig", [wordData for wordData in wordsOf(accessOf("ivy", id="role:lighting")) if wordData[2]], [["hide:feature:shelf", "Shelf", True, [["rig", "settings", ["role:lighting"], False]]]])
+SHELF_OPENS, SHELF_HIDES = [["feature", "shelf", "hidden", "open", "Shelf", "The shelf"]], [["feature", "shelf", "open", "hidden", "Shelf", "The shelf"]]
+check("before a setting of a role is taken back, the rig says what that opens", planOf("role:lighting", "hide:feature:shelf", "take"), SHELF_OPENS)
 check("given twice it stands once: taken back once, the list is there again, and nothing is left to take", (keyword("ivy", "role:lighting", "hide:feature:shelf"), keyword("ivy", "role:lighting", "hide:feature:shelf", "take"), hiddenOf("hal"), keyword("ivy", "role:lighting", "hide:feature:shelf", "take")), (DONE, DONE, [{}], NOT_SET))
+touchedBefore = contactsTouched()
+check("before a role is given, it says what that hides, and writes nothing", (planOf("hal", "role:night", "give"), contactsTouched() == touchedBefore, hiddenOf("hal")), (SHELF_HIDES, True, [{}]))
+check("a keyword that nobody declares changes nothing", planOf("hal", "x:nobody", "give"), [])
+check("no such person, no such act and a keyword of a wrong form are refused", [planOf(*planWords) for planWords in (("nobody", "role:night", "give"), ("../persons/hal", "role:night", "give"), ("hal", "role:night", "keep"), ("hal", "role night", "give"))],
+      [(1, "", "no such person")] * 2 + [(1, "", "a keyword is given or taken"), (1, "", "a keyword is letters, digits and : . _ @ / -, and one of features may end with *")])
 check("a setting lies over what the project says, which counts again without it", (keyword("ivy", "role:night", "feature:shelf"), hiddenOf("role:night"), keyword("ivy", "role:night", "feature:shelf", "take"), hiddenOf("role:night")), (DONE, [{}], DONE, [{"": ["shelf"], "role:night": ["shelf"]}]))
 check("what the project says is no setting to take", keyword("ivy", "role:night", "hide:feature:shelf", "take"), NOT_SET)
 check("a role that brings what the owner alone gives, and such a keyword for another role, wait for the others", (keyword("ivy", "role:power", "hide:feature:shelf"), keyword("ivy", "role:lighting", "feature:lamp-power"), [accessOf("ivy", id="role:power").get(fieldName) for fieldName in ("mayChange", "asksOthers")], hiddenOf("role:power")), ("open", "open", [True, True], [{}]))

@@ -18,7 +18,7 @@ AgentsToolsToolingCall(){ ## tooling call
 	## A pass of the same MMDAPP above ends the walk at the process that passed: a console between the two is still read.
 	case "${MDAT_GIT_GUARD_TOOLING:-}" in "${MMDAPP:-}|"*) callPassed="${MDAT_GIT_GUARD_TOOLING##*|}" ;; esac
 	while [ "${callCaller:-0}" -gt 1 ] 2> /dev/null && [ "$callCaller" != "$callPassed" ] ; do
-		callLine="$( ps -o ppid=,command= -p "$callCaller" 2> /dev/null )" || break
+		callLine="$( ps -o ppid= -o command= -p "$callCaller" 2> /dev/null )" || break
 		read -r -a callWords <<< "$callLine" || break
 		callCaller="${callWords[0]:-}" ; callIndex=1
 		case "${callWords[1]##*/}" in sh|bash|dash|ksh|zsh|-sh|-bash) callIndex=2 ;; esac

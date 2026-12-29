@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the lane count of the test line, `AgentsRunLaneCount` of sh-test/AgentsRunTests.sh, run rather than read: the
+## Behavioural check on the lane count of the test line, `AgentsRunLaneCount` of sh-test/runner/AgentsRunExecute.sh, run rather than read: the
 ## runner itself executes as it loads, so the one function under test is cut out of it, given rigs of this check's own and the pace
 ## measures its cases write into them. The count follows the schedule's pace line alone. Held:
 ##   1. control, both directions: a lane count set by hand is that count, so the function is read at all; and an over-the-gate
@@ -17,7 +17,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigRunner="$rigPkg/sh-test/AgentsRunTests.sh"
+rigRunner="$rigPkg/sh-test/runner/AgentsRunExecute.sh"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

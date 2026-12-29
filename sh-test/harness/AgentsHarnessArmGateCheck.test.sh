@@ -140,7 +140,7 @@ rigAssert "and mcp__*__Write is no longer redirected"  "$( rigRedirected 8 )" no
 rigAssert "the .armed file holds when"                 "$( rigYes test -s "$rigDir/sandbox/rig-session-arm.armed" )" yes
 rigAssert "the redirects were posted to event-track once" "$( grep -c 'Unarmed call redirected' "$rigDir/slack.bodies" 2> /dev/null || : )" 1
 rigAssert "as a system box naming the run, the tool and the member's duty file" \
-	"$( rigYes env grep -q -F "\"subtitle\":{\"type\":\"mrkdwn\",\"text\":\"run \`rig-sess\` · <!date^" "$rigDir/slack.bodies" ):$( rigYes env grep -q -F "\"text\":\"🚫 refusal: Unarmed call redirected\\ntool: \`Write\`\\nreason: read $rigMember.armed.md with Skill first\"" "$rigDir/slack.bodies" )" yes:yes
+	"$( rigYes env grep -q -F "\"subtitle\":{\"type\":\"mrkdwn\",\"text\":\"run \`rig-sess\` · <!date^" "$rigDir/slack.bodies" ):$( rigYes env grep -q -F "\"text\":\"🚫 refusal: Unarmed call redirected · \`Write\`\\nreason: read $rigMember.armed.md with Skill first\"" "$rigDir/slack.bodies" )" yes:yes
 
 rigAssert "it is a tracking post of the run's session: with no tracking thread yet it opens one, recorded as the session's" \
 	"$( cat "$rigDir/ws/.local/agents/sessions/rig-session-arm/event-track.thread" 2> /dev/null )" "CRIGTRACK:1700000001.000100"

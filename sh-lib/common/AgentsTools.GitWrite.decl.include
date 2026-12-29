@@ -158,7 +158,7 @@ AgentsToolsGitGuard(){ ## the arguments of git
 	if [ "$guardVerdict" -ne 1 ] ; then
 		guardCaller="$PPID" ; guardTool="" ; guardSelected=""
 		while [ "${guardCaller:-0}" -gt 1 ] 2> /dev/null ; do
-			guardLine="$( ps -o ppid=,command= -p "$guardCaller" 2> /dev/null )" || break
+			guardLine="$( ps -o ppid= -o command= -p "$guardCaller" 2> /dev/null )" || break
 			read -r -a guardWords <<< "$guardLine" || break
 			guardCaller="${guardWords[0]:-}" ; guardIndex=1 ; guardWord="${guardWords[1]:-}"
 			case "${guardWord##*/}" in sh|bash|dash|ksh|zsh|-sh|-bash) guardIndex=2 ;; esac

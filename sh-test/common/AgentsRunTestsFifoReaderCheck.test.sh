@@ -61,7 +61,7 @@ rigDoor(){ ## file, fifo text -- 1 where that file holds a writing end on that f
 ## proof: this check's live fault is exactly that path, so the row is named here rather than passed.
 rigAllow(){ ## file, fifo text -- the reason this reader is allowed, or empty
 	case "$1|$2" in
-		"common/AgentsRunTestsLeakCheck.test.sh|"*'leak.$RIG_MARK.fifo')
+		"common/AgentsRunTestsLeakCheck.test.sh|"*'leak.$RIG_MARK.fifo'|"common/AgentsRunTestsLeakCheck.test.sh|"*'/detach.fifo')
 			printf 'the net'"'"'s own subject: a door would end it before the net is asked' ;;
 	esac
 }

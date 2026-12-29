@@ -75,7 +75,12 @@ type AgentsHarnessCheckListAppendLines > /dev/null 2>&1 || rigRefuse "AgentsHarn
 printf 'an item from the parent\n' | AgentsHarnessCheckListAppendLines "$rigWs/.local/agents/sessions/rig-session" magic-architect > /dev/null 2>&1 || :
 rigAssert "an item appended to a member's CheckList pokes that member's waits" "$( rigFast e1 )" "yes"
 rigAssert "and the item is on the list" "$( grep -c 'an item from the parent' "$rigWs/.local/agents/sessions/rig-session/magic-architect.checklist.md" 2>/dev/null )" "1"
-
+rigNap magic-architect e2 || rigRefuse "no fifo could be made"
+sleep 1
+printf 'my own item\n' | AgentsHarnessCheckListAppendLines "$rigWs/.local/agents/sessions/rig-session" magic-architect own > /dev/null 2>&1 || :
+sleep 3
+rigAssert "a member's own CheckList append pokes no wait" "$( [ -f "$rigTmp/e2.napped" ] && echo ended || echo napping )" "napping"
+AgentsToolsWakeMarkerPoke magic-architect
 rigGone="$rigWs/.local/temp/mdat-member-wait.magic-tester.gone"
 mkdir -p "$rigGone" && mkfifo "$rigGone/nap.fifo"
 rigPokeStart="$SECONDS"

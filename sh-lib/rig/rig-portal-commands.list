@@ -37,6 +37,7 @@ dispatch-ask	tool	tier-admin	role	own	hub-dispatch
 stuck-read	tool	tier-contact	role	look	hub-stuck
 runs-read	tool	tier-contact	role	look	hub-runs
 closed-read	tool	tier-contact	role	look	hub-runs
+session-open	tool	tier-contact	role	look	hub-runs
 stop-plan	tool	tier-admin	device	look	hub-sessions
 parts-read	tool	tier-moot	rig	look	-
 part-call	tool	tier-moot	rig	look	-
@@ -64,6 +65,7 @@ account-key-drop	tool	tier-contact	rig	own	-
 person-read	tool	tier-admin	rig	look	-
 person-access	tool	tier-moot	rig	look	-
 access-holders	tool	tier-admin	rig	look	-
+keyword-plan	tool	tier-admin	rig	look	-
 project-read	tool	tier-owner	rig	look	-
 project-approve	tool	tier-owner	rig	own	-
 project-drop	tool	tier-owner	rig	own	-

@@ -12,6 +12,7 @@
 ##   9. a person who is suspended has what one with no tier has, no keyword, and is no holder of one
 ##  10. a feature that everyone has, and what each role hides of it
 ##  11. a limited project: rows for its own roles alone, which bring its own features and roles; which projects are not limited
+##  12. what one keyword would change for a person, given or taken: the features, the roles and the other keywords, and nothing where another way stays
 ## Offline; only the rig’s own trees are written.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -166,6 +167,18 @@ rigAssert "of two declarations the stricter counts, and a giver that is no tier 
 ACCESS_GIVER=x:clash rigPerson "" "" "" "" "" "giver" > /dev/null
 rigAssert "and the clash is said" "$( awk '/the stricter counts/ { saidCount++ ; } END { print saidCount + 0 ; }' "$rigTmp/err" )" "1"
 
+echo "-- 12. what a keyword would change --"
+rigChange(){ ## tier, keywords, give or take, keyword
+	ACCESS_CHANGE="$3" ACCESS_WORD="$4" rigPerson "$1" "" "$2" "" "" "change person tier keyword feature"
+}
+rigAssert "a role that is given opens a feature, and brings a role and the words of that one" "$( rigChange tier-client "x:user-id:7" give role:support )" \
+	"change feature reset hidden open Reset Starts a device anew|change role role:reader - held Reader |change keyword x:dept:7 - held x:dept:7 |change keyword x:floor:2 - held x:floor:2 |"
+rigAssert "one that is taken closes it again" "$( rigChange tier-client "role:support, role:tight" take role:support )" \
+	"change feature reset open hidden Reset Starts a device anew|change role role:reader held - Reader |change keyword x:dept:7 held - x:dept:7 |change keyword x:floor:2 held - x:floor:2 |"
+rigAssert "a word that hides a feature" "$( rigChange tier-client "" give hide:feature:list )" "change feature list open hidden Devices The devices|"
+rigAssert "what comes by another way too does not change" "$( rigChange tier-client "role:support, team:east" take role:support )" ""
+rigAssert "nor does anything by a word that is held, that nobody knows, or for one with no tier" "$( rigChange tier-client "role:support" give role:support )$( rigChange tier-client "" give x:nobody )$( rigChange tier-moot "" give role:support )" ""
+
 echo "-- 6. the operations --"
 rigPath="$( rigDistroPath )" || rigRefuse "no myx.common on PATH, which the source scan needs"
 rigDistroWorkspace "$rigTmp/ws" farm || rigRefuse "the scratch workspace could not be made"
@@ -196,6 +209,9 @@ rigAssert "the way of one keyword" "$( rigContacts --access-why hal hide:feature
 rigAssert "who may give one keyword, with no contact named" "$( rigContacts --access-giver hide:feature:gauge-set ) $? $( rigContacts --access-giver role:support ) $? $( rigContacts --access-giver ) $?" "giver hide:feature:gauge-set tier-admin| 0 giver role:support tier-admin| 0  1"
 rigAssert "all of it for one card, with what decides on a feature and what the projects offer" "$( rigContacts --access-card hal ) $?" \
 	"way role:support rig contact user:hal|way x:user-id:7 rig contact user:hal|way hide:feature:gauge-set projects farm/web-one user:hal role:support|${rigWanted%Sets it|}Sets it hide:feature:gauge-set user:hal role:support|offer feature:gauge-set feature one Set the gauge|offer role:support role one Support line| 0"
+rigAssert "what one keyword would change, for a contact and for a role, and nothing where the feature stays closed" "$( rigContacts --access-change hal give feature:gauge-set ) $? $( rigContacts --access-change role:support give feature:gauge-set ) $? $( rigContacts --access-change hal take role:support ) $?" \
+	"change feature gauge-set hidden open Set the gauge Sets it| 0 change feature gauge-set hidden open Set the gauge Sets it| 0  0"
+rigAssert "with no contact, no such contact, no keyword or another act it is refused" "$( rigContacts --access-change ) $? $( rigContacts --access-change nobody give role:support ) $? $( rigContacts --access-change hal give ) $? $( rigContacts --access-change hal keep role:support ) $?" " 1  1  1  1"
 rigAssert "a card is of one contact" "$( rigContacts --access-card ) $? $( rigContacts --access-card hal role:support ) $?" " 1  1"
 rigAssert "one role" "$( rigContacts --access-read hal --role role:support ) $?" "$rigWanted 0"
 rigAssert "the role of a product" "$( rigContacts --access-read hal --role product:rmm2 ) $?" "tier team tier-client|tier rmm2 tier-contact|held farm/web-one tier-contact|role support Support line|keyword x:user-id:7|feature gauge-set hidden farm/web-one Set the gauge Sets it| 0"

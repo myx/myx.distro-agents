@@ -35,6 +35,7 @@ for rigName in rmm2 zeta page ; do
 done
 rigContacts --collect-contact --id boss --name "The Owner" --organisation acme --tier tier-owner --reached-by keeper-x
 rigContacts --collect-contact --id ivy --name "Ivy Admin" --organisation acme --tier tier-admin --reached-by keeper-x
+rigContacts --collect-contact --id lou --name "Lou Lowered" --organisation acme --tier tier-owner --scope-tier rmm2=tier-client --reached-by keeper-x
 rigContacts --collect-contact --id ada --name "Ada Scoped" --organisation acme --scope-tier rmm2=tier-client --reached-by keeper-x
 rigContacts --collect-contact --id pam --name "Pam Pages" --organisation acme --scope-tier page=tier-client --reached-by keeper-x
 

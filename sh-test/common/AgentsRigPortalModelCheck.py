@@ -113,10 +113,10 @@ check("an opened session is the frame management-start", (ownerFrame["command"],
 check("it shows the owner the checklist", ownerFrame["arguments"]["steps"], [["done", "Read the fleet"], ["", "Restart it"]])
 adminFrame = runTool("try-manage", "tier-admin", {"device": "s-one"})
 check("an admin too", adminFrame["arguments"]["steps"], ownerFrame["arguments"]["steps"])
-saidFrames = [json.loads(subprocess.run(["awk", "-v", "viewerTier=" + tierName, "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalSessionView.awk")], input="feed\tten\t-\tkeeper-x\t-\t-\tfed\n", capture_output=True, text=True, check=True).stdout)["arguments"]["said"] for tierName in ("tier-owner", "tier-admin")]
-check("what was said is for the owner alone", saidFrames, [[["keeper-x", "fed", "ten"]], []])
+saidFrames = [json.loads(subprocess.run(["awk", "-v", "viewerTier=" + tierName, "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalSessionView.awk")], input="feed\tten\t-\tkeeper-x\t-\t-\tfed\n", capture_output=True, text=True, check=True).stdout)["arguments"].get("said") for tierName in ("tier-owner", "tier-admin")]
+check("what was said is for the owner alone", saidFrames, [[["keeper-x", "fed", "ten"]], None])
 clientFrame = runTool("try-manage", "tier-client", {"device": "s-one"})
-check("and nobody else", (clientFrame["arguments"]["members"], clientFrame["arguments"]["steps"], clientFrame["arguments"]["said"]), ("keeper-x", [], []))
+check("and nobody else is told that there is any", (clientFrame["arguments"]["members"], [cardName for cardName in ("steps", "said") if cardName in clientFrame["arguments"]]), ("keeper-x", []))
 check("a device that is no name is refused", runTool("try-manage", "tier-owner", {"device": "../ws"}), (1, "no such device"))
 check("a command that would write under a wrong name is refused", [runTool(commandName, "tier-owner", {"device": "s-one", "action": "message"}) for commandName in ("leave-group", "create-group")], [(1, "this rig does not take that command yet")] * 2)
 

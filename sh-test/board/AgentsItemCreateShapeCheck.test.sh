@@ -55,7 +55,7 @@ echo "-- board create: names --"
 rigB1=approval-20261006T0930Z-rig-matter.md
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigSkills"
-printf 'body one\n' | rigOp "$rigTmp/b1" --create-running --team-member rig-member "$rigB1" --upsert-from-stdin --header:upsert:blocks:task-20261006T0900Z-rig-gated
+printf 'body one\n' | rigOp "$rigTmp/b1" --create-running --team-member rig-member "$rigB1" --upsert-from-stdin
 rigAssert "a well-formed name is created as given, rc 0"    "$( cat "$rigTmp/b1.rc" ):$( [ -f "$rigData/board/running/$rigB1" ] && echo yes || echo no ):$( grep -q -F -- 'naming Rule' "$rigTmp/b1" && printf yes || printf no )" "0:yes:no"
 rigAssert "type from the prefix"                            "$( rigField "$rigData/board/running/$rigB1" type )" approval
 rigAssert "from the creating member"                        "$( rigField "$rigData/board/running/$rigB1" from )" rig-member

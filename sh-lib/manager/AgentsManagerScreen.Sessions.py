@@ -336,9 +336,17 @@ def agentsSummary(state, path, row, form):
     if not held:
         return ["No agents."]
     now = nowEpoch()
-    return tableSummaryLines(state, ("AGENT", "STATE", "SESSION", "AGE"), [
-        [one["run"]["member"], one["tail"], one["inSession"], ageText(registryEpoch(one["run"]["started"]), now) or "-"] for one in held],
-        ("key", "enum", "text", "text"), looks=[[None, stateLook(one["tail"]), None, None] for one in held])
+    ## the columns of an end are left out where no run has one
+    ends = [registryEpoch(one["run"]["resolved"]) for one in held]
+    endHeads = ("ENDED", "TOOK") if any(ends) else ()
+    rows = []
+    for one, endedAt in zip(held, ends):
+        startedAt = registryEpoch(one["run"]["started"])
+        endAge = ageText(endedAt, now)
+        rows.append([one["run"]["member"], one["tail"], one["inSession"], ageText(startedAt, now) or "-"]
+                    + [endAge + " ago" if endAge else "-", ageText(startedAt, endedAt) or "-" if endedAt else "-"][:len(endHeads)])
+    return tableSummaryLines(state, ("AGENT", "STATE", "SESSION", "AGE") + endHeads, rows, ("key", "enum") + ("text",) * (2 + len(endHeads)),
+                             looks=[[None, stateLook(one["tail"])] + [None] * (2 + len(endHeads)) for one in held])
 
 
 ## ---- the routines to start by hand: `Launchpad` ----
