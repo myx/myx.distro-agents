@@ -175,6 +175,6 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 ## (AgentsOutputStyleMarker.awk): no wording is read as a question, and code and a quoted
 ## line are left out, so a message can still name the marker.
 AgentsToolsOutputStyleRetiredMarker(){
-	type AgentsToolsOutputStyleRetiredMarkerFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsOutputStyleRetiredMarker.Lazy.decl.include"
+	type AgentsToolsOutputStyleRetiredMarkerFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsOutputStyleRetiredMarker.Lazy.decl.include"
 	AgentsToolsOutputStyleRetiredMarkerFull "$@"
 }

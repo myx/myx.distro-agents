@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+## The routine input-scan wait block of a start; sourced in the run scope only when a routine file names it.
+
+	awaitRc=0
+	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+	awaitDefs="$( AgentsToolsRoutineRequirementsKeyLines "$routineFilePath" input-scan-def | LC_ALL=C grep -v -x 'none' || : )"
+	if [[ "$awaitDefs" == *' --wait '* ]] ; then
+		type AgentsToolsInputScanDef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
+		[ -d "$MMDAPP/.local/agents/scratch" ] || mkdir -p "$MMDAPP/.local/agents/scratch" 2> /dev/null || :
+		awaitGiven="$( mktemp -d "$MMDAPP/.local/agents/scratch/scan-wait.XXXXXXXX" 2> /dev/null )" || :
+		if [ -n "$awaitGiven" ] ; then
+			AgentsToolsInputScanDefAwait "$awaitDefs" "$callerName" "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$routineFilePath" "$awaitGiven" || awaitRc=$?
+			case "$awaitRc" in
+				0) agentsInputScanGiven="$awaitGiven" ;;
+				3) rm -rf "$awaitGiven" ; set +e ; return 0 ;;
+				*) rm -rf "$awaitGiven" ; set +e ; return 1 ;;
+			esac
+		fi
+	fi

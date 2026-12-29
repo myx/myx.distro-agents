@@ -5,8 +5,7 @@ agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 AgentsToolsTeamDataRoot(){
 	local rootWs="${1%/}" rootDir=""
 	[ -n "$rootWs" ] && [ -d "$rootWs" ] || return 1
-	type LocalToolsConfigScopeRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
-	rootDir="$( LocalToolsConfigScopeRead "$rootWs" magic-coordinator --select TEAM_DATA_DIRECTORY )" || rootDir=""
+	rootDir="$( MMDAPP="$rootWs" ; set -- --agents-config-option magic-coordinator --select TEAM_DATA_DIRECTORY ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )" || rootDir=""
 	if [ -n "$rootDir" ] ; then
 		case "$rootDir" in
 			/*) printf '%s\n' "$rootDir" ; return 0 ;;
@@ -24,6 +23,6 @@ AgentsToolsTeamDataRoot(){
 }
 
 AgentsSessionDataRootInto(){
-	type AgentsSessionDataRootIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AgentsSessionDataRootInto.Lazy.decl.include"
+	type AgentsSessionDataRootIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AgentsSessionDataRootInto.Lazy.decl.include"
 	AgentsSessionDataRootIntoFull "$@"
 }

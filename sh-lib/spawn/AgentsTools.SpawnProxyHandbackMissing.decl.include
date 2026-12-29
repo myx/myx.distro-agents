@@ -16,7 +16,7 @@
 ## run that has no item and no transcript to record an ending in. rc 0 closed, the reason
 ## printed; rc 1 open, or nothing to tell it by.
 AgentsToolsSpawnProxyHandbackMissing(){
-	type AgentsToolsSpawnProxyHandbackMissingFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.AgentsToolsSpawnProxyHandbackMissing.Lazy.decl.include"
+	type AgentsToolsSpawnProxyHandbackMissingFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.AgentsToolsSpawnProxyHandbackMissing.Lazy.decl.include"
 	AgentsToolsSpawnProxyHandbackMissingFull "$@"
 }
 

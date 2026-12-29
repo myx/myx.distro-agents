@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+## Selector-only start block; loaded when session selector words are present.
+
+	type AgentsToolsSessionProjectsAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include"
+	AgentsToolsSessionProjectsAppend "$sessionId" "${sessionSelectorWords[@]}" || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the session's project selector words could not be recorded" >&2

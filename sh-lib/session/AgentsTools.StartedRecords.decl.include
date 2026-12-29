@@ -17,7 +17,7 @@
 ## folded into the schedule's own (schedule/handed/<member>) where it is later. Otherwise a tag that duty already read looks new against the
 ## older pointer: it starts a duty out of hours, makes demand in hours, and the next duty is seeded to read it again. Quiet; rc 0 always.
 AgentsToolsStartedRecords(){
-	type AgentsToolsStartedRecordsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsStartedRecords.Lazy.decl.include"
+	type AgentsToolsStartedRecordsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsStartedRecords.Lazy.decl.include"
 	AgentsToolsStartedRecordsFull "$@"
 }
 

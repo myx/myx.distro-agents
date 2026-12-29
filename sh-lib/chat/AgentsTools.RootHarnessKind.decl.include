@@ -76,7 +76,7 @@ AgentsToolsRootHarnessKindRead(){ ## session
 ## a session of another kind, or as one of no kind at all. rc 1 where the folder is not there or the write
 ## fails; the caller discards the session it was making.
 AgentsToolsRootHarnessKindWrite(){
-	type AgentsToolsRootHarnessKindWriteFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/chat/AgentsTools.AgentsToolsRootHarnessKindWrite.Lazy.decl.include"
+	type AgentsToolsRootHarnessKindWriteFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.AgentsToolsRootHarnessKindWrite.Lazy.decl.include"
 	AgentsToolsRootHarnessKindWriteFull "$@"
 }
 

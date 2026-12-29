@@ -38,8 +38,9 @@ AgentsToolsSettingsScopes(){
 
 AgentsToolsSettings(){
 	## The hot-path reader: no SettingsRest load on every command substitution.
-	type LocalToolsConfigScopeRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
-	LocalToolsConfigScopeRead "$1" "$2" "$3" "${4:-}" "${5:-}"
+	local MMDAPP="$1"
+	set -- --agents-config-option "$2" "$3" "${4:-}" "${5:-}"
+	. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
 }
 
 AgentsToolsSettingsKeyNamesJoined(){

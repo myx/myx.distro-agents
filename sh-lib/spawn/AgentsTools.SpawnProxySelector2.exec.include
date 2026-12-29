@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+## Selector-only start block; loaded when session selector words are present.
+
+	type AgentsToolsSessionProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include"
+	AgentsToolsSessionProjectsChapter $spawnWordsIds
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+	local spawnUnheld="" spawnAskOut=""
+	for spawnEntryKey in $spawnWordsIds ; do
+		## the selection may name one project twice
+		case " $spawnUnheld " in *" $spawnEntryKey "*) continue ;; esac
+		AgentsToolsPermissionHolds "$callerName" Read "$MMDAPP/source/$spawnEntryKey/**" "$sessionId" > /dev/null 2>&1 || spawnUnheld="${spawnUnheld:+$spawnUnheld }$spawnEntryKey"
+	done
+	if [ -z "$spawnUnheld" ] ; then
+		:
+	## the acting identity decides, never a member name the call passes in
+	elif [ "$spawnerMember" = magic-coordinator ] && [ -n "$dispatchItemName" ] ; then
+		if spawnAskOut="$( export MDAT_SPAWN_AGENT=magic-coordinator ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" \
+			--request-permission-set magic-coordinator "${dispatchItemName%.md}" --entry "Read,Grep,Glob:project:${sessionSelectorWords[*]}" \
+			--purpose "read the projects this session was started on" --scope session --session-id "$sessionId" --participant "$callerName" )" ; then
+			printf '%s\n' "$spawnAskOut" | LC_ALL=C awk '/^PERMISSION-SET: / || /^THERE: /'
+		else
+			echo "$MDSC_CMD: agent-spawn-proxy: 🙋 WARNING: the projects $spawnUnheld are registered and not held, and the ask for them failed -- ask with RequestPermission" >&2
+		fi
+	else
+		echo "$MDSC_CMD: agent-spawn-proxy: 🙋 WARNING: the projects $spawnUnheld are registered and not held, ask for them with RequestPermission" >&2
+	fi

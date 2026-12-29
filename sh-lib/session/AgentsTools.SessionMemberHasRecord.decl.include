@@ -9,6 +9,6 @@
 ## closed. A member that comes back into its own session (a work-duty that starts again) is no one brought in: the thread says it once, the
 ## first time. rc 0 it has a record there; rc 1 it has none.
 AgentsToolsSessionMemberHasRecord(){
-	type AgentsToolsSessionMemberHasRecordFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionMemberHasRecord.Lazy.decl.include"
+	type AgentsToolsSessionMemberHasRecordFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionMemberHasRecord.Lazy.decl.include"
 	AgentsToolsSessionMemberHasRecordFull "$@"
 }

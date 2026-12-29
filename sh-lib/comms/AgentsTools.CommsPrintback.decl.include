@@ -16,9 +16,14 @@ AgentsToolsCommsPrintback(){ ## session
 
 ## The session a `printback:<session>` channel-id names: its address. rc 1, nothing printed, for a value
 ## that is no printback channel-id, or names no session.
-AgentsToolsCommsPrintbackSession(){
-	type AgentsToolsCommsPrintbackSessionFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackSession.Lazy.decl.include"
-	AgentsToolsCommsPrintbackSessionFull "$@"
+AgentsToolsCommsPrintbackSession(){ ## channel-id
+	local printbackSession=""
+	case "${1:-}" in
+		printback:*) printbackSession="${1#*:}" ;;
+		*) return 1 ;;
+	esac
+	AgentsToolsCommsPrintback "$printbackSession" > /dev/null 2>&1 || return 1
+	printf '%s' "$printbackSession"
 }
 
 ## Whether a session's external side is its own printback channel: rc 0 it is, and nothing printed otherwise.
@@ -51,7 +56,7 @@ AgentsToolsCommsPrintbackSessionInUse(){ ## session
 ## recorded yet. A tracking thread is never a session thread; here it is the session's external channel, and the
 ## session still keeps no session thread of its own.
 AgentsToolsCommsPrintbackTrackThread(){
-	type AgentsToolsCommsPrintbackTrackThreadFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackTrackThread.Lazy.decl.include"
+	type AgentsToolsCommsPrintbackTrackThreadFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackTrackThread.Lazy.decl.include"
 	AgentsToolsCommsPrintbackTrackThreadFull "$@"
 }
 
@@ -62,6 +67,6 @@ AgentsToolsCommsPrintbackTrackThread(){
 ## one chat writer (AgentsToolsSessionChatAppend), so the one chat file stays the record. rc 1, nothing
 ## written, for a value that is no channel-id of a session this workspace keeps, or an empty body.
 AgentsToolsCommsPrintbackNoticeRecord(){
-	type AgentsToolsCommsPrintbackNoticeRecordFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackNoticeRecord.Lazy.decl.include"
+	type AgentsToolsCommsPrintbackNoticeRecordFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackNoticeRecord.Lazy.decl.include"
 	AgentsToolsCommsPrintbackNoticeRecordFull "$@"
 }

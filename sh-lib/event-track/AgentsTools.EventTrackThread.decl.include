@@ -62,7 +62,7 @@ if ! type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 ; then
 	## The record written whole or not at all, by a rename: a write cut short must never read
 	## as a session with no thread, or its next post would open a second one.
 AgentsToolsEventTrackThreadWrite(){
-	type AgentsToolsEventTrackThreadWriteFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.AgentsToolsEventTrackThreadWrite.Lazy.decl.include"
+	type AgentsToolsEventTrackThreadWriteFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.AgentsToolsEventTrackThreadWrite.Lazy.decl.include"
 	AgentsToolsEventTrackThreadWriteFull "$@"
 }
 
@@ -94,7 +94,7 @@ AgentsToolsEventTrackThreadWrite(){
 	## one: the first record stands. Into the named variable, which every later post goes to.
 	## The caller holds the lock that orders two first posts (AgentsToolsEventTrackThreadPost).
 AgentsToolsEventTrackThreadRecord(){
-	type AgentsToolsEventTrackThreadRecordFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.AgentsToolsEventTrackThreadRecord.Lazy.decl.include"
+	type AgentsToolsEventTrackThreadRecordFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.AgentsToolsEventTrackThreadRecord.Lazy.decl.include"
 	AgentsToolsEventTrackThreadRecordFull "$@"
 }
 

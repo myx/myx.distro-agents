@@ -65,7 +65,6 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## Rig stand-in for the settings reader: this rig has no settings, so every read finds none.' \
 	'return 0' \
 	> "$rigOrigin/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
-printf '%s\n' 'LocalToolsConfigScopeRead(){ return 0 ; }' > "$rigOrigin/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
 printf '%s\n' '#!/bin/sh' \
 	'printf "rig-curl-called %s\n" "$*" >> "${RIG_CURL_LOG:-/dev/null}"' \
 	'printf "{\"ok\":false,\"error\":\"rig_no_network\"}\n"' \

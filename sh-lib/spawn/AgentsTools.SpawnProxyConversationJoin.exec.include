@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+## Conversation-thread join lookup for a start; loaded only when a pinned conversation thread exists.
+
+	conversationJoin=""
+	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
+	conversationJoin="$(
+		AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 0
+		awk -v wantThreads=" $conversationThreads " -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnThreadSession.awk" "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null
+	)" || conversationJoin=""
+	if [ -n "$conversationJoin" ] ; then
+		joinSessionId="${conversationJoin%% *}"
+		joinSessionThread="${conversationJoin#* }"
+		echo "$MDSC_CMD: agent-spawn-proxy: conversation $joinSessionThread is session $joinSessionId's own thread -- joining that session" >&2
+	fi

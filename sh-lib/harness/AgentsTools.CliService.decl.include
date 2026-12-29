@@ -69,7 +69,7 @@ agentsCliServiceAutoOrder="claude-native copilot-native"
 
 ## Whether one of those works here: rc 0 and one line saying why, or rc 1 and one line saying what is wrong. Nothing else is printed.
 AgentsToolsCliServiceWorks(){
-	type AgentsToolsCliServiceWorksFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/harness/AgentsTools.AgentsToolsCliServiceWorks.Lazy.decl.include"
+	type AgentsToolsCliServiceWorksFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.AgentsToolsCliServiceWorks.Lazy.decl.include"
 	AgentsToolsCliServiceWorksFull "$@"
 }
 
@@ -79,13 +79,13 @@ AgentsToolsCliServiceWorks(){
 ## (CLAUDE_CODE_SESSION_ID), which is that same service, and of any other root session the
 ## service is not known, so nothing is printed.
 AgentsToolsCliServiceOfSession(){
-	type AgentsToolsCliServiceOfSessionFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/harness/AgentsTools.AgentsToolsCliServiceOfSession.Lazy.decl.include"
+	type AgentsToolsCliServiceOfSessionFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.AgentsToolsCliServiceOfSession.Lazy.decl.include"
 	AgentsToolsCliServiceOfSessionFull "$@"
 }
 
 ## The wait round of a service, in whole seconds: the workspace's own setting where it is a
 ## whole number of one second or more, else the service's, else the safe one.
 AgentsToolsCliServiceWaitRound(){
-	type AgentsToolsCliServiceWaitRoundFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/harness/AgentsTools.AgentsToolsCliServiceWaitRound.Lazy.decl.include"
+	type AgentsToolsCliServiceWaitRoundFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.AgentsToolsCliServiceWaitRound.Lazy.decl.include"
 	AgentsToolsCliServiceWaitRoundFull "$@"
 }

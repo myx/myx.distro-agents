@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+
+## Project-scope selection of a start; sourced in the run scope only when a selector or tracked item exists.
+
+	type AgentsToolsRigItemProjectIdOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigItemProjects.decl.include" || { set +e ; return 1 ; }
+	type AgentsToolsDistroDoorSelect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include" || { set +e ; return 1 ; }
+	type AgentsToolsSpawnScopeLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include" || { set +e ; return 1 ; }
+	if [ ${#sessionSelectorWords[@]} -gt 0 ] ; then
+		spawnEntryRc=0
+		spawnWordsIds="$( AgentsToolsDistroDoorSelect "${MMDAPP:-/nonexistent}" "${sessionSelectorWords[@]}" )" || spawnEntryRc=$?
+		if [ "$spawnEntryRc" -ne 0 ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: nothing was started. The project selection of the words '${sessionSelectorWords[*]}' failed with status $spawnEntryRc, its own error is above; words that match no project are another answer, and this is not it." >&2
+			set +e ; return 1
+		fi
+		if [ -z "$spawnWordsIds" ] ; then
+			echo "CORRECTION: $MDSC_CMD: nothing was started. The words '${sessionSelectorWords[*]}' select no project of this workspace. Give the selector words as ListDistroProjects takes them (--select-projects <project id> and its siblings), selecting at least one project, and run the start again." >&2
+			set +e ; return 6
+		fi
+	fi
+	spawnEntryList="" ; spawnEntrySelector=""
+	while IFS= read -r spawnEntryLine ; do
+		case "$spawnEntryLine" in
+			mdsc-select-projects:*)
+				spawnEntryList="${spawnEntryLine#*:}"
+				spawnEntryList="${spawnEntryList#"${spawnEntryList%%[![:space:]]*}"}" ; spawnEntryList="${spawnEntryList%"${spawnEntryList##*[![:space:]]}"}"
+				spawnEntryList="${spawnEntryList//,/ }"
+				;;
+			mdsc-project-selector:*)
+				spawnEntrySelector="${spawnEntryLine#*:}"
+				spawnEntrySelector="${spawnEntrySelector#"${spawnEntrySelector%%[![:space:]]*}"}" ; spawnEntrySelector="${spawnEntrySelector%"${spawnEntrySelector##*[![:space:]]}"}"
+				;;
+		esac
+	done <<< "$( AgentsToolsSpawnScopeLines "${trackedItemName%.md}" )"
+	## each listed entry selects exactly one project; an id that is also a prefix of another one stands for itself
+	read -r -a spawnEntryWords <<< "$spawnEntryList"
+	for spawnEntryKey in ${spawnEntryWords[@]+"${spawnEntryWords[@]}"} ; do
+		spawnEntryRc=0
+		spawnEntryHit="$( AgentsToolsDistroDoorSelect "${MMDAPP:-/nonexistent}" --select-projects "$spawnEntryKey" )" || spawnEntryRc=$?
+		if [ "$spawnEntryRc" -ne 0 ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: nothing was started. The project selection of the entry '${spawnEntryKey}' of ${trackedItemName%.md} failed with status $spawnEntryRc, its own error is above." >&2
+			set +e ; return 1
+		fi
+		case $'\n'"$spawnEntryHit"$'\n' in
+			*$'\n'"$spawnEntryKey"$'\n'*) ;;
+			$'\n\n' | *$'\n'*$'\n'*$'\n'*)
+				echo "CORRECTION: $MDSC_CMD: nothing was started. The entry '${spawnEntryKey}' of ${trackedItemName%.md} selects no one project of this workspace. Name one project id in it, and run the start again." >&2
+				set +e ; return 6
+				;;
+			*) spawnEntryKey="$spawnEntryHit" ;;
+		esac
+		spawnScopeAdd "$spawnEntryKey" "${trackedItemName%.md}" || { set +e ; return 1 ; }
+	done
+	if [ -n "$spawnEntrySelector" ] ; then
+		read -r -a spawnEntryIds <<< "$spawnEntrySelector"
+		spawnEntryRc=0
+		spawnEntryIds="$( AgentsToolsDistroDoorSelect "${MMDAPP:-/nonexistent}" ${spawnEntryIds[@]+"${spawnEntryIds[@]}"} )" || spawnEntryRc=$?
+		spawnEntryIds="${spawnEntryIds//,/ }"
+		if [ "$spawnEntryRc" -ne 0 ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: nothing was started. The project selection of the item's scope entry '${spawnEntrySelector}' failed with status $spawnEntryRc, its own error is above; words that match no project are another answer, and this is not it." >&2
+			set +e ; return 1
+		fi
+		if [ -z "$spawnEntryIds" ] ; then
+			echo "CORRECTION: $MDSC_CMD: nothing was started. The scope entry '${spawnEntrySelector}' of ${trackedItemName%.md} selects no project of this workspace. Give the selector as ListDistroProjects takes it (--select-projects <project id> and its siblings), selecting at least one project, and run the start again." >&2
+			set +e ; return 6
+		fi
+		for spawnEntryKey in ${spawnEntryIds} ; do
+			spawnScopeAdd "$spawnEntryKey" "${trackedItemName%.md}" || { set +e ; return 1 ; }
+		done
+	fi
+	spawnWordsIds="${spawnWordsIds//,/ }"
+	for spawnEntryKey in ${spawnWordsIds} ; do
+		spawnScopeAdd "$spawnEntryKey" "the selector words" || { set +e ; return 1 ; }
+	done
+	spawnWordsSolved="yes"

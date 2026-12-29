@@ -43,7 +43,7 @@ AgentsToolsSessionSeatHolder(){ ## session, member
 ## that started it is gone (its parent is no longer that shell), so a follow its proxy could not end, a proxy ended by KILL,
 ## never outlives it.
 AgentsToolsSpawnProxyFollow(){
-	type AgentsToolsSpawnProxyFollowFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSpawnProxyFollow.Lazy.decl.include"
+	type AgentsToolsSpawnProxyFollowFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSpawnProxyFollow.Lazy.decl.include"
 	AgentsToolsSpawnProxyFollowFull "$@"
 }
 

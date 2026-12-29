@@ -78,6 +78,6 @@ AgentsToolsSessionStorePathsSpawnedStoreDirInto(){ ## variable, workspace
 ## is still there. A thread that died without running its leave leaves its line behind, and a reader drops what names no thread -- no
 ## fork per id, so a look that reads this list pays nothing for the check.
 AgentsToolsSessionStorePathsToolsSessionLiveIds(){
-	type AgentsToolsSessionStorePathsToolsSessionLiveIdsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionStorePathsToolsSessionLiveIds.Lazy.decl.include"
+	type AgentsToolsSessionStorePathsToolsSessionLiveIdsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionStorePathsToolsSessionLiveIds.Lazy.decl.include"
 	AgentsToolsSessionStorePathsToolsSessionLiveIdsFull "$@"
 }

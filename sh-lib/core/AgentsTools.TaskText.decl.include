@@ -48,7 +48,7 @@ if ! type AgentsToolsTaskText > /dev/null 2>&1 ; then
 	##   dispatch  the dispatch's name, where the item is one
 	##   text      the longer text, a few sentences
 AgentsToolsTaskText(){
-	type AgentsToolsTaskTextFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/core/AgentsTools.AgentsToolsTaskText.Lazy.decl.include"
+	type AgentsToolsTaskTextFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.AgentsToolsTaskText.Lazy.decl.include"
 	AgentsToolsTaskTextFull "$@"
 }
 

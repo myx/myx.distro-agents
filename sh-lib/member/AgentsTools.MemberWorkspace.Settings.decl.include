@@ -99,11 +99,11 @@ AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){ ## member, the workspac
 }
 
 AgentsToolsMemberWorkspaceSettingsBorrowEndedSay(){
-	type AgentsToolsMemberWorkspaceSettingsBorrowEndedSayFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsMemberWorkspaceSettingsBorrowEndedSay.Lazy.decl.include"
+	type AgentsToolsMemberWorkspaceSettingsBorrowEndedSayFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsMemberWorkspaceSettingsBorrowEndedSay.Lazy.decl.include"
 	AgentsToolsMemberWorkspaceSettingsBorrowEndedSayFull "$@"
 }
 
 AgentsToolsMemberWorkspaceSettingsBorrowBegunSay(){
-	type AgentsToolsMemberWorkspaceSettingsBorrowBegunSayFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsMemberWorkspaceSettingsBorrowBegunSay.Lazy.decl.include"
+	type AgentsToolsMemberWorkspaceSettingsBorrowBegunSayFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsMemberWorkspaceSettingsBorrowBegunSay.Lazy.decl.include"
 	AgentsToolsMemberWorkspaceSettingsBorrowBegunSayFull "$@"
 }

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+## A routine-only start block; loaded in the run scope only when the routine file names it.
+
+	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+	inputScanDef="$( AgentsToolsRoutineRequirementsKeyLines "$routineFilePath" input-scan-def | LC_ALL=C grep -v -x 'none' || : )"
+	if [ -n "$inputScanDef" ] ; then
+		type AgentsToolsInputScanDef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
+		inputScanFile="$sandboxRoot/.input-scan.$MDAT_SPAWN_SESSION_ID.md"
+		scanStepsFile="$sessionStateDir/scan-steps"
+		: > "$scanStepsFile" 2> /dev/null || scanStepsFile=""
+		AgentsToolsSessionStoreSessionPartInto launchStepMarker "$MMDAPP" "$MDAT_SPAWN_SESSION_ID" launch.running \
+			&& printf 'input-scan %s\n' "$( date +%s )" > "$launchStepMarker" 2> /dev/null || launchStepMarker=""
+		MDAT_SCAN_TRACE_FILE="$scanStepsFile" AgentsToolsInputScanDefRun "$inputScanDef" "$callerName" "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$inputScanFile" || {
+			[ -z "$launchStepMarker" ] || rm -f -- "$launchStepMarker" 2> /dev/null || :
+			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
+			[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
+			set +e ; return 1
+		}
+	fi

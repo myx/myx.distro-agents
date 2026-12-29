@@ -54,7 +54,7 @@ AgentsToolsRunRouteKind(){ ## address
 ## named by the session's own id). rc 1, nothing printed, for a person, and for a session
 ## whose executor no record here names.
 AgentsToolsRunRouteMember(){
-	type AgentsToolsRunRouteMemberFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsRunRouteMember.Lazy.decl.include"
+	type AgentsToolsRunRouteMemberFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsRunRouteMember.Lazy.decl.include"
 	AgentsToolsRunRouteMemberFull "$@"
 }
 

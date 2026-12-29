@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## A routine-only start block; loaded in the run scope only when the routine file names it.
+
+	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+	routineLockDoc="$( AgentsToolsRoutineRequirementsKey "$routineFilePath" routine-lock-document )"
+	if [ -n "$routineLockDoc" ] && [ "$teamDataKept" != "yes" ] ; then
+		AgentsToolsTeamDataGateRefuse "--intern-op-agent-spawn-proxy $routineRecorded" || { set +e ; return 1 ; }
+	fi
+	if [ -n "$routineLockDoc" ] ; then
+		type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
+		routineLockDoc="${routineLockDoc//"{{team-member}}"/$callerName}"
+		## The routine's short name, the middle of <owner>.<name>.routine.md, is the word of its states (<name>-running, <name>-finished).
+		routineLockShort="${routineRecorded%.routine.md}" ; routineLockShort="${routineLockShort#*.}"
+		AgentsToolsRoutineLockAcquire routineLockTaken routineLockSaid "$routineLockDoc" "$sessionId" "$routineLockShort" || { set +e ; return 1 ; }
+		[ -z "$routineLockSaid" ] || spawnContext+=$'\n\n## Routine lock\n\n'"The spawner took the lock of this routine for the session ($routineLockDoc). What taking it said, for your steps to read:"$'\n\n'"$routineLockSaid"
+	fi

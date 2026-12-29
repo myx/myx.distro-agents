@@ -15,7 +15,7 @@ AgentsToolsCollect(){ ## kind, member, key
 
 ## Sets keys of a source's state: key, value, key, value ...; an empty value removes the key. Written whole, then renamed.
 AgentsToolsCollectStateSet(){
-	type AgentsToolsCollectStateSetFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectStateSet.Lazy.decl.include"
+	type AgentsToolsCollectStateSetFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectStateSet.Lazy.decl.include"
 	AgentsToolsCollectStateSetFull "$@"
 }
 
@@ -45,13 +45,13 @@ AgentsToolsCollectConfigured(){ ## kind, member
 
 ## One commit for the notes written; a failure warns and leaves them written.
 AgentsToolsCollectCommit(){
-	type AgentsToolsCollectCommitFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectCommit.Lazy.decl.include"
+	type AgentsToolsCollectCommitFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectCommit.Lazy.decl.include"
 	AgentsToolsCollectCommitFull "$@"
 }
 
 ## The ids a member's notes carry, incoming and processed: UIDs for mail, notification ids for trello.
 AgentsToolsCollectKnown(){
-	type AgentsToolsCollectKnownFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectKnown.Lazy.decl.include"
+	type AgentsToolsCollectKnownFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectKnown.Lazy.decl.include"
 	AgentsToolsCollectKnownFull "$@"
 }
 

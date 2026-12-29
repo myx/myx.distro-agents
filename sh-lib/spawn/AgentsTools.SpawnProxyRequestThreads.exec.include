@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+## Request-thread validation for a start; loaded only when a request word was given.
+
+	requestTrack="" ; requestKept=""
+	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include" || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: AgentsTools.EventTrackThread.decl.include did not load, so a request thread is not checked against the event-track channel" >&2
+	requestTrack="$( AgentsToolsEventTrackChannel )" || :
+	for requestWord in $requestWords ; do
+		if AgentsToolsEventTrackThreadIs "$requestWord" "$requestTrack" ; then
+			echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $requestWord is a thread of the event-track channel, which is no person's message, so it is dropped" >&2
+			conversationThreads=" $conversationThreads " ; conversationThreads="${conversationThreads/ $requestWord / }" ; conversationThreads="${conversationThreads# }" ; conversationThreads="${conversationThreads% }"
+		else
+			requestKept="$requestKept${requestKept:+ }$requestWord"
+		fi
+	done
+	requestWords="$requestKept"
+	case "$requestWords" in
+		'') ;;
+		*\ *)
+			requestMissed="$requestWords -- several threads are named, so none is the request"
+			echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: several request threads are named ($requestWords), so none is taken as the request and the session thread opens in its usual place" >&2
+		;;
+		*) requestThread="$requestWords" ;;
+	esac

@@ -44,7 +44,6 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## Rig stand-in for the settings reader: this rig has no settings, so every read finds none.' \
 	'return 0' \
 	> "$rigOrigin/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
-printf '%s\n' 'LocalToolsConfigScopeRead(){ return 0 ; }' > "$rigOrigin/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
 cp "$rigPackage/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigBin/curl" \
 	|| rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigBin/curl"

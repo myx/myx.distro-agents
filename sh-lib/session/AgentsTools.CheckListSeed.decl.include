@@ -107,7 +107,7 @@ AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names
 ## that session's own record, else in that session's store. A Wait probe that watched the run's own record folder instead missed
 ## the list of a run whose record names another session. rc 1 for a run or member that is no bare name. No process.
 AgentsSessionChecklistFileInto(){
-	type AgentsSessionChecklistFileIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsSessionChecklistFileInto.Lazy.decl.include"
+	type AgentsSessionChecklistFileIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsSessionChecklistFileInto.Lazy.decl.include"
 	AgentsSessionChecklistFileIntoFull "$@"
 }
 
@@ -129,6 +129,6 @@ AgentsSessionChecklistLineNamesWait(){ ## one line of a list
 ## AN ITEM A PARENT SET IS NO EXEMPTION'S: the forms above match on text, and a mandatory item whose words happen to name the
 ## wait is still that parent's item, so only an item marked otherwise is skipped here.
 AgentsSessionChecklistOpenInto(){
-	type AgentsSessionChecklistOpenIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsSessionChecklistOpenInto.Lazy.decl.include"
+	type AgentsSessionChecklistOpenIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsSessionChecklistOpenInto.Lazy.decl.include"
 	AgentsSessionChecklistOpenIntoFull "$@"
 }

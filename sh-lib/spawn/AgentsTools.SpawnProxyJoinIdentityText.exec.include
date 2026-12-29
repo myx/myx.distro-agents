@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+## Join-identity copy cleanup for a start; loaded only when an unjoined session gets a description and the duty lookup misses.
+
+	## Said to the member making this call where it can be addressed, never to the one that joined.
+	joinedArgs=( "$callerName" "$sessionThread" --identity-bot ) ; joinedTo="" ; joinedLine=""
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	if [ -n "$spawnCallMember" ] && [ "$spawnCallMember" != "$callerName" ] && AgentsToolsBareName "$spawnCallMember" "the calling member" agent-spawn-proxy 2> /dev/null \
+		&& AgentsToolsTeamRegistryDirectory "$spawnCallMember" > /dev/null 2>&1 ; then
+		joinedTo="$spawnCallMember"
+		joinedArgs=( ${joinedArgs[@]+"${joinedArgs[@]}"} --address-to "$joinedTo" )
+	fi
+	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+	joinedLine="$( ASKP_BLOCK="Session/joined" ASKP_F_member="$callerName" ASKP_F_description="$spawnDescriptionKept" ASKP_F_address_to="$joinedTo" \
+		AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || joinedLine=""
+	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+	if [ -n "$sessionPrintback" ] ; then
+		## Recorded on the printback channel; the next foreground call surfaces it.
+		type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+		printf '%s\n' "$joinedLine" | AgentsToolsCommsPrintbackNoticeRecord "$sessionPrintback" "$callerName" "$joinedTo" \
+			|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the start line was not recorded on $sessionPrintback" >&2
+	elif [ -z "$sessionThread" ] ; then
+		echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: no session thread to post the start line in" >&2
+	elif [[ $'\n'"$( printf '%s' "$joinedLine" \
+		| MDAT_SEND_FLOOR=hold AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message ${joinedArgs[@]+"${joinedArgs[@]}"} --from-stdin 2>&1 > /dev/null )" != *$'\n'SENT_MESSAGE_TS=* ]] ; then
+		echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the start line was not posted in $sessionThread" >&2
+	fi

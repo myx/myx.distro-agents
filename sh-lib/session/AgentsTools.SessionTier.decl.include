@@ -32,7 +32,7 @@ AgentsToolsSessionTier(){ ## session, tier
 ## The tier one session recorded: one of the four, rc 1 with nothing printed where it records none. The caller states
 ## which default it used, so this reader never guesses one.
 AgentsToolsSessionTierRead(){
-	type AgentsToolsSessionTierReadFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionTierRead.Lazy.decl.include"
+	type AgentsToolsSessionTierReadFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionTierRead.Lazy.decl.include"
 	AgentsToolsSessionTierReadFull "$@"
 }
 
@@ -40,6 +40,6 @@ AgentsToolsSessionTierRead(){
 ## for a call that runs against one workspace from a session another workspace keeps. The argument order follows
 ## AgentsToolsSessionStoreSessionKnownIn: the workspace, then the session.
 AgentsToolsSessionTierReadIn(){
-	type AgentsToolsSessionTierReadInFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionTierReadIn.Lazy.decl.include"
+	type AgentsToolsSessionTierReadInFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsSessionTierReadIn.Lazy.decl.include"
 	AgentsToolsSessionTierReadInFull "$@"
 }

@@ -30,7 +30,7 @@ AgentsToolsIncoming(){ ## member
 ## Prints `collect: chat:<member>: N new`. A member in no live run has no thread to read, and says
 ## `collect: chat:<member>: no session ...` -- that is none, never a failure.
 AgentsToolsIncomingChat(){
-	type AgentsToolsIncomingChatFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsIncomingChat.Lazy.decl.include"
+	type AgentsToolsIncomingChatFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsIncomingChat.Lazy.decl.include"
 	AgentsToolsIncomingChatFull "$@"
 }
 

@@ -94,7 +94,7 @@ AgentsToolsEventTrackFeedSend(){ ## member, thread, session id, workspace (optio
 ## The open post's lines and the new ones: the open post, when all is 1, sent; prints the lines the open post
 ## keeps (AgentsEventTrackFeedPlan.awk). Nothing ends a post but all.
 AgentsToolsEventTrackFeedPost(){
-	type AgentsToolsEventTrackFeedPostFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.AgentsToolsEventTrackFeedPost.Lazy.decl.include"
+	type AgentsToolsEventTrackFeedPostFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.AgentsToolsEventTrackFeedPost.Lazy.decl.include"
 	AgentsToolsEventTrackFeedPostFull "$@"
 }
 

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+## Request-thread lookup for a tracked start; loaded only when a tracked item names one.
+
+	itemAddrFile="" ; itemAddrLine="" ; itemAddrId="" ; itemAddrReq="" ; itemAddrFence=0 ; itemAddrSlack=""
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the board readers did not load, so the request thread of $trackedItemName is not read" >&2
+	if AgentsToolsBoardStatesItemInto itemAddrFile "${trackedItemName%.md}" ; then
+		while IFS= read -r itemAddrLine ; do
+			if [ "$itemAddrFence" = 0 ] ; then [ "$itemAddrLine" = "---" ] || break ; itemAddrFence=1 ; continue ; fi
+			[ "$itemAddrLine" != "---" ] || break
+			case "$itemAddrLine" in
+				communication-channel-id:\ *) [ -n "$itemAddrId" ] || itemAddrId="${itemAddrLine#*: }" ;;
+				request-thread:\ *) [ -n "$itemAddrReq" ] || itemAddrReq="${itemAddrLine#*: }" ;;
+				references:\ *-slack-*|spawned-by:\ *-slack-*|tracks:\ *-slack-*) itemAddrSlack="yes" ;;
+			esac
+		done < "$itemAddrFile"
+		itemAddrId="${itemAddrId:-$itemAddrReq}"
+		case "$itemAddrId" in
+			'') [ -z "$itemAddrSlack" ] || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: item ${trackedItemName%.md} traces to a Slack inbox item and carries no communication-channel-id, so this start has no request thread" >&2 ;;
+			slack:*)
+				itemAddrId="${itemAddrId#slack:}"
+				if AgentsToolsSpawnSandboxInputConversationThreadValid "$itemAddrId" ; then
+					requestWords="$itemAddrId"
+					case " $conversationThreads " in *" $itemAddrId "*) ;; *) conversationThreads="$conversationThreads${conversationThreads:+ }$itemAddrId" ;; esac
+				else
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: item ${trackedItemName%.md} names the Slack place $itemAddrId, which is no <channel>:<thread ts>, so this start has no request thread" >&2
+				fi
+			;;
+		esac
+	elif [ "$sourceMode" = "board" ] || [ -n "$trackedItemSaid" ] ; then
+		echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: item ${trackedItemName%.md} is on no board state this lookup reads, so its request thread is not read" >&2
+	fi

@@ -16,7 +16,7 @@
 ## can diverge from that, and settling which id the sandbox folder is actually named for
 ## is keeper-myx's own open item, not decided here.
 AgentsToolsSessionThreads(){
-	type AgentsToolsSessionThreadsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsSessionThreads.Lazy.decl.include"
+	type AgentsToolsSessionThreadsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsSessionThreads.Lazy.decl.include"
 	AgentsToolsSessionThreadsFull "$@"
 }
 
@@ -31,7 +31,7 @@ AgentsToolsSessionThreads(){
 ## (AgentsToolsMemberWaitSourcesDefault). With none it watches magic-team and human-owner, as it
 ## always has, and beside them the thread recorded here (--wait-for-input).
 AgentsToolsSessionCurrentThreadFind(){
-	type AgentsToolsSessionCurrentThreadFindFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsSessionCurrentThreadFind.Lazy.decl.include"
+	type AgentsToolsSessionCurrentThreadFindFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsSessionCurrentThreadFind.Lazy.decl.include"
 	AgentsToolsSessionCurrentThreadFindFull "$@"
 }
 
@@ -59,7 +59,7 @@ AgentsToolsSessionParentMember(){
 ## which the spawn proxy passes to the console, else the `conversation-threads:` field of this
 ## spawn's own record in its sandbox root. Prints nothing and returns 1 when there are none.
 AgentsToolsConversationThreadsFind(){
-	type AgentsToolsConversationThreadsFindFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsConversationThreadsFind.Lazy.decl.include"
+	type AgentsToolsConversationThreadsFindFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsConversationThreadsFind.Lazy.decl.include"
 	AgentsToolsConversationThreadsFindFull "$@"
 }
 

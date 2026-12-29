@@ -29,19 +29,19 @@ AgentsToolsRunProcessStart(){ ## pid
 
 ## Whether the process a spawn record names as its launch is still that same process: prints its pid rc 0 while it lives, else nothing rc 1.
 AgentsToolsRunRecorded(){
-	type AgentsToolsRunRecordedFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsRunRecorded.Lazy.decl.include"
+	type AgentsToolsRunRecordedFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsRunRecorded.Lazy.decl.include"
 	AgentsToolsRunRecordedFull "$@"
 }
 
 ## Whether the shell that supervises a spawn run still lives: prints alive, gone or unknown, rc 0 for each; unknown is never read as gone.
 AgentsToolsRunRecordedSupervisor(){
-	type AgentsToolsRunRecordedSupervisorFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsRunRecordedSupervisor.Lazy.decl.include"
+	type AgentsToolsRunRecordedSupervisorFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsRunRecordedSupervisor.Lazy.decl.include"
 	AgentsToolsRunRecordedSupervisorFull "$@"
 }
 
 ## Whether one spawn runs on this host by the same rule, rc 0 running; its record is given where held, else found by the id.
 AgentsToolsSpawnRuns(){
-	type AgentsToolsSpawnRunsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsSpawnRuns.Lazy.decl.include"
+	type AgentsToolsSpawnRunsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsSpawnRuns.Lazy.decl.include"
 	AgentsToolsSpawnRunsFull "$@"
 }
 
@@ -59,6 +59,6 @@ AgentsToolsRunProcesses(){
 
 ## The process list with arguments, shared: one read serves all callers for 10 s from .local/temp/ps-args.txt; fresh reads it now.
 AgentsToolsRunProcessArgs(){
-	type AgentsToolsRunProcessArgsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsRunProcessArgs.Lazy.decl.include"
+	type AgentsToolsRunProcessArgsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.AgentsToolsRunProcessArgs.Lazy.decl.include"
 	AgentsToolsRunProcessArgsFull "$@"
 }

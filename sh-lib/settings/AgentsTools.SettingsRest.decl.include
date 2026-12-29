@@ -38,8 +38,9 @@ AgentsToolsSettingsScopes(){ ## workspace, prefix (may be empty)
 	done
 }
 AgentsToolsSettings(){ ## workspace, scope, the setting reader's arguments
-	type LocalToolsConfigScopeRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
-	LocalToolsConfigScopeRead "$1" "$2" "$3" "${4:-}" "${5:-}"
+	local MMDAPP="$1"
+	set -- --agents-config-option "$2" "$3" "${4:-}" "${5:-}"
+	. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
 }
 AgentsToolsSettingsKeyNamesJoined(){ ## workspace, scope, prefix, a key to leave out (may be empty)
 	AgentsToolsSettingsKeyNames "$1" "$2" "$3" | awk -v skipKey="${4:-}" '$0 != skipKey { printf "%s%s", ( keyCount++ ? ", " : "" ), $0 ; }'

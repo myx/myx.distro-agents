@@ -2,14 +2,25 @@
 
 ## AgentsTools.LocalLock.decl.include -- the one local lock primitive, local to this host. Sourced, never run:
 
-AgentsToolsLocalLock(){
-	type AgentsToolsLocalLockFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/common/AgentsTools.AgentsToolsLocalLock.Lazy.decl.include"
-	AgentsToolsLocalLockFull "$@"
+AgentsToolsLocalLock(){ ## variable
+	local selfPid=""
+	if [ "${BASH_SUBSHELL:-0}" = 0 ] ; then
+		selfPid="$$"
+	else
+		selfPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
+		[ -n "$selfPid" ] || selfPid="$$"
+	fi
+	printf -v "$1" '%s' "$selfPid"
 }
 
-AgentsToolsLocalLockHolderInto(){
-	type AgentsToolsLocalLockHolderIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/common/AgentsTools.AgentsToolsLocalLockHolderInto.Lazy.decl.include"
-	AgentsToolsLocalLockHolderIntoFull "$@"
+AgentsToolsLocalLockHolderInto(){ ## variable, lock path
+	local holderText=""
+	if [ -L "$2" ] ; then
+		holderText="$( readlink "$2" 2> /dev/null )" || :
+	else
+		{ IFS= read -r holderText ; } 2> /dev/null < "$2" || :
+	fi
+	printf -v "$1" '%s' "$holderText"
 }
 
 AgentsToolsLocalLockTakeInto(){

@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+
+## The detached (non-wait) start tail; sourced in the run function scope only when wait mode is off.
+
+
+spawnMonitor="$BASH_SUBSHELL:$-"
+set -m
+(
+	trap '' HUP
+	## Holds TERM, INT and QUIT until its close is done.
+	trap 'AgentsToolsSpawnProxyHelpers TERM' TERM
+	trap 'AgentsToolsSpawnProxyHelpers INT' INT
+	trap 'AgentsToolsSpawnProxyHelpers QUIT' QUIT
+	set +e
+	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+	AgentsToolsSpawnProxyShellNote
+	for (( detachFd = 3 ; detachFd < 64 ; detachFd++ )) ; do
+		eval "exec $detachFd>&-"
+	done
+	## No caller stdin: a terminal held there would stop the group at the first reader.
+	exec < /dev/null
+	controlSaid=""
+	type AgentsToolsSessionControlStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.decl.include"
+	if ! AgentsToolsSessionControlStartWaited "$sessionId" 2> /dev/null && [ -z "$( AgentsToolsSessionControlStarting "$sessionId" 2> /dev/null )" ] ; then
+		controlSaid="$( AgentsToolsSessionControlStart "$sessionId" 2> /dev/null )" || :
+		case "$controlSaid" in
+			"started "*|"alive "*) ;;
+			*)
+				controlSaid="${controlSaid#failed - }"
+				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the control thread of session $sessionId could not be started: ${controlSaid:-the start said nothing} -- the run goes on without one, and a later start, by a member that joins, the advance lock take, the main loop or the console, makes it again" >&2
+			;;
+		esac
+	fi
+	if [ -n "$sessionThread" ] ; then
+		commsSaid=""
+		type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+		commsSaid="$( AgentsToolsSessionCommsStart 2> /dev/null )" || :
+		case "$commsSaid" in
+			"started "*|"alive "*|"recent "*|off) ;;
+			*) echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the communications reader could not be started: ${commsSaid#failed - } -- the run goes on, and its waits read the thread themselves" >&2 ;;
+		esac
+	fi
+	## The schedule thread is asked for here too, so a rig starts its schedule at its first spawn.
+	scheduleSaid=""
+	type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include"
+	scheduleSaid="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
+	case "$scheduleSaid" in
+		"started "*|"alive "*|"ending "*|off|"off - "*|waiting) ;;
+		*) echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the schedule's service thread could not be started: ${scheduleSaid#failed - } -- the run goes on without it, and the next start asks again" >&2 ;;
+	esac
+	type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
+	AgentsToolsEventTrackFeedOpen "$MDAT_SPAWN_SESSION_ID" "$eventTrackThread"
+	AgentsToolsEventTrackFeedRun "$MDAT_SPAWN_SESSION_ID" "$callerName" "$eventTrackThread" 4>&- &
+	batchPid=$!
+	batchBegan="$( AgentsToolsSpawnProxyHelpersBegan "$batchPid" )"
+	AgentsToolsSpawnProxyEventTrackLaunched "$eventTrackThread" "$callerName" "$MDAT_SPAWN_LAUNCH_MARKER" "$spawnCliResolved" 4>&- &
+	launchedPid=$!
+	launchedBegan="$( AgentsToolsSpawnProxyHelpersBegan "$launchedPid" )"
+	[ -z "$transcriptRel" ] || { AgentsToolsSpawnStartStepsMark brief-launch ; type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include" ; AgentsToolsSessionTranscriptMilestone "$MDAT_SPAWN_SESSION_ID" "$( AgentsToolsSpawnStartStepsSay "$scanStepsFile" )" 2> /dev/null ; } || :
+	if [ -n "$resumeContextFile" ] ; then
+		type AgentsToolsHarnessResume > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.HarnessResume.decl.include"
+		AgentsToolsSpawnProxyHarnessResumeRun "$sessionId" "$sessionThread" "$conversationThreads" "$spawnContext" \
+			"$resumeContextFile" "$resumeContext" "$callerName" "$trackedItemName" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"}
+	else
+		type AgentsToolsSpawnProxyLaunchConsoleRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunchConsoleRun.decl.include"
+		AgentsToolsSpawnProxyLaunchConsoleRun "$sessionId" "$sessionThread" "$conversationThreads" "$spawnContext" \
+			"$resumeFrom" "$resumeContext" "$callerName" "$trackedItemName" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"}
+	fi
+	bgExitCode=$?
+	## A helper is signalled only while still ours, and waited for only if signalled.
+	[ -z "$batchPid" ] || ! AgentsToolsSpawnProxyHelpersEnd "$batchBegan" || wait "$batchPid" 2> /dev/null || :
+	[ -z "$launchedPid" ] || ! AgentsToolsSpawnProxyHelpersEnd "$launchedBegan" || wait "$launchedPid" 2> /dev/null || :
+	## From here no step's failure ends this shell before the record closes.
+	set -e
+	spawnProxyContinueExitCode="$bgExitCode"
+	AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue "$sessionThread" "$sessionId" "$sandboxTracking" "$outputFile" "$bgExitCode" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
+	bgExitCode="$spawnProxyContinueExitCode"
+	AgentsToolsSpawnProxyLaunchAnnounceCli "$MDAT_SPAWN_LAUNCH_MARKER" || :
+	## Measured once, so every close agrees; nothing bounds this branch, so 0 is the timeout fact.
+	bgOutcome="$( AgentsToolsSpawnProxyLaunchOutcome "$bgExitCode" "$MDAT_SPAWN_LAUNCH_MARKER" 0 )" || bgOutcome="failed"
+	## The handback retry before any close step, as in the waiting branch: the record still says started.
+	agentsSpawnProxyHandbackNoticeLater="yes"
+	! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyHandbackMissingHandbackWarn "$sessionThread" "$callerName" "$outputFile" "$sessionId" "$eventTrackThread" "$spawnerMember" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
+	## THE RECORD IS CLOSED FIRST, and then the item, as in the waiting branch: what is posted follows. A record a later leg of the session wrote is that leg's to close.
+	! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" "$bgOutcome" "$bgExitCode" || :
+	bgEndReason=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	bgEndReason="$( AgentsToolsFrontmatterKey "$sandboxTracking" end-reason 2> /dev/null )" || :
+	if [ "$dispatchDocMode" = "create" ] ; then
+		AgentsToolsSpawnProxyClose "$dispatchItemName" "$dispatchBriefBody" "$bgExitCode" "$outputFile" "$bgOutcome" running review ended-without-handback "${bgEndReason:-}" || :
+	elif [ "$dispatchDocMode" = "reuse" ] && [ -n "$trackedItemState" ] ; then
+		AgentsToolsSpawnProxyClose "$trackedItemName" "$spawnContext" "$bgExitCode" "$outputFile" "$bgOutcome" "$trackedItemState" \
+			"${trackedItemState/#running/review}" ended-without-handback "${bgEndReason:-}" || :
+	fi
+	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
+	AgentsToolsSessionTokensSessionTokensHeaderUpdate "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || :
+	AgentsToolsSpawnProxyEventTrackLaunchedPost "$eventTrackThread" "$callerName" "$MDAT_SPAWN_LAUNCH_MARKER" "$spawnCliResolved" || :
+	bgHandback="seen" ; [ "${agentsSpawnProxyHandbackMissing:-}" != "yes" ] || bgHandback="missing"
+	AgentsToolsSpawnProxyHandbackMissingHandbackNotice "" "$callerName" "$eventTrackThread" "" || :
+	type AgentsToolsSpawnProxyNoticesEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNoticesEndNotice.decl.include"
+	AgentsToolsSpawnProxyNoticesEndNotice "$sandboxTracking" "$bgHandback" "" "" || :
+	AgentsToolsSpawnProxyEventTrackClose "$eventTrackThread" "$callerName" "$bgOutcome" "$bgExitCode" "$MDAT_SPAWN_LAUNCH_MARKER" 0 0 "$eventTrackStart" || :
+	spawnCollected=""
+	spawnCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-collect --session-id "$MDAT_SPAWN_SESSION_ID" --mark-ended \
+		--context --intern-op-agent-spawn-proxy )" || spawnCollected=""
+	AgentsToolsSpawnProxyHandbackMissingOpenQuestionWarn "${sessionThread:-$sessionPrintback}" "$callerName" "$spawnCollected" "$eventTrackThread" "$spawnerMember" || :
+	trap - TERM INT QUIT
+	AgentsToolsSessionTranscriptLifeSpawnEnd "$MDAT_SPAWN_SESSION_ID" "$bgOutcome" "$bgExitCode" 2> /dev/null || :
+	## The exit status says whether an agent CLI was launched, which the receipt reports.
+	bgLaunched=""
+	if AgentsToolsSpawnProxyLaunch "$MDAT_SPAWN_LAUNCH_MARKER" ; then bgLaunched="yes" ; fi
+	rm -f "$MDAT_SPAWN_LAUNCH_MARKER" "$MDAT_SPAWN_LAUNCH_MARKER.noticed"
+	AgentsToolsSpawnSandboxInputSandboxCleanInput "$sandboxInput"
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	AgentsToolsTeamDataPushIfAhead "agent-spawn-proxy close" > /dev/null 2>&1 || :
+	if [ -z "$bgLaunched" ] ; then exit 1 ; fi
+) >> "$outputFile" 2>&1 4>&- &
+spawnPid=$!
+case "$spawnMonitor" in 0:*m*) ;; *) set +m ;; esac
+spawnLaunched="" ; spawnLaunchRc=0
+while : ; do
+	if AgentsToolsSpawnProxyLaunch "$MDAT_SPAWN_LAUNCH_MARKER" ; then spawnLaunched="yes" ; break ; fi
+	kill -0 "$spawnPid" 2> /dev/null || break
+	sleep 1
+done
+if [ -z "$spawnLaunched" ] ; then
+	wait "$spawnPid" || spawnLaunchRc=$?
+fi
+if [ -z "$spawnLaunched" ] && [ "$spawnLaunchRc" != "0" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --intern-op-agent-spawn-proxy: $callerName was not started: no agent CLI was launched, so its session ran nothing and nothing will hand back. Its console ended rc=$spawnLaunchRc. What it reported follows, from $outputFile:" >&2
+	{ tail -n 20 "$outputFile" 2> /dev/null || : ; } >&2
+	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+	AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" failed "$spawnLaunchRc" "no agent CLI was launched" || :
+	set +e ; return 1
+fi
+echo "RECEIPT_ID=$receiptId"
+echo "SESSION_ID=$sessionId"
+echo "SESSION_THREAD=${sessionThread:-none}"
+echo "DISPATCH_DOC=$dispatchDocMode"
+case "$dispatchDocMode" in
+	create) echo "DISPATCH_ITEM=$dispatchItemName" ;;
+	reuse)  echo "TRACKING_ITEM=$trackedItemName" ;;
+esac
+echo "STATUS=started"
+echo "PID=$spawnPid"
+echo "OUTPUT_FILE=$outputFile"
+uninvitedNow=""
+type AgentsToolsSessionParticipantsUninvited > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionParticipantsUninvited.decl.include"
+if uninvitedNow="$( AgentsToolsSessionParticipantsUninvited "$sessionId" 2> /dev/null )" ; then
+	echo "PARTICIPANTS_UNINVITED=${uninvitedNow//$'\n'/ }"
+fi
+return 0

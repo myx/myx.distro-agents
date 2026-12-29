@@ -26,7 +26,7 @@
 ## no date. Any other refusal: `stopped by a provider refusal: <the reason>`, the host's wrapper words (`<host> refused the request -- `) left off, cut at
 ## 200 characters, and ` -- access returns <date>` added where the message says when access returns. Nothing, rc 1, for an empty reason.
 AgentsToolsUsageLimit(){
-	type AgentsToolsUsageLimitFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsUsageLimit.Lazy.decl.include"
+	type AgentsToolsUsageLimitFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsUsageLimit.Lazy.decl.include"
 	AgentsToolsUsageLimitFull "$@"
 }
 
@@ -42,7 +42,7 @@ AgentsToolsUsageLimitFile(){ ## spawn id
 ## above, one line, put in place by a rename. rc 1, nothing written, for an empty reason, or a
 ## store that cannot be written.
 AgentsToolsUsageLimitMark(){
-	type AgentsToolsUsageLimitMarkFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsUsageLimitMark.Lazy.decl.include"
+	type AgentsToolsUsageLimitMarkFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsUsageLimitMark.Lazy.decl.include"
 	AgentsToolsUsageLimitMarkFull "$@"
 }
 

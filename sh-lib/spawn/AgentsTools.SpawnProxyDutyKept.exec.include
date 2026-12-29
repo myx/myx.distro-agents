@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+## The kept-duty pickup of a start; sourced in the run scope only when the routine lookup answers.
+
+	dutyKeptFile="$MMDAPP/.local/agents/schedule/duty-session/$callerName"
+	if [ -z "$joinSessionId" ] && [ -s "$dutyKeptFile" ] ; then
+		IFS= read -r dutyKeptId < "$dutyKeptFile" || dutyKeptId=""
+		case "$dutyKeptId" in ''|*[!a-zA-Z0-9._-]*) dutyKeptId="" ;; esac
+		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+		## Before either drop, the kept session's read pointer into the tagged source is kept (AgentsToolsStartedRecords).
+		if [ -n "$dutyKeptId" ] && [ -z "$( AgentsToolsSpawnedSessionRecords "$dutyKeptId" own 2> /dev/null )" ] ; then
+			AgentsToolsStartedRecords "$callerName" "$dutyKeptId"
+			rm -f "$dutyKeptFile" ; dutyKeptId=""
+		fi
+		type AgentsToolsStartedRecordsKeptStale > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecordsKeptStale.decl.include"
+		if [ -n "$dutyKeptId" ] && AgentsToolsStartedRecordsKeptStale "$dutyKeptId" ; then
+			AgentsToolsStartedRecords "$callerName" "$dutyKeptId"
+			rm -f "$dutyKeptFile" ; dutyKeptId=""
+		fi
+		if [ -n "$dutyKeptId" ] ; then
+			type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+			AgentsSessionChecklistFileInto dutyKeptGiven "$dutyKeptId" "$callerName" || dutyKeptGiven=""
+			[ -z "$dutyKeptGiven" ] || [ ! -f "${dutyKeptGiven%/*}/handback.given" ] || dutyKeptHeld=yes
+			if [ "$dutyKeptHeld" = no ] ; then
+				while IFS= read -r dutyKeptRecord ; do
+					[ -n "$dutyKeptRecord" ] || continue
+					[ -z "$( AgentsToolsFrontmatterKey "$dutyKeptRecord" killed-at )" ] || { dutyKeptHeld=yes ; break ; }
+				done <<< "$( AgentsToolsSpawnedSessionRecords "$dutyKeptId" own 2> /dev/null )"
+			fi
+			if [ "$dutyKeptHeld" = yes ] ; then
+				AgentsToolsStartedRecords "$callerName" "$dutyKeptId"
+				rm -f "$dutyKeptFile" ; dutyKeptId=""
+			fi
+		fi
+		if [ -n "$dutyKeptId" ] ; then joinSessionId="$dutyKeptId" ; sessionNew="" ; fi
+	fi

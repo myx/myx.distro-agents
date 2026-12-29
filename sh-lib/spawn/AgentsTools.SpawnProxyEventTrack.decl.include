@@ -120,7 +120,7 @@ AgentsToolsSpawnProxyEventTrack(){ ## member whose bot token posts it, the sessi
 ## A Slack link to one post, from its `<channel>:<ts>`: `https://<the Slack domain of the bot token that posted it>/archives/<channel>/p<ts without its dot>`, the member's own where its own bot token posted it, else the team's.
 ## Prints nothing where that domain is not known or the post is not in that shape.
 AgentsToolsSpawnProxyEventTrackPostLink(){
-	type AgentsToolsSpawnProxyEventTrackPostLinkFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.AgentsToolsSpawnProxyEventTrackPostLink.Lazy.decl.include"
+	type AgentsToolsSpawnProxyEventTrackPostLinkFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.AgentsToolsSpawnProxyEventTrackPostLink.Lazy.decl.include"
 	AgentsToolsSpawnProxyEventTrackPostLinkFull "$@"
 }
 
@@ -174,7 +174,7 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 
 ## Batched per-operation lines to the event-track thread for the length of a --wait spawn, only where MDAT_SPAWN_PROXY_OWN_ACTIVITY is set: the log's new tool-call lines (AgentsSessionToolRows.awk) as one Slack message per interval; silent when no thread was opened, killed by the caller when the child exits.
 AgentsToolsSpawnProxyEventTrackBatch(){
-	type AgentsToolsSpawnProxyEventTrackBatchFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.AgentsToolsSpawnProxyEventTrackBatch.Lazy.decl.include"
+	type AgentsToolsSpawnProxyEventTrackBatchFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.AgentsToolsSpawnProxyEventTrackBatch.Lazy.decl.include"
 	AgentsToolsSpawnProxyEventTrackBatchFull "$@"
 }
 

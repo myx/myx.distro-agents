@@ -8,12 +8,12 @@ AgentsToolsPendingReplyCollect(){ ## record file
 ## Marks a record whose session has ended, so the main loop's collect finds it. Under
 ## the record's own lock, like every close.
 AgentsToolsPendingReplyMarkEnded(){
-	type AgentsToolsPendingReplyMarkEndedFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AgentsToolsPendingReplyMarkEnded.Lazy.decl.include"
+	type AgentsToolsPendingReplyMarkEndedFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AgentsToolsPendingReplyMarkEnded.Lazy.decl.include"
 	AgentsToolsPendingReplyMarkEndedFull "$@"
 }
 
 AgentsToolsPendingReplySessionsRunning(){
-	type AgentsToolsPendingReplySessionsRunningFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AgentsToolsPendingReplySessionsRunning.Lazy.decl.include"
+	type AgentsToolsPendingReplySessionsRunningFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AgentsToolsPendingReplySessionsRunning.Lazy.decl.include"
 	AgentsToolsPendingReplySessionsRunningFull "$@"
 }
 
@@ -25,6 +25,6 @@ AgentsToolsPendingReplyCollectFieldOf(){ ## record file, field
 ## An answer that arrived after its asking run ended goes to a duty as one inquiry: the asker's own, where the asker holds a duty (magic-*, keeper-*), else the coordinator's.
 ## A failed write is one warning, and never undoes the close the answer arrived with.
 AgentsToolsPendingReplyAnsweredNote(){
-	type AgentsToolsPendingReplyAnsweredNoteFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents//Users/myx/Workspaces/ws-myx-devops/source/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AgentsToolsPendingReplyAnsweredNote.Lazy.decl.include"
+	type AgentsToolsPendingReplyAnsweredNoteFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AgentsToolsPendingReplyAnsweredNote.Lazy.decl.include"
 	AgentsToolsPendingReplyAnsweredNoteFull "$@"
 }
