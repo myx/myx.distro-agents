@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+AgentsToolsDutyRoutineRecordPatternFull(){
+	local patternKind="" patternKinds=""
+	for patternKind in $agentsDutyRoutineKinds ; do
+		patternKinds="$patternKinds${patternKinds:+|}$patternKind"
+	done
+	printf '^routine: [A-Za-z0-9-]+\\.(%s)\\.routine\\.md$\n' "$patternKinds"
+}
+AgentsToolsDutyRoutineRecordPattern(){ AgentsToolsDutyRoutineRecordPatternFull "$@"; }
+AgentsToolsDutyRoutineRecordPattern "$@"

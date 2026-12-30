@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-
-## AgentsTools.InternOpAgentSpawnProxyArgs.exec.include -- the common start options read here; any other option loads the full parser.
-
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 while [ $# -gt 0 ] ; do
 	case "$1" in
 		--dispatch-doc:*)
@@ -11,14 +9,14 @@ while [ $# -gt 0 ] ; do
 				*)
 					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --dispatch-doc: must be create|reuse|none: $dispatchDocMode" >&2
 					set +e ; return 1
-				;;
+					;;
 			esac
 			shift
-		;;
+			;;
 		--wait)
 			waitMode="true"
 			shift
-		;;
+			;;
 		--context)
 			if [ -z "${2:-}" ] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --context: value required" >&2
@@ -26,11 +24,11 @@ while [ $# -gt 0 ] ; do
 			fi
 			opContext="$2"
 			shift 2
-		;;
+			;;
 		*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyArgsMore.exec.include" || return $?
+			. "$agentsLib/spawn/AgentsTools.InternOpAgentSpawnProxyArgsMore.exec.include" || return $?
 			return 0
-		;;
+			;;
 	esac
 done
 return 0

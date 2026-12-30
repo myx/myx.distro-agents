@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsMemberWorkspaceSettingsSettingSystemOfFull(){
+	local ofSystem
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.decl.include"
+	for ofSystem in $agentsMemberSettingSystems ; do
+		case "$1" in "$ofSystem"_*) printf '%s_' "$ofSystem" ; return 0 ;; esac
+	done
+	return 0
+}
+AgentsToolsMemberWorkspaceSettingsSettingSystemOf(){ AgentsToolsMemberWorkspaceSettingsSettingSystemOfFull "$@"; }
+AgentsToolsMemberWorkspaceSettingsSettingSystemOf "$@"

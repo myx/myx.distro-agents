@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+		if [ "${MDAT_DATA_ROOT%/.local/agents/team-data-root}" != "${MMDAPP%/}" ] ; then
+			type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
+			echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the inherited data root $MDAT_DATA_ROOT is another workspace's, so this spawn uses ${MMDAPP%/}'s own" >&2
+			MDAT_DATA_ROOT="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" 2> /dev/null )" || :
+			[ -n "$MDAT_DATA_ROOT" ] || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
+			MDAT_DATA_ROOT_OF="${MMDAPP%/}"
+			export MDAT_DATA_ROOT MDAT_DATA_ROOT_OF
+		fi

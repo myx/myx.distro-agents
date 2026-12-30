@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+	askList="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyOpenAsks.awk" ${askFiles[@]+"${askFiles[@]}"} 2> /dev/null )" || askList=""
+	[ -n "$askList" ] || return 0
+	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+	askReason="$( ASKP_BLOCK="Reasons/asker-ended" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
+	[ -n "$askReason" ] || echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the reason of a withdrawal could not be filled from its template (tooling-note.post.format.md, Reasons), so the questions of run $askRun are withdrawn with none" >&2
+	type AgentsToolsPendingReplyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include"
+	type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
+	while IFS=$'\t' read -r askId askOwner ; do
+		[ -n "$askId" ] && [ -n "$askOwner" ] && [ "$askOwner" != "-" ] || continue
+		askRc=0
+		type AgentsToolsPendingReplyCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollectOne.decl.include"
+		askSeen="$( AgentsToolsPendingReplyCollectOne "$MMDAPP/.local/agents/pending/$askId.md" 2> /dev/null )" || :
+		case "${askSeen%% *}" in
+			ANSWERED)
+				AgentsToolsPendingReplyAnsweredNote "$askOwner" "$askId" "${askSeen#ANSWERED }"
+				continue
+			;;
+			ALREADY-CLOSED) continue ;;
+			UNREADABLE)
+				AgentsToolsPendingReplyRecordsOutlivesRun "$MMDAPP/.local/agents/pending/$askId.md" || [ -n "$askWarned" ] || { askWarned="yes" ; echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the thread of $askId could not be read, so it is withdrawn without knowing whether an answer stood in it" >&2 ; }
+			;;
+		esac
+		! AgentsToolsPendingReplyRecordsOutlivesRun "$MMDAPP/.local/agents/pending/$askId.md" || continue
+		if declare -F DistroAgentsTools > /dev/null 2>&1 ; then
+			( export MDAT_SPAWN_AGENT="$askOwner" ; DistroAgentsTools --settle-pending-reply --team-member "$askOwner" "$askId" --reason "$askReason" --withdraw ) > /dev/null 2>&1 || askRc=$?
+		else
+			( export MDAT_SPAWN_AGENT="$askOwner" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --settle-pending-reply --team-member "$askOwner" "$askId" --reason "$askReason" --withdraw ) > /dev/null 2>&1 || askRc=$?
+		fi
+		[ "$askRc" = 0 ] || [ -n "$askWarned" ] || { askWarned="yes" ; echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the question $askId that run $askRun asked was not withdrawn (rc $askRc), so it stays as it was" >&2 ; }
+	done <<< "$askList"
+	return 0

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-
 AgentsToolsInboxPlaceFolderInto(){
 	local folderWanted=""
 	[ -n "$2" ] || return 1

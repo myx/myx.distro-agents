@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-
-agentsSettingsRestPath="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.SettingsRest.decl.include"
-
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 AgentsToolsSettingsScopeHas(){
 	[ -f "${1%/}/.local/.agents/$2.agent.env" ]
 }
@@ -12,37 +10,19 @@ AgentsToolsSettingsKeyNames(){
 AgentsToolsSettingsHoldsKeys(){
 	[ -n "$( AgentsToolsSettingsKeyNames "$1" "$2" "$3" )" ]
 }
-
 AgentsToolsSettingsStoreDir(){
 	printf '%s/.local/.agents\n' "${1%/}"
 }
-
 AgentsToolsSettingsScopeFile(){
 	printf '%s/.local/.agents/%s.agent.env\n' "${1%/}" "$2"
 }
-
-AgentsToolsSettingsScopeText(){
-	local textFile="${2%/}/.local/.agents/$3.agent.env" textHeld=""
-	[ ! -f "$textFile" ] || IFS= read -r -d '' textHeld < "$textFile" || :
-	printf -v "$1" '%s' "$textHeld"
-}
-
-AgentsToolsSettingsScopes(){
-	local scopesFile scopesName
-	for scopesFile in "${1%/}/.local/.agents/${2:-}"*.agent.env ; do
-		[ -f "$scopesFile" ] || continue
-		scopesName="${scopesFile##*/}"
-		printf '%s\n' "${scopesName%.agent.env}"
-	done
-}
-
+AgentsToolsSettingsScopeText(){ . "$agentsLib/lazy/AgentsToolsSettingsScopeText.include" ; }
+AgentsToolsSettingsScopes(){ . "$agentsLib/lazy/AgentsToolsSettingsScopes.include" ; }
 AgentsToolsSettings(){
-	## The hot-path reader: no SettingsRest load on every command substitution.
 	local MMDAPP="$1"
 	set -- --agents-config-option "$2" "$3" "${4:-}" "${5:-}"
 	. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
 }
-
 AgentsToolsSettingsKeyNamesJoined(){
 	AgentsToolsSettingsKeyNames "$1" "$2" "$3" | awk -v skipKey="${4:-}" '$0 != skipKey { printf "%s%s", ( keyCount++ ? ", " : "" ), $0 ; }'
 }

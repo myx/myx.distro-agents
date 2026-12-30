@@ -28,6 +28,13 @@ Rules for the arguments:
 
 A secret goes through `--values-from-stdin --apply`, so it never reaches a command line. `--print-apply-command` writes that stdin form when the domain carries a secret.
 
+## Tools of projects
+
+- `--part-list` — the tools that projects declare, their calls and who may use them.
+- `--part-call <part> <call>` — make one call of a tool. With `--from-stdin`, its fields come as one JSON object.
+
+[Adding your own tools](extension.md#adding-your-own-tools) says how a project declares one.
+
 ## Help levels
 
 - A bare call to `DistroAgentsTools.fn.sh` prints the default syntax: the help entry points, the two root install methods, `--owner-setup-<domain>` and the general agents-config line.

@@ -1,8 +1,8 @@
+#!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 local memberName waitLockRecord waitSources waitTimeout waitPoll waitSince waitListOnly waitAddressee waitIncludeOwn waitCollect waitHadOptions=""
 local waitModes waitTtls waitTtlNext waitMode waitModeFlag waitReplace waitSessionId waitReactions waitFloors reactWord modeOne
 case "$1" in
-
 	--wait-for-input|--intern-op-wait-for-input)
 		type AgentsToolsActingMember > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMemberCheck.decl.include"
 		if [ "$1" = --wait-for-input ] && [ -n "${2:-}" ] && ! AgentsToolsActingMemberCheck "$2" wait-for-input ; then
@@ -24,18 +24,17 @@ case "$1" in
 				echo "WAIT-RESULT: ERROR"
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: <team-member> comes first, ahead of every flag, and '$memberName' is a flag. Nothing was waited on." >&2
 				set +e ; return 1
-			;;
+				;;
 		esac
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$memberName" "<team-member>" wait-for-input || {
 			echo "WAIT-RESULT: ERROR"
 			set +e ; return 1
 		}
-
 		waitLockRecord=""
 		case "${MDAT_SPAWN_SESSION_ID:-}" in ''|*/*|.|..) ;; *)
-			waitLockRecord="${MDAT_SPAWN_SANDBOX_ROOT:-}/$MDAT_SPAWN_SESSION_ID.spawn.md"
-			[ -f "$waitLockRecord" ] || { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include" ; AgentsToolsSessionStoreSessionRunRecordInto waitLockRecord "$MDAT_SPAWN_SESSION_ID" ; } || :
+				waitLockRecord="${MDAT_SPAWN_SANDBOX_ROOT:-}/$MDAT_SPAWN_SESSION_ID.spawn.md"
+				[ -f "$waitLockRecord" ] || { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include" ; AgentsToolsSessionStoreSessionRunRecordInto waitLockRecord "$MDAT_SPAWN_SESSION_ID" ; } || :
 		esac
 		if [ -n "$waitLockRecord" ] && grep -q -s '^routine-lock: ' "$waitLockRecord" 2> /dev/null ; then
 			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$agentsLib/routine/AgentsTools.RoutineLock.decl.include"
@@ -60,21 +59,18 @@ case "$1" in
 					echo "WAIT-RESULT: ERROR"
 					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '${modeOne%=*}#${modeOne##*=}': only a Slack source takes a short or a full form. Nothing was waited on." >&2
 					set +e ; return 1
-				;;
+					;;
 			esac
 		done
-
 		if [ -z "$waitHadOptions" ] && [ -z "${MDAT_SESSION_ID:-}${harnessSessionId:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}${MDAT_SESSION_THREAD:-}${MDAT_CONVERSATION_THREADS:-}${MDAT_WAIT_POLL_SECONDS:-}" ] && [ ! -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
 			. "$agentsLib/wait/AgentsTools.MemberWaitEmpty.exec.include"
 			return $?
 		fi
-
 		. "$agentsLib/wait/AgentsTools.MemberWaitSources.exec.include"
 		return $?
-	;;
-
+		;;
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 		set +e ; return 1
-	;;
+		;;
 esac

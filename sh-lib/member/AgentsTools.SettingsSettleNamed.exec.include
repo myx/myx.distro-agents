@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.decl.include"
+settlePath="$( AgentsToolsMemberWorkspaceByName "$settleName" )" || {
+	echo "$MDSC_CMD: $3: ⛔ ERROR: '$settleName' is named to pay for this spawn of $1 ($settleBy), and $settlePath -- nothing was started. Name a workspace this machine knows." >&2
+	return 1
+}
+printf '%s\n' "$settlePath"

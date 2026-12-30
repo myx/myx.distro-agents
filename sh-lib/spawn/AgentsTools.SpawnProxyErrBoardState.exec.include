@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --board-state is only valid with --from-board" >&2
+set +e;return 1

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsSettingsScopesFull(){
+	local scopesFile scopesName
+	for scopesFile in "${1%/}/.local/.agents/${2:-}"*.agent.env ; do
+		[ -f "$scopesFile" ] || continue
+		scopesName="${scopesFile##*/}"
+		printf '%s\n' "${scopesName%.agent.env}"
+	done
+}
+AgentsToolsSettingsScopes(){ AgentsToolsSettingsScopesFull "$@"; }
+AgentsToolsSettingsScopes "$@"

@@ -27,7 +27,7 @@ rigWs="$rigTmp/ws"
 rigDistroWorkspace "$rigWs" farm || rigRefuse "the scratch workspace could not be made"
 mkdir -p "$rigTmp/home" "$rigTmp/data" "$rigTmp/bin" "$rigWs/.local/agents/members/keeper-x" "$rigWs/.local/temp" || exit 1
 ## a python3 that makes no digest while the file `no-digest` is there
-printf '#!/bin/sh\ncase "$*" in *AgentsContactsProjectDigest.py*) [ ! -e "%s" ] || exit 1 ;; esac\nexec "%s" "$@"\n' "$rigTmp/no-digest" "$rigPython" > "$rigTmp/bin/python3" && chmod +x "$rigTmp/bin/python3" || exit 1
+printf '#!/bin/sh\ncase "$*" in *LocalPartsDigest.py*) [ ! -e "%s" ] || exit 1 ;; esac\nexec "%s" "$@"\n' "$rigTmp/no-digest" "$rigPython" > "$rigTmp/bin/python3" && chmod +x "$rigTmp/bin/python3" || exit 1
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\nMDAT_ACCESS_PROJECTS=farm/web-trust\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
 printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigWs/.local/agents/members/keeper-x/SKILL.md"
 printf 'rig\n' > "$rigWs/.local/agents/members/keeper-x/keeper-x.basic.md"

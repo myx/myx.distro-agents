@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreSpawnRecordIntoFull(){
+	local recordStore=""
+	printf -v "$1" '%s' ""
+	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Paths.decl.include"
+	AgentsToolsSessionStorePathsSpawnedStoreDirInto recordStore "$2" || return 1
+	printf -v "$1" '%s/%s/%s.spawn.md' "$recordStore" "$3" "$4"
+}
+AgentsToolsSessionStoreSpawnRecordInto(){ AgentsToolsSessionStoreSpawnRecordIntoFull "$@"; }
+AgentsToolsSessionStoreSpawnRecordInto "$@"

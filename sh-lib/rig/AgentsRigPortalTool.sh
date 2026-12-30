@@ -5,6 +5,12 @@
 ##   session-open the same of a session by its `id`, one that is closed too (AgentsRigPortalSessionOpen.exec.include)
 ##   knowledge-search   the documents the person may read, by words (AgentsRigPortalSearch.exec.include)
 ##   talk-search        what was said in the sessions of the rig, by words, for tier-owner of the team or of the project (AgentsRigPortalTalk.exec.include)
+##   help-search        the commands of the tooling, by their name or the words of their help (AgentsRigPortalHelpSearch.exec.include)
+##   help-read          the help of one such command, with its syntax (AgentsRigPortalHelpRead.exec.include)
+##   manual-list        the projects that have a manual of a kind, for users or for maintainers (AgentsRigPortalManualList.exec.include)
+##   manual-read        one such manual, as it is (AgentsRigPortalManualRead.exec.include)
+##   place-list         the workspaces and the folders of the machine that the tooling knows by name (AgentsRigPortalPlaceList.exec.include)
+##   place-read         one such place, with what stands in it, its members and its commands (AgentsRigPortalPlaceRead.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
 ##   dispatch-open      the text of one board item, from tier-admin of the team or of its product (AgentsRigPortalDispatchOpen.exec.include)
 ##   dispatch-ask       planned work asked for, its order or its end, left with the coordinator (AgentsRigPortalDispatchAsk.exec.include)
@@ -60,9 +66,9 @@ ToolSessionRows(){ ## session id, tier
 ToolInclude(){ ## the command as an operation, its include
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/$2"
 }
-## A command that writes, with its lines in the log (AgentsToolsRigPortalLog). `-` for the include is what the API has done already.
+## A command that writes, with its lines in the log (LocalToolsPartsLog). `-` for the include is what the API has done already.
 ToolWrite(){ ## its include, the command, the argument that says for whom or for what or `-`, those that say what of it
-	local writeFile="$1" writeCommand="$2" writeWhom="" writeLine="" writeText writeStart writeAnswer="" writeState=done writeRc=0
+	local writeFile="$1" writeCommand="$2" writeWhom="" writeLine="" writeText writeStart writePerson writeRole writeAnswer="" writeState=done writeRc=0
 	writeStart="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 	[ "${3:--}" = - ] || writeWhom="$( AgentsToolsRigPortalField "arguments.$3" )"
@@ -73,9 +79,15 @@ ToolWrite(){ ## its include, the command, the argument that says for whom or for
 	## the answers of the others, where the act waited for them
 	writeText="$( AgentsToolsRigPortalField answers )"
 	case "$writeText" in *\ *) writeLine+=" [$writeText]" ;; esac
-	type AgentsToolsRigPortalLog > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalLog.decl.include"
+	## who answers the request of another is the one who acts
+	writePerson="$( AgentsToolsRigPortalField actor.account )" writeRole="$( AgentsToolsRigPortalField actor.role )"
+	if [ -z "$writePerson" ] ; then
+		writePerson="$( AgentsToolsRigPortalField person.account )" writeRole="$( AgentsToolsRigPortalField keywordRole )"
+		[ -n "$writeRole" ] || writeRole="$( AgentsToolsRigPortalField role )"
+	fi
+	type LocalToolsPartsLog > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/parts/LocalTools.PartsLog.include"
 	if [ "$writeFile" != - ] ; then
-		AgentsToolsRigPortalLog asked "$writeStart" - "$writeCommand" "$writeWhom" "${writeLine# }" || return 2
+		LocalToolsPartsLog asked "$writeStart" "$writePerson" "$writeRole" - "$writeCommand" "$writeWhom" "${writeLine# }" || return 2
 		writeAnswer="$( ToolInclude "--$writeCommand" "$writeFile" )" || writeRc=$?
 		case "$writeRc:$writeAnswer" in
 			0:'{"command":"person-request","arguments":{"state":"refused"'*|1:*) writeState=refused ;;
@@ -84,13 +96,19 @@ ToolWrite(){ ## its include, the command, the argument that says for whom or for
 			*) writeState=failed ;;
 		esac
 	fi
-	AgentsToolsRigPortalLog "$writeState" "$writeStart" - "$writeCommand" "$writeWhom" "${writeLine# }" || return 2
+	LocalToolsPartsLog "$writeState" "$writeStart" "$writePerson" "$writeRole" - "$writeCommand" "$writeWhom" "${writeLine# }" || return 2
 	[ -z "$writeAnswer" ] || printf '%s\n' "$writeAnswer"
 	return "$writeRc"
 }
 case "${1:-}" in
 	knowledge-search) ToolInclude --knowledge-search AgentsRigPortalSearch.exec.include ;;
 	talk-search) ToolInclude --talk-search AgentsRigPortalTalk.exec.include ;;
+	help-search) ToolInclude --help-search AgentsRigPortalHelpSearch.exec.include ;;
+	help-read) ToolInclude --help-read AgentsRigPortalHelpRead.exec.include ;;
+	manual-list) ToolInclude --manual-list AgentsRigPortalManualList.exec.include ;;
+	manual-read) ToolInclude --manual-read AgentsRigPortalManualRead.exec.include ;;
+	place-list) ToolInclude --place-list AgentsRigPortalPlaceList.exec.include ;;
+	place-read) ToolInclude --place-read AgentsRigPortalPlaceRead.exec.include ;;
 	question-words) ToolInclude --question-words AgentsRigPortalQuestionWords.exec.include ;;
 	outside-search) ToolInclude --outside-search AgentsRigPortalOutside.exec.include ;;
 	outside-read) ToolInclude --outside-read AgentsRigPortalOutsideRead.exec.include ;;

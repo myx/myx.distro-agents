@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: use only one of --routine <selector> | --routine-default" >&2
+set +e;return 1

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+		type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+		sessionTitleItem="$( AgentsToolsItemDecisions "$trackedItemName" )" || :
+		[ -z "$sessionTitleItem" ] || sessionCommentKept="$( AgentsToolsTaskTextValue "$( AgentsToolsTaskText "$sessionTitleItem" )" title )"

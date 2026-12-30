@@ -1,27 +1,8 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.SpawnSandboxSweep.decl.include -- the sweep of the spawn sandboxes: the folders of an item, the state of a folder and
-## the removal of one. Split out of AgentsTools.SpawnSandbox.decl.include by concern. Sourced, never
-## run; it relies on what AgentsTools.SpawnSandbox.decl.include sources for it.
-##
-## Empties input/ of every sandbox on this host with no live session, and says which; and
-## clears the harness scratch a run left in its tmp/ when it ended before its own cleanup.
-## A sandbox recorded on another host, or with any session still running, is never touched.
-## Running is asked for each record of the one rule a run is recognised by, and of no match
-## of this sweep's own (AgentsToolsSpawnRuns, run/AgentsTools.RunProcesses.decl.include): a
-## process runs as the spawn by its own word, or the process its record names still lives. A
-## command line that only carries a spawn's id holds no sandbox: a process of the tooling
-## that waits on its session, or another run whose line holds this sandbox's path.
-type AgentsToolsBoardStates > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" ; }
-AgentsToolsSpawnSandboxSweep(){
-	type AgentsToolsSpawnSandboxSweepFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweepLazy.decl.include"
-	AgentsToolsSpawnSandboxSweepFull "$@"
-}
-
-## The one entry point the sweep and the close path share for the copies a closed sandbox left in its output/. A folder
-## that still holds a started record keeps them: the release runs on the last close of a sandbox and never before it.
-AgentsToolsSpawnSandboxSweepReleaseCopies(){ ## sandbox folder
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+type AgentsToolsBoardStates > /dev/null 2>&1 || { . "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" ; }
+AgentsToolsSpawnSandboxSweep(){ . "$agentsLib/lazy/AgentsToolsSpawnSandboxSweep.include" ; }
+AgentsToolsSpawnSandboxSweepReleaseCopies(){
 	local releaseDir="${1%/}" releaseRecord releaseSettled=0
 	for releaseRecord in "$releaseDir"/*.spawn.md ; do
 		[ -f "$releaseRecord" ] || continue
@@ -31,6 +12,6 @@ AgentsToolsSpawnSandboxSweepReleaseCopies(){ ## sandbox folder
 		releaseSettled=1
 	done
 	[ "$releaseSettled" -eq 1 ] || return 0
-	type AgentsToolsSpawnSandboxOutput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxOutput.decl.include"
+	type AgentsToolsSpawnSandboxOutput > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnSandboxOutput.decl.include"
 	AgentsToolsSpawnSandboxOutput "${releaseDir##*/}"
 }

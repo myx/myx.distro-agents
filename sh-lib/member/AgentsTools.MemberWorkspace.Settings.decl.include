@@ -1,88 +1,49 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.MemberWorkspace.Settings.decl.include -- the settings a spawn reads from the workspace a member is set up in, and the record of
-## what was read: split from AgentsTools.MemberWorkspace.decl.include, because the member-first paths bring a member and never settle a spawn's
-## settings, and this half is parsed only by the spawns that do. The prose that stood in it is in the package's MAGIC.md, under
-## "AgentsTools.MemberWorkspace.Settings.decl.include".
-##
-
-AgentsToolsMemberWorkspaceSettings(){ ## key
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsMemberWorkspaceSettings(){
 	case "$1" in
 		SPAWN_CLI_SERVICE|SPAWN_HARNESS_TIER|HARNESS_MODEL_LIGHT|HARNESS_MODEL_MAIN|HARNESS_EFFORT|HARNESS_ENDPOINT_URL|HARNESS_INPUT_CACHE_TIME|HARNESS_MODEL_TAKES_IMAGES|PRESET_CONTEXT_MAX_SIZE) return 0 ;;
 		''|SPAWN_*|*[!A-Z0-9_]*) return 1 ;;
 	esac
-	## The credential names the harness legs declare, read once a process: a process that outlives an edit of them is restarted on new code.
 	[ -n "${agentsSpawnKeyNames+set}" ] || agentsSpawnKeyNames="$( sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "${BASH_SOURCE[0]%/*}/../harness/"Agents*Harness.sh 2> /dev/null | LC_ALL=C tr -c 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_' ' ' )" || :
 	case " $agentsSpawnKeyNames " in
 		*" $1 "*) return 0 ;;
 	esac
 	return 1
 }
-
-AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace(){ ## the workspace that pays for this one's spawn settings, resolved once a process
-	local payName="" payPath
-	## The payer is one setting, constant for the process: resolved once and answered from the kept value, never re-scanned per read.
+AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace(){
+	local payName payPath
 	if [ "${agentsSpawnSettingsWorkspaceAt:-}" = "${MMDAPP:-}" ] && [ "${agentsSpawnSettingsWorkspaceDone:-}" = yes ] ; then
-		[ -z "$agentsSpawnSettingsWorkspacePath" ] || printf '%s\n' "$agentsSpawnSettingsWorkspacePath"
-		return 0
+		. "$agentsLib/member/AgentsTools.SettingsWorkspaceCache.exec.include"
+		return $?
 	fi
 	agentsSpawnSettingsWorkspaceAt="${MMDAPP:-}" ; agentsSpawnSettingsWorkspaceDone="" ; agentsSpawnSettingsWorkspacePath=""
 	if [ -n "${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" ] ; then
-		[ "${MDAT_SPAWN_SETTINGS_WORKSPACE%/}" = "${MMDAPP%/}" ] || agentsSpawnSettingsWorkspacePath="${MDAT_SPAWN_SETTINGS_WORKSPACE%/}"
-		agentsSpawnSettingsWorkspaceDone=yes
-		[ -z "$agentsSpawnSettingsWorkspacePath" ] || printf '%s\n' "$agentsSpawnSettingsWorkspacePath"
-		return 0
+		. "$agentsLib/member/AgentsTools.SettingsWorkspaceEnv.exec.include"
+		return $?
 	fi
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
 	payName="$( AgentsToolsSettings "${MMDAPP%/}" magic-team --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
 	if [ -z "$payName" ] ; then
 		agentsSpawnSettingsWorkspaceDone=yes
 		return 0
 	fi
-	## The name is resolved by the member-workspace reader, which lives in the file that had this one split out of it.
-	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
-	payPath="$( AgentsToolsMemberWorkspaceByName "$payName" )" || {
-		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: '$payName' is named to pay for every spawn of ${MMDAPP%/} (SPAWN_SETTINGS_WORKSPACE in its magic-team scope), and $payPath -- no spawn setting was read. Name a workspace this machine knows, or remove the setting so this workspace pays for itself." >&2
-		return 1
-	}
-	[ "$payPath" = "${MMDAPP%/}" ] || agentsSpawnSettingsWorkspacePath="$payPath"
-	agentsSpawnSettingsWorkspaceDone=yes
-	[ -z "$agentsSpawnSettingsWorkspacePath" ] || printf '%s\n' "$agentsSpawnSettingsWorkspacePath"
-	return 0
+	. "$agentsLib/member/AgentsTools.SettingsWorkspaceNamed.exec.include"
+	return $?
 }
-
-## The system a key is a setting of, as its key prefix. Nothing for a key that is no system's.
-AgentsToolsMemberWorkspaceSettingsSettingSystemOf(){ ## key
-	local ofSystem
-	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
-	for ofSystem in $agentsMemberSettingSystems ; do
-		case "$1" in "$ofSystem"_*) printf '%s_' "$ofSystem" ; return 0 ;; esac
-	done
-	return 0
-}
-
-AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){ ## member, the workspace named for this one spawn (may be empty), the caller's label in a message
+AgentsToolsMemberWorkspaceSettingsSettingSystemOf(){ . "$agentsLib/lazy/AgentsToolsMemberWorkspaceSettingsSettingSystemOf.include" ; }
+AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){
 	local settleName="$2" settleBy="--spawn-settings-workspace" settlePath
 	if [ -z "$settleName" ] && [ -n "${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" ] ; then
-		## An inherited payer is a path already, settled by the spawn this one is made from:
-		## it holds for every spawn below that one until one of them names its own. Checked as
-		## a name is, because every other rung refuses a payer it cannot resolve: a path that
-		## is no directory would otherwise pay this spawn from the caller's own default.
-		settleName="${MDAT_SPAWN_SETTINGS_WORKSPACE%/}"
-		[ -d "$settleName" ] || {
-			echo "$MDSC_CMD: $3: ⛔ ERROR: '$settleName' is the payer this spawn of $1 inherited (MDAT_SPAWN_SETTINGS_WORKSPACE), and it is no directory on this machine -- nothing was started. Name one with --spawn-settings-workspace, or clear it so this workspace pays." >&2
-			return 1
-		}
-		printf '%s\n' "$settleName" ; return 0
+		. "$agentsLib/member/AgentsTools.SettingsSettleEnv.exec.include"
+		return $?
 	fi
 	if [ -z "$settleName" ] ; then
 		settleBy="SPAWN_SETTINGS_WORKSPACE in the $1 scope"
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
 		settleName="$( AgentsToolsConfigOption "$1" --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
 	fi
 	if [ -z "$settleName" ] ; then
-		## The workspace's own naming: one payer for every spawn of this workspace.
 		settlePath="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || {
 			echo "$MDSC_CMD: $3: ⛔ ERROR: the workspace that pays for this spawn of $1 could not be settled -- nothing was started" >&2
 			return 1
@@ -90,20 +51,7 @@ AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){ ## member, the workspac
 		[ -n "$settlePath" ] || return 0
 		printf '%s\n' "$settlePath" ; return 0
 	fi
-	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
-	settlePath="$( AgentsToolsMemberWorkspaceByName "$settleName" )" || {
-		echo "$MDSC_CMD: $3: ⛔ ERROR: '$settleName' is named to pay for this spawn of $1 ($settleBy), and $settlePath -- nothing was started. Name a workspace this machine knows." >&2
-		return 1
-	}
-	printf '%s\n' "$settlePath"
+	. "$agentsLib/member/AgentsTools.SettingsSettleNamed.exec.include"
 }
-
-AgentsToolsMemberWorkspaceSettingsBorrowEndedSay(){
-	type AgentsToolsMemberWorkspaceSettingsBorrowEndedSayFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsMemberWorkspaceSettingsBorrowEndedSay.Lazy.decl.include"
-	AgentsToolsMemberWorkspaceSettingsBorrowEndedSayFull "$@"
-}
-
-AgentsToolsMemberWorkspaceSettingsBorrowBegunSay(){
-	type AgentsToolsMemberWorkspaceSettingsBorrowBegunSayFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsMemberWorkspaceSettingsBorrowBegunSay.Lazy.decl.include"
-	AgentsToolsMemberWorkspaceSettingsBorrowBegunSayFull "$@"
-}
+AgentsToolsMemberWorkspaceSettingsBorrowEndedSay(){ . "$agentsLib/lazy/AgentsToolsMemberWorkspaceSettingsBorrowEndedSay.include" ; }
+AgentsToolsMemberWorkspaceSettingsBorrowBegunSay(){ . "$agentsLib/lazy/AgentsToolsMemberWorkspaceSettingsBorrowBegunSay.include" ; }

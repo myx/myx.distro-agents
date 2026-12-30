@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --dispatch-doc:create|reuse|none is required (each stub passes its own; no default)" >&2
+	set +e ; return 1

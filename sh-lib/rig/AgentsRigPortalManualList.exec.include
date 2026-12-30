@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalManualList.exec.include -- the command `manual-list` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"kind"} answers the frame `manual-names` (AgentsRigPortalManualList.awk), the projects that have a manual of that kind, `user` or `maintainer`.
+local manualKind manualRows
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+manualKind="$( AgentsToolsRigPortalField arguments.kind )"
+case "$manualKind" in user|maintainer) ;; *) echo "no such kind of manual" >&2 ; return 1 ;; esac
+## the source tooling reads names that may be unset
+set +u
+manualRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerManual.include" --manager-manual-read "$manualKind" )" || return 2
+MANUAL_KIND="$manualKind" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalManualList.awk" <<< "$manualRows"

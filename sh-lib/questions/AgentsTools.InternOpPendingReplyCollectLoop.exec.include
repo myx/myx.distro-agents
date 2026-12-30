@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+for collectFile in ${collectFiles[@]+"${collectFiles[@]}"} ; do
+	[ -f "$collectFile" ] || continue
+	collectQuiet=""
+	if [ -n "$collectEnded" ] ; then
+		collectAskSession="$( AgentsToolsPendingReplyCollectFieldOf "$collectFile" session-id )"
+		case "$collectRunning" in *" ${collectAskSession:-<none>} "*) collectQuiet=1 ;; esac
+	fi
+	type AgentsToolsPendingReplyCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollectOne.decl.include"
+	collectLine="$( AgentsToolsPendingReplyCollectOne "$collectFile" )"
+	collectOutcome="${collectLine%% *}"
+	[ -f "$collectFile" ] || collectFile="$MMDAPP/.local/agents/pending/closed/${collectFile##*/}"
+	if [ -n "$collectTyped" ] && [ -f "$collectFile" ] ; then
+		touch "$collectFile" 2> /dev/null || :
+		printf x > "$MMDAPP/.local/agents/pending-store.stamp" 2> /dev/null || :
+	fi
+	case "$collectOutcome" in
+		''|SKIPPED) continue ;;
+	esac
+	printf '%s\n' "$collectLine"
+	case "$collectOutcome" in
+		ANSWERED)
+			collectAnswered=$(( collectAnswered + 1 ))
+			if [ -n "$collectEnded" ] && [ -z "$collectQuiet" ] ; then
+				collectOwner="$( AgentsToolsPendingReplyCollectFieldOf "$collectFile" owner )"
+				collectNoteId="${collectFile##*/}" ; collectNoteId="${collectNoteId%.md}"
+				AgentsToolsPendingReplyAnsweredNote "$collectOwner" "$collectNoteId" "$collectLine"
+			fi
+		;;
+		UNMATCHED) collectUnmatched=$(( collectUnmatched + 1 )) ;;
+		UNREADABLE) collectUnreadable=$(( collectUnreadable + 1 )) ;;
+		OPEN) collectOpen=$(( collectOpen + 1 )) ;;
+	esac
+	if [ -n "$collectMark" ] ; then
+		case "$collectOutcome" in
+			UNMATCHED|UNREADABLE|OPEN)
+				collectNoteId="${collectFile##*/}"
+				AgentsToolsPendingReplyMarkEnded "${collectNoteId%.md}" "$collectFile" 2> /dev/null || :
+			;;
+		esac
+	fi
+done

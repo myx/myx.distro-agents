@@ -1,57 +1,30 @@
 #!/usr/bin/env bash
-
-## AgentsTools.Preset.decl.include -- the presets of the CLI services and their tiers. Sourced, never run. Keys, the write
-## check, tier choice and the overlay: MAGIC.md, the section of this file. No value is ever printed.
-
-## The keys of a preset's block that are not credentials, in the order they are listed.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 agentsPresetKeys="PRESET_EXTEND PRESET_CLI_SERVICE PRESET_ENDPOINT_URL PRESET_MODEL_OR_MACRO PRESET_EFFORT PRESET_INPUT_CACHE_TIME PRESET_MODEL_TAKES_IMAGES PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE PRESET_MODEL_TIER PRESET_ROUTES PRESET_ORDER"
-## The CLI services a preset may name, the owner's list.
 agentsPresetCliServices="claude copilot grok gemini scaleway standard-v1 deepseek local claude-native copilot-native grok-native"
-## The one list of efforts, which the wizard and Settings walk; older `default`/`hard` are still taken.
 agentsPresetEfforts="unset none low normal high"
-## The tier words a routine's own declaration may name (`executors: <member> (light)`): low and light name the light tier, high and heavy the heavy one.
 agentsPresetTierWords="low light normal high heavy"
-## The lifetimes a preset may ask of the input token cache: the provider's default, and the hour.
 agentsPresetCacheTimes="5m 1h"
-
-## The overlay and what it takes, with the macros and the chain limit, stand in their own include.
-type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetOverlay.decl.include"
-
-## One refusal, under the operation's own heading. Nothing a caller gave is repeated in it.
-AgentsToolsPresetRefuse(){ ## the reason
+type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.PresetOverlay.decl.include"
+AgentsToolsPresetRefuse(){
 	echo "$MDSC_CMD: ⛔ ERROR: --agents-config-option: $1 -- nothing was written" >&2
 	return 1
 }
-
-## rc 0 for an effort of the list or its older names (`default` normal, `hard` high); never repeats what was given.
-AgentsToolsPresetEffortTaken(){ ## word
-	AgentsToolsPresetIsOneOf "$1" "$agentsPresetEfforts" && return 0
-	case "$1" in
-		default) AgentsToolsPresetIsOneOf normal "$agentsPresetEfforts" ;;
-		hard) AgentsToolsPresetIsOneOf high "$agentsPresetEfforts" ;;
-		*) return 1 ;;
-	esac
-}
-
-## One setting of one scope, nothing where unset; a scope that is not there is not made.
-AgentsToolsPreset(){ ## workspace root, scope, key
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+AgentsToolsPresetEffortTaken(){ . "$agentsLib/lazy/AgentsToolsPresetEffortTaken.include" ; }
+AgentsToolsPreset(){
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
 	AgentsToolsSettingsScopeHas "$1" "$2" || return 0
 	AgentsToolsSettings "$1" "$2" --select "$3"
 }
-
-## The preset's extra spawn line for a `<preset>[:<effort>]` spec, inherited too; nothing where none.
-AgentsToolsPresetExtraSpawnLine(){ ## workspace root, preset spec
+AgentsToolsPresetExtraSpawnLine(){
 	local lineName="${2%%:*}"
 	[ -n "$lineName" ] || return 0
 	AgentsToolsPresetNameCheck "$lineName" || return 0
 	AgentsToolsPresetEffective "$1" "$lineName" PRESET_EXTRA_SPAWN_LINE 2> /dev/null || :
 }
-
-## `preset-<name>/<KEY>` of the first declared credential held up the chain, for the run record; the value is never printed.
-AgentsToolsPresetCredentialHolder(){ ## workspace root, preset spec
+AgentsToolsPresetCredentialHolder(){
 	local holdName="${2%%:*}" holdService holdKey holdScope holdDepth holdParent
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
 	[ -n "$holdName" ] || return 0
 	AgentsToolsPresetNameCheck "$holdName" || return 0
 	holdService="$( AgentsToolsPresetEffective "$1" "$holdName" PRESET_CLI_SERVICE 2> /dev/null )" || return 0
@@ -70,15 +43,11 @@ AgentsToolsPresetCredentialHolder(){ ## workspace root, preset spec
 	done
 	return 0
 }
-
-## A value the write check took from stdin, kept for the write that follows it.
 agentsPresetStdin=""
 agentsPresetStdinTaken=""
-
-## Prints the CLI service of the spawn's preset; rc 1 where no tier is set, rc 2 where the preset or its service cannot be read.
-AgentsToolsPresetSpawnCli(){ ## (nothing)
+AgentsToolsPresetSpawnCli(){
 	local spawnCliSpec spawnCliRoot spawnCliName spawnCliService
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
 	spawnCliSpec="${MDAT_SPAWN_PRESET:-}"
 	case "$spawnCliSpec" in
 		-*) printf '%s\n' "${spawnCliSpec#-}" ; return 0 ;;
@@ -87,34 +56,32 @@ AgentsToolsPresetSpawnCli(){ ## (nothing)
 	if [ -z "$spawnCliSpec" ] ; then
 		spawnCliSpec="$( AgentsToolsPresetChosen "" )" || return 2
 		if [ -z "$spawnCliSpec" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: no tier is set in ${spawnCliRoot}, so no spawn settings name a CLI service: a spawn runs on the preset its tier names -- set SPAWN_TIER_NORMAL in the magic-team scope there to a preset (--manager-preset-new makes one), or let --owner-setup-claude --apply (or --owner-setup-copilot) set it; nothing was started" >&2
-			return 1
+			. "$agentsLib/settings/AgentsTools.PresetErrTier.exec.include"
+			return $?
 		fi
 	fi
 	spawnCliName="${spawnCliSpec%%:*}"
 	if ! AgentsToolsPresetNameCheck "$spawnCliName" || ! AgentsToolsSettingsScopeHas "$spawnCliRoot" "preset-$spawnCliName" ; then
-		echo "$MDSC_CMD: ⛔ ERROR: a tier setting names preset $spawnCliName, which is no block preset-<name> of ${spawnCliRoot} -- nothing was started" >&2
-		return 2
+		. "$agentsLib/settings/AgentsTools.PresetErrName.exec.include"
+		return $?
 	fi
 	spawnCliService="$( AgentsToolsPresetEffective "$spawnCliRoot" "$spawnCliName" PRESET_CLI_SERVICE )" || return 2
 	if [ -z "$spawnCliService" ] ; then
-		echo "$MDSC_CMD: ⛔ ERROR: preset $spawnCliName has no CLI service, its own or an inherited one -- set PRESET_CLI_SERVICE in it, or PRESET_EXTEND to a preset that has one; nothing was started" >&2
-		return 2
+		. "$agentsLib/settings/AgentsTools.PresetErrCli.exec.include"
+		return $?
 	fi
 	printf '%s\n' "$spawnCliService"
 }
-
-## rc 1, said, where the spawn preset's input cache lifetime is none of the list, whatever wrote it.
-AgentsToolsPresetCacheTimeCheck(){ ## preset of the spawn, `<preset>[:<effort>]`
+AgentsToolsPresetCacheTimeCheck(){
 	local cacheRoot cacheName="${1%%:*}" cacheTime
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
 	[ -n "$cacheName" ] || return 0
 	cacheRoot="$( AgentsToolsPresetPayRoot )" || return 0
 	AgentsToolsSettingsScopeHas "$cacheRoot" "preset-$cacheName" || return 0
 	cacheTime="$( AgentsToolsPresetEffective "$cacheRoot" "$cacheName" PRESET_INPUT_CACHE_TIME 2> /dev/null )" || :
 	[ -z "$cacheTime" ] || AgentsToolsPresetIsOneOf "$cacheTime" "$agentsPresetCacheTimes" || {
-		echo "$MDSC_CMD: ⛔ ERROR: preset $cacheName asks the input cache for a lifetime that is none of ${agentsPresetCacheTimes// /, } -- nothing was started; set PRESET_INPUT_CACHE_TIME of the preset (or of the one it extends) to one of them, or delete it" >&2
-		return 1
+		. "$agentsLib/settings/AgentsTools.PresetErrCache.exec.include"
+		return $?
 	}
 	return 0
 }

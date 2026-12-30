@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsSpawnProxyRootMarksMarkRetryFull(){
+	local retrySession
+	type AgentsToolsSessionStoreSessionsMarked > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStoreSessionsMarked.decl.include" || return 1
+	for retrySession in $( AgentsToolsSessionStoreSessionsMarked root.want ) ; do
+		AgentsToolsSpawnProxyRootMarksMarkPlace "$retrySession"
+	done
+	return 0
+}
+AgentsToolsSpawnProxyRootMarksMarkRetry(){ AgentsToolsSpawnProxyRootMarksMarkRetryFull "$@"; }
+AgentsToolsSpawnProxyRootMarksMarkRetry "$@"

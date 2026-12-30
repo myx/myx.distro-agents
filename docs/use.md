@@ -34,6 +34,11 @@ screen too.
 
 In the manager screen:
 
+- `Dashboard (Monitor)` begins with `Needs Attention`: the questions to you, the requests, the projects to approve, the work to be accepted, what is blocked or stands still, the failed runs and the answers you have not read, each with how many and since when. ENTER on one opens its list. The panels stand below.
+- `Pending Questions` holds what waits for your answer. For an admin, `Requests` stands there while somebody asks in the Hub of this host for access, for a feature, or for a change of a person that the admins decide together. `y` agrees, `j` refuses and `d` takes a request off. An answer here and one in the Hub are the same answer.
+- `Magic-Team (Agents)` > `Activity` holds the sessions and the runs, what is stuck, and `What I Asked`, your own questions with their answers. `n` there asks the team a new question.
+- `Magic-Team (Agents)` > `Products` and `Contacts` show who and what the work belongs to, with each contact’s tier and keywords. `Contacts` > `Foreign projects` approves the tools and the access rows of a project.
+- `Magic-Team (Agents)` > `Tools` holds the tools that projects bring, each with its own forms and answers.
 - `Launchpad` starts work by hand: a coworking, standalone or work-duty session, a free prompt to one
   member, or a routine. The first four are forms, and nothing starts until you press Start.
 - `Installed Subsystems` > `Optional Features` installs, updates and uninstalls the parts of local AI and

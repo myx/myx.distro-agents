@@ -1,112 +1,113 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-AgentsToolsSessionStoreSessionKnown(){ ## session
+AgentsToolsSessionStoreSessionKnown(){
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -d "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1" ]
 }
 
 AgentsToolsSessionStore(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStore "$@"
 }
 
 AgentsToolsSessionStoreSpawnedThreadOfRecord(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSpawnedThreadOfRecord "$@"
 }
 
 AgentsToolsSessionStoreSessionHasDeathRecord(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionHasDeathRecord "$@"
 }
 
 AgentsToolsSessionStoreSessionDeathSessions(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionDeathSessions "$@"
 }
 
 AgentsToolsSessionStoreSessionDeathLines(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionDeathLines "$@"
 }
 
 AgentsToolsSessionStoreSessionMarked(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionMarked "$@"
 }
 
 AgentsToolsSessionStoreSessionRunOwnRecordInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionRunOwnRecordInto "$@"
 }
 
 AgentsToolsSessionStoreSpawnedFolderRecords(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSpawnedFolderRecords "$@"
 }
 
 AgentsToolsSessionStoreSessionLaunchWordInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionLaunchWordInto "$@"
 }
 
 AgentsToolsSessionStoreSessionRunRecordInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionRunRecordInto "$@"
 }
 
 AgentsToolsSessionStoreSessionRunHeadersInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionRunHeadersInto "$@"
 }
 
 AgentsToolsSessionStoreSessionKeptChangeIs(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionKeptChangeIs "$@"
 }
 
 AgentsToolsSessionStoreSessionFolderStartedRecords(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionFolderStartedRecords "$@"
 }
 
 AgentsToolsSessionStoreSessionFolderInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionFolderInto "$@"
 }
 
 AgentsToolsSessionStoreSpawnRecordInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSpawnRecordInto "$@"
 }
 
 AgentsToolsSessionStoreSessionPartInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionPartInto "$@"
 }
 
 AgentsToolsSessionStoreSessionStoreTreeIs(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionStoreTreeIs "$@"
 }
 
 AgentsToolsSessionStoreSessionLogInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionLogInto "$@"
 }
 
 AgentsToolsSessionStoreSessionLogTail(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionLogTail "$@"
 }
 
 AgentsToolsSessionStoreSessionKnownIn(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSessionKnownIn "$@"
 }
 
 AgentsToolsSessionStoreSpawnedRecords(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
+	. "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include" || return $?
 	AgentsToolsSessionStoreSpawnedRecords "$@"
 }
 

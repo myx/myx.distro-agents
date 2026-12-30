@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+		gatingHit=""
+		if [ "$styleRc" = "1" ] ; then
+			gatingHit="$( printf '%s\n' "$styleFaults" | awk -F'\t' -v gatingText=" $gatingPredicates " '
+				NF && index( gatingText, " " $1 " " ) > 0 && !( $1 in seenSet ) { seenSet[$1] = 1 ; printf "%s%s", sepText, $1 ; sepText = " " ; }
+			' )"
+		fi
+		if [ "$styleRc" = "1" ] && [ -z "$gatingHit" ] ; then
+			echo "# $MDSC_CMD: this text is below the team's plain-language floor. IT WAS WRITTEN ANYWAY: nothing that fired is a predicate this operation refuses on. Each line below names the predicate that fired and the sentence it fired on. Run the checker with textGroup=help for what it does and does not measure." >&2
+		elif [ "$styleRc" = "1" ] ; then
+			echo "CORRECTION: $MDSC_CMD: this message was NOT sent and must be corrected and sent again. It is over the team's plain-language limits. This is a correction for the sender to make, never a refusal or a denial: there is no limit on attempts, and every attempt is measured the same way. Only the sender's own words are measured: a quoted line, code and a line the tooling adds are left out." >&2
+			printf '%s\n' "$styleFaults" | awk -F'\t' -v gatingText=" $gatingPredicates " '
+				NF >= 2 && index( gatingText, " " $1 " " ) > 0 { printf "- %s: %s\n", $1, $2 ; next ; }
+				NF >= 2 { keptList[++keptTotal] = $1 ": " $2 ; }
+				END { for ( keptIndex = 1 ; keptIndex <= keptTotal ; keptIndex++ ) { printf "- reported only, this does not hold the message back: %s\n", keptList[keptIndex] ; } ; }
+			' >&2
+			echo "NEXT: rewrite the sentences or paragraphs named above and send the message again" >&2
+		else
+			echo "⛔ ERROR: $MDSC_CMD: the output-style checker could not measure this text (rc=$styleRc), so NOTHING WAS SENT. This is NOT a clean result and NOT a style refusal: nothing is known from this call about whether the text meets the floor. An rc of 2 means --text-group named no group this checker knows." >&2
+		fi
+		[ -n "$gatingHit" ] || printf '%s\n' "$styleFaults" >&2
+
+		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
+		if ! AgentsToolsTeamDataGateOpen 2> /dev/null ; then
+			echo "# $MDSC_CMD: this workspace keeps no team data, so the measurement is not recorded in an audit store here." >&2
+		elif AgentsToolsAuditFolderInto auditRoot && [ -d "$auditRoot" ] ; then
+			refusalLog="$( AgentsToolsAuditPlace "refusal-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyle )-output-style.md" )"
+			[ -f "$refusalLog" ] || { type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include" ; AgentsToolsToolingTemplateFill "audit-item.refusal.document.format.md" vault/AgentsVaultAuditDocumentFill.awk >> "$refusalLog" ; }
+			rowKind=report
+			[ -z "$gatingHit" ] || rowKind=refusal
+			printf '%s\n' "$styleFaults" | LC_ALL=C awk -v stampText="$( date -u +%Y-%m-%dT%H:%M:%SZ )" \
+				-v memberName="$styleMember" -v declaredGroup="${styleGroup:-message}" -v destText="$styleTarget" \
+				-v rowKind="$rowKind" '
+				NF { printf "%s\t%s\t%s\t%s\t%s\t%s\n", stampText, rowKind, memberName, declaredGroup, destText, $0 ; }
+			' >> "$refusalLog" || echo "# $MDSC_CMD: the measurement could not be recorded, so nothing counts whether this floor is mis-set." >&2
+			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+			AgentsToolsTeamDataCommitPaths "output-style $rowKind, $styleMember" "$refusalLog"
+		fi
+		[ -z "$gatingHit" ] || return 6
+		[ "$styleRc" = "1" ] && [ -z "$gatingHit" ] || return 1
+		return 0

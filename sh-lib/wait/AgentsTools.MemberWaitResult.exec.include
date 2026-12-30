@@ -1,84 +1,71 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-
-		local collectAll="" collectAt=0 collectOne waitLostHit waitEnd waitElapsed waitNeverRead="" waitOneSource waitOneIndex=0 seenFailed="" owedSource
-		local headerThread="" waitBoundText waitPollText waitUnseenFile
-		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWait.decl.include"
-		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"
-
-		if [ -n "$waitCollect" ] && [ "$waitOutcome" != "LOST" ] ; then
-			type AgentsToolsWaitResultCollect > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultCollect.exec.include" || return $?
-			AgentsToolsWaitResultCollect
-		fi
-
-		if [ "$waitOutcome" = "RECEIVED" ] ; then
-			type AgentsToolsWaitResultReceived > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultReceived.exec.include" || return $?
-			AgentsToolsWaitResultReceived
-		fi
-		[ "$waitOutcome" != "LOST" ] || . "$agentsLib/wait/AgentsTools.MemberWaitLostEnd.exec.include" || return $?
-
-		waitEnd=$(( waitStart + SECONDS - waitSecs0 ))
-		waitElapsed=$(( waitEnd - waitStart ))
-
-		for waitOneSource in $waitSources ; do
-			waitOneIndex=$(( waitOneIndex + 1 ))
-			[ -n "${waitReadAt[$waitOneIndex]:-}" ] || waitNeverRead="$waitNeverRead[$waitOneSource] "
-		done
-
-		if [ -n "$waitCollect" ] ; then
-			type AgentsToolsWaitResultCollectPointer > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultCollectPointer.exec.include" || return $?
-			AgentsToolsWaitResultCollectPointer
-		fi
-
-		if [ "$waitOutcome" = "RECEIVED" ] ; then
-			. "$agentsLib/wait/AgentsTools.MemberWaitCommit.exec.include" || return $?
-		fi
-		AgentsToolsMemberWait || echo "# NOTE: the state of this wait could not be stored under $waitStateDir, so --wait-continue will not find it." >&2
-
-		if [ "$waitOutcome" = "RECEIVED" ] && { [ -n "$waitMode" ] || [ -n "$waitCollect" ] ; } ; then
-			. "$agentsLib/wait/AgentsTools.MemberWaitSeen.exec.include" || return $?
-		fi
-
-		echo "WAIT-RESULT: $waitOutcome"
-		[ -z "$waitMode" ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$agentsLib/wait/AgentsWaitDutyDispatchPrint.exec.include"
-		[ -z "$waitMode" ] || echo "WAIT-MODE: ${waitReplace:-$waitMode}"
-		[ -z "$seenFailed" ] || echo "# ERROR: the seen reaction (eyes) failed on ${seenFailed% }, so those messages show no sign that they were read"
-		[ -z "$waitNeverRead" ] || echo "WAIT-NEVER-READ: ${waitNeverRead% }"
-		[ -z "$waitPermissionErrors" ] || printf '%s' "$waitPermissionErrors" | awk 'NF { print "WAIT-SOURCE-ERROR: " $0 ; }'
-		if [ -n "$waitMode" ] ; then
-			type AgentsToolsMemberWaitResultMode > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultMode.decl.include" || return $?
-			AgentsToolsMemberWaitResultMode
-		fi
-		echo "# member: $memberName"
-		echo "# sources: ${waitSources% }"
-		[ -z "$waitAddressee" ] || echo "# answers counted only from: ${waitAddressee% }"
-		waitBoundText="no bound"
-		[ -z "$waitTimeout" ] || waitBoundText="${waitTimeout}s bound"
-		waitPollText="${waitPoll}s"
-		if [ "$waitBackoff" = "true" ] ; then
-			AgentsToolsMemberWaitCoreNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed"
-			waitPollText="${waitPoll}s tick for local sources, costly ones by backoff from 5s, cap 300s, since the newest activity (${waitActivity#*$'\t'}) $(( waitEnd - ${waitActivity%%$'\t'*} ))s before the end"
-		fi
-		echo "# waited: ${waitElapsed}s of ${waitBoundText}, ${waitRound} poll round(s) at $waitPollText, baseline: $waitBaselineMode"
-		[ -z "$waitProbeFailures" ] || echo "# probes that could not run this wait (their diagnostics are on stderr): ${waitProbeFailures% }"
-		for waitUnseenFile in "$waitDir"/now.*.unseen ; do
-			[ ! -f "$waitUnseenFile" ] || { cat "$waitUnseenFile" ; rm -f "$waitUnseenFile" ; }
-		done
-		[ -z "$waitDetachedTask" ] || echo "# detached at the bound: a probe for $waitDetachedTask is still running -- Wait sources=process:${waitDetachedTask%% *} returns on its output and its end, TaskOutput handle=${waitDetachedTask%% *} reads it, TaskStop handle=${waitDetachedTask%% *} cancels it"
-
-		[ -z "$waitCollect" ] || echo "# returned: $waitReturned"
-
-		case "$waitOutcome" in
-			RECEIVED)
-				. "$agentsLib/wait/AgentsTools.MemberWaitArrivals.exec.include" || return $?
-				AgentsToolsMemberWait || { AgentsToolsMemberWaitFolderEnd ; return 0 ; }
-			;;
-		esac
-
-		case " ${waitSources:-} " in
-			*" dms:"*|*" mentions:"*|*" tagged:"*|*" inbox:"*|*" inquiries:"*|*" slack:"*) [ -z "$waitMode" ] || . "$agentsLib/wait/AgentsTools.MemberWaitOwed.exec.include" ;;
-		esac
-		[ -z "$waitDirKept" ] || [ "${agentsWaitConvSeen:-}" = "$waitSeenBefore" ] || printf '%s\n' "${agentsWaitConvSeen:-}" > "$waitStateDir/work.$memberName/seen.txt" 2> /dev/null || :
-		AgentsToolsMemberWaitFolderEnd
-		return 0
+local collectAll="" collectAt=0 collectOne waitLostHit waitEnd waitElapsed waitNeverRead="" waitOneSource waitOneIndex=0 seenFailed="" owedSource
+local headerThread="" waitBoundText waitPollText waitUnseenFile
+type AgentsToolsMemberWait > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWait.decl.include"
+type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"
+if [ -n "$waitCollect" ] && [ "$waitOutcome" != "LOST" ] ; then
+	type AgentsToolsWaitResultCollect > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultCollect.exec.include" || return $?
+	AgentsToolsWaitResultCollect
+fi
+if [ "$waitOutcome" = "RECEIVED" ] ; then
+	type AgentsToolsWaitResultReceived > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultReceived.exec.include" || return $?
+	AgentsToolsWaitResultReceived
+fi
+[ "$waitOutcome" != "LOST" ] || . "$agentsLib/wait/AgentsTools.MemberWaitLostEnd.exec.include" || return $?
+waitEnd=$(( waitStart + SECONDS - waitSecs0 ))
+waitElapsed=$(( waitEnd - waitStart ))
+for waitOneSource in $waitSources ; do
+	waitOneIndex=$(( waitOneIndex + 1 ))
+	[ -n "${waitReadAt[$waitOneIndex]:-}" ] || waitNeverRead="$waitNeverRead[$waitOneSource] "
+done
+if [ -n "$waitCollect" ] ; then
+	type AgentsToolsWaitResultCollectPointer > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultCollectPointer.exec.include" || return $?
+	AgentsToolsWaitResultCollectPointer
+fi
+if [ "$waitOutcome" = "RECEIVED" ] ; then
+	. "$agentsLib/wait/AgentsTools.MemberWaitCommit.exec.include" || return $?
+fi
+AgentsToolsMemberWait || echo "# NOTE: the state of this wait could not be stored under $waitStateDir, so --wait-continue will not find it." >&2
+if [ "$waitOutcome" = "RECEIVED" ] && { [ -n "$waitMode" ] || [ -n "$waitCollect" ] ; } ; then
+	. "$agentsLib/wait/AgentsTools.MemberWaitSeen.exec.include" || return $?
+fi
+echo "WAIT-RESULT: $waitOutcome"
+[ -z "$waitMode" ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$agentsLib/wait/AgentsWaitDutyDispatchPrint.exec.include"
+[ -z "$waitMode" ] || echo "WAIT-MODE: ${waitReplace:-$waitMode}"
+[ -z "$seenFailed" ] || echo "# ERROR: the seen reaction (eyes) failed on ${seenFailed% }, so those messages show no sign that they were read"
+[ -z "$waitNeverRead" ] || echo "WAIT-NEVER-READ: ${waitNeverRead% }"
+[ -z "$waitPermissionErrors" ] || printf '%s' "$waitPermissionErrors" | awk 'NF { print "WAIT-SOURCE-ERROR: " $0 ; }'
+if [ -n "$waitMode" ] ; then
+	type AgentsToolsMemberWaitResultMode > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitResultMode.decl.include" || return $?
+	AgentsToolsMemberWaitResultMode
+fi
+echo "# member: $memberName"
+echo "# sources: ${waitSources% }"
+[ -z "$waitAddressee" ] || echo "# answers counted only from: ${waitAddressee% }"
+waitBoundText="no bound"
+[ -z "$waitTimeout" ] || waitBoundText="${waitTimeout}s bound"
+waitPollText="${waitPoll}s"
+if [ "$waitBackoff" = "true" ] ; then
+	AgentsToolsMemberWaitCoreNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed"
+	waitPollText="${waitPoll}s tick for local sources, costly ones by backoff from 5s, cap 300s, since the newest activity (${waitActivity#*$'\t'}) $(( waitEnd - ${waitActivity%%$'\t'*} ))s before the end"
+fi
+echo "# waited: ${waitElapsed}s of ${waitBoundText}, ${waitRound} poll round(s) at $waitPollText, baseline: $waitBaselineMode"
+[ -z "$waitProbeFailures" ] || echo "# probes that could not run this wait (their diagnostics are on stderr): ${waitProbeFailures% }"
+for waitUnseenFile in "$waitDir"/now.*.unseen ; do
+	[ ! -f "$waitUnseenFile" ] || { cat "$waitUnseenFile" ; rm -f "$waitUnseenFile" ; }
+done
+[ -z "$waitDetachedTask" ] || echo "# detached at the bound: a probe for $waitDetachedTask is still running -- Wait sources=process:${waitDetachedTask%% *} returns on its output and its end, TaskOutput handle=${waitDetachedTask%% *} reads it, TaskStop handle=${waitDetachedTask%% *} cancels it"
+[ -z "$waitCollect" ] || echo "# returned: $waitReturned"
+case "$waitOutcome" in
+	RECEIVED)
+		. "$agentsLib/wait/AgentsTools.MemberWaitArrivals.exec.include" || return $?
+		AgentsToolsMemberWait || { AgentsToolsMemberWaitFolderEnd ; return 0 ; }
+		;;
+esac
+case " ${waitSources:-} " in
+	*" dms:"*|*" mentions:"*|*" tagged:"*|*" inbox:"*|*" inquiries:"*|*" slack:"*) [ -z "$waitMode" ] || . "$agentsLib/wait/AgentsTools.MemberWaitOwed.exec.include" ;;
+esac
+[ -z "$waitDirKept" ] || [ "${agentsWaitConvSeen:-}" = "$waitSeenBefore" ] || printf '%s\n' "${agentsWaitConvSeen:-}" > "$waitStateDir/work.$memberName/seen.txt" 2> /dev/null || :
+AgentsToolsMemberWaitFolderEnd
+return 0

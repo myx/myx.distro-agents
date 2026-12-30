@@ -1,30 +1,11 @@
 #!/usr/bin/env bash
-
-## The header fields a collect needs, one line each as `<field>\t<value>`, in one pass.
-AgentsToolsPendingReplyCollect(){ ## record file
-	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyHeaderFields.awk" "$1" 2> /dev/null
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsPendingReplyCollect(){
+	LC_ALL=C awk -f "$agentsLib/questions/AgentsPendingReplyHeaderFields.awk" "$1" 2> /dev/null
 }
-
-## Marks a record whose session has ended, so the main loop's collect finds it. Under
-## the record's own lock, like every close.
-AgentsToolsPendingReplyMarkEnded(){
-	type AgentsToolsPendingReplyMarkEndedFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AgentsToolsPendingReplyMarkEnded.Lazy.decl.include"
-	AgentsToolsPendingReplyMarkEndedFull "$@"
+AgentsToolsPendingReplyMarkEnded(){ . "$agentsLib/lazy/AgentsToolsPendingReplyMarkEnded.include" ; }
+AgentsToolsPendingReplySessionsRunning(){ . "$agentsLib/lazy/AgentsToolsPendingReplySessionsRunning.include" ; }
+AgentsToolsPendingReplyCollectFieldOf(){
+	LC_ALL=C awk -v fieldKey="$2" -f "$agentsLib/questions/AgentsPendingReplyFieldOf.awk" "$1" 2> /dev/null
 }
-
-AgentsToolsPendingReplySessionsRunning(){
-	type AgentsToolsPendingReplySessionsRunningFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AgentsToolsPendingReplySessionsRunning.Lazy.decl.include"
-	AgentsToolsPendingReplySessionsRunningFull "$@"
-}
-
-## One field, for the rare single read.
-AgentsToolsPendingReplyCollectFieldOf(){ ## record file, field
-	LC_ALL=C awk -v fieldKey="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyFieldOf.awk" "$1" 2> /dev/null
-}
-
-## An answer that arrived after its asking run ended goes to a duty as one inquiry: the asker's own, where the asker holds a duty (magic-*, keeper-*), else the coordinator's.
-## A failed write is one warning, and never undoes the close the answer arrived with.
-AgentsToolsPendingReplyAnsweredNote(){
-	type AgentsToolsPendingReplyAnsweredNoteFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AgentsToolsPendingReplyAnsweredNote.Lazy.decl.include"
-	AgentsToolsPendingReplyAnsweredNoteFull "$@"
-}
+AgentsToolsPendingReplyAnsweredNote(){ . "$agentsLib/lazy/AgentsToolsPendingReplyAnsweredNote.include" ; }

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsMemberWaitSlackReadRendered(){
 	local readMember="$1" readTarget="$2" readKind="$3" readOldest="$4" readOut="$5" readArgs readRc=0 sameNew="" sameOld=""
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"

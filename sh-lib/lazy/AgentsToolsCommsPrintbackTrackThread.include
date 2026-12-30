@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsCommsPrintbackTrackThreadFull(){ ## session
+	local trackName="${1:-}" trackThread=""
+	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include" || return 1
+	[ "$( AgentsToolsRootHarnessKindRead "$trackName" 2> /dev/null )" = "track" ] || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePathsToolsSessionChatDir "$trackName" > /dev/null 2>&1 || return 1
+	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include" || return 1
+	AgentsToolsEventTrackThreadOfInto trackThread "$trackName" 2> /dev/null || trackThread=""
+	[ -n "$trackThread" ] || return 1
+	printf '%s' "$trackThread"
+}
+
+AgentsToolsCommsPrintbackTrackThread(){ AgentsToolsCommsPrintbackTrackThreadFull "$@"; }
+AgentsToolsCommsPrintbackTrackThread "$@"

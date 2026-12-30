@@ -208,6 +208,22 @@ AgentsToolsInternMcpRequestReplyBesidePart(){
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	type AgentsToolsSessionTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 	printf ',{"type":"text","text":"%s"}' "$( AgentsToolsSessionTranscriptReplyBeside | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+	## A restarted server holds no root session: the first reply says which one this window last held.
+	## The session file, not mcpRootSessionId: that was read before a mint or an adopt served by this same request.
+	if [ ! -s "$mcpScratchRoot/root-session" ] && [ -n "${mcpClientSession:-}" ] && [ ! -e "$mcpScratchRoot/root-session.lost-told" ] ; then
+		local lostStore="" lostSession=""
+		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+		lostStore="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$mcpClientSession" 2> /dev/null )" || :
+		[ -z "$lostStore" ] || [ ! -s "$lostStore/root-session.last" ] || IFS= read -r lostSession < "$lostStore/root-session.last" || :
+		## Looked up once a server, found or not: a window that never held one would start a process on every reply.
+		: > "$mcpScratchRoot/root-session.lost-told"
+		case "$lostSession" in
+			''|*[!0-9a-f-]*) ;;
+			*)
+				printf ',{"type":"text","text":"This server was restarted and holds no root session. This window last held %s: call RootSession operation=adopt with that id and the token mint printed."}' "$lostSession"
+			;;
+		esac
+	fi
 	## Undelivered printback notices as a content part of their own; the digest marks them delivered before this prints.
 	[ -n "${mcpRootSessionId:-}" ] || return 0
 	type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"

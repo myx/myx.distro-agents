@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+AgentsToolsTaskTextReadFull(){
+	[ -f "${2:-}" ] || return 0
+	TASKTEXT_WANT="$1" TASKTEXT_FIELD="${3:-}" LC_ALL=C awk -f "$agentsLib/transcript/AgentsSessionTranscriptFormat.awk" \
+	-f "$agentsLib/core/AgentsTaskText.awk" "$2" 2> /dev/null || :
+}
+AgentsToolsTaskTextRead(){ AgentsToolsTaskTextReadFull "$@" ; }
+AgentsToolsTaskTextRead "$@"

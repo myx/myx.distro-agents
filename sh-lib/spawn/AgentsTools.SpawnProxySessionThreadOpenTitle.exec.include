@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+				type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+				rootTitle="$( AgentsToolsSpawnedSessionRecords "$sessionId" own 2> /dev/null | sed -n '1p' )" || :
+				type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+				[ -z "$rootTitle" ] || rootTitle="$( AgentsToolsFrontmatterKey "$rootTitle" session-comment )"

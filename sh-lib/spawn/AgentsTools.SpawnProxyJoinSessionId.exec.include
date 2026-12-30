@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
+	joinSessionThread="$(
+		AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
+		awk -v wantSession="$joinSessionId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnJoinThread.awk" "$MMDAPP/.local/agents/spawned-sessions.registry"
+	)" || {
+		echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-id $joinSessionId: no spawned-sessions registry row carries this session -- refusing to join rather than starting a new session silently" >&2
+		set +e ; return 1
+	}

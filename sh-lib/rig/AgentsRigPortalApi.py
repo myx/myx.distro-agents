@@ -21,6 +21,8 @@
 ## `look-at` {person} makes the window of an admin that of another person, or of a role as `role:<id>`, as the tool program answers them in the frame `look-person`. The changed lists come first, then `notify-user` has the one who looks as `looker` {account, name}, and the tool gets that `looker` with
 ## the tier in `person`. Such a window sends no command of an `own` window, until `look-end` or a session that is opened again. `look-check` asks the tool for the person again, and a refusal ends the look.
 ## The tool program keeps the log of every write. For an act that others answer it gets who answers as `actor` {account, role}. What the API writes itself, a request asked for, taken back or dismissed, it is told of by a call of that same command.
+## A console of this host gives its frames to PortalApi.handleConsole, each with the login `account` beside its command. The console program, `<program> check - console` with {"account"} on stdin, answers the person as a sign-in program does.
+## `requests-read` answers `requests-found`, the waiting requests as they stand in the inbox of that person, and CONSOLE_COMMANDS are run with the rights of that person. No other command is served there.
 ## Imported by AgentsRigPortalService.py; it runs nothing itself. Standard library only.
 ##
 
@@ -50,6 +52,8 @@ FOLLOW_SECONDS = 2
 MAX_ACCESS_REQUESTS = 200
 MAX_ACCESS_NOTE = 500
 ACCESS_DROPPED_SECONDS = 30 * 24 * 3600
+REQUEST_KINDS = ("access", "person-request", "feature-request")
+CONSOLE_COMMANDS = ("access-request-drop", "feature-request-drop", "person-request-answer", "person-request-drop")
 
 
 class ApiRefusal(Exception):
@@ -132,7 +136,7 @@ class ApiPeer:
 
 
 class PortalApi:
-    def __init__(self, listPath, stateRoot, modelProgram, toolProgram, signInPrograms):
+    def __init__(self, listPath, stateRoot, modelProgram, toolProgram, signInPrograms, consoleProgram):
         self.commandRows = {}
         with open(listPath, encoding="utf-8") as listFile:
             for listLine in listFile:
@@ -155,6 +159,7 @@ class PortalApi:
         self.modelProgram = modelProgram
         self.toolProgram = toolProgram
         self.signInPrograms = signInPrograms
+        self.consoleProgram = consoleProgram
         self.apiLock = threading.RLock()
         self.readLock = threading.Lock()
         self.peerSet = set()
@@ -635,6 +640,34 @@ class PortalApi:
                 self.signIn(apiPeer, commandName, argumentData, sequenceNumber)
         except ApiRefusal as refusalError:
             apiPeer.sendFrame("notify-error", {"message": commandName, "detail": str(refusalError)}, sequenceNumber)
+
+    def handleConsole(self, apiPeer, frameText):
+        ## one frame, with one reply. The peer is in no list of open ones, so it gets no notification
+        try:
+            frameData = json.loads(frameText)
+            accountName, commandName, sequenceNumber = frameData["account"], frameData["command"], frameData["sequence"]
+        except (ValueError, KeyError, TypeError):
+            apiPeer.sendFrame("notify-error", {"message": "", "detail": "a frame of a console names its account and a command"})
+            return
+        try:
+            if commandName != "requests-read" and commandName not in CONSOLE_COMMANDS:
+                raise ApiRefusal("the command is not served")
+            personData = runProgram([self.consoleProgram, "check", "-", "console"], {"account": accountName}, 20)
+            ## with no window open nobody reads the model, and it is what drops the address that a contact holds by now
+            if time.time() - self.modelMoment > CHECK_SECONDS:
+                self.readModel()
+            with apiPeer.peerLock:
+                apiPeer.personData, apiPeer.sentUser = personData, self.userData(personData, "")
+                apiPeer.sentModel = self.visibleModel(personData, apiPeer.sentUser)
+            if "person-request-answer" not in apiPeer.sentUser["offers"]:
+                raise ApiRefusal("this needs tier-admin")
+        except ApiRefusal as refusalError:
+            apiPeer.sendFrame("notify-error", {"message": commandName, "detail": str(refusalError)}, sequenceNumber)
+            return
+        if commandName == "requests-read":
+            apiPeer.sendFrame("requests-found", {"requests": [rowData for rowData in apiPeer.sentModel["inbox"] if rowData.get("kind") in REQUEST_KINDS]}, sequenceNumber)
+        else:
+            self.handleText(apiPeer, frameText)
 
     def signIn(self, apiPeer, commandName, argumentData, sequenceNumber):
         providerName = argumentData.get("provider")

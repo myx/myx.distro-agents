@@ -1,31 +1,17 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.SessionTranscript.decl.include -- the tooling-written session transcript, one per spawned session in the team data.
-## Sourced, never run; every function returns 0 on its own failure, so a hook never fails the call it observes. See MAGIC.md.
-##
-
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 agentsTranscriptT0=""
 agentsTranscriptRoundText=""
-## Set by the harness (AgentsHarnessContext.decl.include) when its rounds are rendered from its kept context.
 agentsTranscriptFromLog=""
-
-## The process clock: `date` is read once a minute and SECONDS counts between; a caller inside $( ) takes it outside first.
-AgentsToolsSessionTranscript(){ ## variable: epoch seconds, now
-	local intoClock=""
-	case "${agentsTranscriptClockEpoch:-}${agentsTranscriptClockSeconds:-x}" in
-		*[!0-9]*) intoClock=read ;;
-		*) [ "$(( SECONDS - agentsTranscriptClockSeconds ))" -lt 60 ] || intoClock=read ;;
-	esac
-	if [ -n "$intoClock" ] ; then
+AgentsToolsSessionTranscript(){
+	local intoClock
+	if [ -z "${agentsTranscriptClockEpoch:-}" ] || [ "$(( SECONDS - ${agentsTranscriptClockSeconds:-0} ))" -ge 60 ] ; then
 		intoClock="$( date '+%s %z' )"
 		agentsTranscriptClockEpoch="${intoClock%% *}" ; agentsTranscriptClockZone="${intoClock#* }" ; agentsTranscriptClockSeconds="$SECONDS"
 	fi
 	printf -v "$1" '%s' "$(( agentsTranscriptClockEpoch + SECONDS - agentsTranscriptClockSeconds ))"
 }
-
-## An epoch as UTC, `YYYY-MM-DDTHH:MM:SSZ` or compact, by civil-from-days arithmetic: no process.
-AgentsToolsSessionTranscriptUtcInto(){ ## variable, epoch seconds, compact (optional)
+AgentsToolsSessionTranscriptUtcInto(){
 	case "${2:-}" in ''|*[!0-9]*) return 1 ;; esac
 	local utcDay=$(( $2 / 86400 + 719468 )) utcSec=$(( $2 % 86400 )) utcEra utcDoe utcYoe utcDoy utcMp utcYear utcMonth utcDate
 	utcEra=$(( utcDay / 146097 )) ; utcDoe=$(( utcDay - utcEra * 146097 ))
@@ -39,22 +25,21 @@ AgentsToolsSessionTranscriptUtcInto(){ ## variable, epoch seconds, compact (opti
 		printf -v "$1" '%04d-%02d-%02dT%02d:%02d:%02dZ' "$utcYear" "$utcMonth" "$utcDate" "$(( utcSec / 3600 ))" "$(( utcSec % 3600 / 60 ))" "$(( utcSec % 60 ))"
 	fi
 }
-
-## `...Into` forms set a variable by printf -v, never one of their own `into` locals; the printing forms serve callers off the call path.
-
-AgentsToolsSessionTranscriptSessionDirInto(){ ## variable, session id
+agentsSessionTranscriptSessionDirCacheKey=""
+agentsSessionTranscriptSessionDirCacheValue=""
+AgentsToolsSessionTranscriptSessionDirInto(){
+	local sessionDirKey="${2:-}|${MMDAPP:-}"
+	if [ -n "$agentsSessionTranscriptSessionDirCacheValue" ] && [ "$sessionDirKey" = "$agentsSessionTranscriptSessionDirCacheKey" ] ; then printf -v "$1" '%s' "$agentsSessionTranscriptSessionDirCacheValue" ; return 0 ; fi
 	case "${2:-}" in
 		''|*/*|.|..|*' '*) return 1 ;;
 	esac
 	[ -n "${MMDAPP:-}" ] || return 1
-	printf -v "$1" '%s' "$MMDAPP/.local/agents/sessions/$2"
+	agentsSessionTranscriptSessionDirCacheKey="$sessionDirKey" ; agentsSessionTranscriptSessionDirCacheValue="$MMDAPP/.local/agents/sessions/$2" ; printf -v "$1" '%s' "$agentsSessionTranscriptSessionDirCacheValue"
 }
-AgentsToolsSessionTranscriptSessionDir(){ ## session id
+AgentsToolsSessionTranscriptSessionDir(){
 	local intoDir ; AgentsToolsSessionTranscriptSessionDirInto intoDir "${1:-}" || return 1 ; printf '%s' "$intoDir"
 }
-
-## The base file of a session's transcript, from its pointer; rc 1 when it has none.
-AgentsToolsSessionTranscriptBaseInto(){ ## variable, session id
+AgentsToolsSessionTranscriptBaseInto(){
 	local intoSessionDir intoBase=""
 	AgentsToolsSessionTranscriptSessionDirInto intoSessionDir "${2:-}" || return 1
 	[ -s "$intoSessionDir/transcript" ] || return 1
@@ -62,12 +47,10 @@ AgentsToolsSessionTranscriptBaseInto(){ ## variable, session id
 	[ -n "$intoBase" ] && [ -f "$intoBase" ] || return 1
 	printf -v "$1" '%s' "$intoBase"
 }
-AgentsToolsSessionTranscriptBase(){ ## session id
+AgentsToolsSessionTranscriptBase(){
 	local intoBasePath ; AgentsToolsSessionTranscriptBaseInto intoBasePath "${1:-}" || return 1 ; printf '%s' "$intoBasePath"
 }
-
-## Every part, base first, one per line.
-AgentsToolsSessionTranscriptParts(){ ## session id
+AgentsToolsSessionTranscriptParts(){
 	local basePath partNumber=2
 	AgentsToolsSessionTranscriptBaseInto basePath "$1" || return 1
 	printf '%s\n' "$basePath"
@@ -76,9 +59,7 @@ AgentsToolsSessionTranscriptParts(){ ## session id
 		partNumber=$(( partNumber + 1 ))
 	done
 }
-
-## The part to append to now; a full part starts the next one, created exclusively so one writer heads it.
-AgentsToolsSessionTranscriptPathInto(){ ## variable, session id
+AgentsToolsSessionTranscriptPathInto(){
 	local intoBasePath intoCurrent intoNext intoPart=1 intoBytes intoRoll intoStamp intoSizeDir intoNow intoKeptAt intoKeptBytes intoKept
 	AgentsToolsSessionTranscriptBaseInto intoBasePath "${2:-}" || return 1
 	intoCurrent="$intoBasePath"
@@ -88,7 +69,6 @@ AgentsToolsSessionTranscriptPathInto(){ ## variable, session id
 		intoCurrent="$intoNext"
 		intoPart=$(( intoPart + 1 ))
 	done
-	## the part's size is kept a minute, in the process and in `transcript.size`, so a part can overshoot the roll size
 	if [ "$intoCurrent" = "${agentsTranscriptSizedPath:-}" ] && [ "$(( SECONDS - ${agentsTranscriptSizedAt:--100} ))" -lt 60 ] ; then
 		intoBytes="${agentsTranscriptSizedBytes:-0}"
 	else
@@ -120,17 +100,15 @@ AgentsToolsSessionTranscriptPathInto(){ ## variable, session id
 	fi
 	printf -v "$1" '%s' "$intoCurrent"
 }
-AgentsToolsSessionTranscriptPath(){ ## session id
+AgentsToolsSessionTranscriptPath(){
 	local intoPathOut ; AgentsToolsSessionTranscriptPathInto intoPathOut "${1:-}" || return 1 ; printf '%s' "$intoPathOut"
 }
-
-## Over 4 KB takes the local lock. A commit entry is left at most once a bound, so the call path gains no fork.
-AgentsToolsSessionTranscriptAppend(){ ## file, text
+AgentsToolsSessionTranscriptAppend(){
 	local LC_ALL=C appendLock=""
 	if [ "${#2}" -le 4096 ] ; then
 		printf '%s\n' "$2" >> "$1" 2> /dev/null || :
 	else
-		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.LocalLock.decl.include"
 		AgentsToolsLocalLockTakeInto appendLock "transcript.${1##*/}" 10 "transcript ${1##*/}" 2> /dev/null || :
 		printf '%s\n' "$2" >> "$1" 2> /dev/null || :
 		[ -z "$appendLock" ] || AgentsToolsLocalLockGive "$appendLock" 2> /dev/null || :
@@ -138,15 +116,12 @@ AgentsToolsSessionTranscriptAppend(){ ## file, text
 	agentsTranscriptBoundAt="${agentsTranscriptBoundAt:-$SECONDS}"
 	[ "$(( SECONDS - agentsTranscriptBoundAt ))" -ge "${MDAT_TRANSCRIPT_COMMIT_SECONDS:-120}" ] || return 0
 	agentsTranscriptBoundAt="$SECONDS"
-	## The store is the transcript's own, taken from its path: a run may write a store other than its workspace's.
 	case "$1" in */audit/*) : ;; *) return 0 ;; esac
-	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	MDAT_DATA_ROOT="${1%%/audit/*}" AgentsToolsTeamDataCommitPaths "transcript ${1##*/}: the lines the bound carried" "$1" > /dev/null 2>&1 || :
 	return 0
 }
-
-## `<ts> KIND key=val ...` through the formatter; an empty value drops its key; no fork per value.
-AgentsToolsSessionTranscriptEventLine(){ ## kind, then key value pairs
+AgentsToolsSessionTranscriptEventLine(){
 	local eventKind="$1" eventValue eventStamp
 	shift
 	AgentsToolsSessionTranscript eventStamp ; AgentsToolsSessionTranscriptUtcInto eventStamp "$eventStamp"
@@ -159,39 +134,30 @@ AgentsToolsSessionTranscriptEventLine(){ ## kind, then key value pairs
 			printf '%s\t%s\n' "$1" "$eventValue"
 			shift 2
 		done
-	} | STL_TS="$eventStamp" STL_KIND="$eventKind" LC_ALL=C awk -v stlStandalone=event -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk"
+	} | STL_TS="$eventStamp" STL_KIND="$eventKind" LC_ALL=C awk -v stlStandalone=event -f "$agentsLib/transcript/AgentsSessionTranscriptFormat.awk"
 }
-
-## One event, with an optional body, to the session's transcript; nothing when it has none.
-AgentsToolsSessionTranscriptEvent(){ ## session id, kind, body ('' for none), body cap, then key value pairs
+AgentsToolsSessionTranscriptEvent(){
 	local eventSession="$1" eventKind="$2" eventBody="$3" eventCap="$4" eventPath eventBlock eventNow
 	shift 4
-	## The clock is taken here, outside the substitution below, so the process keeps it.
 	AgentsToolsSessionTranscript eventNow
 	AgentsToolsSessionTranscriptPathInto eventPath "$eventSession" || return 0
 	eventBlock="$( AgentsToolsSessionTranscriptEventLine "$eventKind" "$@" )" || return 0
 	[ -n "$eventBlock" ] || return 0
-	[ -z "$eventBody" ] || eventBlock="$eventBlock"$'\n'"$( printf '%s' "$eventBody" | STL_CAP="${eventCap:-0}" LC_ALL=C awk -v stlStandalone=body -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+	[ -z "$eventBody" ] || eventBlock="$eventBlock"$'\n'"$( printf '%s' "$eventBody" | STL_CAP="${eventCap:-0}" LC_ALL=C awk -v stlStandalone=body -f "$agentsLib/transcript/AgentsSessionTranscriptFormat.awk" )"
 	AgentsToolsSessionTranscriptAppend "$eventPath" "$eventBlock"
 	AgentsToolsSessionTranscriptFeed "$eventSession" "$eventBlock"
 	return 0
 }
-
-## The same lines kept for the session's event-track poster while its feed is on; never team data.
-AgentsToolsSessionTranscriptFeed(){ ## session id, block
+AgentsToolsSessionTranscriptFeed(){
 	[ -n "${2:-}" ] || return 0
-	type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
+	type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$agentsLib/event-track/AgentsTools.EventTrackFeed.decl.include"
 	printf '%s\n' "$2" | AgentsToolsEventTrackFeedAppend "$1"
 	return 0
 }
-
-## A milestone: the console line first, then the tokens header, then every part committed; a failure warns and goes on.
-AgentsToolsSessionTranscriptMilestone(){ ## session id, reason
+AgentsToolsSessionTranscriptMilestone(){
 	local milestoneSession="$1" milestoneReason="$2" milestoneDir milestoneRoot="" milestonePart milestoneParts=() milestoneStamp
-	## The commit helper names its caller by this; a harness process has none of its own.
 	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}"
 	AgentsToolsSessionTranscriptSessionDirInto milestoneDir "$milestoneSession" || return 0
-	## the line is written before any transcript is asked for: it is the only record that a run waits
 	mkdir -p "$milestoneDir" 2> /dev/null || :
 	AgentsToolsSessionTranscript milestoneStamp ; AgentsToolsSessionTranscriptUtcInto milestoneStamp "$milestoneStamp"
 	printf '%s %s\n' "$milestoneStamp" "$milestoneReason" >> "$milestoneDir/milestones" 2> /dev/null || return 0
@@ -199,13 +165,13 @@ AgentsToolsSessionTranscriptMilestone(){ ## session id, reason
 	[ ! -s "$milestoneDir/data-root" ] || IFS= read -r milestoneRoot < "$milestoneDir/data-root" || :
 	[ -n "$milestoneRoot" ] || milestoneRoot="${MDAT_DATA_ROOT:-}"
 	[ -n "$milestoneRoot" ] || return 0
-	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
+	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionTokens.decl.include"
 	MDAT_DATA_ROOT="$milestoneRoot" AgentsToolsSessionTokensSessionTokensHeaderUpdate "$milestoneSession" || :
 	while IFS= read -r milestonePart ; do
 		[ -z "$milestonePart" ] || milestoneParts+=( "$milestonePart" )
 	done <<< "$( AgentsToolsSessionTranscriptParts "$milestoneSession" )"
 	[ "${#milestoneParts[@]}" -gt 0 ] || return 0
-	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	MDAT_DATA_ROOT="$milestoneRoot" AgentsToolsTeamDataCommitPaths "session transcript ${milestoneSession:0:8}: $milestoneReason" ${milestoneParts[@]+"${milestoneParts[@]}"} >&2 || :
 	return 0
 }

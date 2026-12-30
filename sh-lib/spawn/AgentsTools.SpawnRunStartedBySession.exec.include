@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
+	! AgentsToolsSessionStoreSessionRunRecordInto startedRecord "$MDAT_SPAWN_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" \
+		|| IFS='|' read -r startedRoutine spawnForMember <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnStartedRecordRead.awk" "$startedRecord" 2> /dev/null )" || :
+	[ -z "$spawnerMember" ] || [ -z "$startedRoutine" ] || spawnStartedBy="$spawnerMember, ${startedRoutine%.routine.md}"

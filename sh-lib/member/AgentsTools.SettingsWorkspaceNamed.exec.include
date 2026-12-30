@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.decl.include"
+payPath="$( AgentsToolsMemberWorkspaceByName "$payName" )" || {
+	echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: '$payName' is named to pay for every spawn of ${MMDAPP%/} (SPAWN_SETTINGS_WORKSPACE in its magic-team scope), and $payPath -- no spawn setting was read. Name a workspace this machine knows, or remove the setting so this workspace pays for itself." >&2
+	return 1
+}
+[ "$payPath" = "${MMDAPP%/}" ] || agentsSpawnSettingsWorkspacePath="$payPath"
+agentsSpawnSettingsWorkspaceDone=yes
+[ -z "$agentsSpawnSettingsWorkspacePath" ] || printf '%s\n' "$agentsSpawnSettingsWorkspacePath"
+return 0

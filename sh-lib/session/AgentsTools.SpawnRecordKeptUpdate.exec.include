@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+						writeKeptTemp="$( mktemp "$writeKept.XXXXXX" 2> /dev/null )" || :
+						AgentsToolsTempFiles "$writeKeptTemp"
+						[ -n "$writeKeptTemp" ] && {
+							case "$writeStamp" in ''|*[!0-9]*) ;; *) printf 'stamp:%s\n' "$writeStamp" ;; esac
+							awk 'NR > 1' "$writeKept" 2> /dev/null && printf 'own\t%s\n' "$writeRecord"
+						} > "$writeKeptTemp" 2> /dev/null && mv -f "$writeKeptTemp" "$writeKept" 2> /dev/null \
+							|| rm -f ${writeKeptTemp:+"$writeKeptTemp"} "$writeKept" 2> /dev/null

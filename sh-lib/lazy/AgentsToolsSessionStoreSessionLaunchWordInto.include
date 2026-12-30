@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreSessionLaunchWordIntoFull(){
+	local launchLine=""
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	IFS= read -r launchLine 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/launch" || :
+	printf -v "$1" '%s' "$launchLine"
+}
+AgentsToolsSessionStoreSessionLaunchWordInto(){ AgentsToolsSessionStoreSessionLaunchWordIntoFull "$@"; }
+AgentsToolsSessionStoreSessionLaunchWordInto "$@"

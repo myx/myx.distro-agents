@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-
 AgentsToolsTeamDataRoot(){
 	local rootWs="${1%/}" rootDir=""
 	[ -n "$rootWs" ] && [ -d "$rootWs" ] || return 1
@@ -21,8 +19,4 @@ AgentsToolsTeamDataRoot(){
 	printf '%s/.local/agents/team-data-root\n' "$rootWs"
 	return 0
 }
-
-AgentsSessionDataRootInto(){
-	type AgentsSessionDataRootIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AgentsSessionDataRootInto.Lazy.decl.include"
-	AgentsSessionDataRootIntoFull "$@"
-}
+AgentsSessionDataRootInto(){ . "$agentsLib/lazy/AgentsSessionDataRootInto.include" ; }

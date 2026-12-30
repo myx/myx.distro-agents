@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+	[ -z "$( AgentsToolsSpawnProxyNoticesHandbacks "${MDAT_SPAWN_SESSION_ID:-}" "$warnLog" )" ] || return 0
+	warnClosed="$( AgentsToolsSpawnProxyHandbackMissing "${MDAT_SPAWN_SANDBOX_ROOT:+$MDAT_SPAWN_SANDBOX_ROOT/${MDAT_SPAWN_SESSION_ID:-none}.spawn.md}" "${MDAT_SPAWN_SESSION_ID:-}" )" || :
+	[ -z "$warnClosed" ] || echo "# $MDSC_CMD --intern-op-agent-spawn-proxy: no handback retry for spawn ${MDAT_SPAWN_SESSION_ID:-}: $warnClosed -- the handback-missing notice is posted instead" >&2
+	if [ -z "$warnClosed" ] && [ -x "$MMDAPP/DistroAgentsConsole.sh" ] ; then
+		type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.decl.include"
+		( trap - PIPE ; AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$warnSessionId" MDAT_SESSION_THREAD="$warnThread" MDAT_SPAWN_RESUME=true -- ${warnCliArgs[@]+"${warnCliArgs[@]}"} \
+			<<< "$( printf '%s\n%s\n%s\n' \
+				"Your previous run on this task ended without calling PostHandback." \
+				"Call PostHandback now with your outcome so far." \
+				"Do not do new work first." )" >> "$warnLog" 2>&1 ) &
+		warnRetryPid=$!
+		AgentsToolsSpawnProxyRunRecord "$warnRetryPid"
+		(
+			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+			warnRetryBegan="$( printf '%s\n' "$warnRetryPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
+			warnWatchSleep=""
+			trap '[ -z "$warnWatchSleep" ] || kill "$warnWatchSleep" 2> /dev/null ; exit 0' TERM
+			sleep 180 &
+			warnWatchSleep=$!
+			wait "$warnWatchSleep" 2> /dev/null || exit 0
+			warnWatchSleep=""
+			[ -n "$warnRetryBegan" ] && [ "$( printf '%s\n' "$warnRetryPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$warnRetryBegan" ] && kill -TERM "$warnRetryPid" 2> /dev/null || exit 0
+			sleep 5 &
+			warnWatchSleep=$!
+			wait "$warnWatchSleep" 2> /dev/null || exit 0
+			warnWatchSleep=""
+			[ "$( printf '%s\n' "$warnRetryPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$warnRetryBegan" ] && kill -KILL "$warnRetryPid" 2> /dev/null
+		) &
+		warnWatchPid=$!
+		wait "$warnRetryPid" 2> /dev/null || :
+		while kill -0 "$warnRetryPid" 2> /dev/null ; do
+			warnRetryRc=0
+			wait "$warnRetryPid" 2> /dev/null || warnRetryRc=$?
+			[ "$warnRetryRc" != 127 ] || break
+		done
+		kill "$warnWatchPid" 2> /dev/null || :
+		wait "$warnWatchPid" 2> /dev/null || :
+		[ -z "$( AgentsToolsSpawnProxyNoticesHandbacks "${MDAT_SPAWN_SESSION_ID:-}" "$warnLog" )" ] || return 0
+	fi
+	agentsSpawnProxyHandbackMissing="yes"
+	[ -n "${agentsSpawnProxyHandbackNoticeLater:-}" ] || AgentsToolsSpawnProxyHandbackMissingHandbackNotice "$warnThread" "$warnMember" "$warnTrack" "$warnTell"
+	return 0

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+type AgentsToolsSettings > /dev/null 2>&1||. "$agentsLib/settings/AgentsTools.Settings.decl.include"
+AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" magic-team SPAWN_SETTINGS_WORKSPACE||MDAT_SPAWN_SETTINGS_WORKSPACE=""

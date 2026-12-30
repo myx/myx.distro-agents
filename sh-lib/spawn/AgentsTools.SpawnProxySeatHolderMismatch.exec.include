@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	## A holder that no longer runs holds nothing, so a seat a killed run left behind never refuses a start.
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	[ "$( AgentsToolsLivenessOf "$seatHolder" "" 2> /dev/null )" = alive ] || seatHolder=""

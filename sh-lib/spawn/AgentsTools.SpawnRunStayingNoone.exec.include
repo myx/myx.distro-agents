@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+stayingText="You report to no one: nobody will dismiss you, review your work or send you corrections. When your work is done, give your report, as a PostHandback or saved where your task says, then end your run. Until then, never end it to wait: waiting for an answer, a reply, another session or an event is done with the Wait tool (mcp__myx_distro__Wait over MCP); after a TIMEOUT wait again, and keep obeying what arrives between waits."

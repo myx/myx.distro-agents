@@ -46,7 +46,7 @@ case "$1" in
 		exec python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalService.py" --listen "$rigPortalListen" --path "$rigPortalPath" --allow-origin "$rigPortalOrigin" \
 			--commands "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-portal-commands.list" --state-root "$MMDAPP/.local/agents/rig-portal/state" \
 			--model-program "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalModel.sh" --tool-program "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalTool.sh" \
-			--runner-program "$MDLT_ORIGIN/myx/myx.distro-source/sh-scripts/DistroSourceRunner.fn.sh" "${rigPortalWays[@]}" ${rigPortalPage[@]+"${rigPortalPage[@]}"}
+			--runner-program "$MDLT_ORIGIN/myx/myx.distro-source/sh-scripts/DistroSourceRunner.fn.sh" --console-program "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalConsolePerson.sh" "${rigPortalWays[@]}" ${rigPortalPage[@]+"${rigPortalPage[@]}"}
 	;;
 
 esac

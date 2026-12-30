@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+				type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+				type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+				type AgentsToolsSpawnedThreadSessionInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SpawnedRegistryFileInto.decl.include"
+				if AgentsToolsPendingPathsThreadOwn "${openRequest%%:*}" "${openRequest#*:}" ; then
+					openRequestOwner="an open question"
+				elif AgentsToolsSpawnedThreadSessionInto openRequestOwner "$openRequest" && [ "$openRequestOwner" != "$sessionId" ] ; then
+					openRequestOwner="session $openRequestOwner"
+				else
+					openRequestOwner=""
+				fi
+				if [ -n "$openRequestOwner" ] && [ "$sessionThreadMode" = "event-track" ] && [ -z "$sessionJoined" ] && [ -z "$workDutyDispatchFile" ] ; then
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $openRequest is the thread of $openRequestOwner, so this start, which starts alone, opens no session thread" >&2
+					openRequest="" openRequestNone="true"
+				elif [ -n "$openRequestOwner" ] ; then
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $openRequest is the thread of $openRequestOwner, so the session thread opens in $rootTarget" >&2
+					openRequest=""
+				fi

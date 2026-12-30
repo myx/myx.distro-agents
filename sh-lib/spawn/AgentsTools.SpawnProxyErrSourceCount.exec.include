@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: use only one source selector: --from-board | --from-vault | --from-audit (or stdin default)" >&2
+set +e;return 1

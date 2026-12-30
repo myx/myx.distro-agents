@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 agentsBoardStates="backlog pending running review blocked parked processed archived retained"
 
@@ -29,57 +30,57 @@ agentsBoardStaleWindowSeconds=3600
 
 
 AgentsToolsBoardStatesStateFoldersInto(){
-	type AgentsToolsBoardStatesStateFoldersIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.AgentsToolsBoardStatesStateFoldersInto.Lazy.decl.include"
+	type AgentsToolsBoardStatesStateFoldersIntoFull > /dev/null 2>&1 || . "$agentsLib/board/AgentsTools.AgentsToolsBoardStatesStateFoldersInto.Lazy.decl.include"
 	AgentsToolsBoardStatesStateFoldersIntoFull "$@"
 }
 
 AgentsToolsBoardStates(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStates "$@"
 }
 
 AgentsToolsBoardStatesRootInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStatesRootInto "$@"
 }
 
 AgentsToolsBoardStatesStateDirInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStatesStateDirInto "$@"
 }
 
 AgentsToolsBoardStatesStatePathInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStatesStatePathInto "$@"
 }
 
 AgentsToolsBoardStatesItemsInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStatesItemsInto "$@"
 }
 
 AgentsToolsBoardStatesItemInStates(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStatesItemInStates "$@"
 }
 
 AgentsToolsBoardStatesStateUnreadable(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStatesStateUnreadable "$@"
 }
 
 AgentsToolsBoardStatesItemInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStatesItemInto "$@"
 }
 
 AgentsToolsBoardStatesItemHeadersInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStatesItemHeadersInto "$@"
 }
 
 AgentsToolsBoardStatesItemSignatureInto(){
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
+	. "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include" || return $?
 	AgentsToolsBoardStatesItemSignatureInto "$@"
 }
 

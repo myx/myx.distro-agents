@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	owedHere="" ; owedSeconds="${MDAT_OWED_REPLY_SECONDS:-1800}"
+	case "$owedSeconds" in ''|*[!0-9]*) owedSeconds=1800 ;; esac
+	type AgentsToolsOwedReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.decl.include" || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: AgentsTools.OwedReplies.decl.include did not load, so no owed reply is looked up" >&2
+	if AgentsToolsOwedRepliesNewest owedHere "$spawnCallMember" "" "" "$(( owedSeconds * 3 ))" ; then
+		echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: $spawnCallMember owes a reply at $owedHere and this spawn names no conversation: pass --conversation $owedHere if the session is for that message" >&2
+	fi

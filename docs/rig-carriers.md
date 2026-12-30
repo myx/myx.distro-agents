@@ -59,10 +59,11 @@ The Hub is the page of a rig for people. Its service is one more on the loopback
 	DistroAgentsTools.fn.sh --intern-rig-portal --listen 127.0.0.1:<port> --rig-name <name> --allow-origin <origin> [--path /rig/portal] [--static-root <folder>]
 
 - It answers a WebSocket at `--path`, and with `--static-root` it gives the files of the page. A page of another origin than `--allow-origin` is refused with 403.
-- A person signs in with the key of the browser, a passkey, or a provider that speaks OpenID Connect. Each provider is a file `<name>.conf` in `.local/agents/rig-portal/providers`, with the lines `issuer: `, `client-id: `, `client-secret: ` and `return-url: `. The provider must accept that return address, `https://<host><path>/sign-in-return`.
+- A person signs in with the key of the browser, a passkey, a code sent by e-mail, or a provider that speaks OpenID Connect. The exchange with the provider runs in this service, and no secret of it reaches the browser. Each provider is a file `<name>.conf` in `.local/agents/rig-portal/providers`, with the lines `issuer: `, `client-id: `, `client-secret: ` and `return-url: `. The provider must accept that return address, `https://<host><path>/sign-in-return`.
 - The proxy rules above hold for it: the upgrade must pass, and nothing is buffered. The browser must reach it by `https://`, since its cookies are for a secure connection only.
 - While the team services of the host are disabled, the Hub still answers, and it says so on its dashboard.
-- On a machine of `setup.machine-mdci`, the install step `muws` sets up the service and nginx in front of it.
+- On a machine of `setup.machine-mdci`, the install step `muws` sets up the service and nginx in front of it. The documents of that package, `docs/hub-setup.md` and `docs/hub.md`, say how a host is set up and what people do in the Hub.
+- Planned: the service moves to `setup.machine-mdci`, so that a rig with no agents has a Hub too.
 
 ## What is not checked
 

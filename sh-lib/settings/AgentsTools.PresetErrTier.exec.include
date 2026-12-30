@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$MDSC_CMD: ⛔ ERROR: no tier is set in ${spawnCliRoot}, so no spawn settings name a CLI service: a spawn runs on the preset its tier names -- set SPAWN_TIER_NORMAL in the magic-team scope there to a preset (--manager-preset-new makes one), or let --owner-setup-claude --apply (or --owner-setup-copilot) set it; nothing was started" >&2
+return 1

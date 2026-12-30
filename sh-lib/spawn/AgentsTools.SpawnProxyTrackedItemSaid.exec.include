@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	trackedItemPath=""
+	trackedItemName="$trackedItemSaid"
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	AgentsToolsBoardStatesItemInto trackedItemPath "${trackedItemName%.md}" || {
+		echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $agentsSpawnTrackedItemOption $trackedItemSaid names no board item in any state -- nothing was started" >&2
+		set +e ; return 1
+	}
+	trackedItemState="${trackedItemPath%/*}" ; trackedItemState="${trackedItemState##*/}"

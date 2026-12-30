@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsSessionDataRootIntoFull(){
+	local rootFolder="" rootLine=""
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionFolderInto rootFolder "${MMDAPP:-}" "$2" || return 0
+	[ -s "$rootFolder/data-root" ] || return 0
+	IFS= read -r rootLine < "$rootFolder/data-root" || :
+	printf -v "$1" '%s' "$rootLine"
+}
+
+AgentsSessionDataRootInto(){ AgentsSessionDataRootIntoFull "$@"; }
+AgentsSessionDataRootInto "$@"

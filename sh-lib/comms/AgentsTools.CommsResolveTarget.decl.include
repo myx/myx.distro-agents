@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsCommsResolveTarget(){
 	. "$agentsLib/comms/AgentsTools.CommsResolveTargetContacts.decl.include" || return $?
 	AgentsToolsCommsResolveTarget "$@"
 }
-
 AgentsToolsCommsContactRoute(){
 	. "$agentsLib/comms/AgentsTools.CommsResolveTargetContacts.decl.include" || return $?
 	AgentsToolsCommsContactRoute "$@"
 }
-
-
 AgentsToolsCommsSessionAddress(){
 	case "${1:-}" in
 		*:*) ;;
@@ -66,12 +62,12 @@ AgentsToolsCommsResolveTargetAddressFresh(){
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
 			freshChannel="$( AgentsToolsConfigOption magic-team --select "$( AgentsToolsCommsChannel "${freshTarget%%:*}" )" )"
 			case "$freshTarget" in *:*) freshThreadTs="${freshTarget#*:}" ;; esac
-		;;
+			;;
 		*)
 			type AgentsToolsCommsResolveTargetAddressFull > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsResolveTargetAddressFull.decl.include" || return $?
 			AgentsToolsCommsResolveTargetAddressFull "$@"
 			return $?
-		;;
+			;;
 	esac
 	if [ -z "$freshChannel" ] ; then
 		aliasSetting="$( AgentsToolsCommsChannel "${freshTarget%%:*}" )" || :
@@ -82,7 +78,6 @@ AgentsToolsCommsResolveTargetAddressFresh(){
 	type AgentsToolsCommsResolveTargetAddressTail > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsResolveTargetAddressTail.decl.include" || return $?
 	AgentsToolsCommsResolveTargetAddressTail "$@" || return $?
 }
-
 AgentsToolsCommsResolveTargetField(){
 	. "$agentsLib/comms/AgentsTools.CommsResolveTargetContacts.decl.include" || return $?
 	AgentsToolsCommsResolveTargetField "$@"

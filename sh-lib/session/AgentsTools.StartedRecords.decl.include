@@ -1,56 +1,16 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.StartedRecords.decl.include -- the spawn store's records, read through the store: one session's records, a spawn's
-## children, the store's stamp and a member's kept duty session. The walk of every record, the record headers, the started
-## records, the registry file and the open runs are each a file beside this one (AgentsTools.Spawned*.decl.include).
-## Sourced, never run. Functions only. The schedule's kept copies of these lists are `sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include`.
-##
-
-## A KEPT DUTY SESSION ENDS WITH ITS DAY. The session a member's work-duty keeps for its restarts (schedule/duty-session/<member>) is the
-## session of one worktime: its thread is the one the human-owner reads in the team bot's conversation that day, and the day's first run
-## opens a session of its own. A session begun on an earlier day is stale: joined, a new day's run posts into yesterday's thread, where
-## nobody sees it. The day is the session's own, the `started-at:` of the record that founded it (spawned/<id>/<id>.spawn.md), never the
-## kept file's time, which a join rewrites. rc 0 for a session begun before today, by the host's local date; rc 1 for one of today, or
-## one with no founding record to tell.
-## Before a member's kept duty session id is dropped, for any reason, that session's read pointer into the member's tagged source is
-## folded into the schedule's own (schedule/handed/<member>) where it is later. Otherwise a tag that duty already read looks new against the
-## older pointer: it starts a duty out of hours, makes demand in hours, and the next duty is seeded to read it again. Quiet; rc 0 always.
-AgentsToolsStartedRecords(){
-	type AgentsToolsStartedRecordsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsToolsStartedRecords.Lazy.decl.include"
-	AgentsToolsStartedRecordsFull "$@"
-}
-
-## THE STORE'S STAMP, one stat of spawned/ itself and of no folder under it, into the variable: the store's own writer and its removal
-## move it after every record they create, rewrite, close or remove (AgentsSpawnRecordWrite, AgentsSpawnRecordRemove). A reader compares
-## it by inequality alone, never keeps one of the current second, and walks where it is empty. Empty where the store cannot be read.
-AgentsSpawnedStoreStampInto(){ ## variable, workspace (default MMDAPP)
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsStartedRecords(){ . "$agentsLib/lazy/AgentsToolsStartedRecords.include" ; }
+AgentsSpawnedStoreStampInto(){
 	local stampStore="${2:-${MMDAPP:-}}"
 	printf -v "$1" '%s' ""
 	case "${stampStore%/}" in ''|/) return 1 ;; esac
-	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FileMtime.decl.include"
 	AgentsToolsFileMtime "$1" "${stampStore%/}/.local/agents/spawned" || :
 	return 0
 }
-
-## THE RECORDS OF ONE SESSION, kept exact: `AgentsToolsSpawnedSessionRecords <session> own|parent|any` prints the paths of the records whose `session-id:` is the
-## session (own), whose `parent-session-id:` is (parent), or either (any), a line each. Six readers of a Wait round and a spawn tick asked this with a `grep` over
-## every record (AgentsTools.SpawnSandbox.decl.include). The list is kept in `.local/agents/sessions/<session>/records.kept`, `stamp:<the store's stamp>` on its first
-## line (AgentsSpawnedStoreStampInto), and read while the stamp is that one: one `stat` a call, and a walk of the records only after the store changed.
-## No TTL takes part. The lines are `<kind><TAB><path>`. With `unkept`, for a caller that may write nothing, a list is read where one stands and none is written.
-AgentsToolsSpawnedSessionRecords(){
-	type AgentsToolsSpawnedSessionRecordsFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecordsLazy.decl.include"
-	AgentsToolsSpawnedSessionRecordsFull "$@"
-}
-
-## THE RECORDS OF THE RUNS A SPAWN STARTED, a path each: from the parent's list in
-## `.local/agents/children/<parent-spawn-id>`, which the spawn proxy appends to as it spawns and
-## the main loop rebuilds from the records and marks complete with `children/.indexed`
-## (AgentsTools.ChildrenIndex.decl.include); with no mark, from one grep over every record, as the
-## harness does. A line of the list whose record is gone is skipped. Nothing, rc 0, for a parent
-## with no list. Either way the paths come in byte order, so a caller cannot tell which answered. The
-## Into form holds them a line each, the last line ended too, with no process where the list is marked complete.
-AgentsToolsSpawnedChildRecordsInto(){ ## variable, parent spawn id, workspace (default MMDAPP)
+AgentsToolsSpawnedSessionRecords(){ . "$agentsLib/lazy/AgentsToolsSpawnedSessionRecords.include" ; }
+AgentsToolsSpawnedChildRecordsInto(){
 	local childParent="${2:-}" childWs="${3:-${MMDAPP:-}}" childLine childKept="" LC_ALL=C
 	printf -v "$1" '%s' ""
 	childWs="${childWs%/}"
@@ -69,7 +29,7 @@ AgentsToolsSpawnedChildRecordsInto(){ ## variable, parent spawn id, workspace (d
 	printf -v "$1" '%s' "$childKept"
 	return 0
 }
-AgentsToolsSpawnedChildRecords(){ ## parent spawn id, workspace (default MMDAPP)
+AgentsToolsSpawnedChildRecords(){
 	local childOut=""
 	AgentsToolsSpawnedChildRecordsInto childOut "${1:-}" "${2:-}"
 	printf '%s' "$childOut"

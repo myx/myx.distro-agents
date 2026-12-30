@@ -10,6 +10,7 @@ AgentsManagerScreen.Members.py
 AgentsManagerScreen.TeamData.py
 AgentsManagerScreen.Contacts.py
 AgentsManagerScreen.Projects.py
+AgentsManagerScreen.Requests.py
 AgentsManagerScreen.Stuck.py
 AgentsManagerScreen.Asked.py
 AgentsManagerScreen.RigClients.py
@@ -25,4 +26,3 @@ AgentsManagerScreen.Talk.py before LocalManagerScreen.Consoles.py LocalManagerSc
 AgentsManagerScreen.Configuration.py
 AgentsManagerScreen.CliPresets.py
 AgentsManagerScreen.Wizards.py
-AgentsManagerScreen.Manuals.py

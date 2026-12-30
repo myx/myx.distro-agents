@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+AgentsToolsBoardStatesFull(){
+	local readyState
+	[ $# -gt 0 ] || set -- $agentsBoardStates
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	for readyState in "$@" ; do
+		case " $agentsBoardStates " in
+			*" $readyState "*) ;;
+			*) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: no such board state: $readyState" >&2 ; return 1 ;;
+		esac
+		[ -d "$MDAT_DATA_ROOT/board/$readyState" ] || mkdir -p "$MDAT_DATA_ROOT/board/$readyState" 2> /dev/null || {
+			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: can't create board state directory: $MDAT_DATA_ROOT/board/$readyState" >&2
+			return 1
+		}
+	done
+	return 0
+}
+AgentsToolsBoardStates(){ AgentsToolsBoardStatesFull "$@"; }
+AgentsToolsBoardStates "$@"

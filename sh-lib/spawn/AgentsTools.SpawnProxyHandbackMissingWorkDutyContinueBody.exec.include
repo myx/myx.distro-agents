@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
+	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+	shift 5 2> /dev/null || shift $#
+	contCliArgs=( "$@" )
+	[ ${#contCliArgs[@]} -gt 0 ] || contCliArgs=( --cli-configured )
+	type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
+	while [ "$spawnProxyContinueExitCode" = 0 ] && [ "$contRounds" -lt 1000 ] ; do
+		AgentsToolsDutyRoutine "$( AgentsToolsFrontmatterKey "$contTracking" routine 2> /dev/null )" || return 0
+		! AgentsToolsSessionStoreSessionMarked "$contSessionId" dismissed || return 0
+		AgentsToolsSpawnProxyRecordOwn "$contTracking" || return 0
+		contRounds=$(( contRounds + 1 ))
+		type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.decl.include"
+		( trap - PIPE ; AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$contSessionId" MDAT_SESSION_THREAD="$contThread" MDAT_SPAWN_RESUME=true -- ${contCliArgs[@]+"${contCliArgs[@]}"} \
+			<<< "$( printf '%s\n%s\n' \
+				"This is a work-duty: your plain final answer is not its end." \
+				"Continue the duty now in this same session." )" >> "$contLog" 2>&1 ) &
+		contPid=$!
+		AgentsToolsSpawnProxyRunRecord "$contPid"
+		spawnProxyContinueExitCode=0
+		wait "$contPid" 2> /dev/null || spawnProxyContinueExitCode=$?
+	done
+	return 0

@@ -1,26 +1,10 @@
 #!/usr/bin/env bash
-
-## AgentsTools.CheckListSeed.decl.include: the executor's CheckList, seeded by the spawner before its first turn. Definitions only.
-## A source states its steps as `- ` items under its `## Formal task` heading, an epic states a feature's open work as its numbered items, a routine states its
-## duties as its steps, and a spawn argument adds one item each. The seed adds pending items and nothing else: a line the list already holds is never closed,
-## reworded or moved, and an item whose text the list holds is not added again.
-
-## The `- ` items under the `## Formal task` heading of the text on standard input, one a line, in order. Any heading ends the section.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 AgentsToolsCheckListSeedSectionItems(){
-	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListSeedSectionItems.awk"
+	LC_ALL=C awk -f "$agentsLib/session/AgentsCheckListSeedSectionItems.awk"
 }
-
-## The open work of one feature of an epic file, one line an item, in order: the text of each numbered `N. <text>` line of
-## its `## <feature> - <title>` section, which any heading ends. Nothing where the feature stands not once in that file.
-AgentsToolsCheckListEpicFeatureItems(){ ## epic file, feature id
-	[ -f "$1" ] || return 0
-	[ "$( awk -v wantText="## $2 " 'index( $0, wantText ) == 1 { rowCount++ ; } END { print rowCount + 0 ; }' "$1" )" -eq 1 ] || return 0
-	LC_ALL=C awk -v featureId="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListEpicFeatureItems.awk" "$1"
-}
-
-## The items a dispatch's text gives the seed through an epic: the epic file that text names, and the single feature id it
-## names after the word `feature`, as a builder's brief states it. No file, or no single feature, seeds nothing.
-AgentsToolsCheckListEpicItems(){ ## the workspace the text may name the epic file under
+AgentsToolsCheckListEpicFeatureItems(){ . "$agentsLib/lazy/AgentsToolsCheckListEpicFeatureItems.include" ; }
+AgentsToolsCheckListEpicItems(){
 	local epicText epicToken epicPath epicIds epicPlace epicRest
 	epicText="$( cat )"
 	epicToken="$( printf '%s\n' "$epicText" | LC_ALL=C awk 'match( $0, /[-A-Za-z0-9_.\/]+\.epic\.md/ ) { print substr( $0, RSTART, RLENGTH ) ; exit ; }' )"
@@ -34,49 +18,31 @@ AgentsToolsCheckListEpicItems(){ ## the workspace the text may name the epic fil
 			epicPath="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$epicPlace" 2> /dev/null )" || :
 			[ -z "$epicPath" ] || epicPath="$epicPath/$epicRest"
 			[ -n "$epicPath" ] && [ -f "$epicPath" ] || epicPath="$1/$epicToken"
-		;;
+			;;
 		*) epicPath="$1/$epicToken" ;;
 	esac
 	[ -n "$epicPath" ] && [ -f "$epicPath" ] || {
 		echo "agent-spawn-proxy: ⚠️ WARNING: the epic file $epicToken this dispatch names is no file here, so its open work seeds nothing" >&2
 		return 0
 	}
-	epicIds="$( printf '%s\n' "$epicText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListEpicFeatureIds.awk" )"
-	## More than one feature id named: one id a line, so a newline means more than one, and the dispatch seeds nothing.
+	epicIds="$( printf '%s\n' "$epicText" | LC_ALL=C awk -f "$agentsLib/session/AgentsCheckListEpicFeatureIds.awk" )"
 	case "$epicIds" in
 		*$'\n'*) echo "agent-spawn-proxy: ⚠️ WARNING: this dispatch names more than one epic feature, so its open work seeds nothing" >&2 ; return 0 ;;
 	esac
 	[ "$( awk -v wantText="## $epicIds " 'index( $0, wantText ) == 1 { rowCount++ ; } END { print rowCount + 0 ; }' "$epicPath" )" -eq 1 ] || epicIds="${epicIds%.*}"
 	AgentsToolsCheckListEpicFeatureItems "$epicPath" "$epicIds"
 }
-
-## The duties of a routine, from its text as the run reads it (AgentsToolsSpawnRoutineMixText) on standard input, one name a line, in reading order: the steps of its
-## Opening steps, Steps and Closure steps. A step is a numbered `N. **name**` line, or the deepest heading of a group of headings. The mixed text puts a kind routine's
-## sections under `# Opening steps of <file>` and a heading of the section's own name, which is no step. A run that joins a session (session id other than its own spawn id,
-## the two arguments) lists only the steps whose text begins `All participants`.
-## A NESTED CONTRIBUTOR LINE IS ONE MORE ITEM: a line under a step whose own word before
-## its colon names a member (`  - magic-tester: confirm the check can fail`) is a contribution the step waits for, and it prints
-## `awaited: <step> from <member>` after the step it belongs to. The member names come from the third argument, one a line, which
-## the seeding site reads from the member registry: a nested line naming no member (`- rule:`, `- goal:`, `- all participants:`) is
-## no contribution, and with no names given every nested line is left as the routine's own prose.
-AgentsToolsCheckListRoutineSteps(){ ## session id, spawn id, the member names (a line each, may be empty)
-	CHECKLIST_MEMBERS="${3:-}" LC_ALL=C awk -v sessionId="$1" -v spawnId="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListRoutineSteps.awk"
+AgentsToolsCheckListRoutineSteps(){
+	CHECKLIST_MEMBERS="${3:-}" LC_ALL=C awk -v sessionId="$1" -v spawnId="$2" -f "$agentsLib/session/AgentsCheckListRoutineSteps.awk"
 }
-
-## Writes the items on standard input, a line each, as pending items of one member's list in one session, in the place the harness keeps it
-## (AgentsHarnessBatch): beside the record of the session's own spawn, else in the session's store. Each item's source is kept
-## with it: `step` for an item named in the third argument, a step of the routine in force, and `parent` for every other, since whoever asked
-## for the spawn named it. An item the list already holds keeps the source it has. Prints how many it added.
-AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names (a line each, may be empty)
+AgentsToolsCheckListSeed(){
 	local seedFolder seedTemp seedHeld="" seedLine seedAdded=0 seedFile="" seedAddedText=""
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionRunRecordInto seedFolder "$1" || :
 	seedFolder="${seedFolder%/*}"
 	[ -n "$seedFolder" ] || seedFolder="$MMDAPP/.local/agents/sessions/$1"
 	seedFile="$seedFolder/$2.checklist.md"
 	mkdir -p "$seedFolder" && seedTemp="$( mktemp "$seedFolder/$2.checklist.md.XXXXXX" )" || return 1
-	## The list is read ONCE and kept in the shell: the trailing-newline test and the "already holds it"
-	## test were a tail and a grep per item, and both are the same string read here.
 	if [ -f "$seedFile" ] ; then
 		seedHeld="$( cat "$seedFile" ; printf x )" ; seedHeld="${seedHeld%x}"
 		printf '%s' "$seedHeld" > "$seedTemp"
@@ -95,40 +61,15 @@ AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names
 	else
 		rm -f "$seedTemp"
 	fi
-	## The source of each item, marked from the list as it now stands: a step of the routine in force is `step`, and
-	## every item of the brief, the epic and the arguments is `parent`, since whoever asked for the spawn gave them.
-	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
+	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.CheckListSources.decl.include"
 	AgentsToolsCheckListSourcesMark "$seedFile" "${3:-}" "$seedAddedText" 2> /dev/null || :
 	printf '%s\n' "$seedAdded"
 }
-
-## A member's CheckList of a run, into the named variable: the file the CheckList tool keeps it in (AgentsHarnessBatch).
-## The list belongs to the run's session, the session-id of the run's record, else the run itself, and is kept in the folder of
-## that session's own record, else in that session's store. A Wait probe that watched the run's own record folder instead missed
-## the list of a run whose record names another session. rc 1 for a run or member that is no bare name. No process.
-AgentsSessionChecklistFileInto(){
-	type AgentsSessionChecklistFileIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsSessionChecklistFileInto.Lazy.decl.include"
-	AgentsSessionChecklistFileIntoFull "$@"
-}
-
-## rc 0 where one line of a list names the idle wait itself, by its text alone: the four forms AgentsSessionChecklistOpenInto lists. No list is read and no process runs.
-AgentsSessionChecklistLineNamesWait(){ ## one line of a list
+AgentsSessionChecklistFileInto(){ . "$agentsLib/lazy/AgentsSessionChecklistFileInto.include" ; }
+AgentsSessionChecklistLineNamesWait(){
 	case "$1" in
 		*--idle-wait*|*[Ww]ait-for-more*|*[Ww]ait\ for\ more*|*[Ww]ait\ for\ the\ next\ arrival*) return 0 ;;
 	esac
 	return 1
 }
-
-## The open work on a run's own CheckList, into the named variable: each open or in-progress item, a line each, empty where
-## none is open. The list is kept where the CheckList tool keeps it: the folder of the record of the run's session, else
-## that session's store. The item that means the idle wait itself is no open work, and it is known by its text alone. Four
-## forms are in use: the duty's own item, `wait for more: run --idle-wait`; a seeded routine step, kept as the bare
-## `wait-for-more`; the operation in a run's own words, with a capital and no dashes ("Wait for more: idle-wait"); and
-## "Wait for the next arrival". Taken for open work, that item turned every idle wait back, so
-## the run never returned to its checkpoint. The list is found by AgentsSessionChecklistFileInto. No process: a Wait round asks it.
-## AN ITEM A PARENT SET IS NO EXEMPTION'S: the forms above match on text, and a mandatory item whose words happen to name the
-## wait is still that parent's item, so only an item marked otherwise is skipped here.
-AgentsSessionChecklistOpenInto(){
-	type AgentsSessionChecklistOpenIntoFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.AgentsSessionChecklistOpenInto.Lazy.decl.include"
-	AgentsSessionChecklistOpenIntoFull "$@"
-}
+AgentsSessionChecklistOpenInto(){ . "$agentsLib/lazy/AgentsSessionChecklistOpenInto.include" ; }

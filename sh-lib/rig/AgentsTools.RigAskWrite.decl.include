@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.RigAskWrite.decl.include -- a question of a person to the team, left as one inquiry with the coordinator, for the rig portal and the console. AgentsToolsRigAskRows gives it back by its title here and the line `Their words:`.
+## Status 1 refuses, with the reason on stderr. The caller has loaded AgentsContext.UseAgentsTools.exec.include and has `set +u`.
+if ! type AgentsToolsRigAskWrite > /dev/null 2>&1 ; then
+	AgentsToolsRigAskWrite(){ ## the account of the person, their tier, the role they hold or nothing, the question
+		local askBody askAccount="$1"
+		case "$4" in *[![:space:]]*) ;; *) echo "the text is empty" >&2 ; return 1 ;; esac
+		printf -v askBody '# Question asked in the Hub\n\nAsked by: the contact %s, %s of the team.\nRole held: %s\nAnswer: with --answer-inbox-inquiry. The person reads the answer in the Hub or in the console.\n\nTheir words:\n\n%s\n' "$1" "$2" "${3:-none}" "$4"
+		set -- --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-portal-$askAccount-$$.md" --from-member "user-portal-$askAccount"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include" > /dev/null <<< "$askBody" || return 2
+		return 0
+	}
+fi

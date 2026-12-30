@@ -1,112 +1,22 @@
 #!/usr/bin/env bash
-
-## AgentsTools.TeamRegistryRest.decl.include -- the grant-row, identity and routine helpers of the team registry, loaded on first call.
-
-AgentsToolsTeamRegistry(){ ## member
-	case "$1" in
-		client-*)          printf '%s' "👥" ;;
-		partner-*)         printf '%s' "👫" ;;
-		keeper-*|warden-*) printf '%s' "🔏" ;;
-		human-owner)       printf '%s' "👤" ;;
-		magic-*)           printf '%s' "🤖" ;;
-		*)                 printf '%s' "🤖" ;;
-	esac
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsTeamRegistry(){ . "$agentsLib/lazy/AgentsToolsTeamRegistry.include" ; }
+AgentsToolsTeamGrantWorkspaces(){ . "$agentsLib/lazy/AgentsToolsTeamGrantWorkspaces.include" ; }
+AgentsToolsTeamGrantRows(){ . "$agentsLib/lazy/AgentsToolsTeamGrantRows.include" ; }
+AgentsToolsTeamGrantRuleRows(){
+	AgentsToolsTeamGrantRows "$1" "$2" | LC_ALL=C awk -F: -f "$agentsLib/team-data/AgentsTeamGrantRuleRows.awk"
 }
-
-## The workspace roots whose own grant files make up the machine-wide grant set: the
-## given workspace first, then every root the shared pointer file lists, each once.
-AgentsToolsTeamGrantWorkspaces(){ ## workspace
-	local grantSelf="${1%/}" grantRoot grantSeen=$'\n'
-	if [ -n "$grantSelf" ] ; then
-		printf '%s\n' "$grantSelf"
-		grantSeen="$grantSeen$grantSelf"$'\n'
-	fi
-	[ -f "${HOME:-}/.agents/magic-team/permissions.registry" ] || return 0
-	while IFS= read -r grantRoot ; do
-		grantRoot="${grantRoot%/}"
-		case "$grantRoot" in /*) ;; *) continue ;; esac
-		case "$grantSeen" in *$'\n'"$grantRoot"$'\n'*) continue ;; esac
-		grantSeen="$grantSeen$grantRoot"$'\n'
-		printf '%s\n' "$grantRoot"
-	done < "${HOME:-}/.agents/magic-team/permissions.registry"
-}
-
-## The machine-wide grant rows (`member:workspace:kind:grant`), or tag rows: each
-## workspace's own file, in AgentsToolsTeamGrantWorkspaces order. A workspace whose file
-## cannot be read -- an unmounted volume -- contributes nothing, and the caller's
-## revocation, which removes only what a rewrite dropped, never reads that as revoked.
-AgentsToolsTeamGrantRows(){ ## workspace, permissions.registry|permissions-tags.registry
-	## The readable files first, then one awk over all of them, in that order: a process for each workspace was one a file.
-	local rowsRoot rowsFiles=()
-	while IFS= read -r rowsRoot ; do
-		[ -n "$rowsRoot" ] || continue
-		[ -r "$rowsRoot/.local/agents/$2" ] || continue
-		rowsFiles+=( "$rowsRoot/.local/agents/$2" )
-	done <<< "$( AgentsToolsTeamGrantWorkspaces "$1" )"
-	[ "${#rowsFiles[@]}" -eq 0 ] || awk -F: 'NF >= 4' "${rowsFiles[@]}"
-}
-
-## The grant rows of every workspace as rule rows, `<member> <workspace> <kind> <tool> <target>` TAB-separated, in one pass over AgentsToolsTeamGrantRows (AgentsTeamGrantRuleRows.awk): the tool and the target of a rule `Tool(target)`.
-AgentsToolsTeamGrantRuleRows(){ ## workspace, permissions.registry
-	AgentsToolsTeamGrantRows "$1" "$2" | LC_ALL=C awk -F: -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamGrantRuleRows.awk"
-}
-
-## Adds a workspace root to the shared grant pointers when it is not there yet, under a
-## lock. Non-zero only when the file could not be written.
-AgentsToolsTeamGrantPointerUpsert(){ ## workspace
-	local upsertFile upsertLock upsertWait=0 upsertRc=0
-	upsertFile="${HOME:-}/.agents/magic-team/permissions.registry"
-	mkdir -p "${upsertFile%/*}" || return 1
-	upsertLock="$upsertFile.lock"
-	until mkdir "$upsertLock" 2> /dev/null ; do
-		upsertWait=$(( upsertWait + 1 ))
-		[ "$upsertWait" -le 10 ] || return 1
-		sleep 1
-	done
-	if [ ! -f "$upsertFile" ] || ! grep -Fxq -- "${1%/}" "$upsertFile" ; then
-		printf '%s\n' "${1%/}" >> "$upsertFile" || upsertRc=1
-	fi
-	rmdir "$upsertLock" 2> /dev/null || :
-	return "$upsertRc"
-}
-## Whether a member's directory is that of an identity record and no acting member: its
-## SKILL.md says `status: reference-only`. human-owner is one, the record of a person. Read
-## as the grants and the access roots read it (AgentsTools.Grants.decl.include,
-## AgentsTools.ClientAccessRoots.decl.include). rc 1 for a directory that says no such thing, a
-## member with no SKILL.md and a name with no directory among them.
-## Read by the shell itself: a walk over every member, once a workspace, starts no process.
-AgentsToolsTeamRegistryReferenceOnly(){ ## member directory
+AgentsToolsTeamGrantPointerUpsert(){ . "$agentsLib/lazy/AgentsToolsTeamGrantPointerUpsert.include" ; }
+AgentsToolsTeamRegistryReferenceOnly(){
 	local refOnlyLine=""
 	[ -n "${1:-}" ] && [ -f "$1/SKILL.md" ] || return 1
 	{ while IFS= read -r refOnlyLine || [ -n "$refOnlyLine" ] ; do case "$refOnlyLine" in 'status: reference-only'*) return 0 ;; esac ; refOnlyLine="" ; done ; } 2> /dev/null < "$1/SKILL.md"
 	return 1
 }
-
-## Whether a name is the team's own: the entry of the member set that is the team itself
-## and no member of it. magic-team is the team's identifier and the persona of the whole
-## team, with no work of its own. It has a folder in the member set as a member has, for
-## the files every member shares, its routines and its names, and a message is addressed
-## to it as to a member, so the member directory above still lists it, and its registries
-## keep its row. THE ONE PLACE that says which entry it is, and BY ITS NAME, the only
-## honest way today: no entry says in a field of its own that it is the team (its SKILL.md
-## reads `status: active`, as a member's does), and the tooling holds the team's
-## identifier nowhere but as this word, the name of its shared directory and of its scope
-## of settings. A team under another name is one more word here, until an entry says it.
-AgentsToolsTeamRegistryIsTeam(){ ## member
+AgentsToolsTeamRegistryIsTeam(){
 	[ "${1:-}" = "magic-team" ]
 }
-
-## NOTHING RUNS AS AN IDENTITY RECORD. The one check of a start: rc 1, and one plain line on
-## stderr that names the member, where its directory is a reference-only one; rc 0, and
-## nothing said, for any other. The one place every start goes through asks it before it
-## makes anything (--intern-op-agent-spawn-proxy). An operation that would make something
-## first, or start one member before it reaches another, asks it too, ahead of that
-## (--spawn-session, --manager-spawn-member): never a check of its own.
-## NOR AS THE TEAM ITSELF, which is no member of it (AgentsToolsTeamRegistryIsTeam, below):
-## asked first, of the name alone, so the team is refused in a line of its own whether or
-## not a folder was found for it. --spawn-prompt asks this check too, ahead
-## of its own list of who it starts for.
-AgentsToolsTeamRegistryStartCheck(){ ## member, member directory, the operation asked, as the line names it
+AgentsToolsTeamRegistryStartCheck(){
 	if AgentsToolsTeamRegistryIsTeam "${1:-}" ; then
 		echo "⛔ ERROR: $MDSC_CMD $3: $1 is the team itself and no member of it, and the team is never started: a run is a member's, so name the members -- nothing was started" >&2
 		return 1
@@ -115,24 +25,4 @@ AgentsToolsTeamRegistryStartCheck(){ ## member, member directory, the operation 
 	echo "⛔ ERROR: $MDSC_CMD $3: $1 is an identity record, and an identity record is never started: its SKILL.md says status: reference-only -- nothing was started" >&2
 	return 1
 }
-
-## The one routine file a routine name names, `<name>.routine` or its full
-## `<member>.<name>.routine`, among the routines of every member AgentsToolsTeamRegistryDirectoryText
-## lists. Prints its path; rc 1 for none, or for a name several files carry.
-AgentsToolsRoutineFile(){ ## routine name
-	local routineMember routineDir routineFile routineFound=""
-	case "$1" in
-		*.routine) ;;
-		*) return 1 ;;
-	esac
-	while IFS=$'\t' read -r routineMember routineDir ; do
-		[ -n "$routineDir" ] || continue
-		for routineFile in "$routineDir"/*.routine.md ; do
-			case "${routineFile##*/}" in
-				"$1.md"|*".$1.md") [ -z "$routineFound" ] || return 1 ; routineFound="$routineFile" ;;
-			esac
-		done
-	done <<< "$( AgentsToolsTeamRegistryDirectoryText )"
-	[ -n "$routineFound" ] && [ -f "$routineFound" ] || return 1
-	printf '%s\n' "$routineFound"
-}
+AgentsToolsRoutineFile(){ . "$agentsLib/lazy/AgentsToolsRoutineFile.include" ; }

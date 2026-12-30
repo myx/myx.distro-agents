@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: use only one of --session-id <session-id> | --session-new: one joins a session, the other starts one" >&2
+	set +e ; return 1

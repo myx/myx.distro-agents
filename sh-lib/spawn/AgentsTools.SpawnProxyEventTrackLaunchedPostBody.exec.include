@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+	[ ! -e "$launchedMarker.noticed" ] || return 0
+	: > "$launchedMarker.noticed" 2> /dev/null || return 0
+	launchedCli="$( AgentsToolsSpawnProxyLaunchExecutedCli "$launchedMarker" )"
+	[ -n "$launchedCli" ] && [ "$launchedCli" != "$launchedResolved" ] || return 0
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$launchedMember" "$launchedThread" --kind notice --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
+		--field what="launched on $launchedCli, not on $launchedResolved as resolved for the start post" < /dev/null 2>&1 > /dev/null \
+		| awk -v warnText="event-track launched-cli reply not posted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk"
+	return 0

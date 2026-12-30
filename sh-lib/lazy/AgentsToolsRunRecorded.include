@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsRunRecordedFull(){ ## spawn record file
+	local recordedRun recordedPid recordedStart
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	recordedRun="$( AgentsToolsFrontmatterKey "$1" run-process )"
+	recordedPid="${recordedRun%% *}" ; recordedStart="${recordedRun#* }"
+	case "$recordedPid" in ''|*[!0-9]*) return 1 ;; esac
+	[ "$recordedStart" != "$recordedRun" ] && [ -n "$recordedStart" ] || return 1
+	[ "$( AgentsToolsRunProcessStart "$recordedPid" )" = "$recordedStart" ] || return 1
+	printf '%s\n' "$recordedPid"
+}
+
+AgentsToolsRunRecorded(){ AgentsToolsRunRecordedFull "$@"; }

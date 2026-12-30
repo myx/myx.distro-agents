@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-
 if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 	AgentsToolsActingMemberInto(){
 		local actingName="${MDAT_SPAWN_AGENT:-${harnessAgent:-}}" actingRecord actingStore actingRoutine actingHome="" actingOne=0
@@ -17,11 +15,5 @@ if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 		AgentsToolsActingMemberInto actingOut
 		printf '%s' "$actingOut"
 	}
-	AgentsToolsActingMemberCheck(){
-		local checkActing=""
-		AgentsToolsActingMemberInto checkActing
-		[ -n "$checkActing" ] && [ "$checkActing" != "$1" ] || return 0
-		type AgentsToolsActingMemberCheckRest > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMemberCheckRest.decl.include" || return $?
-		AgentsToolsActingMemberCheckRest "$@"
-	}
+	AgentsToolsActingMemberCheck(){ . "$agentsLib/lazy/AgentsToolsActingMemberCheck.include" ; }
 fi

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+AgentsToolsSessionRunSeatlessFull(){
+	local lessRun lessHolder
+	lessRun="${1##*/}" ; lessRun="${lessRun%.spawn.md}"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	lessHolder="$( AgentsToolsSessionSeatHolder "$( AgentsToolsFrontmatterKey "$1" session-id )" "$( AgentsToolsFrontmatterKey "$1" owner )" )" || return 1
+	[ "$lessHolder" != "$lessRun" ]
+}
+AgentsToolsSessionRunSeatless(){ AgentsToolsSessionRunSeatlessFull "$@"; }
+AgentsToolsSessionRunSeatless "$@"

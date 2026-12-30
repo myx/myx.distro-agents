@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+	spawnCachePrefix="$( AgentsToolsRoutineRequirementsKey "$routineFilePath" cache-prefix 2> /dev/null )"
+	case "$spawnCachePrefix" in armed|routine|extended) ;; *) spawnCachePrefix="armed" ;; esac

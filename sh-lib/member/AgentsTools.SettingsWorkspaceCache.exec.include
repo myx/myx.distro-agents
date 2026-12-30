@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+[ -z "$agentsSpawnSettingsWorkspacePath" ] || printf '%s\n' "$agentsSpawnSettingsWorkspacePath"
+return 0

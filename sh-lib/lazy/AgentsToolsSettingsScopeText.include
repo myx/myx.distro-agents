@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+AgentsToolsSettingsScopeTextFull(){
+	local textFile="${2%/}/.local/.agents/$3.agent.env" textHeld=""
+	[ ! -f "$textFile" ] || IFS= read -r -d '' textHeld < "$textFile" || :
+	printf -v "$1" '%s' "$textHeld"
+}
+AgentsToolsSettingsScopeText(){ AgentsToolsSettingsScopeTextFull "$@"; }
+AgentsToolsSettingsScopeText "$@"

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+{ type AgentsToolsChildrenIndex > /dev/null 2>&1||. "$agentsLib/session/AgentsTools.ChildrenIndex.decl.include";} \
+&& AgentsToolsChildrenIndexAdd "$MMDAPP" "$parentSessionId" "$sandboxName/$MDAT_SPAWN_SESSION_ID.spawn.md" 2> /dev/null \
+|| { rm -f "$MMDAPP/.local/agents/children/.indexed";echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: could not list this spawn among its parent's children in .local/agents/children/$parentSessionId -- every harness now finds children by scanning every record, until the main loop's next iteration re-lists them" >&2;}

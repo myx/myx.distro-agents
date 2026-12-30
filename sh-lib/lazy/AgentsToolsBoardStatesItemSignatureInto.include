@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+AgentsToolsBoardStatesItemSignatureIntoFull(){
+	local sigName="${2##*/}" sigItem="" sigText=""
+	printf -v "$1" '%s' "absent"
+	sigName="${sigName%.md}"
+	case "$sigName" in ''|.|..|-*) return 0 ;; esac
+	AgentsToolsBoardStatesItemInto sigItem "$sigName" || return 0
+	IFS= read -r -d '' sigText < "$sigItem" 2> /dev/null || :
+	sigItem="${sigItem%/*}"
+	printf -v "$1" '%s' "${sigItem##*/}"$'\n'"$sigText"
+	return 0
+}
+AgentsToolsBoardStatesItemSignatureInto(){ AgentsToolsBoardStatesItemSignatureIntoFull "$@"; }
+AgentsToolsBoardStatesItemSignatureInto "$@"

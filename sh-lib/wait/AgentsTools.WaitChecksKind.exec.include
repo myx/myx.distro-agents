@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsWaitChecksKind(){
 	[ "$checkKind" != board ] || { type AgentsToolsBoardStatesStateFoldersInto > /dev/null 2>&1 || . "$agentsLib/board/AgentsTools.BoardStatesWait.decl.include" ; }
 	case "$checkKind:$checkTarget" in
@@ -8,7 +7,7 @@ AgentsToolsWaitChecksKind(){
 		*)
 			type AgentsToolsWaitChecksKindCheck > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitChecksKindCheck.exec.include" || return $?
 			AgentsToolsWaitChecksKindCheck || return $?
-		;;
+			;;
 	esac
 	return 0
 }

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	case "$dispatchDocMode" in
+		create) dispatchDocMode="none" ;;
+		reuse)
+			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --dispatch-doc:reuse: this workspace keeps no team data, so it has no tracking item to reuse -- nothing was started" >&2
+			set +e ; return 1
+		;;
+	esac

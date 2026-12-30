@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreWriteDiscardFull(){
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	[ ! -d "$MMDAPP/.local/agents/sessions/$1" ] || rm -rf -- "$MMDAPP/.local/agents/sessions/$1" 2> /dev/null || :
+	return 0
+}
+AgentsToolsSessionStoreWriteDiscard(){ AgentsToolsSessionStoreWriteDiscardFull "$@"; }
+AgentsToolsSessionStoreWriteDiscard "$@"

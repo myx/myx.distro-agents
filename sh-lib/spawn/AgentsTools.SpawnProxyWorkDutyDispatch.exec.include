@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	type AgentsToolsWorkDutyDispatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.decl.include"
+	spawnContext+=$'\n\n'"$( AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$spawnStampUtc" "$inputScanFile" "$callerName" )"

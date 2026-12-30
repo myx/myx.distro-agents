@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsIncomingFull(){
+	local incomingDmNew=0
+	type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$agentsLib/schedule/AgentsTools.DispatcherSchedule.decl.include"
+	AgentsToolsDispatcherScheduleDmTags "$1" "" yes incomingDmNew
+	printf 'collect: dm:%s: %s new\n' "$1" "$incomingDmNew"
+}
+AgentsToolsIncoming(){ AgentsToolsIncomingFull "$@"; }
+AgentsToolsIncoming "$@"

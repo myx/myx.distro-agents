@@ -251,6 +251,10 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-stuck-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-asked-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-asked-seen <ask-id>
+📘 syntax: DistroAgentsTools.fn.sh --manager-asked-ask
+📘 syntax: DistroAgentsTools.fn.sh --manager-request-list [--count]
+📘 syntax: DistroAgentsTools.fn.sh --manager-request-answer <request> yes|no
+📘 syntax: DistroAgentsTools.fn.sh --manager-request-drop <request>
 📘 syntax: DistroAgentsTools.fn.sh --manager-outside-search <text>
 📘 syntax: DistroAgentsTools.fn.sh --manager-outside-read (jira|confluence)/<id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read
@@ -5687,6 +5691,41 @@
 			with no answer yet, is refused. Prints `seen <ask-id>`, with a
 			TAB between the fields.
 
+		--manager-asked-ask
+			One of the console's own operations (see Notes): the person at
+			this console asks the team the question on stdin, as `question-ask`
+			of the rig portal does. It is left with `magic-coordinator`, and
+			the answer comes in `--manager-asked-list` and in the rig portal.
+			An empty text is refused, and so is an account that names no
+			contact. Prints `asked <contact-id>`, with a TAB between the fields.
+
+		--manager-request-list [--count]
+			One of the console's own operations (see Notes): the requests that
+			wait in the rig portal of this host for the person at this
+			console, a row a request, with a TAB between the fields:
+			`row <id> <kind> <name> <note> <text> <since> <action> <state>
+			<answer> <mine> <arguments>`. Each field is the inside of a JSON
+			string. <kind> is `access`, `feature-request` or
+			`person-request`, the last for an act on a person that the admins
+			decide together: <action> is that act, <note> who asked, <answer>
+			the own answer, and <mine> is `yes` where this person asked. It
+			asks the running service of the rig portal, so it fails where
+			none runs, and it needs `tier-admin`. The person is the one
+			contact with the keyword `login:<login account>`. `--count`
+			prints how many there are, and 0 where the list cannot be had.
+
+		--manager-request-answer <request> yes|no
+			One of the console's own operations (see Notes): the answer of
+			the person at this console to a `person-request`, which counts as
+			one given in the rig portal does. Prints `done` where the act was
+			done with it, else `waits <state>`, with a TAB between the
+			fields: <state> is `open`, `stuck` or `refused`.
+
+		--manager-request-drop <request>
+			One of the console's own operations (see Notes): dismisses a
+			request for access or for a feature, which cannot come again for
+			30 days, and takes an own `person-request` back. Prints `done`.
+
 		--manager-outside-search <text>
 			One of the console's own operations (see Notes): what Jira and
 			Confluence hold on the words of <text>, one line of 3 to 200
@@ -5956,7 +5995,8 @@
 			The person is the one contact with the keyword `login:<account>`, `<account>` being
 			the login account of this console, and a write goes under that name. A rig client’s
 			call is that of its contact. Where no contact, or more than one, is named, and for
-			a member of the team, a part reads as for an owner and writes nothing.
+			a member of the team or a session that names none, a part reads as for an owner
+			and writes nothing.
 			Exit 1, nothing printed, for a call that is refused or that failed, with the reason
 			on stderr.
 

@@ -11,8 +11,9 @@
 ##       by either carrier, uses it.
 ##   `GET <path>/sign-in/<provider>[?keep=week]` sends the browser to a provider that signs in by an address of its own, and `GET <path>/sign-in-return` takes it back: the reply goes to the API as a `sign-in-verify`, the session token
 ##       into the cookie `portal-token`, for the visit or for a week, and the browser to `/`, or to `/?sign-in=refused`. It needs no JavaScript.
+## With `--console-program`, a console of this host asks at the socket `console.sock` in the state folder, which the account of the service alone can open: one line is one frame, and one line answers it.
 ## An HTTP session ends 10 minutes after its last request, or 7 days for a person who signed in. An unknown one is 410. A request with an `Origin` is refused unless an `--allow-origin` names it.
-## `--listen <host:port> --path <path> --commands <list> --state-root <folder> --model-program <file> --tool-program <file> [--sign-in <name>=<file>]... [--allow-origin <origin>]... [--static-root <folder>] [--runner-program <file>]`.
+## `--listen <host:port> --path <path> --commands <list> --state-root <folder> --model-program <file> --tool-program <file> [--sign-in <name>=<file>]... [--allow-origin <origin>]... [--static-root <folder>] [--runner-program <file>] [--console-program <file>]`.
 ## With `--runner-program`, the runner of tasks, it settles the lines when it starts and every hour, so a task that waited through a restart of the host starts. Tasks that ended `MDAT_RIG_PORTAL_TASK_HOURS` ago, 720 by default, are removed then; 0 keeps them all.
 ## `LISTENING <port>` is printed once it listens. `--static-root` serves the application’s files too, for work on one computer. Ends at a signal. Standard library only.
 ##
@@ -27,6 +28,7 @@ import queue
 import re
 import secrets
 import signal
+import socket
 import sys
 import threading
 import time
@@ -43,6 +45,7 @@ TASK_HOURS = os.environ.get("MDAT_RIG_PORTAL_TASK_HOURS", "720")
 LINES_SECONDS = 3600
 PING_SECONDS = 30
 IDLE_SECONDS = 120
+CONSOLE_SECONDS = 300
 MAX_SOCKETS = 256
 MAX_SESSIONS = 256
 MAX_KEPT_FRAMES = 1000
@@ -56,6 +59,7 @@ argParser.add_argument("--sign-in", action="append", default=[])
 argParser.add_argument("--allow-origin", action="append", default=[])
 argParser.add_argument("--static-root")
 argParser.add_argument("--runner-program")
+argParser.add_argument("--console-program", default="")
 parsedArgs = argParser.parse_args()
 sessionMap = {}
 sessionLock = threading.Lock()
@@ -376,13 +380,46 @@ class PortalHandler(http.server.SimpleHTTPRequestHandler):
             socketSlots.release()
 
 
+def answerConsole(peerSocket):
+    frameQueue = queue.Queue()
+    with peerSocket:
+        peerSocket.settimeout(CONSOLE_SECONDS)
+        try:
+            with peerSocket.makefile("rb") as lineStream:
+                portalApi.handleConsole(AgentsRigPortalApi.ApiPeer(frameQueue.put), lineStream.readline(MAX_BODY_BYTES).decode("utf-8", "replace"))
+            peerSocket.sendall(frameQueue.get(timeout=CONSOLE_SECONDS).encode("utf-8") + b"\n")
+        except (OSError, queue.Empty):
+            ## the console waits no longer. What it asked for goes on
+            pass
+
+
+def serveConsoles():
+    while True:
+        threading.Thread(target=answerConsole, args=(consoleSocket.accept()[0],), daemon=True).start()
+
+
 hostName, _, portText = parsedArgs.listen.rpartition(":")
 if hostName not in ("127.0.0.1", "localhost"):
     sys.stderr.write("rig portal: it listens on the loopback only, and the web server of the host passes the requests on\n")
     sys.exit(2)
-portalApi = AgentsRigPortalApi.PortalApi(parsedArgs.commands, parsedArgs.state_root, parsedArgs.model_program, parsedArgs.tool_program,
-                                         dict(signInText.split("=", 1) for signInText in parsedArgs.sign_in))
+## the port is taken first: a second start ends there, before it touches what the running one keeps
 portalServer = http.server.ThreadingHTTPServer(("127.0.0.1", int(portText)), PortalHandler)
+if parsedArgs.console_program:
+    os.makedirs(parsedArgs.state_root, mode=0o700, exist_ok=True)
+    ## taken by its name alone, inside its folder: a whole path may be longer than the name of a socket can be
+    startFolder = os.getcwd()
+    os.chdir(parsedArgs.state_root)
+    if os.path.lexists("console.sock"):
+        os.unlink("console.sock")
+    consoleSocket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    consoleSocket.bind("console.sock")
+    os.chmod("console.sock", 0o600)
+    os.chdir(startFolder)
+portalApi = AgentsRigPortalApi.PortalApi(parsedArgs.commands, parsedArgs.state_root, parsedArgs.model_program, parsedArgs.tool_program,
+                                         dict(signInText.split("=", 1) for signInText in parsedArgs.sign_in), parsedArgs.console_program)
+if parsedArgs.console_program:
+    consoleSocket.listen(16)
+    threading.Thread(target=serveConsoles, daemon=True).start()
 print("LISTENING %d" % portalServer.server_address[1], flush=True)
 threading.Thread(target=reapSessions, daemon=True).start()
 if parsedArgs.runner_program:

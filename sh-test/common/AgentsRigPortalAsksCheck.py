@@ -95,7 +95,7 @@ firstItem = itemText("incoming", FIRST) if filedNames else "\n---\n"
 check("its name is in the form of an ask", bool(re.fullmatch(r"inquiry-\d{8}T\d{6}Z-portal-ada-\d+", FIRST)), True)
 check("under the name of the person", [headerOf(firstItem, fieldName) for fieldName in ("type", "from", "owner")], ["inquiry", "user-portal-ada", "magic-coordinator"])
 check("it says who asks, how it is answered, and the words", firstItem.split("\n---\n", 1)[1].strip(),
-      "# Question asked in the Hub\n\nAsked by: the contact ada, tier-contact of the team.\nRole held: none\nAnswer: with --answer-inbox-inquiry. The person reads the answer in the Hub.\n\nTheir words:\n\nWhen is the hall lit")
+      "# Question asked in the Hub\n\nAsked by: the contact ada, tier-contact of the team.\nRole held: none\nAnswer: with --answer-inbox-inquiry. The person reads the answer in the Hub or in the console.\n\nTheir words:\n\nWhen is the hall lit")
 for roleWords, wantRole in (({"roleName": "product:rmm2"}, "product:rmm2"), ({"keywordRole": "role:day"}, "role:day")):
     check("the role held is said: " + wantRole, [line for line in itemText("incoming", ask("tina", "tier-client", text="With a role " + wantRole, **roleWords)).splitlines() if line.startswith(("Asked by:", "Role held:"))],
           ["Asked by: the contact tina, tier-client of the team.", "Role held: " + wantRole])

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+	printf 'CHILDREN-CLOSE: %s of %s waiting run(s) dismissed\n' "$chKept" "$chSeen"
+	[ "$chKept" -gt 0 ] || return 0
+	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+	chText="$( ASKP_BLOCK="Session/children-closed" ASKP_F_member="$chBy" ASKP_F_count="$chKept" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
+	[ -n "$chText" ] || { printf 'CHILDREN-CLOSE: the closing line could not be filled from its template, so nothing was posted\n' ; return 0 ; }
+	chThread="$( AgentsToolsFrontmatterKey "$chRecord" session-thread )"
+	case "$chThread" in ''|-) chThread="" ;; esac
+	if [ -z "$chThread" ] ; then
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		chThread="$( AgentsToolsSessionStore "$( AgentsToolsFrontmatterKey "$chRecord" session-id )" )"
+	fi
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+	AgentsToolsSpawnSandboxInputConversationThreadValid "$chThread" || { printf 'CHILDREN-CLOSE: the session has no thread to say it in\n' ; return 0 ; }
+	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+	if printf '%s\n' "$chText" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$chBy" "$chThread" --identity-bot --from-stdin > /dev/null 2>&1 ; then
+		printf 'CHILDREN-CLOSE: the close of %s was said once in %s\n' "$chKept" "$chThread"
+	else
+		printf 'CHILDREN-CLOSE: the close was not posted in %s\n' "$chThread"
+	fi

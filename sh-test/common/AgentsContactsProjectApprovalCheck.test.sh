@@ -131,6 +131,18 @@ for rigWrite in "--upsert MDAT_ACCESS_PROJECTS farm/web-lim" "--upsert-if MDAT_A
 	rigAssert "nor does it change which projects are trusted: ${rigWrite%% *}" "$( rigTrust $rigWrite )" "1 1 farm/web-trust"
 	rigSettings "$( id -un )" farm/web-trust
 done
+rigGives(){ ## the status of giving a new contact the highest tier, and how many records there are of it
+	local giveStatus=0
+	rigContacts --collect-contact --id sly --name Sly --organisation acme --reached-by keeper-x --tier tier-owner > /dev/null || giveStatus=$?
+	printf '%s %s' "$giveStatus" "$( find "$rigTmp/data/contacts/persons" -name 'sly.md' | grep -c . )"
+}
+for rigName in MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID harnessSessionId CLAUDE_CODE_SESSION_ID ; do
+	rigAs=( "$rigName=no-such-session" )
+	rigAssert "a session that names no member approves nothing: $rigName" "$( rigRefused --access-project-approve farm/web-lim "$rigDigest" )" "1 1 nothing"
+	rigAssert "nor does it change which projects are trusted: $rigName" "$( rigTrust --upsert MDAT_ACCESS_PROJECTS farm/web-lim )" "1 1 farm/web-trust"
+	rigSettings "$( id -un )" farm/web-trust
+	rigAssert "nor does it give anybody a tier: $rigName" "$( rigGives )" "1 0"
+done
 rigAs=()
 rigAssert "the console of the human-owner does" "$( rigTrust --upsert MDAT_ACCESS_PROJECTS farm/web-trust,farm/web-more )" "0 0 farm/web-trust,farm/web-more"
 rigSettings "$( id -un )" farm/web-trust
@@ -142,6 +154,10 @@ rigSession(){ ## client id: a rig-client session of that client, signed in
 }
 rigAmy="$( rigSession amy-laptop )" || exit 1
 rigBoss="$( rigSession boss-laptop )" || exit 1
+rigAs=( MDAT_SESSION_ID="$rigAmy" )
+rigAssert "a rig client below tier-owner gives nobody a tier, on the account of the human-owner too" "$( rigGives )" "1 0"
+rigAs=()
+rigAssert "the console of the human-owner does" "$( rigGives )" "0 1"
 ## no account of this machine is that of the human-owner from here to the end of the section
 rigSettings nobody-here farm/web-trust
 rigAssert "an account that is not that of the human-owner approves nothing" "$( rigRefused --access-project-approve farm/web-lim "$rigDigest" )" "1 1 nothing"
@@ -183,7 +199,7 @@ rigChanged "a file removed"
 cp "$rigTmp/helper.sh" "$rigLim/portal/lib/helper.sh"
 rigBack "the file back"
 rigDeclare(){ ## the id web-lim declares its part by: the distro tooling keeps what it read of a source tree, so that goes with it
-	rigDistroProject "$rigWs" farm web-lim "Declares: magic-team:access:data/access.list magic-team:part:$1:data/portal"$'\n' && find "$rigWs/.local/system-index" -mindepth 1 -maxdepth 1 ! -name distro-declares.txt -exec rm -rf -- {} + || rigRefuse "web-lim could not be declared again"
+	rigDistroProject "$rigWs" farm web-lim "Declares: magic-team:access:data/access.list magic-team:part:$1:data/portal"$'\n' && find "$rigWs/.local/system-index" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + || rigRefuse "web-lim could not be declared again"
 }
 rigDeclare other
 rigAssert "the same files declared as a part of another id: it is changed, and everything of it is closed" "$( rigField 2 ) $( rigSees other web-lim )" "changed $rigClosed"

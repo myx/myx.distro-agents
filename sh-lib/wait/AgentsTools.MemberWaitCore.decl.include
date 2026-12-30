@@ -1,58 +1,46 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-
 agentsWaitCovered=""
 agentsWaitCoverSources=""
-
 AgentsToolsMemberWaitCore(){
 	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_Do "$@"
 }
-
 AgentsToolsMemberWaitCoreTsNewer(){
 	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_TsNewerDo "$@"
 }
-
-
 agentsWaitImmediateGap=15
 agentsWaitImmediateKinds="dms mentions tagged"
-
 AgentsToolsMemberWaitCoreEmpty(){
 	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_EmptyDo "$@"
 }
-
 AgentsToolsMemberWaitCoreClear(){
 	[ ! -f "$1" ] || [ -s "$1" ] || return 0
 	: > "$1"
 }
-
 AgentsToolsMemberWaitCorePut(){
 	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_PutDo "$@"
 }
-
 AgentsToolsMemberWaitCoreOwnFile(){
 	[ ! -f "$1" ] || return 0
 	agentsWaitLost="${agentsWaitLost:-$1}"
 	return 1
 }
-
 AgentsToolsMemberWaitCoreNewestActivityInto(){
 	local actVar="$1"
 	shift
 	if [ -z "$2" ] && [ -z "$4" ] ; then
 		case " $3 " in
 			*" slack:"*|*" replies:"*|*" ask:"*) ;;
-			*) printf -v "$actVar" '%s	%s' "$1" start ; return 0 ;;
+			*) printf -v "$actVar" '%s\t%s' "$1" start ; return 0 ;;
 		esac
 	fi
 	type AgentsToolsMemberWaitCoreNewestActivityFull > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreNewestActivity.decl.include" || return $?
 	AgentsToolsMemberWaitCoreNewestActivityFull "$actVar" "$@"
 }
-
 AgentsToolsMemberWaitCoreBackoffNapInto(){
 	type AgentsToolsWaitCoreMore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreMore.decl.include" || return 1
 	AgentsToolsWaitCoreMore_BackoffNapIntoDo "$@"

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$MDSC_CMD: ⛔ ERROR: preset $cacheName asks the input cache for a lifetime that is none of ${agentsPresetCacheTimes// /, } -- nothing was started; set PRESET_INPUT_CACHE_TIME of the preset (or of the one it extends) to one of them, or delete it" >&2
+return 1

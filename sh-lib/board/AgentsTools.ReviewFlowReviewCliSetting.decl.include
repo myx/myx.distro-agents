@@ -1,16 +1,9 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.ReviewFlowReviewCliSetting.decl.include -- the CLI a spawn resolves to, and the setting a later resume compares.
-## A file of its own so a start parses them without the review flow. Sourced, never run; functions only.
-##
-
-## The CLI a spawn resolves to: the caller's service, else its preset's; a spawn never scans PATH.
-## With a detail file, it receives the resolver's own stderr and its status is returned.
-AgentsToolsReviewFlowReviewCliResolved(){ ## service named by the caller (may be empty), optional detail file
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsReviewFlowReviewCliResolved(){
 	local cliName="${1:-}" cliDetail="${2:-}" cliStatus=0
 	if [ -z "$cliName" ] ; then
-		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+		type AgentsToolsPreset > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Preset.decl.include"
 		if [ -n "$cliDetail" ] ; then
 			cliName="$( AgentsToolsPresetSpawnCli 2> "$cliDetail" )" || cliStatus=$?
 			printf '%s' "${cliName:-none}"
@@ -20,9 +13,7 @@ AgentsToolsReviewFlowReviewCliResolved(){ ## service named by the caller (may be
 	fi
 	printf '%s' "${cliName:-none}"
 }
-
-## `<preset or cli>+<checksum of the vendor binary's --version>`; another preset is another setting.
-AgentsToolsReviewFlowReviewCliSetting(){ ## resolved cli
+AgentsToolsReviewFlowReviewCliSetting(){
 	local setValue setBin="" setHash="-"
 	case "${MDAT_SPAWN_PRESET:-}" in
 		''|-*) setValue="${1:-}" ;;

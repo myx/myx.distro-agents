@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: DistroAgentsConsole.sh is not executable at $MMDAPP" >&2
+	set +e ; return 1

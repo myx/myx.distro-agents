@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+AgentsToolsEventTrackThreadRunHeaderIntoFull(){
+	local headerRecord="" headerValue=""
+	printf -v "$1" '%s' ""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	AgentsToolsSessionStoreSessionRunRecordInto headerRecord "${2:-}" "${3:-}" || return 0
+	headerValue="$( AgentsToolsFrontmatterKey "$headerRecord" "${4:-}" 2> /dev/null )"
+	printf -v "$1" '%s' "$headerValue"
+}
+AgentsToolsEventTrackThreadRunHeaderInto(){ AgentsToolsEventTrackThreadRunHeaderIntoFull "$@" ; }
+AgentsToolsEventTrackThreadRunHeaderInto "$@"

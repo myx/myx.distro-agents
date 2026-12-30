@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+AgentsToolsBoardStatesItemIntoFull(){
+	local itemName="${2##*/}" itemState itemSeen=" "
+	printf -v "$1" '%s' ""
+	itemName="${itemName%.md}"
+	[ -n "$itemName" ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 1
+	case "$itemName" in .|..|-*) return 1 ;; esac
+	for itemState in $agentsBoardActiveStates $agentsBoardStates ; do
+		case "$itemSeen" in *" $itemState "*) continue ;; esac
+		itemSeen="$itemSeen$itemState "
+		if [ -f "$MDAT_DATA_ROOT/board/$itemState/$itemName" ] ; then
+			printf -v "$1" '%s' "$MDAT_DATA_ROOT/board/$itemState/$itemName"
+			return 0
+		fi
+		[ -f "$MDAT_DATA_ROOT/board/$itemState/$itemName.md" ] || continue
+		printf -v "$1" '%s' "$MDAT_DATA_ROOT/board/$itemState/$itemName.md"
+		return 0
+	done
+	return 1
+}
+AgentsToolsBoardStatesItemInto(){ AgentsToolsBoardStatesItemIntoFull "$@"; }
+AgentsToolsBoardStatesItemInto "$@"

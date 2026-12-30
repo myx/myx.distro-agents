@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsMemberWaitLocal(){
 	local probeListing probeEntry probeBody
 	local probeTarget="$2" probeOut="$4"
@@ -22,8 +21,6 @@ AgentsToolsMemberWaitLocal(){
 	AgentsToolsMemberWaitCoreClear "$probeOut" || return 2
 	return 0
 }
-
-
 AgentsToolsMemberWaitLocalInquiries(){
 	AgentsToolsMemberWaitLocalInboxListing "inquiry-" "$@"
 }
@@ -45,7 +42,6 @@ AgentsToolsMemberWaitLocalInboxListing(){
 	AgentsToolsMemberWaitCorePut "$4" "$probeList" || return 2
 	return 0
 }
-
 AgentsToolsMemberWaitLocalBoard(){
 	local probeSignature="" probeFolders=()
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 2
@@ -56,13 +52,11 @@ AgentsToolsMemberWaitLocalBoard(){
 			AgentsToolsBoardStatesStateFoldersInto probeFolders "$2"
 			AgentsToolsMemberWaitLocal "$1" "${probeFolders[0]:-/nonexistent}" "$3" "$4"
 			return $?
-		;;
+			;;
 	esac
 	type AgentsToolsMemberWaitLocalBoardItem > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitLocalBoardItem.decl.include" || return $?
 	AgentsToolsMemberWaitLocalBoardItem || return $?
 }
-
-
 AgentsToolsMemberWaitLocalWake(){
 	local probeFile="" probeText=""
 	case "$2" in ''|.|..|*/*|*[[:space:]]*) ;; *) [ -z "${MMDAPP:-}" ] || probeFile="$MMDAPP/.local/agents/wake/$2" ;; esac
@@ -71,19 +65,15 @@ AgentsToolsMemberWaitLocalWake(){
 	AgentsToolsMemberWaitCorePut "$4" "$probeText" || return 2
 	return 0
 }
-
 AgentsToolsMemberWaitLocalProcess(){
 	. "$agentsLib/wait/AgentsTools.WaitLocalRest.decl.include" || return $?
 	AgentsToolsMemberWaitLocalProcess "$@"
 }
-
 AgentsToolsMemberWaitLocalInbox(){
 	. "$agentsLib/wait/AgentsTools.WaitLocalRest.decl.include" || return $?
 	AgentsToolsMemberWaitLocalInbox "$@"
 }
-
 AgentsToolsMemberWaitLocalChecklist(){
 	. "$agentsLib/wait/AgentsTools.WaitLocalRest.decl.include" || return $?
 	AgentsToolsMemberWaitLocalChecklist "$@"
 }
-

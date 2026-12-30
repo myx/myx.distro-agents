@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsRegistriesHeaderFull(){
+	local headerValue
+	headerValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v wantName="$2" -f "$agentsLib/team-data/AgentsRegistriesHeader.awk" )" || headerValue=""
+	[ -n "$headerValue" ] || headerValue="-"
+	printf '%s\n' "$headerValue"
+}
+AgentsToolsRegistriesHeader(){ AgentsToolsRegistriesHeaderFull "$@"; }
+AgentsToolsRegistriesHeader "$@"

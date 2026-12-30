@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	requestMissed="$requestThread -- this start keeps ${sessionThread:-no session thread}, which is not the request thread"
+	echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $requestThread is not used: this start keeps ${sessionThread:-no session thread}" >&2
+	if [ "$dispatchDocMode" = "create" ] && [ -n "$dispatchItemName" ] ; then
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit running "$dispatchItemName" --from-state:running --context "$opContext" --header:remove:request-thread --log-verb:updated > /dev/null \
+			|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the dispatch item $dispatchItemName still names the request thread $requestThread" >&2
+	fi
+	requestThread=""

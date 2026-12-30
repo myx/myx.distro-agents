@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalPlaceList.exec.include -- the command `place-list` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the frame `place-names` (AgentsRigPortalPlaces.awk), the workspaces and the folders of the machine that the tooling knows by name.
+local placeRows managerConsolePlaceList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/place-blocks.list"
+## the tooling reads names that may be unset
+set +u
+placeRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include" --manager-place-list )" || return 2
+PLACE_NAME="" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPlaces.awk" <<< "$placeRows"

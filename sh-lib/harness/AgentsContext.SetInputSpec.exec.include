@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-
-
 case "$1" in
 	''|--run-from-detect|--init-variables)
 		if [ -n "$MDLT_ORIGIN" ] && [ -f "$agentsLib/harness/AgentsContext.decl.include" ] \
@@ -16,10 +13,10 @@ case "$1" in
 		type AgentsContextSetInputSpecDetect > /dev/null 2>&1 || . "$agentsLib/harness/AgentsContext.SetInputSpecDetect.exec.include" || return $?
 		AgentsContextSetInputSpecDetect || return $?
 		return $?
-	;;
+		;;
 	*)
 		type AgentsContextSetInputSpecRest > /dev/null 2>&1 || . "$agentsLib/harness/AgentsContext.SetInputSpecRest.exec.include" || return $?
 		AgentsContextSetInputSpecRest "$@"
 		return $?
-	;;
+		;;
 esac

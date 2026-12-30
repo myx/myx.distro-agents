@@ -1,47 +1,19 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-
-##
-## AgentsTools.Monitoring.decl.include -- the health reading’s line, disk and lock readings, over the
-## assets, machine, rig daemons, comms thread, Slack, the flags, the runs and their pace, the comms outbox and the team data,
-## as pure tooling a human operator reads without the supervisor. Sourced, never run. Functions only.
-##
-## Lines, tab-separated: `health <workspace> <asset> <state> <detail>`. An `alarm <workspace> <asset> <detail>` line follows a dead daemon
-## or an outbox backlog over MDAT_MONITORING_OUTBOX_ALARM (1000). While the planned-maintenance flag holds (magic-devops does planned
-## work without an alarm spawning anyone, and setting it is never silent) an alarm prints as `muted` with the seconds left, never
-## dropped. The trigger that spawns magic-devops on an alarm, the asset inventory of every instance and the dashboard panels are not here.
-##
-## A one-off tool, not a call path: a reading starts a handful of processes (load, disk, git, a process check per daemon), which a reading
-## a human or a supervisor asks for once may. Nothing here runs on a pass or a Wait round.
-##
-
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 agentsMonitoringOutboxAlarm="${MDAT_MONITORING_OUTBOX_ALARM:-1000}"
 case "$agentsMonitoringOutboxAlarm" in ''|*[!0-9]*) agentsMonitoringOutboxAlarm=1000 ;; esac
-## The floor a spawn refuses under is read where it is used, by AgentsToolsSpawnDiskFreeRefused. The headroom over that floor which clears
-## the once-only disk alarm record is a percentage of the floor.
 agentsMonitoringDiskFreeClearPercent=25
-## What the last lock read left: its state and its holder, set in this shell so a caller under `set -u` reads them.
 agentsMonitoringHolder="" agentsMonitoringState=""
-
-## One line of the reading.
-AgentsToolsMonitoring(){ ## kind (health|alarm|muted), workspace name, asset, state, detail
+AgentsToolsMonitoring(){
 	printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "${5:-}"
 }
-
-## Whole GiB free on the filesystem a path sits on, rounded down, from `df -Pk` (the POSIX form: a header and one line of 1024-byte blocks).
-## Prints the number, or nothing and rc 1 where df cannot read the path. The health line and the spawn floor read through this one shape.
-AgentsToolsMonitoringDiskFree(){ ## path
+AgentsToolsMonitoringDiskFree(){
 	local freePath="${1:-${MMDAPP:-}}" freeKb
 	freeKb="$( df -Pk "$freePath" 2> /dev/null | awk 'NR == 2 { print $4 ; }' )" || return 1
 	case "$freeKb" in ''|*[!0-9]*) return 1 ;; esac
 	printf '%s\n' "$(( freeKb / 1048576 ))"
 }
-
-## The once-only disk alarm: `$MMDAPP/.local/agents/disk-free.alert` holds one line, `<free-gib> <floor> <epoch>`, for the reading that last
-## alarmed. Under the floor the alarm is emitted where the record is written or rewritten: none yet, or one from another floor, which is stale.
-## While the record carries this floor it stays quiet. At the floor plus agentsMonitoringDiskFreeClearPercent the record goes, and the next fall
-## alarms again. The line goes to stderr, in the reading's own `alarm` shape, because the spawn path's stdout carries its results.
-AgentsToolsMonitoringDiskFreeAlert(){ ## free-gib, floor
+AgentsToolsMonitoringDiskFreeAlert(){
 	local alertFree="${1:-}" alertFloor="${2:-}" alertFile="${MMDAPP:-}/.local/agents/disk-free.alert" alertClear alertLine=""
 	local alertRecordFree="" alertRecordFloor="" alertRecordStamp="" alertWorkspaceName=""
 	case "$alertFree$alertFloor" in ''|*[!0-9]*) return 1 ;; esac
@@ -57,10 +29,4 @@ AgentsToolsMonitoringDiskFreeAlert(){ ## free-gib, floor
 	printf 'alarm\t%s\t%s\t%s\t%s\n' "${alertWorkspaceName:-unknown}" disk-free "" "$alertFree GiB free, under the $alertFloor GiB floor" >&2
 	return 0
 }
-
-## A daemon's state from its lock file `<pid> <start>`: none (no lock), alive, dead, or unknown (cannot be told). Sets
-## agentsMonitoringState and agentsMonitoringHolder in this shell, never in a subshell.
-AgentsToolsMonitoringLockState(){
-	type AgentsToolsMonitoringLockStateFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/monitoring/AgentsTools.AgentsToolsMonitoringLockState.Lazy.decl.include"
-	AgentsToolsMonitoringLockStateFull "$@"
-}
+AgentsToolsMonitoringLockState(){ . "$agentsLib/lazy/AgentsToolsMonitoringLockState.include" ; }

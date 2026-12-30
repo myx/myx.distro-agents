@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+AgentsToolsEventTrackThreadHolderIntoFull(){
+	local holderDir="" holderRun=""
+	printf -v "$1" '%s' ""
+	AgentsToolsEventTrackThread holderDir "${2:-}" "${3:-}" || return 0
+	[ -n "$( AgentsToolsEventTrackThreadHeld "$holderDir" )" ] && { printf -v "$1" '%s' "$holderDir" ; return 0 ; }
+	AgentsToolsEventTrackThreadRunHeaderInto holderRun "${2:-}" "${3:-}" session-id
+	case "$holderRun" in ''|*/*|.|..|*' '*) holderRun="" ;; esac
+	[ -z "$holderRun" ] || [ "$holderRun" = "${2:-}" ] || AgentsToolsEventTrackThread holderDir "$holderRun" "${3:-}" || :
+	printf -v "$1" '%s' "$holderDir"
+}
+AgentsToolsEventTrackThreadHolderInto(){ AgentsToolsEventTrackThreadHolderIntoFull "$@" ; }
+AgentsToolsEventTrackThreadHolderInto "$@"

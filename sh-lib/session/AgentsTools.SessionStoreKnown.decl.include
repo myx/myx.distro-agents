@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-
 AgentsToolsSessionStoreSessionKnown(){
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -d "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1" ]

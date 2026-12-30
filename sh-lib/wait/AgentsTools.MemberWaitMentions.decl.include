@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsMemberWaitMentions(){
 	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeKey="" probeNow probeChecked="" probeTtl probePointer="" probeId probeQuery probeAfter probeJson probeRc=1 probeAs probeErr="" probeStored="" probeKept="" probeNewest="" probeFound="" probeDir probeSearcher="" probeTokenOf probeTokens="" probeChatThread="" probeOtherThreads="" probeLine probeWord
 	[ "$probeTarget" = "$probeMember" ] || return 2
@@ -59,17 +58,13 @@ AgentsToolsMemberWaitMentions(){
 		type AgentsToolsMemberWaitMentionsDirectCall > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitMentionsDirectCall.decl.include" || return $?
 		AgentsToolsMemberWaitMentionsDirectCall || return $?
 	fi
-		type AgentsToolsMemberWaitMentionsResult > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitMentionsResult.decl.include" || return $?
-		AgentsToolsMemberWaitMentionsResult
+	type AgentsToolsMemberWaitMentionsResult > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitMentionsResult.decl.include" || return $?
+	AgentsToolsMemberWaitMentionsResult
 }
-
 AgentsToolsMemberWaitMentionsCommit(){
 	. "$agentsLib/wait/AgentsTools.WaitMentionsCommit.decl.include" || return $?
 	AgentsToolsMemberWaitMentionsCommit "$@"
 }
-
-
-
 AgentsToolsMemberWaitMentionsAddressedAsks(){
 	local askMember="$1" askFloor="${2:-}" askFile askLine askFront askPending askTo askOwner askTs askChannel askThread askQuestion askWant askShown="${MMDAPP:-/nonexistent}/.local/agents/wait/asks-shown.$1" askShownList=""
 	[ ! -f "$askShown" ] || { IFS= read -r -d '' askShownList < "$askShown" ; } 2> /dev/null || :
@@ -85,7 +80,6 @@ AgentsToolsMemberWaitMentionsAddressedAsks(){
 	done <<< "$askFiles"
 	return 0
 }
-
 AgentsToolsMemberWaitMentionsProbeTagged(){
 	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeParts=0 probeFailed=0 probeThread probeSession probeRoster probeLine probeConv probeKind probeIdentity probeParty probeIdentArg probeSeenConvs="" probeFyi="" probeText="" probeAsBot="" probeTeamChannel probeShown=0 probeRosterFile="" probeRosterAt=0 probeRosterNow="${agentsWaitRoundNow:-}" probeWhat probeClientConvs="" probeClientConv probePart=""
 	[ "$probeTarget" = "$probeMember" ] || return 2
@@ -119,8 +113,8 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 	case " ${agentsWaitCoverSources:-} " in
 		*" dms:$probeMember "*) ;;
 		*)
-		type AgentsToolsMemberWaitMentionsDms > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitMentionsDms.decl.include" || return $?
-		AgentsToolsMemberWaitMentionsDms
+			type AgentsToolsMemberWaitMentionsDms > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitMentionsDms.decl.include" || return $?
+			AgentsToolsMemberWaitMentionsDms
 	esac
 	probePart="$( AgentsToolsMemberWaitMentionsAddressedAsks "$probeMember" "$probeFloor" )"
 	[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
@@ -128,7 +122,7 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 		client-*)
 			type AgentsToolsMemberWaitMentionsClient > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitMentionsClient.decl.include" || return $?
 			AgentsToolsMemberWaitMentionsClient
-		;;
+			;;
 	esac
 	AgentsToolsMemberWaitCorePut "$probeOut" "$probeText" || return 2
 	AgentsToolsMemberWaitCoreOwnFile "$probeOut" || return 2

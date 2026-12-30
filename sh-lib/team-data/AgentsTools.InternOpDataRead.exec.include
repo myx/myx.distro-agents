@@ -1,22 +1,6 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.InternOpDataRead.exec.include -- AgentsToolsDataRead, an in-context helper with no
-## operation of its own (MAGIC.md, section 1): the generic file-read primitive with optional
-## line-range selection. Sourced for its function only:
-##   type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include"
-##
-
-## THE AUDIT LOOKUP: the one mapping of an audit item's name to the folder it is filed in,
-## which its writers file by and all its readers look it up by. A name with a date of its own has
-## a month folder, audit/<YYYY-MM>, from that date: a transcript named by a dashed date
-## (transcript-YYYY-MM-DD-...) or by a compact stamp (transcript-YYYYMMDDT...), and a session's own
-## transcript (session-YYYYMMDDT...log, the one a spawn record names in `transcript:`). Any other
-## name has none. An item is looked for in its month folder first, then in the audit root.
-
-## The month folder of an audit item's name, `YYYY-MM`, printed, rc 0; rc 1, nothing printed, for a
-## name that has none. Digits enumerated, never a bracket range, which is collation-bound.
-AgentsToolsAuditMonth(){ ## item name
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsAuditMonth(){
 	case "$1" in
 		transcript-[0-9][0-9][0-9][0-9]-[0-9][0-9]-*)
 			printf '%s-%s\n' "${1:11:4}" "${1:16:2}" ;;
@@ -27,28 +11,11 @@ AgentsToolsAuditMonth(){ ## item name
 		*) return 1 ;;
 	esac
 }
-
-## The folders an audit item is looked for in, one a line, in that order: its month folder, where
-## its name has one, then the audit root.
-AgentsToolsAuditFolders(){ ## item name
-	local foldersMonth foldersRoot=""
-	type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
-	AgentsToolsAuditFolderInto foldersRoot || return 0
-	! foldersMonth="$( AgentsToolsAuditMonth "$1" )" || printf '%s\n' "$foldersRoot/$foldersMonth"
-	printf '%s\n' "$foldersRoot"
-}
-
-## The document's text on stdout, whole or the given line range. rc 0 found and printed, else 1.
-AgentsToolsDataRead(){
-	type AgentsToolsDataReadFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataReadLazy.exec.include"
-	AgentsToolsDataReadFull "$@"
-}
-
-## The retired operation name, still routed by a process that loaded the dispatcher before
-## the change, is refused rather than run as a silent no-op. Sourced for the function: nothing.
+AgentsToolsAuditFolders(){ . "$agentsLib/lazy/AgentsToolsAuditFolders.include" ; }
+AgentsToolsDataRead(){ . "$agentsLib/lazy/AgentsToolsDataRead.include" ; }
 case "${1:-}" in
 	--intern-op-data-read)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1 -- no longer an operation: in-context code calls AgentsToolsDataRead" >&2
 		set +e ; return 1
-	;;
+		;;
 esac

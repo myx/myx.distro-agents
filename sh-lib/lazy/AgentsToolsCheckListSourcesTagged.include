@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsCheckListSourcesTaggedFull(){
+	local taggedStore
+	taggedStore="$( AgentsToolsCheckListSources "$1" )"
+	[ -n "$taggedStore" ] && [ -f "$taggedStore" ] || taggedStore="/dev/null"
+	CHECKLIST_STORE="$taggedStore" LC_ALL=C awk -f "$agentsLib/session/AgentsCheckListItemText.awk" -f "$agentsLib/session/AgentsCheckListMarkLoad.awk" -f "$agentsLib/session/AgentsCheckListSourcesTagged.awk" "$taggedStore" "$1" 2> /dev/null
+}
+AgentsToolsCheckListSourcesTagged(){ AgentsToolsCheckListSourcesTaggedFull "$@"; }
+AgentsToolsCheckListSourcesTagged "$@"

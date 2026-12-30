@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreSessionFolderStartedRecordsFull(){
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	LC_ALL=C awk -f "$agentsLib/session/AgentsSpawnedStartedRows.awk" "${MMDAPP:-/nonexistent}/.local/agents/spawned/$1"/*.spawn.md 2> /dev/null || :
+	return 0
+}
+AgentsToolsSessionStoreSessionFolderStartedRecords(){ AgentsToolsSessionStoreSessionFolderStartedRecordsFull "$@"; }
+AgentsToolsSessionStoreSessionFolderStartedRecords "$@"

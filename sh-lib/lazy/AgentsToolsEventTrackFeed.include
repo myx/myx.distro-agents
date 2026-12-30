@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+AgentsToolsEventTrackFeedFull(){
+	local waitFolder=""
+	printf -v "$1" '%s' ""
+	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$agentsLib/event-track/AgentsTools.EventTrackThread.decl.include"
+	AgentsToolsEventTrackThread waitFolder "${2:-}" "${3:-}" || return 1
+	printf -v "$1" '%s/event-track.wait-on' "$waitFolder"
+}
+AgentsToolsEventTrackFeed(){ AgentsToolsEventTrackFeedFull "$@"; }
+AgentsToolsEventTrackFeed "$@"

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreSessionDeathSessionsFull(){
+	local deathFile deathSession
+	for deathFile in "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/control/dead ; do
+		[ -s "$deathFile" ] || continue
+		deathSession="${deathFile%/control/dead}" ; printf '%s\n' "${deathSession##*/}"
+	done
+}
+AgentsToolsSessionStoreSessionDeathSessions(){ AgentsToolsSessionStoreSessionDeathSessionsFull "$@"; }
+AgentsToolsSessionStoreSessionDeathSessions "$@"

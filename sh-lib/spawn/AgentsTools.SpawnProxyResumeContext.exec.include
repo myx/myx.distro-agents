@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	resumeContext="Your item ${trackedItemName%.md} is open again. It was RETURNED for corrections. Continue the same task, then hand back again."
+	[ -z "$resumeText" ] || resumeContext+=$'\n\n'"$resumeText"
+	decisionsBlock=""
+	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+	decisionsPath="$( AgentsToolsItemDecisions "$trackedItemName" )" && decisionsBlock="$( AgentsToolsItemDecisionsBlock "$decisionsPath" 10 )" || :
+	[ -z "$decisionsBlock" ] || resumeContext+=$'\n\n'"$decisionsBlock"

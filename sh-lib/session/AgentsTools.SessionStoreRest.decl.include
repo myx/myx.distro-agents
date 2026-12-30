@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-
-## AgentsTools.SessionStoreRest.decl.include -- the session store readers not needed for a known-session test, loaded on first call.
-
-## AgentsTools.SessionStore.decl.include -- the readers of the sessions and spawn stores: no other part builds a path into them.
-AgentsToolsSessionStore(){ ## session
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSessionStore(){
 	local threadSession="${1:-}" threadHere threadValue="" threadRecord
 	case "$threadSession" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 0
@@ -12,66 +9,32 @@ AgentsToolsSessionStore(){ ## session
 	if [ -z "$threadValue" ] ; then
 		printf -v threadRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP%/}" ".local/agents/spawned" "$threadSession" "$threadSession"
 		if [ -f "$threadRecord" ] ; then
-			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
 			AgentsToolsFrontmatterKeyInto threadValue "$threadRecord" session-thread
 		fi
 		case "$threadValue" in [A-Z]*:[0-9]*.[0-9]*) printf '%s\n' "$threadValue" > "$threadHere/session.thread" 2> /dev/null || : ;; *) threadValue="" ;; esac
 	fi
 	printf '%s' "$threadValue"
 }
-AgentsToolsSessionStoreSpawnedThreadOfRecord(){ ## spawn record path
+AgentsToolsSessionStoreSpawnedThreadOfRecord(){
 	local recordThread=""
 	{ IFS= read -r recordThread < "${1%/*}/session.thread" ; } 2> /dev/null || recordThread=""
 	printf '%s' "$recordThread"
 }
-AgentsToolsSessionStoreSessionHasDeathRecord(){ ## session
+AgentsToolsSessionStoreSessionHasDeathRecord(){
 	case "${1:-}" in ''|-|.|..|*/*) return 1 ;; esac
 	[ -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead" ]
 }
-AgentsToolsSessionStoreSessionDeathSessions(){
-	local deathFile deathSession
-	for deathFile in "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/control/dead ; do
-		[ -s "$deathFile" ] || continue
-		deathSession="${deathFile%/control/dead}" ; printf '%s\n' "${deathSession##*/}"
-	done
-}
-AgentsToolsSessionStoreSessionDeathLines(){ ## session
-	AgentsToolsSessionStoreSessionHasDeathRecord "$1" || return 0
-	local deadLine
-	while IFS= read -r deadLine || [ -n "$deadLine" ] ; do printf '%s\n' "$deadLine" ; done < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead"
-}
-AgentsToolsSessionStoreSessionMarked(){ ## run or session id, marker
-	local markedFile
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
-	AgentsToolsSessionStorePaths markedFile "${1:-}" "${2:-}" || return 1
-	[ -e "$markedFile" ]
-}
-AgentsToolsSessionStoreSessionRunOwnRecordInto(){ ## variable, run id, workspace (default MMDAPP)
-	printf -v "$1" '%s' ""
-	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	printf -v "$1" '%s/%s/%s/%s.spawn.md' "${3:-${MMDAPP:-/nonexistent}}" ".local/agents/spawned" "$2" "$2"
-	[ -f "${!1}" ]
-}
-AgentsToolsSessionStoreSpawnedFolderRecords(){ ## folder name
-	local folderRecord
-	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	for folderRecord in "${MMDAPP:-/nonexistent}/.local/agents/spawned/$1"/*.spawn.md ; do
-		[ -f "$folderRecord" ] && printf '%s\n' "$folderRecord"
-	done
-	return 0
-}
-AgentsToolsSessionStoreSessionLaunchWordInto(){ ## variable, session
-	local launchLine=""
-	printf -v "$1" '%s' ""
-	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	IFS= read -r launchLine 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/launch" || :
-	printf -v "$1" '%s' "$launchLine"
-}
-AgentsToolsSessionStoreSessionRunRecordInto(){ ## variable, run id, workspace (default MMDAPP)
+AgentsToolsSessionStoreSessionDeathSessions(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionDeathSessions.include" ; }
+AgentsToolsSessionStoreSessionDeathLines(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionDeathLines.include" ; }
+AgentsToolsSessionStoreSessionMarked(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionMarked.include" ; }
+AgentsToolsSessionStoreSessionRunOwnRecordInto(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionRunOwnRecordInto.include" ; }
+AgentsToolsSessionStoreSpawnedFolderRecords(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSpawnedFolderRecords.include" ; }
+AgentsToolsSessionStoreSessionLaunchWordInto(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionLaunchWordInto.include" ; }
+AgentsToolsSessionStoreSessionRunRecordInto(){
 	local recordOne="" recordWs="${3:-${MMDAPP:-/nonexistent}}" recordLine recordSaid recordSession recordPass
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	## The run's own folder first, the whole store only where that holds no record: two passes, since a `for` list is expanded whole before its first turn.
 	for recordPass in own all ; do
 		if [ "$recordPass" = own ] ; then
 			set -- "$1" "$2" "${recordWs%/}/.local/agents/spawned/$2/$2.spawn.md"
@@ -89,94 +52,59 @@ AgentsToolsSessionStoreSessionRunRecordInto(){ ## variable, run id, workspace (d
 				esac
 			done < "$recordOne"
 			case "$recordSaid" in ''|"$2") printf -v "$1" '%s' "$recordOne" ; return 0 ;; esac
-			## a joined leg writes its run id into the joined session's record, whose `session-id:` still names that session
 			[ "$recordSession" != "$2" ] || { printf -v "$1" '%s' "$recordOne" ; return 0 ; }
 		done
 	done
 	return 1
 }
-## `<variable>=<key>` pairs from the record's frontmatter in one read; rc 1 no record, rc 0 with no pairs it has one
-AgentsToolsSessionStoreSessionRunHeadersInto(){ ## run id, variable=key...
+AgentsToolsSessionStoreSessionRunHeadersInto(){
 	local headRun="${1:-}" headRecord="" headPair headOne headKeys="" headValues=""
 	shift
 	for headPair in "$@" ; do printf -v "${headPair%%=*}" '%s' "" ; headKeys="$headKeys ${headPair#*=}" ; done
 	AgentsToolsSessionStoreSessionRunRecordInto headRecord "$headRun" || return 1
 	[ $# -gt 0 ] || return 0
-	headValues="$( LC_ALL=C awk -v fmKeys="$headKeys" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$headRecord" 2> /dev/null )"
+	headValues="$( LC_ALL=C awk -v fmKeys="$headKeys" -f "$agentsLib/core/AgentsFrontmatterHeaderValues.awk" "$headRecord" 2> /dev/null )"
 	{ for headPair in "$@" ; do IFS= read -r headOne || headOne="" ; printf -v "${headPair%%=*}" '%s' "$headOne" ; done ; } <<< "$headValues"
 	return 0
 }
-AgentsToolsSessionStoreSessionKeptChangeIs(){ ## session, change path
-	local keptWant
-	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	printf -v keptWant '%s/%s/%s/changes/%s' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$1" "${2##*/}"
-	[ "${2:-}" = "$keptWant" ]
-}
-AgentsToolsSessionStoreSessionFolderStartedRecords(){ ## spawned folder name
-	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" "${MMDAPP:-/nonexistent}/.local/agents/spawned/$1"/*.spawn.md 2> /dev/null || :
-	return 0
-}
-## the sessions store, a session's folder and a run's record: no other part builds a path into the store
-AgentsToolsSessionStoreSessionFolderInto(){ ## variable, workspace, session
+AgentsToolsSessionStoreSessionKeptChangeIs(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionKeptChangeIs.include" ; }
+AgentsToolsSessionStoreSessionFolderStartedRecords(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionFolderStartedRecords.include" ; }
+agentsSessionFolderCacheKey=""
+agentsSessionFolderCacheValue=""
+AgentsToolsSessionStoreSessionFolderInto(){
+	local folderKey="${2:-}|${3:-}|${MDAT_SESSION_FOLDER:-}|${MDAT_SESSION_ID:-}"
+	if [ -n "$agentsSessionFolderCacheValue" ] && [ "$folderKey" = "$agentsSessionFolderCacheKey" ] ; then printf -v "$1" '%s' "$agentsSessionFolderCacheValue" ; return 0 ; fi
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	## An id this run is takes the folder the spawn proxy handed; every other id, the one being started included, the store's.
 	if [ -n "${MDAT_SESSION_FOLDER:-}" ] && [ "$3" = "${MDAT_SESSION_ID:-}" ] ; then
-		printf -v "$1" '%s' "${MDAT_SESSION_FOLDER%/}" ; return 0
+		agentsSessionFolderCacheKey="$folderKey" ; agentsSessionFolderCacheValue="${MDAT_SESSION_FOLDER%/}" ; printf -v "$1" '%s' "$agentsSessionFolderCacheValue" ; return 0
 	fi
 	case "${2:-}" in ''|/) return 1 ;; esac
-	printf -v "$1" '%s/%s/%s' "${2%/}" ".local/agents/sessions" "$3"
+	agentsSessionFolderCacheKey="$folderKey" ; agentsSessionFolderCacheValue="${2%/}/.local/agents/sessions/$3" ; printf -v "$1" '%s' "$agentsSessionFolderCacheValue"
 }
-AgentsToolsSessionStoreSpawnRecordInto(){ ## variable, workspace, sandbox, run
-	local recordStore=""
-	printf -v "$1" '%s' ""
-	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
-	AgentsToolsSessionStorePathsSpawnedStoreDirInto recordStore "$2" || return 1
-	printf -v "$1" '%s/%s/%s.spawn.md' "$recordStore" "$3" "$4"
-}
-## one part of a session's folder, such as `session.thread` or `chapter`; rc 1 where a name is not bare, no process
-AgentsToolsSessionStoreSessionPartInto(){ ## variable, workspace, session, part name
+AgentsToolsSessionStoreSpawnRecordInto(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSpawnRecordInto.include" ; }
+AgentsToolsSessionStoreSessionPartInto(){
 	local partFolder=""
 	printf -v "$1" '%s' ""
 	AgentsToolsSessionStoreSessionFolderInto partFolder "${2:-}" "${3:-}" || return 1
 	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	printf -v "$1" '%s/%s' "$partFolder" "$4"
 }
-## rc 0 where the path lies in a sessions or spawn store; no process
-AgentsToolsSessionStoreSessionStoreTreeIs(){ ## absolute path
+AgentsToolsSessionStoreSessionStoreTreeIs(){
 	case "${1:-}/" in
 		*".local/agents/sessions"/*|*".local/agents/spawned"/*) return 0 ;;
 	esac
 	return 1
 }
-## the session log of a run or session; rc 1 where the store keeps none, no process
-AgentsToolsSessionStoreSessionLogInto(){ ## variable, run or session id
-	local logFile
-	printf -v "$1" '%s' ""
-	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	printf -v logFile '%s/%s/%s/session.log' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$2"
-	[ -f "$logFile" ] || return 1
-	printf -v "$1" '%s' "$logFile"
-}
-## The last lines of one run's or one session's session log, as many as asked. rc 1 where that store keeps no log.
-AgentsToolsSessionStoreSessionLogTail(){ ## run or session id, lines
+AgentsToolsSessionStoreSessionLogInto(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionLogInto.include" ; }
+AgentsToolsSessionStoreSessionLogTail(){
 	local tailLog
 	AgentsToolsSessionStoreSessionLogInto tailLog "${1:-}" || return 1
 	tail -n "$2" "$tailLog" 2> /dev/null
 }
-## rc 0 where that workspace's store has the session's folder; no process
-AgentsToolsSessionStoreSessionKnownIn(){ ## workspace, session
+AgentsToolsSessionStoreSessionKnownIn(){
 	local knownFolder=""
 	AgentsToolsSessionStoreSessionFolderInto knownFolder "${1:-}" "${2:-}" || return 1
 	[ -d "$knownFolder" ]
 }
-## every spawn record of the store, one a line
-AgentsToolsSessionStoreSpawnedRecords(){
-	local spawnedRecord
-	for spawnedRecord in "$MMDAPP"/.local/agents/spawned/*/*.spawn.md ; do
-		[ ! -e "$spawnedRecord" ] || printf '%s\n' "$spawnedRecord"
-	done | LC_ALL=C sort
-}
+AgentsToolsSessionStoreSpawnedRecords(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSpawnedRecords.include" ; }

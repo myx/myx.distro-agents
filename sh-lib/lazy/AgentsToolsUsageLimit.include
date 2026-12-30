@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsUsageLimitFull(){ ## the reason, one line
+	local limitReason="${1:-}" limitDate="" limitKept
+	[ -n "$limitReason" ] || return 1
+	## The provider writes `<date> at <time> <zone>` after `regain access on`. A zone is
+	## kept where it is given, since the date is the provider's own and is never re-read.
+	limitDate="$( printf '%s' "$limitReason" | LC_ALL=C sed -n '/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\)[ ]*\([A-Za-z][A-Za-z0-9+:-]*\).*/{ s/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\)[ ]*\([A-Za-z][A-Za-z0-9+:-]*\).*/\1 \2 \3/p; q; }' )" || :
+	[ -n "$limitDate" ] || limitDate="$( printf '%s' "$limitReason" | LC_ALL=C sed -n '/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\).*/{ s/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\).*/\1 \2/p; q; }' )" || :
+	case "$limitReason" in
+		*"reached your specified API usage limits"*)
+			if [ -n "$limitDate" ] ; then
+				printf 'stopped on the provider usage limit: reopens %s' "$limitDate"
+			else
+				printf 'stopped on the provider usage limit: reopens at a time the provider did not give'
+			fi
+			return 0
+		;;
+	esac
+	limitKept="${limitReason#*refused the request -- }"
+	[ "${#limitKept}" -le 200 ] || limitKept="${limitKept:0:200}..."
+	printf 'stopped by a provider refusal: %s' "$limitKept"
+	[ -z "$limitDate" ] || printf ' -- access returns %s' "$limitDate"
+	return 0
+}
+
+AgentsToolsUsageLimit(){ AgentsToolsUsageLimitFull "$@"; }
+AgentsToolsUsageLimit "$@"

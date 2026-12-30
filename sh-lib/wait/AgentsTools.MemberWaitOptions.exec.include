@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 while [ $# -gt 0 ] ; do
 	case "$1" in
 		--wait-timeout)
@@ -11,7 +10,7 @@ while [ $# -gt 0 ] ; do
 			fi
 			waitTimeout="$2"
 			shift 2
-		;;
+			;;
 		--wait-session-id)
 			if [ -z "${2:-}" ] ; then
 				echo "WAIT-RESULT: ERROR"
@@ -20,7 +19,7 @@ while [ $# -gt 0 ] ; do
 			fi
 			waitSessionId="$2"
 			shift 2
-		;;
+			;;
 		--wait-default|--wait-continue|--wait-replace|--wait-once)
 			if [ -n "$waitMode" ] ; then
 				echo "WAIT-RESULT: ERROR"
@@ -33,11 +32,11 @@ while [ $# -gt 0 ] ; do
 				--wait-replace) waitMode="default" ; waitReplace="replace" ;;
 			esac
 			shift
-		;;
+			;;
 		*)
 			. "$agentsLib/wait/AgentsTools.WaitOptionsFull.exec.include" || return $?
 			break
-		;;
+			;;
 	esac
 done
 return 0

@@ -9,6 +9,7 @@
 ##   2. inside it, its rows are User Manuals, Tooling Commands and Maintainer Manuals, in that order
 ##   3. Tooling Commands there is the existing feature: resting on it reads --manager-command-list
 ##   4. Configuration holds Tooling Commands no more
+##   5. with only `myx.distro-.local` on the origin, Manuals (Help) is still the default root
 ## Red before F11.9: the start selects another root, Manuals holds none of the three, and Configuration still holds
 ## Tooling Commands.
 ## Not tested, for want of a name: the operation that lists the README and MAGIC files of the build sequence, so the
@@ -108,6 +109,19 @@ rigCase configuration
 rigRun "$rigPre"$'root active-sessions\n' < <( printf 'turn\nkeys 8\nwait list 30\nturn\n' ; rigCellsCmds )
 rigConfiguration="$( rigRows )"
 rigAssert "Configuration's rows are read, and Tooling Commands is none of them" "$( [ -n "$rigConfiguration" ] && echo read || echo none ) $( printf '%s' "$rigConfiguration" | grep -q -F '[Tooling Commands]' && echo held || echo gone )" "read gone"
+
+echo "-- 5. with no agents package installed --"
+rigNoAgents="$rigTmp/no-agents-origin"
+mkdir -p "$rigNoAgents/myx"
+rsync -rtLO --delete --exclude=.git "$MDLT_ORIGIN/myx/myx.distro-.local" "$rigNoAgents/myx/"
+rigScreen="$rigNoAgents/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigCase noagents
+rigRun "$rigPre" <<'RIGSCRIPT'
+turn
+turn
+get start
+RIGSCRIPT
+rigAssert "with only myx.distro-.local installed, Manuals (Help) is the default root" "$( rigVal start.selectedLabel )" "Manuals (Help)"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN MANUALS FOLDERS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

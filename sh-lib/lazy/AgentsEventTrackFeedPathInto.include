@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+AgentsEventTrackFeedPathIntoFull(){
+	local pathDir=""
+	printf -v "$1" '%s' ""
+	AgentsEventTrackFeedOn "${2:-}" "${3:-}" || return 0
+	AgentsToolsEventTrackThread pathDir "${2:-}" "${3:-}" || return 0
+	printf -v "$1" '%s/feed' "$pathDir"
+}
+AgentsEventTrackFeedPathInto(){ AgentsEventTrackFeedPathIntoFull "$@" ; }
+AgentsEventTrackFeedPathInto "$@"

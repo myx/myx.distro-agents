@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsRunRouteMemberFull(){ ## address
+	local memberRecord memberOwner=""
+	case "$( AgentsToolsRunRouteKind "$1" )" in
+		member) printf '%s\n' "$1" ; return 0 ;;
+		person|none) return 1 ;;
+	esac
+	case "$1" in *:*) printf '%s\n' "${1#*:}" ; return 0 ;; esac
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	if AgentsToolsSessionStoreSessionRunRecordInto memberRecord "$1" ; then memberOwner="$( AgentsToolsFrontmatterKey "$memberRecord" owner )" ; fi
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$memberOwner" "the owner of a session's founding record" AgentsToolsRunRouteMember 2> /dev/null || return 1
+	printf '%s\n' "$memberOwner"
+}
+
+AgentsToolsRunRouteMember(){ AgentsToolsRunRouteMemberFull "$@"; }
+AgentsToolsRunRouteMember "$@"

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+AgentsToolsActingMemberCheckFull(){
+	local checkActing=""
+	AgentsToolsActingMemberInto checkActing
+	[ -n "$checkActing" ] && [ "$checkActing" != "$1" ] || return 0
+	type AgentsToolsActingMemberCheckRest > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMemberCheckRest.decl.include" || return $?
+	AgentsToolsActingMemberCheckRest "$@"
+}
+AgentsToolsActingMemberCheck(){ AgentsToolsActingMemberCheckFull "$@" ; }
+AgentsToolsActingMemberCheck "$@"

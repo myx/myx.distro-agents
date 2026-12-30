@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+	export MDAT_SPAWN_SESSION_ID="$joinSessionId"
+	spawnRunId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'A-F' 'a-f' )"
+	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	spawnJoinRun="yes"
+	while IFS= read -r spawnJoinRecord ; do
+		[ ! -f "$spawnJoinRecord" ] || ! grep -q -x -F -- "owner: $callerName" "$spawnJoinRecord" || spawnJoinRun=""
+	done <<< "$( AgentsToolsSpawnedSessionRecords "$joinSessionId" own )"
+	[ -z "$spawnJoinRun" ] || [ -z "$spawnRunId" ] || export MDAT_SPAWN_SESSION_ID="$spawnRunId"

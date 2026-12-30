@@ -955,8 +955,9 @@ AgentsToolsDispatcherScheduleDutyLifetime(){ ## the duty's spawn record, member,
 	[ "$lifeAllowed" = yes ] || AgentsToolsFrontmatterKeyInto lifeSession "$lifeRecord" session-id
 	if [ "$lifeAllowed" != yes ] && [ "$lifeMember" != magic-coordinator ] \
 		&& ! AgentsToolsDispatcherScheduleInSession "$lifeRecord" "$lifeMember" \
+		&& ! AgentsToolsDispatcherScheduleTagNews "$lifeMember" "" "$lifeSession" \
 		&& ! agentsScheduleTagsSub=tags-person AgentsToolsDispatcherScheduleTagNews "$lifeMember" "" "$lifeSession" ; then
-		AgentsToolsDispatcherScheduleDismiss "$lifeRecord" "out of worktime only the coordinator runs, and no person called this member" now
+		AgentsToolsDispatcherScheduleDismiss "$lifeRecord" "out of worktime only the coordinator runs, and nothing called this member" now
 		return 0
 	fi
 	type AgentsToolsManagerRunActivity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include"

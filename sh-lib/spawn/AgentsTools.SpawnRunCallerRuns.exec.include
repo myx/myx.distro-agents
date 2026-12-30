@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+	echo "$MDSC_CMD: agent-spawn-proxy: 🙋 WARNING: $callerName already runs in session $sessionId: the client session itself runs as it, so a second run of it is not started there; nothing was started" >&2
+	set +e ; return 1

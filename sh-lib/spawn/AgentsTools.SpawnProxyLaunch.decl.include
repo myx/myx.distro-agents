@@ -1,24 +1,8 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-
-##
-## AgentsTools.SpawnProxyLaunch.decl.include -- a run launched: its one console run, the proof it launched, the CLI it ran on, its outcome and the bound that ended it.
-## Sourced, never run. Functions only. Loaded by AgentsTools.InternOpAgentSpawnProxy.exec.include.
-##
-
-## Launch proof: only the launcher creates the file named by MDAT_SPAWN_LAUNCH_MARKER,
-## so no agent output can forge one. A launch, never a success.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 AgentsToolsSpawnProxyLaunch(){
 	[ -n "$1" ] && [ -s "$1" ]
 }
-
-## The agent CLI this spawn actually ran on, read out of that same marker file.
-## Deliberately read from what the launcher recorded rather than recomputed
-## here: the start post names the CLI resolved before the launch, by the same
-## function the console reads it with, and this is the check on it -- a launch
-## that differs is said as a reply (AgentsToolsSpawnProxyEventTrackLaunchedPost),
-## and the end post names this. Empty when no exec happened, which is the same
-## condition SawSentinel calls a failure.
 AgentsToolsSpawnProxyLaunchExecutedCli(){
 	local markerCli=""
 	if [ -n "$1" ] && [ -s "$1" ] ; then
@@ -27,13 +11,8 @@ AgentsToolsSpawnProxyLaunchExecutedCli(){
 	printf '%s' "$markerCli"
 	return 0
 }
-
-## Succeeded means all three: the child exited 0, the bound did not fire, and a launch really happened.
 AgentsToolsSpawnProxyLaunchOutcome(){
 	local childExit="$1" markerFile="$2" childTimedOut="$3"
-	## A session our harness ran (its .harness marker) that never armed did no work, whatever
-	## its exit: a clean start is not a session provisioned to work. A native CLI session
-	## carries no such marker, so this reads nothing into its absence.
 	if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] \
 		&& [ -e "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.harness" ] \
 		&& [ ! -s "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.armed" ] ; then
@@ -46,41 +25,27 @@ AgentsToolsSpawnProxyLaunchOutcome(){
 		echo failed
 	fi
 }
-
-## The reason a run ended at the tooling's own spawn bound, or nothing where no bound fired. One function, so
-## the run's record and the notice told of its end cannot disagree about why it stopped.
-AgentsToolsSpawnProxyLaunchBoundReason(){ ## the bound that fired (1 or 0), its seconds
+AgentsToolsSpawnProxyLaunchBoundReason(){
 	[ "${1:-0}" = "1" ] || return 0
 	printf 'ended at the spawn bound of %s seconds (SPAWN_WAIT_TIMEOUT_SECONDS)' "${2:-?}"
 }
-
-## One line, on stderr, naming the AI service this spawn actually used -- so a
-## watcher of a --wait spawn (the main loop's own case) can see which service
-## the iteration ran on. Prefix shape matches --intern-main-loop's own
-## per-iteration lines: "# <command> <operation>: <message>".
 AgentsToolsSpawnProxyLaunchAnnounceCli(){
 	local announceOutputFile="$1" announceCli
 	announceCli="$( AgentsToolsSpawnProxyLaunchExecutedCli "$announceOutputFile" )"
 	echo "# $MDSC_CMD --intern-op-agent-spawn-proxy: 🤖 AI service used: ${announceCli:-none -- no agent CLI was launched}" >&2
 }
-
-## Whether a resolved CLI runs in this package's harness or is a vendor CLI, by the
-## console's own rule (AgentsConsoleShellScript.template.sh, DagcLegFileFor): a leg is a
-## file sh-lib/harness/Agents<Name>Harness.sh that declares HARNESS_PROVIDER_NAME, its name the
-## <Name> in lower case, and a -native name is never one. Prints harness, native or none.
-AgentsToolsSpawnProxyLaunchCliKind(){ ## resolved cli
-	local kindFile kindName
+AgentsToolsSpawnProxyLaunchCliKind(){
+	local kindFile kindName="${1//-/}"
 	case "$1" in
 		''|none) printf 'none' ; return 0 ;;
 		copilot-native|claude-native|grok-native) printf 'native' ; return 0 ;;
+		*[!A-Za-z0-9_-]*) printf 'native' ; return 0 ;;
 	esac
-	for kindFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
-		[ -f "$kindFile" ] && grep -q '^HARNESS_PROVIDER_NAME=' "$kindFile" || continue
-		kindName="${kindFile##*/}"
-		kindName="${kindName#Agents}"
-		kindName="$( printf '%s' "${kindName%Harness.sh}" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
-		[ "${kindName//-/}" != "${1//-/}" ] || { printf 'harness' ; return 0 ; }
-	done
+	while IFS= read -r kindFile ; do
+		[ -n "$kindFile" ] || continue
+		grep -q '^HARNESS_PROVIDER_NAME=' "$kindFile" || continue
+		printf 'harness' ; return 0
+	done < <( shopt -s nocaseglob ; compgen -G "$agentsLib/harness/Agents${kindName}Harness.sh" )
 	printf 'native'
 	return 0
 }

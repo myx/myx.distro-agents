@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+	[ -n "${MMDAPP:-}" ] || return 1
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include"
+	ptTrack="$( AgentsToolsEventTrackChannel )"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunRecordInto ptRecord "$ptParent" || :
+	if [ -f "${ptRecord:-}" ] ; then
+		while IFS= read -r ptFieldLine || [ -n "$ptFieldLine" ] ; do
+			if [ -z "$ptFirst" ] ; then [ "$ptFieldLine" = "---" ] || break ; ptFirst=1 ; continue ; fi
+			[ "$ptFieldLine" != "---" ] || break
+			case "$ptFieldLine" in
+				'session-thread: '*) ptThread="${ptFieldLine#session-thread: }" ;;
+				'session-id: '*) ptSession="${ptFieldLine#session-id: }" ;;
+			esac
+		done < "$ptRecord"
+		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" && ! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" && { printf '%s\n' "$ptThread" ; return 0 ; }
+	fi
+	for ptOne in "$ptSession" "$ptParent" ; do
+		case "$ptOne" in ''|*/*|.|..) continue ;; esac
+		ptThread="$( AgentsToolsSessionStore "$ptOne" )"
+		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" && ! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" && { printf '%s\n' "$ptThread" ; return 0 ; }
+	done
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
+	for ptRecord in $( AgentsToolsStartedRecordsSpawned 2> /dev/null ) ; do
+		[ -f "$ptRecord" ] || continue
+		case "${ptRecord##*/}" in "$ptOwn.spawn.md") continue ;; esac
+		ptOwner="" ; ptStatus="" ; ptAgentless="" ; ptThread="" ; ptFirst=""
+		while IFS= read -r ptFieldLine || [ -n "$ptFieldLine" ] ; do
+			if [ -z "$ptFirst" ] ; then [ "$ptFieldLine" = "---" ] || break ; ptFirst=1 ; continue ; fi
+			[ "$ptFieldLine" != "---" ] || break
+			case "$ptFieldLine" in
+				'owner: '*) ptOwner="${ptFieldLine#owner: }" ;;
+				'status: '*) ptStatus="${ptFieldLine#status: }" ;;
+				'agent-less: '*) ptAgentless="${ptFieldLine#agent-less: }" ;;
+				'session-thread: '*) ptThread="${ptFieldLine#session-thread: }" ;;
+			esac
+		done < "$ptRecord"
+		[ "$ptOwner" = magic-coordinator ] || continue
+		[ "$ptStatus" = spawn-started ] || continue
+		[ "$ptAgentless" != true ] || continue
+		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" || continue
+		! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" || continue
+		if [ -z "$ptBestRecord" ] || [ "$ptRecord" -nt "$ptBestRecord" ] ; then
+			ptBest="$ptThread" ; ptBestRecord="$ptRecord"
+		fi
+	done
+	[ -n "$ptBest" ] || return 1
+	printf '%s\n' "$ptBest"
+	return 0

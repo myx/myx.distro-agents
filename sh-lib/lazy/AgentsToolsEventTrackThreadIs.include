@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsEventTrackThreadIsFull(){
+	local isChannel="${2:-}"
+	case "${1:-}" in ?*:?*) ;; *) return 1 ;; esac
+	[ $# -ge 2 ] || isChannel="$( AgentsToolsEventTrackChannel )"
+	[ -n "$isChannel" ] && [ "${1%%:*}" = "$isChannel" ]
+}
+AgentsToolsEventTrackThreadIs(){ AgentsToolsEventTrackThreadIsFull "$@" ; }
+AgentsToolsEventTrackThreadIs "$@"

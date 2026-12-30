@@ -3,15 +3,18 @@
 
 if ! type AgentsToolsBareName >/dev/null 2>&1 ; then
 	AgentsToolsBareName(){
+		if [[ "$1" =~ ^[A-Za-z0-9_.-]+$ ]] && [[ "$1" != -* ]] && [ "$1" != . ] && [ "$1" != .. ] ; then
+			return 0
+		fi
 		case "$1" in
 			''|.|..|-*|*/*)
 				echo "$MDSC_CMD: $3: ❗ ASSERT: $2 must be a bare name -- one path segment of letters, digits, '.', '_' or '-', not '.'/'..', no leading '-', no '/': $1" >&2
 				return 1
-			;;
+				;;
 			*[!a-zA-Z0-9._-]*)
 				echo "$MDSC_CMD: $3: ❗ ASSERT: $2 contains a character outside the allowed set (letters, digits, '.', '_', '-'): $1" >&2
 				return 1
-			;;
+				;;
 		esac
 		return 0
 	}

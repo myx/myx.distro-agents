@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsCommonOptionsCommonOwnsAll(){
 	LC_ALL=C awk -v operationName="$1" -v optionText="$agentsCommonOptions" -f "$agentsLib/common/AgentsCommonOptionsOwned.awk" "$agentsLib/help/Help.DistroAgentsTools.help.md"
 }
-
 AgentsToolsCommonOptionsCommonOwns(){
 	[ -f "$agentsLib/help/Help.DistroAgentsTools.help.md" ] || return 1
 	if [ "${agentsCommonOwnsOp:-}" != "$1" ] ; then

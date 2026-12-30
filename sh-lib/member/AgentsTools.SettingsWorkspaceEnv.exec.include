@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+[ "${MDAT_SPAWN_SETTINGS_WORKSPACE%/}" = "${MMDAPP%/}" ] || agentsSpawnSettingsWorkspacePath="${MDAT_SPAWN_SETTINGS_WORKSPACE%/}"
+agentsSpawnSettingsWorkspaceDone=yes
+[ -z "$agentsSpawnSettingsWorkspacePath" ] || printf '%s\n' "$agentsSpawnSettingsWorkspacePath"
+return 0

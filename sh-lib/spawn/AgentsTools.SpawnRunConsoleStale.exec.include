@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+	echo "SETUP_STATUS=console-stale"
+	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $MMDAPP/DistroAgentsConsole.sh predates --cli-configured or MDAT_SPAWN_LAUNCH_MARKER, so a configured spawn cannot be started here, or its launch could not be told apart from a silent no-op. Spawn an internal agent instead, or regenerate it with: DistroAgentsTools.fn.sh --make-console-command" >&2
+	set +e ; return 1

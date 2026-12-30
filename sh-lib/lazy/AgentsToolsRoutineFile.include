@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+AgentsToolsRoutineFileFull(){
+	local routineMember routineDir routineFile routineFound=""
+	case "$1" in
+		*.routine) ;;
+		*) return 1 ;;
+	esac
+	while IFS=$'\t' read -r routineMember routineDir ; do
+		[ -n "$routineDir" ] || continue
+		for routineFile in "$routineDir"/*.routine.md ; do
+			case "${routineFile##*/}" in
+				"$1.md"|*".$1.md") [ -z "$routineFound" ] || return 1 ; routineFound="$routineFile" ;;
+			esac
+		done
+	done <<< "$( AgentsToolsTeamRegistryDirectoryText )"
+	[ -n "$routineFound" ] && [ -f "$routineFound" ] || return 1
+	printf '%s\n' "$routineFound"
+}
+AgentsToolsRoutineFile(){ AgentsToolsRoutineFileFull "$@"; }
+AgentsToolsRoutineFile "$@"

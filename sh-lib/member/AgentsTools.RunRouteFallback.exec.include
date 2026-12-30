@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+	routeSession="$( AgentsToolsFrontmatterKey "$routeRecord" parent-session-id )"
+	if AgentsToolsBareName "$routeSession" "the parent session" AgentsToolsRunRoute 2> /dev/null ; then
+		routeInitiator="$( AgentsToolsFrontmatterKey "$routeRecord" parent-member )"
+		routeExecutor="$( AgentsToolsRunRouteMember "$routeSession" )" || :
+		for routeOne in $( [ "$agentsRunRouteMemberFirst" = executor ] && printf '%s %s' "$routeExecutor" "$routeInitiator" || printf '%s %s' "$routeInitiator" "$routeExecutor" ) ; do
+			type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
+			AgentsToolsRunRouteAvailable "$routeSession" "$routeOne" "$routeRecord" || continue
+			printf '%s:%s\n' "$routeSession" "$routeOne"
+			return 0
+		done
+	fi
+	for routeOne in "$routeSession" "$( AgentsToolsFrontmatterKey "$routeRecord" session-id )" ; do
+		type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailable.decl.include"
+		AgentsToolsRunRouteAvailable "$routeOne" magic-coordinator "$routeRecord" || continue
+		printf '%s:magic-coordinator\n' "$routeOne"
+		return 0
+	done
+	AgentsToolsRunRouteDuty "$routeRecord" || printf 'human-owner\n'

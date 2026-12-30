@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	type AgentsToolsWorkDutyDispatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.decl.include"
+	{ printf 'Your first cycle starts here. Your scan file, %s, was taken for this start, and its first line gives the time. It is your current picture. The scan follows this text under a heading, whole unless the lines after it say where to read on. The file holds the same report. Work your duty as your start task says.' "$sandboxInput/input-scan.md" ; AgentsToolsWorkDutyDispatch "$sandboxInput/input-scan.md" ; } > "$sandboxRoot/.first-input.$MDAT_SPAWN_SESSION_ID.md" && export MDAT_HARNESS_RESTART_ARRIVAL_FILE="$sandboxRoot/.first-input.$MDAT_SPAWN_SESSION_ID.md"

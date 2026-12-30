@@ -1,40 +1,39 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsWaitRoundThrottle(){
-		case "$roundKind" in
-			tagged|scan|mentions|dms)
-				[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
-				roundTtl="${waitRoundTtl[$roundIndex]}"
-				[ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) roundTtl="$agentsWaitImmediateGap" ;; esac
-				case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
-				if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
+	case "$roundKind" in
+		tagged|scan|mentions|dms)
+			[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.SourceTtl.decl.include" ; AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
+			roundTtl="${waitRoundTtl[$roundIndex]}"
+			[ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) roundTtl="$agentsWaitImmediateGap" ;; esac
+			case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
+			if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
+				[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
+				continue
+			fi
+			;;
+	esac
+	if [ "$waitBackoff" = "true" ] ; then
+		case " $agentsWaitKindLocal " in
+			*" $roundKind "*) ;;
+			*)
+				if [ "$roundKind" = "slack" ] ; then
+					type AgentsToolsWaitRoundThrottleSlack > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundThrottleSlack.decl.include" || return $?
+					local throttleSlackRc=0
+					AgentsToolsWaitRoundThrottleSlack || throttleSlackRc=$?
+					[ "$throttleSlackRc" != "10" ] || continue
+					[ "$throttleSlackRc" = "0" ] || return "$throttleSlackRc"
+				fi
+				[ -n "$roundSlowGap" ] || { AgentsToolsMemberWaitCoreNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed" ; AgentsToolsMemberWaitCoreBackoffNapInto roundSlowGap "$roundNow" "${waitActivity%%$'\t'*}" ; }
+				if [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundSlowGap" ] \
+					&& { [ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) false ;; esac ; } ; then
 					[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
 					continue
 				fi
-			;;
-		esac
-		if [ "$waitBackoff" = "true" ] ; then
-			case " $agentsWaitKindLocal " in
-				*" $roundKind "*) ;;
-				*)
-					if [ "$roundKind" = "slack" ] ; then
-						type AgentsToolsWaitRoundThrottleSlack > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundThrottleSlack.decl.include" || return $?
-						local throttleSlackRc=0
-						AgentsToolsWaitRoundThrottleSlack || throttleSlackRc=$?
-						[ "$throttleSlackRc" != "10" ] || continue
-						[ "$throttleSlackRc" = "0" ] || return "$throttleSlackRc"
-					fi
-					[ -n "$roundSlowGap" ] || { AgentsToolsMemberWaitCoreNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed" ; AgentsToolsMemberWaitCoreBackoffNapInto roundSlowGap "$roundNow" "${waitActivity%%$'\t'*}" ; }
-					if [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundSlowGap" ] \
-						&& { [ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) false ;; esac ; } ; then
-						[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
-						continue
-					fi
 				;;
-			esac
-		fi
-		if [ "$roundKind" = "scan" ] && { [ "$waitOutcome" = "RECEIVED" ] || { [ "$waitRound" != "1" ] && [ -n "$waitDeadline" ] && [ "$roundNow" -lt "$waitDeadline" ] && [ $(( waitStart + SECONDS - waitSecs0 )) -ge "$waitDeadline" ] ; } ; } ; then
-			continue
-		fi
+		esac
+	fi
+	if [ "$roundKind" = "scan" ] && { [ "$waitOutcome" = "RECEIVED" ] || { [ "$waitRound" != "1" ] && [ -n "$waitDeadline" ] && [ "$roundNow" -lt "$waitDeadline" ] && [ $(( waitStart + SECONDS - waitSecs0 )) -ge "$waitDeadline" ] ; } ; } ; then
+		continue
+	fi
 }

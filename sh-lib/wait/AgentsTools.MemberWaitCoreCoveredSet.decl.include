@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsMemberWaitCoreCoveredSet(){
 	local coverMember="$1" coverList=""
 	shift
@@ -9,7 +8,7 @@ AgentsToolsMemberWaitCoreCoveredSet(){
 			type AgentsToolsMemberWaitCoreCoveredSetFull > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitCoreCoveredSetFull.decl.include" || return $?
 			AgentsToolsMemberWaitCoreCoveredSetFull "$coverMember" "$@"
 			return $?
-		;;
+			;;
 	esac
 	printf '%s
 ' "${coverList# }"

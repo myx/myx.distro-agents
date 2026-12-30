@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	if [[ "$spawnConsoleArms" != *' cli '* ]] ; then
+		echo "SETUP_STATUS=console-stale"
+		echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service $spawnCliService was asked for, but $MMDAPP/DistroAgentsConsole.sh carries no --cli arm, so the service could not be selected and this spawn would have run the console's own default while reporting success. Regenerate it with: DistroAgentsTools.fn.sh --make-console-command" >&2
+		set +e ; return 1
+	fi
+	spawnCliArgs=( --cli "$spawnCliService" )

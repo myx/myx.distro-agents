@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+	type AgentsToolsCleanupSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.decl.include"
+	AgentsToolsCleanupSweep apply || :
+	AgentsToolsSpawnDiskFreeRefused || { set +e ; return 1 ; }

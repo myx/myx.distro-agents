@@ -1,44 +1,13 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.CommsPrintback.decl.include -- the root-native printback channel kind of the root-harness epic, the driver of the `printback` service of the channel-id abstraction. The full contract -- the
-## channel-id form, the kind decision, the unaddressed-send target, the background notices
-## -- is in MAGIC.md section 18 (`printback`). Sourced by the one send path every session's message
-## takes, never run; functions only.
-##
-## The channel-id of a session's printback channel: `printback:<session>`. rc 1, nothing printed, for a name
-## the session store chooses no folder by, so a channel-id always names one session.
-AgentsToolsCommsPrintback(){ ## session
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
-	AgentsToolsSessionStorePathsToolsSessionChatDir "$1" > /dev/null 2>&1 || return 1
-	printf 'printback:%s' "$1"
-}
-
-## The session a `printback:<session>` channel-id names: its address. rc 1, nothing printed, for a value
-## that is no printback channel-id, or names no session.
-AgentsToolsCommsPrintbackSession(){ ## channel-id
-	local printbackSession=""
-	case "${1:-}" in
-		printback:*) printbackSession="${1#*:}" ;;
-		*) return 1 ;;
-	esac
-	AgentsToolsCommsPrintback "$printbackSession" > /dev/null 2>&1 || return 1
-	printf '%s' "$printbackSession"
-}
-
-## Whether a session's external side is its own printback channel: rc 0 it is, and nothing printed otherwise.
-## AN EXPLICIT KIND DECIDES FIRST: the session's folder holding a kind record (AgentsTools.RootHarnessKind.decl.include)
-## is the session's channel, `none` this one and `track`/`full` another, and no inference decides against it.
-## Where no kind was recorded, the mark F2.3 gave the root-harness session decides: its folder holds the token
-## the mint kept while no session thread is on record for it. Where a thread is, that Slack thread is the
-## kind in use, and the printback channel is the session's own beside it. A session with neither names no
-## channel.
-AgentsToolsCommsPrintbackSessionInUse(){ ## session
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsCommsPrintback(){ . "$agentsLib/lazy/AgentsToolsCommsPrintback.include" ; }
+AgentsToolsCommsPrintbackSession(){ . "$agentsLib/lazy/AgentsToolsCommsPrintbackSession.include" ; }
+AgentsToolsCommsPrintbackSessionInUse(){
 	local inUseDir="" inUseKind=""
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
 	inUseDir="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$1" )" || return 1
 	[ -d "$inUseDir" ] || return 1
-	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include"
+	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$agentsLib/chat/AgentsTools.RootHarnessKind.decl.include"
 	inUseKind="$( AgentsToolsRootHarnessKindRead "$1" 2> /dev/null )" || :
 	case "$inUseKind" in
 		none) return 0 ;;
@@ -48,25 +17,5 @@ AgentsToolsCommsPrintbackSessionInUse(){ ## session
 	[ ! -s "$inUseDir/session.thread" ] || return 1
 	return 0
 }
-
-## The tooling thread of a session whose external side is the tooling thread -- the `track` kind of a
-## root-harness session: `<channel>:<ts>`, the one event-track thread every participant's tracking posts
-## already go to (AgentsTools.EventTrackThread.decl.include), which receives the copies of the session's messages.
-## rc 1, nothing printed, for a session on another kind, or a `track` session that has no tooling thread
-## recorded yet. A tracking thread is never a session thread; here it is the session's external channel, and the
-## session still keeps no session thread of its own.
-AgentsToolsCommsPrintbackTrackThread(){
-	type AgentsToolsCommsPrintbackTrackThreadFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackTrackThread.Lazy.decl.include"
-	AgentsToolsCommsPrintbackTrackThreadFull "$@"
-}
-
-## A notice the spawn proxy emits about a run, recorded on the session's printback channel and NOT printed: the next foreground call surfaces it as one line of the digest below, so recording prints nothing.
-## <channel-id> is `printback:<session>`, <from> the member the notice is about, and the third word whom it is
-## told, where the notice names one. The body is read from the standard input: the notice's one filled line.
-## The block's origin is `notice`, its conversation the channel-id, its ts `-`; it is written by the session's
-## one chat writer (AgentsToolsSessionChatAppend), so the one chat file stays the record. rc 1, nothing
-## written, for a value that is no channel-id of a session this workspace keeps, or an empty body.
-AgentsToolsCommsPrintbackNoticeRecord(){
-	type AgentsToolsCommsPrintbackNoticeRecordFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCommsPrintbackNoticeRecord.Lazy.decl.include"
-	AgentsToolsCommsPrintbackNoticeRecordFull "$@"
-}
+AgentsToolsCommsPrintbackTrackThread(){ . "$agentsLib/lazy/AgentsToolsCommsPrintbackTrackThread.include" ; }
+AgentsToolsCommsPrintbackNoticeRecord(){ . "$agentsLib/lazy/AgentsToolsCommsPrintbackNoticeRecord.include" ; }

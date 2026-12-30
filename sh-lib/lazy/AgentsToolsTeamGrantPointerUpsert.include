@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+AgentsToolsTeamGrantPointerUpsertFull(){
+	local upsertFile upsertLock upsertWait=0 upsertRc=0
+	upsertFile="${HOME:-}/.agents/magic-team/permissions.registry"
+	mkdir -p "${upsertFile%/*}" || return 1
+	upsertLock="$upsertFile.lock"
+	until mkdir "$upsertLock" 2> /dev/null ; do
+		upsertWait=$(( upsertWait + 1 ))
+		[ "$upsertWait" -le 10 ] || return 1
+		sleep 1
+	done
+	if [ ! -f "$upsertFile" ] || ! grep -Fxq -- "${1%/}" "$upsertFile" ; then
+		printf '%s\n' "${1%/}" >> "$upsertFile" || upsertRc=1
+	fi
+	rmdir "$upsertLock" 2> /dev/null || :
+	return "$upsertRc"
+}
+AgentsToolsTeamGrantPointerUpsert(){ AgentsToolsTeamGrantPointerUpsertFull "$@"; }
+AgentsToolsTeamGrantPointerUpsert "$@"

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+	set -m
+	if [ -n "$outputFile" ] ; then
+		( trap '' HUP ; AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$sessionId" MDAT_SESSION_THREAD="$sessionThread" MDAT_CONVERSATION_THREADS="$conversationThreads" -- ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} ) <<< "$spawnContext" >> "$outputFile" 2>&1 4>&- &
+	else
+		( trap '' HUP ; AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$sessionId" MDAT_SESSION_THREAD="$sessionThread" MDAT_CONVERSATION_THREADS="$conversationThreads" -- ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} ) <<< "$spawnContext" >&2 4>&- &
+	fi
+	spawnPid=$!
+	set +m

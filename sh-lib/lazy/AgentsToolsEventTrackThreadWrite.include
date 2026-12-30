@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsEventTrackThreadWriteFull(){ ## session folder, thread
+	local threadTmp=""
+	## stderr first: a redirection that cannot be opened is reported before a later one applies.
+	mkdir -p "$1" 2> /dev/null && threadTmp="$( mktemp "$1/event-track.thread.XXXXXX" 2> /dev/null )" && printf '%s\n' "$2" 2> /dev/null > "$threadTmp" \
+	&& mv -f "$threadTmp" "$1/event-track.thread" 2> /dev/null && return 0
+	rm -f "$threadTmp" 2> /dev/null
+	echo "⚠️ WARNING: the event-track thread $2 of session ${1##*/} could not be recorded, so a later post of it may open another thread" >&2
+	return 1
+}
+
+AgentsToolsEventTrackThreadWrite(){ AgentsToolsEventTrackThreadWriteFull "$@" ; }
+AgentsToolsEventTrackThreadWrite "$@"

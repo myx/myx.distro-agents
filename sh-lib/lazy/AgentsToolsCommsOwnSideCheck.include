@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsCommsOwnSideCheckFull(){
+	AgentsToolsCommsSide "$1" && return 0
+	type AgentsToolsCommsOwnSideLine > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsOwnSideLine.decl.include"
+	echo "⛔ ERROR: $MDSC_CMD --$3: $( AgentsToolsCommsOwnSideLine "$1" "$2" "$3" )" >&2
+	return 1
+}
+AgentsToolsCommsOwnSideCheck(){ AgentsToolsCommsOwnSideCheckFull "$@"; }
+AgentsToolsCommsOwnSideCheck "$@"

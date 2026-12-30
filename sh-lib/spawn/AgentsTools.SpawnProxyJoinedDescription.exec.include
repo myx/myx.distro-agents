@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	joinChapterDir="" ; joinChapterNow="" ; joinChapterText="$callerName: ${spawnDescriptionKept:-$sessionCommentKept}"
+	AgentsToolsSessionStoreSessionFolderInto joinChapterDir "$MMDAPP" "$sessionId" || :
+	{ IFS= read -r joinChapterNow < "$joinChapterDir/chapter" ; } 2> /dev/null || joinChapterNow=""
+	if [ -z "$joinChapterNow" ] || grep -q -x -F -- "$joinChapterNow" "$joinChapterDir/chapter.join" 2> /dev/null ; then
+		{ { [ -d "$joinChapterDir" ] || mkdir -p "$joinChapterDir" ; } && printf '%s\n' "$joinChapterText" >> "$joinChapterDir/chapter.join" && printf '%s\n' "$joinChapterText" > "$joinChapterDir/chapter" ; } 2> /dev/null \
+			|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the chapter of $sessionId could not be written" >&2
+	fi

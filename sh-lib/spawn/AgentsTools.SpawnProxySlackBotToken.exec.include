@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+eventTrackSessionThread="${sessionThread:-none}"
+[ -n "$sessionJoined" ] || [ "$sessionThreadMode" != "event-track" ] || eventTrackSessionThread="-"
+eventTrackParent="-" ; eventTrackTracking="$sandboxName"
+[ -z "$parentSessionId" ] || eventTrackParent="${parentSessionId:0:8}"
+[ "$parentSessionId" != "$sessionId" ] || eventTrackParent="-"
+[ "$sandboxName" != "$sessionId" ] || eventTrackTracking="-"
+[ "$sandboxName" != "$MDAT_SPAWN_SESSION_ID" ] || eventTrackTracking="-"
+eventTrackStartedBy="-" ; eventTrackSessionId="-" ; eventTrackJoined="${sessionId:0:8}" ; eventTrackSessionThreadNow=""
+AgentsToolsEventTrackThreadOfInto eventTrackSessionThreadNow "$sessionId"
+if [ "$sessionId" = "$sessionOwnId" ] ; then
+	eventTrackStartedBy="$callerName" ; eventTrackSessionId="${sessionId:0:8}" ; eventTrackJoined="-"
+elif [ -n "$sessionOfCaller" ] && [ -z "$eventTrackSessionThreadNow" ] ; then
+	eventTrackStartedBy="${spawnStartedBy:-session ${parentSessionId:0:8}}" ; eventTrackSessionId="${sessionId:0:8}" ; eventTrackJoined="-"
+else
+	eventTrackSessionThread="-"
+fi
+type AgentsToolsSpawnProxyEventTrack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyEventTrack.decl.include"
+eventTrackSessionLink="-"
+case "$eventTrackSessionThread" in
+	?*:?*.?*)
+		eventTrackSessionLink="$(
+			AgentsToolsSpawnProxyEventTrackPostLink "$callerName" "$eventTrackSessionThread"
+		)" || eventTrackSessionLink=""
+		if [ -n "$eventTrackSessionLink" ] ; then eventTrackSessionThread="-" ; else eventTrackSessionLink="-" ; fi
+	;;
+esac
+eventTrackStartedAt=""
+type AgentsToolsSlackDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackDate.decl.include"
+eventTrackStartedAt="$( AgentsToolsSlackDate "$( date +%s )" date-time 2> /dev/null )" || eventTrackStartedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+eventTrackTaskFile="" ; eventTrackTask=""
+type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+if [ -n "$dispatchItemName" ] ; then
+	AgentsToolsBoardStatesItemInto eventTrackTaskFile "$dispatchItemName" || :
+elif [ -n "$trackedItemName" ] && [ -n "$trackedItemState" ] ; then
+	AgentsToolsBoardStatesItemInto eventTrackTaskFile "$trackedItemName" || :
+fi
+[ -z "$eventTrackTaskFile" ] || eventTrackTask="$( AgentsToolsTaskText "$eventTrackTaskFile" )"
+eventTrackMemberWorkspace="-" ; eventTrackPayingWorkspace="-"
+[ "${spawnMemberWorkspace%/}" = "${MMDAPP%/}" ] || eventTrackMemberWorkspace="$memberWorkspaceName"
+[ "${spawnPayingWorkspace%/}" = "${MMDAPP%/}" ] || eventTrackPayingWorkspace="$payingWorkspaceName"
+eventTrackRoutine="$routineSelector"
+[ -n "$eventTrackRoutine" ] || [ "$routineDefault" != "true" ] || eventTrackRoutine="default"
+eventTrackFields=( --kind start --session-id "$MDAT_SPAWN_SESSION_ID" \
+	--field what="$( AgentsToolsTaskTextLine "$spawnDescriptionKept" )" \
+	--field task-title="$( AgentsToolsTaskTextValue "$eventTrackTask" title )" --field task-item="$( AgentsToolsTaskTextValue "$eventTrackTask" item )" \
+	--field task-dispatch="$( AgentsToolsTaskTextValue "$eventTrackTask" dispatch )" --field task-text="$( AgentsToolsTaskTextValue "$eventTrackTask" text )" \
+	--field cli="$spawnCliResolved" --field runs="$spawnCliKind" --field tier="$spawnCliTier" --field wait="$waitMode" \
+	--field routine="$eventTrackRoutine" \
+	--field dispatch="$dispatchDocMode${dispatchItemName:+ $dispatchItemName}${trackedItemName:+ $trackedItemName}" \
+	--field resume="${resumeFrom:+native session $resumeFrom}${resumeContextFile:+kept harness context}" \
+	--field started-by="$eventTrackStartedBy" --field session-id="$eventTrackSessionId" --field joined-session="$eventTrackJoined" \
+	--field parent-spawn-id="$eventTrackParent" \
+	--field session-thread="$eventTrackSessionThread" --field session-thread-link="$eventTrackSessionLink" \
+	--field tracking-name="$eventTrackTracking" --field host="$spawnHostName" --field workspace="$executingWorkspaceName" \
+	--field member-workspace="$eventTrackMemberWorkspace" --field paying-workspace="$eventTrackPayingWorkspace" \
+	--field started-at="$eventTrackStartedAt" )
+
+	AgentsToolsEventTrackThreadPost "$callerName" "$sessionId" ${eventTrackFields[@]+"${eventTrackFields[@]}"} < /dev/null || eventTrackRc=$?
+	## The thread is kept even where the start post failed; the finish flag goes on this run's post.
+	eventTrackThread="$agentsEventTrackThread" ; eventTrackStart="$agentsEventTrackPost"
+	if [ "$eventTrackRc" = "1" ] && [ -n "$eventTrackThread" ] ; then
+		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track start post not posted into the session's thread $eventTrackThread $agentsEventTrackError" >&2
+	elif [ "$eventTrackRc" = "1" ] ; then
+		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track thread not opened $agentsEventTrackError" >&2
+	fi

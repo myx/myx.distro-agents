@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreSpawnedRecordsFull(){
+	local spawnedRecord
+	for spawnedRecord in "$MMDAPP"/.local/agents/spawned/*/*.spawn.md ; do
+		[ ! -e "$spawnedRecord" ] || printf '%s\n' "$spawnedRecord"
+	done | LC_ALL=C sort
+}
+AgentsToolsSessionStoreSpawnedRecords(){ AgentsToolsSessionStoreSpawnedRecordsFull "$@"; }
+AgentsToolsSessionStoreSpawnedRecords "$@"

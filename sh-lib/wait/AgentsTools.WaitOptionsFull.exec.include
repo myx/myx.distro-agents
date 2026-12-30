@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 local sourceSpec sourceTail sourceTtl sourceMode optionReadNow=""
 while [ $# -gt 0 ] ; do
 	case "$1" in
@@ -30,7 +29,7 @@ while [ $# -gt 0 ] ; do
 			[ -z "$sourceTtl" ] || waitTtls="$waitTtls$sourceSpec=$sourceTtl "
 			waitSources="$waitSources$sourceSpec "
 			shift 2
-		;;
+			;;
 		--wait-timeout)
 			if [ -z "${2:-}" ] ; then
 				echo "WAIT-RESULT: ERROR"
@@ -39,12 +38,12 @@ while [ $# -gt 0 ] ; do
 			fi
 			waitTimeout="$2"
 			shift 2
-		;;
+			;;
 		*)
 			type AgentsToolsWaitOptionsRest > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitOptionsRest.exec.include" || return $?
 			AgentsToolsWaitOptionsRest "$@"
 			return $?
-		;;
+			;;
 	esac
 done
 [ -z "$optionReadNow" ] || waitTimeout=0

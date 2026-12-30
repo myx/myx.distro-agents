@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+AgentsToolsEventTrackThreadHeldFull(){
+	local heldThread=""
+	[ -n "${1:-}" ] || return 0
+	[ ! -s "$1/event-track" ] || IFS= read -r heldThread < "$1/event-track" || :
+	[ -n "$heldThread" ] || [ ! -s "$1/event-track.thread" ] || IFS= read -r heldThread < "$1/event-track.thread" || :
+	printf '%s' "$heldThread"
+}
+AgentsToolsEventTrackThreadHeld(){ AgentsToolsEventTrackThreadHeldFull "$@" ; }
+AgentsToolsEventTrackThreadHeld "$@"

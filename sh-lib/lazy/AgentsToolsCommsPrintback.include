@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+AgentsToolsCommsPrintbackFull(){
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePathsToolsSessionChatDir "$1" > /dev/null 2>&1 || return 1
+	printf 'printback:%s' "$1"
+}
+AgentsToolsCommsPrintback(){ AgentsToolsCommsPrintbackFull "$@"; }
+AgentsToolsCommsPrintback "$@"

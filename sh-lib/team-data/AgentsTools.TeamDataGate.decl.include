@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-
-agentsTeamDataGateRestPath="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGateRest.decl.include"
-
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+agentsTeamDataGateRestPath="$agentsLib/team-data/AgentsTools.TeamDataGateRest.decl.include"
 agentsTeamDataGateOps="--intern-op-board-upsert-move-edit
 --intern-op-item-rename
 --intern-op-board-rename
@@ -30,7 +29,6 @@ agentsTeamDataGateOps="--intern-op-board-upsert-move-edit
 --intern-op-routine-lock-close
 --intern-op-routine-lock-release
 --intern-main-loop"
-
 AgentsToolsTeamDataGateMode(){
 	local modeValue="" modeSource="workspace"
 	if [ -n "${agentsWorkspaceModeKept:-}" ] && [ "${agentsWorkspaceModeKeptFor:-}" = "${MMDAPP:-}" ] ; then
@@ -43,37 +41,29 @@ AgentsToolsTeamDataGateMode(){
 		*)
 			modeSource="default" ; modeValue="${MDAT_WORKSPACE_MODE:-}"
 			case "$modeValue" in just-agents|rig-client|team-rig) ;; *) modeValue="just-agents" ;; esac
-		;;
+			;;
 	esac
 	agentsWorkspaceModeKept="$modeValue $modeSource" agentsWorkspaceModeKeptFor="${MMDAPP:-}"
 	printf '%s %s\n' "$modeValue" "$modeSource"
 }
-
 AgentsToolsTeamDataGateOpen(){
 	local openMode="" openSource=""
 	read -r openMode openSource <<< "$( AgentsToolsTeamDataGateMode )" || :
 	[ "$openMode" = "team-rig" ]
 }
-
-
-
 AgentsToolsTeamDataGateWrites(){
 	eval "case \"\$1\" in ${agentsTeamDataGateOps//$'\n'/|}) return 0 ;; esac"
 	return 1
 }
-
 AgentsToolsTeamDataGate(){
 	AgentsToolsTeamDataGateWrites "$1" || return 0
 	AgentsToolsTeamDataGateRefuse "$1"
 }
-
 AgentsToolsTeamDataGateActive(){
 	. "$agentsTeamDataGateRestPath" || return $?
 	AgentsToolsTeamDataGateActive "$@"
 }
-
 AgentsToolsTeamDataGateRefuse(){
 	. "$agentsTeamDataGateRestPath" || return $?
 	AgentsToolsTeamDataGateRefuse "$@"
 }
-

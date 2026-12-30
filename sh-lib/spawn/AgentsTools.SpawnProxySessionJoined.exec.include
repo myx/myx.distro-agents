@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+	AgentsToolsLocalLockTakeInto sessionThreadLock "session-thread-$sessionId" 60 || :
+	[ -n "$sessionThreadLock" ] || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the lock on the session thread of $sessionId could not be taken, so two members brought in at once may each open a thread" >&2
+	[ ! -s "$sessionThreadRecord" ] || IFS= read -r sessionThread < "$sessionThreadRecord" || sessionThread=""
+	[ -z "$sessionThread" ] || ! AgentsToolsEventTrackThreadIs "$sessionThread" "$sessionTrackChannel" || sessionThread=""
+	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
+	[ -n "$sessionThread" ] || sessionThread="$(
+		AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
+		awk -v wantSession="$sessionId" -v trackChannel="$sessionTrackChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSessionThread.awk" "$MMDAPP/.local/agents/spawned-sessions.registry"
+	)" || sessionThread=""

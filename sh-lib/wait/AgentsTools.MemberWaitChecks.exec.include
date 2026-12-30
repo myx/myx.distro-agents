@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"
 for checkSource in $waitSources ; do
 	checkKind="${checkSource%%:*}"
@@ -29,7 +28,7 @@ for checkSource in $waitSources ; do
 		board|inbox|inquiries|scan|checklist|tagged|dms|mentions|chat|process|ask)
 			type AgentsToolsWaitChecksKind > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitChecksKind.exec.include" || return $?
 			AgentsToolsWaitChecksKind || return $?
-		;;
+			;;
 	esac
 done
 return 0

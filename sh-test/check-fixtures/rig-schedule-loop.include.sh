@@ -114,7 +114,7 @@ rigLive(){ ## member, idle|working -- the run of that member's duty in the rig: 
 	liveSpawn="${liveRecord##*/}" ; liveSpawn="${liveSpawn%.spawn.md}"
 	## The real start of this duty ends a moment after its record says so, with a last milestone of its own; the run of the rig is made after that, or it is written over. A loaded machine takes minutes over it: the wait is bounded at ten.
 	liveLeft=3000
-	while [ "$liveLeft" -gt 0 ] && ! grep -q ' end$' "$rigStores/$liveSpawn/milestones" 2> /dev/null ; do sleep 0.2 ; liveLeft=$(( liveLeft - 1 )) ; done
+	while [ "$liveLeft" -gt 0 ] && grep -q '^status: spawn-started' "$liveRecord" && ! grep -q ' end$' "$rigStores/$liveSpawn/milestones" 2> /dev/null ; do sleep 0.2 ; liveLeft=$(( liveLeft - 1 )) ; done
 	## The item of a live duty is a running dispatch. The real start of this rig ends at once (no agent CLI), so the proxy put its dispatch item in processed as
 	## dispatch-failed. A run whose item is processed is ended by its session's control thread once SESSION_CONTROL_CLOSING_SECONDS have passed
 	## (AgentsTools.SessionControlRelease.decl.include), on the rig's own clock: a check that moves that clock hours ahead would lose every stand-in to that rule.
@@ -144,6 +144,11 @@ rigLive(){ ## member, idle|working -- the run of that member's duty in the rig: 
 	local liveStamp
 	liveStamp="$( . "$rigPackage/sh-lib/run/AgentsTools.RunProcesses.decl.include" > /dev/null 2>&1 ; AgentsToolsRunProcessStart "$rigLivePid" 2> /dev/null )"
 	LC_ALL=C sed -i.bak -e 's/^status: .*/status: spawn-started/' -e '/^resolved-at: /d' -e "s|^run-process: .*|run-process: $rigLivePid $liveStamp|" "$liveRecord" && rm -f "$liveRecord.bak"
+	if ! grep -q '^run-process: ' "$liveRecord" ; then
+		awk -v procLine="run-process: $rigLivePid $liveStamp" '{ print ; if ( index( $0, "status: " ) == 1 && !procAdded ) { print procLine ; procAdded=1 ; } }' "$liveRecord" > "$liveRecord.next" && mv -f "$liveRecord.next" "$liveRecord"
+	fi
+	LC_ALL=C grep -q -x -F -- "$liveRecord" "$rigSp/.started-records" 2> /dev/null || printf '%s\n' "$liveRecord" >> "$rigSp/.started-records"
+	rm -f "$rigWs/.local/agents/liveness/$liveSpawn"
 	printf '%s claude --verbose --session-id %s --agent %s the brief\n' "$!" "$liveSpawn" "$1" >> "$rigDir/ps.list"
 	disown "$!" 2> /dev/null || :
 	mkdir -p "$rigStores/$liveSpawn"

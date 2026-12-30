@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-
 AgentsToolsSessionPause(){
 	local pauseRun="${1:-}" pauseSession="${2:-}"
 	[ -n "${MMDAPP:-}" ] || return 1
@@ -13,11 +11,9 @@ AgentsToolsSessionPause(){
 	[ -z "$pauseSession" ] || [ "$pauseSession" = "$pauseRun" ] || [ ! -f "$( AgentsToolsSessionStorePathsSessionMarkerFile "$pauseSession" paused )" ] || return 0
 	return 1
 }
-
 AgentsToolsSessionPauseOwn(){
 	AgentsToolsSessionPause "${1:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}" "${2:-${MDAT_SESSION_ID:-}}"
 }
-
 AgentsToolsSessionPauseWait(){
 	while AgentsToolsSessionPauseOwn "${1:-}" "${2:-}" ; do sleep 5 ; done
 }

@@ -1,62 +1,36 @@
 #!/usr/bin/env bash
-
-## AgentsTools.Collect.decl.include -- brings a member's mail and Trello notifications into its inbox as notes (F4.2), read-only at the source.
-## Credentials reach one child's environment only. A processed note is never collected again; the pointer is the last UID without a gap. Functions only.
-
-## What AgentsToolsCollectOne and the collectors left: the line, the notes made, why it failed.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 agentsCollectLine="" agentsCollectNew=0 agentsCollectWhy="" agentsCollectAuth=""
-## Notes not yet committed; Defer=yes leaves the commit to the caller, so a pass is one commit.
 agentsCollectWritten=() agentsCollectDefer="no"
-
-## The value of a key of a source's state, nothing for a key it has none of.
-AgentsToolsCollect(){ ## kind, member, key
+AgentsToolsCollect(){
 	awk -v wantText="$3" '$1 == wantText { sub( /^[^ ]+ ?/, "" ) ; print ; exit ; }' "$MMDAPP/.local/agents/collect/$1.$2.state" 2> /dev/null || :
 }
-
-## Sets keys of a source's state: key, value, key, value ...; an empty value removes the key. Written whole, then renamed.
-AgentsToolsCollectStateSet(){
-	type AgentsToolsCollectStateSetFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectStateSet.Lazy.decl.include"
-	AgentsToolsCollectStateSetFull "$@"
-}
-
-## rc 0 configured, 4 not, 5 not ours to read here.
-AgentsToolsCollectConfigured(){ ## kind, member
+AgentsToolsCollectStateSet(){ . "$agentsLib/lazy/AgentsToolsCollectStateSet.include" ; }
+AgentsToolsCollectConfigured(){
 	local confKind="$1" confMember="$2" confA confB confC
-	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsSide.decl.include"
 	AgentsToolsCommsSide "$confMember" || return 5
 	case "$confKind" in
 		mail)
-			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
 			confA="$( AgentsToolsConfigOption "$confMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || :
 			confB="$( AgentsToolsConfigOption "$confMember" --select EMAIL_USER 2> /dev/null )" || :
 			confC="$( AgentsToolsConfigOption "$confMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || :
 			[ -n "$confA" ] && [ -n "$confB" ] && [ -n "$confC" ] || return 4
-		;;
+			;;
 		trello)
-			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
 			confA="$( AgentsToolsConfigOption "$confMember" --select TRELLO_KEY 2> /dev/null )" || :
 			confB="$( AgentsToolsConfigOption "$confMember" --select TRELLO_TOKEN 2> /dev/null )" || :
 			[ -n "$confA" ] && [ -n "$confB" ] || return 4
-		;;
+			;;
 		*) return 4 ;;
 	esac
 	return 0
 }
-
-## One commit for the notes written; a failure warns and leaves them written.
-AgentsToolsCollectCommit(){
-	type AgentsToolsCollectCommitFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectCommit.Lazy.decl.include"
-	AgentsToolsCollectCommitFull "$@"
-}
-
-## The ids a member's notes carry, incoming and processed: UIDs for mail, notification ids for trello.
-AgentsToolsCollectKnown(){
-	type AgentsToolsCollectKnownFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.AgentsToolsCollectKnown.Lazy.decl.include"
-	AgentsToolsCollectKnownFull "$@"
-}
-
-## One source if due, under its lock. rc 0 collected, fresh or busy; 3 failed; 4 not configured; 5 not ours.
-AgentsToolsCollectOne(){ ## kind, member, force (yes|no), since (dd-Mon-yyyy, or empty), configured (yes: the caller has just checked)
+AgentsToolsCollectCommit(){ . "$agentsLib/lazy/AgentsToolsCollectCommit.include" ; }
+AgentsToolsCollectKnown(){ . "$agentsLib/lazy/AgentsToolsCollectKnown.include" ; }
+AgentsToolsCollectOne(){
 	local oneKind="$1" oneMember="$2" oneForce="${3:-no}" oneSince="${4:-}" oneKnown="${5:-no}" oneSource oneConfRc=0 oneTtl oneChecked oneTried oneLast oneRetryAt oneWait oneNow oneLockPath oneRc=0 onePrevAuth onePrevWait onePrevResult
 	oneSource="$oneKind:$oneMember"
 	agentsCollectLine="" ; agentsCollectNew=0 ; agentsCollectWhy="" ; agentsCollectAuth=""
@@ -65,72 +39,5 @@ AgentsToolsCollectOne(){ ## kind, member, force (yes|no), since (dd-Mon-yyyy, or
 		4) agentsCollectLine="collect: $oneSource: not configured" ; return 4 ;;
 		5) agentsCollectLine="collect: $oneSource: skipped -- the $oneKind of a client-* member is the other organisation's, read on its own side" ; return 5 ;;
 	esac
-	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
-	if ! AgentsToolsLocalLockTakeInto oneLockPath "collect.$oneKind.$oneMember" "${MDAT_COLLECT_LOCK_TRIES:-20}" "the collection of $oneSource" ; then
-		agentsCollectLine="collect: $oneSource: busy -- another collection holds it"
-		return 0
-	fi
-	type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include"
-	oneTtl="$( AgentsToolsSourceTtlOf "$oneKind:$oneMember" )"
-	oneChecked="$( AgentsToolsCollect "$oneKind" "$oneMember" checked-at )"
-	case "$oneChecked" in ''|*[!0-9]*) oneChecked=0 ;; esac
-	oneTried="$( AgentsToolsCollect "$oneKind" "$oneMember" tried-at )"
-	case "$oneTried" in ''|*[!0-9]*) oneTried=0 ;; esac
-	oneNow="$( date +%s )"
-	if [ "$oneForce" != "yes" ] ; then
-		oneLast=$oneChecked ; [ "$oneTried" -gt "$oneLast" ] && oneLast=$oneTried
-		if [ "$oneTtl" -gt 0 ] && [ $(( oneNow - oneLast )) -lt "$oneTtl" ] ; then
-			agentsCollectLine="collect: $oneSource: fresh (checked $(( oneNow - oneLast ))s ago, ttl ${oneTtl}s)"
-			AgentsToolsLocalLockGive "$oneLockPath"
-			return 0
-		fi
-		oneRetryAt="$( AgentsToolsCollect "$oneKind" "$oneMember" retry-at )"
-		case "$oneRetryAt" in ''|*[!0-9]*) ;; *)
-			if [ "$oneNow" -lt "$oneRetryAt" ] ; then
-				agentsCollectLine="collect: $oneSource: fresh (credential refused, next try in $(( oneRetryAt - oneNow ))s)"
-				AgentsToolsLocalLockGive "$oneLockPath"
-				return 0
-			fi ;;
-		 esac
-	fi
-	case "$oneKind" in
-		mail)
-			type AgentsToolsCollectMail > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectMail.decl.include"
-			AgentsToolsCollectMail "$oneMember" "$oneSince" || oneRc=$?
-		;;
-		trello)
-			type AgentsToolsCollectTrello > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectTrello.decl.include"
-			AgentsToolsCollectTrello "$oneMember" || oneRc=$?
-		;;
-		*) agentsCollectWhy="no such kind of source" ; oneRc=1 ;;
-	esac
-	[ "$agentsCollectDefer" = "yes" ] || AgentsToolsCollectCommit "source collection of $oneSource" no
-	if [ "$oneRc" -ne 0 ] ; then
-		if [ "$agentsCollectAuth" = "bad" ] ; then
-			onePrevAuth="$( AgentsToolsCollect "$oneKind" "$oneMember" auth )"
-			onePrevWait="$( AgentsToolsCollect "$oneKind" "$oneMember" wait )"
-			onePrevResult="$( AgentsToolsCollect "$oneKind" "$oneMember" result )"
-			oneWait=600
-			if [ "$onePrevAuth" = "bad" ] ; then
-				case "$onePrevWait" in ''|*[!0-9]*) ;; *) oneWait=$(( onePrevWait * 2 )) ;; esac
-				[ "$oneWait" -le 21600 ] || oneWait=21600
-			fi
-			oneRetryAt=$(( $( date +%s ) + oneWait ))
-			AgentsToolsCollectStateSet "$oneKind" "$oneMember" checked-at "$oneChecked" tried-at "$( date +%s )" result failed why "$agentsCollectWhy" failed-at "$( date +%s )" auth bad wait "$oneWait" retry-at "$oneRetryAt" || :
-			if [ "$onePrevAuth" = "bad" ] && [ "$onePrevResult" = "failed" ] ; then
-				agentsCollectLine="collect: $oneSource: fresh (credential still refused, next try in ${oneWait}s)"
-				AgentsToolsLocalLockGive "$oneLockPath"
-				return 0
-			fi
-		else
-			AgentsToolsCollectStateSet "$oneKind" "$oneMember" checked-at "$oneChecked" tried-at "$( date +%s )" result failed why "$agentsCollectWhy" failed-at "$( date +%s )" || :
-		fi
-		agentsCollectLine="collect: $oneSource: failed -- $agentsCollectWhy"
-		AgentsToolsLocalLockGive "$oneLockPath"
-		return 3
-	fi
-	AgentsToolsCollectStateSet "$oneKind" "$oneMember" checked-at "$( date +%s )" tried-at "$( date +%s )" result ok why "" failed-at "" auth "" wait "" retry-at "" || :
-	agentsCollectLine="collect: $oneSource: $agentsCollectNew new"
-	AgentsToolsLocalLockGive "$oneLockPath"
-	return 0
+	. "$agentsLib/comms/AgentsTools.CollectOneBody.exec.include"
 }

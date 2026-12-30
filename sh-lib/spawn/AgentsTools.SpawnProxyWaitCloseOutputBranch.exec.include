@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+	AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$sessionId" MDAT_SESSION_THREAD="$sessionThread" MDAT_CONVERSATION_THREADS="$conversationThreads" -- ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} <<< "$spawnContext" >> "$outputFile" 2>&1 4>&- &
+	spawnPid=$!

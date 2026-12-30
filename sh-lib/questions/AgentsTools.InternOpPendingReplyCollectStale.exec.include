@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+	while IFS= read -r collectFile ; do collectFiles+=( "$collectFile" ) ; done \
+		< <( AgentsToolsPendingPathsKeys files "collect: ended" )
+	collectStaleMinutes="${MDAT_PENDING_COLLECT_STALE_MINUTES:-120}" ; collectStaleMax="${MDAT_PENDING_COLLECT_STALE_MAX:-40}"
+	case "$collectStaleMinutes" in ''|*[!0-9]*) collectStaleMinutes=120 ;; esac
+	case "$collectStaleMax" in ''|*[!0-9]*) collectStaleMax=40 ;; esac
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	while IFS= read -r collectFile ; do collectFiles+=( "$collectFile" ) ; done < <(
+		AgentsToolsPendingPathsKeys files "status: reply-pending" \
+			| while IFS= read -r collectFile ; do
+				grep -q -x -F "collect: ended" "$collectFile" && continue
+				LC_ALL=C awk -v itemFile="$collectFile" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, "question-ts: " ) == 1 { split( substr( $0, 14 ), partList, "." ) ; print partList[1] "\t" itemFile ; exit ; }' "$collectFile" 2> /dev/null
+			done \
+			| LC_ALL=C awk -F '\t' -v cutoffEpoch="$(( $( date +%s ) - collectStaleMinutes * 60 ))" '$1 ~ /^[0-9]+$/ && $1 + 0 <= cutoffEpoch + 0' \
+			| while IFS=$'\t' read -r collectTs collectFile ; do
+				AgentsToolsFileMtime collectAt "$collectFile" || collectAt="$collectTs"
+				printf '%s\t%s\n' "$collectAt" "$collectFile"
+			done \
+			| LC_ALL=C sort -n | head -n "$collectStaleMax" | cut -f2- )
+	collectTyped=1

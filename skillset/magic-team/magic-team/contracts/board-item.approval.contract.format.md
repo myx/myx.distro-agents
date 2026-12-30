@@ -39,6 +39,7 @@ A live negotiation for the human-owner's go or no-go on another item.
 | `owner` | required | either | `owner-name` | The current assignee. Filled by the board writer with the acting member where none is given; a create that has neither is refused. A non-acting owner, the human-owner or an external contact, has its inbox content in `magic-coordinator`'s inbox. |
 | `author` | optional | member | `member` | The creating author, where it differs from `from`. |
 | `blocked-by` | optional | member | `item-names` | Items gating this one. |
+| `blocked-on` | optional | member | `text` | What the item waits on, in plain words. The waiting-replies registry includes the item while this key stands. |
 | `spawns` | optional | member | `item-names` | Items spawned from this one. |
 | `spawned-by` | optional | member | `item-names` | The item this one was spawned from. |
 | `supersedes` | optional | member | `item-names` | Items this one replaces. |

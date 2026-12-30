@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+	startedByMember="" ; startedByRoutine="" ; startedRecords=()
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
+	type AgentsToolsRoutineRootHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.decl.include" || return 1
+	if AgentsToolsSessionStoreSessionRunRecordInto startedRecord "$CLAUDE_CODE_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" ; then
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include" || return 1
+		startedByMember="$( AgentsToolsFrontmatterKey "$startedRecord" owner )" || :
+		spawnForMember="$( AgentsToolsFrontmatterKey "$startedRecord" for-member )" || :
+		AgentsToolsRoutineRootHarnessInto startedByRoutine "$CLAUDE_CODE_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" || startedByRoutine=""
+		startedByRoutine="${startedByRoutine%.routine.md}" ; startedByRoutine="${startedByRoutine#*.}"
+	else
+		type AgentsToolsSessionStoreSessionFolderFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStoreSessionFolderFilesInto.decl.include"
+		AgentsToolsSessionStoreSessionFolderFilesInto startedRecords "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" "$CLAUDE_CODE_SESSION_ID" .checklist.md
+		startedByMember="${startedRecords[0]:-}" ; startedByMember="${startedByMember##*/}" ; startedByMember="${startedByMember%.checklist.md}"
+	fi
+	[ -z "$startedByMember" ] || spawnStartedBy="$startedByMember, ${startedByRoutine:-root harness}"

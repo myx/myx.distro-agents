@@ -264,6 +264,22 @@ rigAssert "the level shows the row that goes up, and nothing more"   "$( rigVal 
 rigAssert "the left pane says that nothing waits"                    "[$( rigVal line1 )]" "[Nothing waits for an answer.]"
 rigAssert "on the section at the root the pane says the same"        "[$( rigVal rootLine1 )]" "[Nothing waits for an answer.]"
 
+echo "-- no open ask, and a folder below that holds something --"
+rigCase below no.asks rows
+printf '2\n' > "$MANAGER_SCREEN_RIG/rows.--manager-request-list --count"
+rigScript <<'RIGSCRIPT'
+size 120 40
+root pending
+turn 1
+wait count 60
+keys ENTER
+wait list 30
+turn
+cells line1 2 1 83
+cells line2 3 1 83
+RIGSCRIPT
+rigAssert "the left pane says that no question waits, and what waits in the folder" "[$( rigVal line1 )] [$( rigVal line2 )]" "[No question waits for an answer.] [Requests: 2]"
+
 echo "-- a read of the asks that fails --"
 rigCase fail three.asks rows rows fail rows
 rigScript <<'RIGSCRIPT'

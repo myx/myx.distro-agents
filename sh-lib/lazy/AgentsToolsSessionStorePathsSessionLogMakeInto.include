@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStorePathsSessionLogMakeIntoFull(){
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	mkdir -p "$MMDAPP/$agentsSessionStoreLeaf/$2" || return 1
+	printf -v "$1" '%s/%s/%s/session.log' "$MMDAPP" "$agentsSessionStoreLeaf" "$2"
+}
+AgentsToolsSessionStorePathsSessionLogMakeInto(){ AgentsToolsSessionStorePathsSessionLogMakeIntoFull "$@"; }
+AgentsToolsSessionStorePathsSessionLogMakeInto "$@"

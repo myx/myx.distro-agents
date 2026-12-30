@@ -38,7 +38,7 @@ def writeJson(fileName, fileData):
 def startService(guestSeconds="600", **extraSettings):
     serviceProcess = subprocess.Popen(
         [sys.executable, os.path.join(codeFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", os.path.join(codeFolder, "rig-portal-commands.list"),
-         "--state-root", scratchPath("state"), "--model-program", scratchPath("model.sh"), "--tool-program", scratchPath("tool.sh"), "--sign-in", "word=" + scratchPath("sign-in.sh"),
+         "--state-root", scratchPath("state"), "--model-program", scratchPath("model.sh"), "--tool-program", scratchPath("tool.sh"), "--sign-in", "word=" + scratchPath("sign-in.sh"), "--console-program", scratchPath("sign-in.sh"),
          "--allow-origin", "https://rig.example", "--runner-program", scratchPath("runner.sh")],
         stdout=subprocess.PIPE, stderr=open(scratchPath("service.err"), "a"), text=True, env=dict(os.environ, MDAT_RIG_PORTAL_GUEST_SECONDS=guestSeconds, **extraSettings))
     return serviceProcess, int(serviceProcess.stdout.readline().split()[1])
@@ -764,6 +764,84 @@ try:
     check("a look begins in the first role of the person, and its end gives the own one back", [noticeData["arguments"]["user"]["role"] for noticeData in kayClient.readNotices(1) if noticeData["command"] == "notify-user"], ["product:p1", "role:late"])
     writeJson("look.refused", {})
     check("one that nobody may look at is refused with the reason", errorOf(ivyClient.ask("look-at", {"person": "boss"}))[2], "no such person")
+
+    print("-- 14. the waiting requests at a console of this host --")
+    def askConsole(accountName, *consoleWords):
+        consoleRun = subprocess.run([sys.executable, os.path.join(codeFolder, "AgentsRigPortalConsole.py"), scratchPath("state"), accountName, *consoleWords], capture_output=True, text=True, timeout=60)
+        return consoleRun.returncode, consoleRun.stdout, consoleRun.stderr.strip()
+
+    def consoleRows(accountName, kindName):
+        rowList = [[json.loads('"%s"' % rowField) for rowField in rowLine.split("\t")[1:]] for rowLine in askConsole(accountName, "list")[1].splitlines()]
+        return [dict(zip(("id", "kind", "name", "note", "text", "since", "action", "state", "answer", "mine", "arguments"), rowFields)) for rowFields in rowList if rowFields[1] == kindName]
+
+    writeParts(dim="shown", oil="shown")
+    writeJson("person-gus.json", gusData)
+    serviceProcess.kill()
+    serviceProcess.wait()
+    with open(scratchPath("state/access-requests.json"), encoding="utf-8") as requestStream:
+        accessRows = json.load(requestStream)
+    accessRows["g0@example.org"]["note"] = "I mend\nthe \"lamps\"\tand \x1b’more"
+    writeJson("state/access-requests.json", accessRows)
+    writeJson("state/feature-requests.json", {})
+    serviceProcess, portNumber = startService()
+    signIn(portNumber, "gus")[0].ask("feature-request", {"feature": "oil", "note": "For the hall"})
+    ivyClient, bossClient = [signIn(portNumber, personWord)[0] for personWord in ("ivy", "boss")]
+    ivyClient.ask("person-drop", {"id": "p7"})
+    check("an admin gets the three kinds, each as the Hub shows it", ([rowData for rowData in consoleRows("kay", "access") if rowData["name"] == "g0@example.org"][0]["text"], [[rowData[fieldName] for fieldName in ("name", "note", "text")] for rowData in consoleRows("kay", "feature-request")],
+          [[rowData[fieldName] for fieldName in ("name", "note", "action", "state", "answer", "mine", "arguments")] for rowData in consoleRows("kay", "person-request") if rowData["name"] == "p7"]),
+          ("I mend\nthe \"lamps\"\tand ’more", [["Gus", "Oil", "For the hall"]], [["p7", "ivy", "person-drop", "open", "", "", '{"id": "p7"}']]))
+    check("one for a feature names the person and the keyword that gives it", json.loads(consoleRows("kay", "feature-request")[0]["arguments"]), {"id": "gus", "keyword": "feature:oil"})
+    check("who asked sees that it is the own one, and the own answer", [[rowData["mine"], rowData["answer"]] for rowData in consoleRows("ivy", "person-request") if rowData["name"] == "p7"], [["yes", "yes"]])
+    check("below tier-admin nothing is told, nor to an account that names nobody", [askConsole(accountName, "list")[:2] + (askConsole(accountName, "list")[2] != "",) for accountName in ("dan", "nobody")], [(1, "", True)] * 2)
+    check("the reason is said", askConsole("dan", "list")[2], "this needs tier-admin")
+    requestName = [rowData["id"] for rowData in consoleRows("kay", "person-request") if rowData["name"] == "p7"][0]
+    check("an answer that is none, a request that is not there and one of another kind are refused", [askConsole("kay", "answer", *answerWords)[::2] for answerWords in ((requestName, "maybe"), ("person-request:0", "yes"), (consoleRows("kay", "feature-request")[0]["id"], "yes"))],
+          [(1, "the answer is yes or no"), (1, "no such request"), (1, "it is dismissed, or done where the people are")])
+    ivyClient.readNotices(1)
+    check("an answer given here counts as that person’s", (askConsole("kay", "answer", requestName, "no")[0], lastInput()["answers"], lastInput()["actor"]), (0, "ivy=yes kay=no", {"account": "kay", "role": ""}))
+    check("one that still waits for others is said to wait", askConsole("kay", "answer", requestName, "no")[1], "waits\topen\n")
+    check("nobody but the asker takes it back", askConsole("kay", "drop", requestName)[::2], (1, "no such request"))
+    openMoment, callCount, answerFrames = time.time(), len(toolCalls()), []
+    answerThreads = [threading.Thread(target=answerWay) for answerWay in (lambda: answerFrames.append(bossClient.ask("person-request-answer", {"request": requestName, "answer": "yes"})["command"] == "command-done"), lambda: answerFrames.append(askConsole("boss", "answer", requestName, "yes")[0] == 0))]
+    for answerThread in answerThreads:
+        answerThread.start()
+    for answerThread in answerThreads:
+        answerThread.join()
+    check("a window and a console that answer at the same moment do it once", (sorted(answerFrames), len(toolCalls()) - callCount), ([False, True], 1))
+    check("the open window of the asker is told", [rowData["state"] for noticeData in ivyClient.readNotices(4) if noticeData["command"] == "notify-inbox" for rowData in noticeData["arguments"]["inbox"] if rowData.get("name") == "p7"][-1:], ["agreed"])
+    check("and the asker forgets it here", (askConsole("ivy", "drop", requestName)[:2], [rowData for rowData in consoleRows("ivy", "person-request") if rowData["name"] == "p7"]), ((0, "done\n"), []))
+    accessName = [rowData["id"] for rowData in consoleRows("kay", "access") if rowData["name"] == "g0@example.org"][0]
+    check("a request for access is dismissed by its row, under the name of who did it", (askConsole("kay", "drop", accessName)[:2], lastInput()["person"]["account"], lastInput()["arguments"], accessName in [rowData["id"] for rowData in consoleRows("kay", "access")]),
+          ((0, "done\n"), "kay", {"address": "g0@example.org"}, False))
+    check("and so is one for a feature", (askConsole("ivy", "drop", consoleRows("ivy", "feature-request")[0]["id"])[:2], toldOf("feature-request-drop")[-1], consoleRows("ivy", "feature-request")), ((0, "done\n"), {"id": "gus", "keyword": "feature:oil"}, []))
+
+    def sendLine(lineText):
+        startFolder = os.getcwd()
+        os.chdir(scratchPath("state"))
+        with socket.socket(socket.AF_UNIX) as consoleSocket:
+            consoleSocket.settimeout(20)
+            consoleSocket.connect("console.sock")
+            os.chdir(startFolder)
+            consoleSocket.sendall(lineText.encode("utf-8") + b"\n")
+            return json.loads(consoleSocket.makefile().readline())
+
+    callCount = len(toolCalls())
+    check("nothing else is served there, and what is no frame is refused", [sendLine(lineText)["arguments"].get("detail") for lineText in ('{"account":"boss","sequence":1,"command":"person-save","arguments":{"id":"","name":"boss=yes"}}', "[]", "no frame")] + [len(toolCalls()) - callCount],
+          ["the command is not served"] + ["a frame of a console names its account and a command"] * 2 + [0])
+    check("only the account of the service opens the socket", oct(os.stat(scratchPath("state/console.sock")).st_mode & 0o777), "0o600")
+    ivyClient.readNotices(1)
+    writeJson("model.json", dict(modelData, addresses=[{"address": "g1@example.org"}]))
+    ivyClient.readNotices(8)
+    check("an address that a contact holds now stands there no more", "g1@example.org" in [rowData["name"] for rowData in consoleRows("kay", "access")], False)
+    secondRun = subprocess.run([sys.executable, os.path.join(codeFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:%d" % portNumber, "--path", "/api", "--commands", os.path.join(codeFolder, "rig-portal-commands.list"), "--state-root", scratchPath("state"),
+                                "--model-program", scratchPath("model.sh"), "--tool-program", scratchPath("tool.sh"), "--console-program", scratchPath("sign-in.sh")], capture_output=True, text=True, timeout=60)
+    check("a second start on the same port ends, and takes nothing from the one that runs", (secondRun.returncode != 0, askConsole("kay", "list")[0]), (True, 0))
+    serviceProcess.kill()
+    serviceProcess.wait()
+    writeJson("model.json", dict(modelData, addresses=[{"address": "g1@example.org"}, {"address": "g2@example.org"}]))
+    check("with no service it says so", askConsole("kay", "list"), (1, "", "the service of the Hub does not run on this host, or it is an older one: start it again"))
+    serviceProcess, portNumber = startService()
+    check("and the next start takes the place over, with no window open too: what a contact holds stands there no more", [rowName in [rowData["name"] for rowData in consoleRows("kay", "access")] for rowName in ("g1@example.org", "g2@example.org", "g3@example.org")], [False, False, True])
 finally:
     serviceProcess.kill()
 

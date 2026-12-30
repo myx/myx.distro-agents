@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-
 local formatOut formatRc hoistOperation hoistPairs hoistRest
 if [ "${1:-}" = "--help-syntax" ] ; then
 	type AgentsContextFrontTableHelp > /dev/null 2>&1 || . "$agentsLib/harness/AgentsContext.FrontTable.Help.decl.include"
 	AgentsContextFrontTableHelpToolsFrontSyntax "$MDSC_CMD" "${2:-}" || frontRc=$?
 	frontDone=yes ; return 0
 fi
-
 if [ "${1:-}" = "--mdat-output-format" ] ; then
 	case "${2:-}" in
 		json) shift 2 ;;
@@ -21,10 +18,9 @@ if [ "${1:-}" = "--mdat-output-format" ] ; then
 			formatOut="$( "$MDSC_CMD" "$@" )" || formatRc=$?
 			printf '{"operation":"%s","status":%s,"result":"%s"}\n' "$1" "$formatRc" "$( printf '%s' "$formatOut" | LC_ALL=C awk -f "$agentsLib/mcp/AgentsMcpJsonEscape.awk" )"
 			frontDone=yes ; frontRc="$formatRc" ; return 0
-		;;
+			;;
 	esac
 fi
-
 case "${agentsCommonFronted:-}:$1: ${*:3} " in
 	:--client-operation-run:*) ;;
 	:*:*" --team-member "*)
@@ -38,14 +34,12 @@ case "${agentsCommonFronted:-}:$1: ${*:3} " in
 			esac
 		done
 		set -- "$hoistOperation" ${hoistPairs[@]+"${hoistPairs[@]}"} ${hoistRest[@]+"${hoistRest[@]}"}
-	;;
+		;;
 esac
-
 if [ -z "${agentsCommonFronted:-}" ] ; then
 	type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.CommonOptions.decl.include"
 	AgentsToolsCommonOptionsCommonRun "$MDSC_CMD" "$MDSC_CMD.fn.sh" "$@" || frontRc=$?
 	if [ "$frontRc" != 9 ] ; then frontDone=yes ; return 0 ; fi
 	frontRc=0
 fi
-
 . "$agentsLib/harness/AgentsContext.FrontDoorPost.exec.include"

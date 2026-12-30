@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	conversationNote="A bare Wait watches these beside your session thread. Answer there, in that thread."
+	[ ! -f "$sandboxInput/conversation.md" ] || conversationNote="$conversationNote Their recent history: $sandboxInput/conversation.md -- read it first."
+	spawnContext+=$'\n\n## The conversation you continue'
+	for conversationLine in $conversationThreads ; do
+		spawnContext+=$'\n'"conversation_thread_ts: $conversationLine"
+	done
+	spawnContext+=$'\n\n'"$conversationNote"

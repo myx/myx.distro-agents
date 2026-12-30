@@ -1,15 +1,10 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 export PYTHONDONTWRITEBYTECODE=1
-
-[ -z "${MDSC_DETAIL:-}" ] || echo "> $MDSC_CMD $@" >&2
 set -e
-
 type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 AgentsToolsMemberWorkspaceRoot MDAT_SKILLSET_ROOT "${MMDAPP:-}"
 export MDAT_SKILLSET_ROOT
-
 if [ "${1:-}" != "--agents-config-option" ] ; then
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataRoot.decl.include"

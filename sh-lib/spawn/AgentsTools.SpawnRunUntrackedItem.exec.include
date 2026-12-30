@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+		AgentsToolsBoardStatesItemInto untrackedPath "${untrackedName%.md}" || continue
+		echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: this brief names the board item ${untrackedName%.md} and this spawn tracks no item -- pass $agentsSpawnTrackedItemOption ${untrackedName%.md} to say which item the run works on" >&2
+		break

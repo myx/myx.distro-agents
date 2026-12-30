@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+
+
+AgentsToolsLivenessOfFull(){ ## spawn id, its record file (may be empty)
+	local liveId="${1:-}" liveRecord="${2:-}" liveFile liveWord="" liveAt="" liveAge liveTtl liveNow liveHost liveNamed liveTemp
+	case "$liveId" in ''|-|*/*|.|..) printf 'unknown\n' ; return 2 ;; esac
+	type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
+	liveTtl="${AGENTS_LIVENESS_TTL:-30}"
+	case "$liveTtl" in ''|*[!0-9]*) liveTtl=30 ;; esac
+	liveNow="$( date +%s )"
+	liveFile="${MMDAPP:-/nonexistent}/.local/agents/liveness/$liveId"
+	if [ -f "$liveFile" ] ; then
+		read -r liveWord liveAt < "$liveFile" || :
+		case "$liveAt" in ''|*[!0-9]*) liveWord="" ;; esac
+		case "$liveWord" in
+			alive|gone)
+				liveAge=$(( liveNow - liveAt ))
+				if [ "$liveAge" -ge 0 ] && [ "$liveAge" -lt "$liveTtl" ] ; then printf '%s\n' "$liveWord" ; return 0 ; fi
+			;;
+		esac
+	fi
+	if AgentsToolsSpawnRuns "$liveId" "$liveRecord" ; then
+		liveWord=alive
+	else
+		[ -n "$liveRecord" ] && [ -f "$liveRecord" ] || liveRecord="$( AgentsToolsRunRecords "$liveId" )"
+		liveHost="$( hostname -s 2> /dev/null )" || :
+		[ -n "$liveHost" ] || liveHost="unknown"
+		liveNamed=""
+		[ -z "$liveRecord" ] || liveNamed="$( MDAT_LIVE_HOST="$liveHost" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsRunRecordLiveNamed.awk" "$liveRecord" 2> /dev/null )" || liveNamed=""
+		[ "$liveNamed" = named ] || { printf 'unknown\n' ; return 2 ; }
+		liveWord=gone
+	fi
+	if mkdir -p "${liveFile%/*}" 2> /dev/null && liveTemp="$( mktemp "$liveFile.XXXXXX" 2> /dev/null )" ; then
+		printf '%s %s\n' "$liveWord" "$liveNow" > "$liveTemp" && mv -f "$liveTemp" "$liveFile" || rm -f "$liveTemp"
+	fi
+	printf '%s\n' "$liveWord"
+	return 0
+}
+
+AgentsToolsLivenessOf(){ AgentsToolsLivenessOfFull "$@"; }
+AgentsToolsLivenessOf "$@"

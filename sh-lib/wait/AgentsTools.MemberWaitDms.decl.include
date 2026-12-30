@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 agentsWaitDmsRosterSeconds=300
-
-
 AgentsToolsMemberWaitDms(){
 	local probeQuickKey probeQuickOut probeWhat probeNewestText probeHeadTs
 	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeKey="" probePointer="" probeRoster="" probeRosterFile="" probeLine probeConv probeKind probeIdentity probeParty probeIdentArg
@@ -26,16 +23,16 @@ AgentsToolsMemberWaitDms(){
 		client-*)
 			type AgentsToolsMemberWaitDmsClient > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitDmsClient.decl.include" || return $?
 			AgentsToolsMemberWaitDmsClient || return $?
-		;;
+			;;
 		*)
 			type AgentsToolsFileMtime > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FileMtime.decl.include"
 			if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] && { AgentsToolsFileMtime probeRosterAt "$probeRosterFile" || probeRosterAt=0 ; } && [ $(( probeNow - probeRosterAt )) -lt "$agentsWaitDmsRosterSeconds" ] ; then
 				probeRoster="" ; IFS= read -r -d '' probeRoster < "$probeRosterFile" 2> /dev/null || :
 				while [ "${probeRoster%$'\n'}" != "$probeRoster" ] ; do probeRoster="${probeRoster%$'\n'}" ; done
 			else
-			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$agentsLib/slack/AgentsTools.CommsSlack.decl.include"
-			type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
-			type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
+				type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$agentsLib/slack/AgentsTools.CommsSlack.decl.include"
+				type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+				type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 				probeRosterRc=0
 				type AgentsToolsCommsSlackConversationsRoster > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsSlackConversationsRoster.decl.include"
 				probeRoster="$( AgentsToolsCommsSlackConversationsRoster "$probeMember" --types im,mpim 2> /dev/null )" || probeRosterRc=$?
@@ -43,11 +40,11 @@ AgentsToolsMemberWaitDms(){
 			fi
 			probeQuickKey=""
 			if [ -f "$probeOut" ] && [ -n "$probeRoster" ] && case "$probeRoster" in *ROSTER_STATUS=partial*|*ROSTER_STATUS=none*) false ;; esac ; then
-			type AgentsToolsMemberWaitDmsQuick > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitDmsQuick.decl.include" || return $?
-			local probeQuickRc=0
-			AgentsToolsMemberWaitDmsQuick ; probeQuickRc=$?
-			[ "$probeQuickRc" = "10" ] && return 0
-			[ "$probeQuickRc" = "0" ] || return "$probeQuickRc"
+				type AgentsToolsMemberWaitDmsQuick > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitDmsQuick.decl.include" || return $?
+				local probeQuickRc=0
+				AgentsToolsMemberWaitDmsQuick ; probeQuickRc=$?
+				[ "$probeQuickRc" = "10" ] && return 0
+				[ "$probeQuickRc" = "0" ] || return "$probeQuickRc"
 			fi
 			probeText=""
 			rm -f "$probeOut.newest"
@@ -57,12 +54,12 @@ AgentsToolsMemberWaitDms(){
 					*"CONV|"*)
 						type AgentsToolsMemberWaitDmsRoster > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitDmsRoster.decl.include" || return $?
 						AgentsToolsMemberWaitDmsRoster
-					;;
+						;;
 				esac
 			elif [ "$probeRosterRc" != 0 ] ; then
 				probeFailed=$(( probeFailed + 1 ))
 			fi
-		;;
+			;;
 	esac
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCorePut "$probeOut" "$probeText" || return 2
@@ -83,4 +80,3 @@ AgentsToolsMemberWaitDms(){
 	[ -z "${probeQuickKey:-}" ] || agentsWaitConvSeen="${agentsWaitConvSeen:-} $probeQuickKey"
 	return 0
 }
-

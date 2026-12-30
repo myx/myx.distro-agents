@@ -98,7 +98,6 @@ rigScan "$rigFamily" | LC_ALL=C awk -v rootPrefix="$rigFamily/" '{ scanPath = $0
 printf '%s\n' \
 	'myx.distro-agents/sh-test/atlassian/AgentsBoardJiraReflectKeepCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/board/AgentsBoardItemsContextCheck.test.sh|@rework' \
-	'myx.distro-agents/sh-test/board/AgentsReviewRestartJoinCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/common/AgentsOnDemandThreadSetECheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/comms/AgentsAtlassianMemberWriteGateCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/harness/AgentsHarnessGrepFifoCheck.test.sh|@rework' \

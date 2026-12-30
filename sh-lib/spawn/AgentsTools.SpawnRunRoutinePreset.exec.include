@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+		type AgentsToolsPresetListRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetListRows.decl.include"
+		routinePresetNames="$( AgentsToolsPresetListRows | ROUTINE_PRESET="$routinePresetWant" LC_ALL=C awk -F'\t' 'index( $1, ENVIRON["ROUTINE_PRESET"] ) { print $1 ; }' )"
+		case "$routinePresetNames" in
+			''|*$'\n'*)
+				routinePresetNames="${routinePresetNames:+the presets ${routinePresetNames//$'\n'/ }, not one}"
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: ${routinePresetFile##*/}: preset: $routinePresetWant names ${routinePresetNames:-no preset of this rig} -- nothing was started" >&2
+				set +e ; return 1
+			;;
+		esac
+		MDAT_SPAWN_PRESET="$routinePresetNames"

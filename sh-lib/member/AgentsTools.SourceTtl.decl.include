@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-
 AgentsToolsSourceTtl(){
 	local ttlKind="${2%%:*}" ttlTable=" chat=15 tagged=15 mentions=60 dms=15 slack=15 scan=300 mail=180 trello=300 " ttlRest
 	ttlRest="${ttlTable#*" $ttlKind="}"
@@ -8,7 +7,6 @@ AgentsToolsSourceTtl(){
 AgentsToolsSourceTtlOf(){
 	local intoTtl ; AgentsToolsSourceTtl intoTtl "${1:-}" ; printf '%s\n' "$intoTtl"
 }
-
 AgentsToolsSourceStaleOf(){
 	local staleTtl
 	staleTtl="$( AgentsToolsSourceTtlOf "$1" )"

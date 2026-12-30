@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+AgentsToolsIncomingSyncBounded "$callerName" start > /dev/null \
+|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the incoming sync of $callerName failed -- this start reads only the incoming already in the inbox, and the spawn goes on" >&2

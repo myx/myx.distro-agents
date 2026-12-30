@@ -1,43 +1,16 @@
 #!/usr/bin/env bash
-
-## AgentsTools.SessionStore.Write.decl.include -- the writes of the session and spawn stores; a Wait parses the readers alone.
-
-AgentsToolsSessionStoreWrite(){ ## session, channel:ts
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSessionStoreWrite(){
 	local setHere
 	printf -v setHere '%s/%s/%s' "${MMDAPP%/}" ".local/agents/sessions" "$1"
 	mkdir -p "$setHere" && printf '%s\n' "$2" > "$setHere/session.thread"
 }
-
-## Appends one line to a session's log. Nothing where the session is no bare name.
-AgentsToolsSessionStoreWriteLogAppend(){ ## session, line
-	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	printf '%s\n' "$2" >> "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/session.log" 2> /dev/null || :
-	return 0
-}
-
-## One line, overwritten: what the run is doing; a failed write is no error.
-AgentsToolsSessionStoreWriteActivityWrite(){ ## run id, line
-	local activityDir
-	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	[ -n "${MMDAPP:-}" ] || return 0
-	printf -v activityDir '%s/%s/%s' "$MMDAPP" ".local/agents/sessions" "$1"
-	mkdir -p "$activityDir" 2> /dev/null || return 0
-	printf '%s\n' "$2" > "$activityDir/activity" 2> /dev/null || :
-	return 0
-}
-
-## Only a bare id and only a folder of this workspace's store is removed; rc 1 for no session.
-AgentsToolsSessionStoreWriteDiscard(){ ## session
-	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	[ -n "${MMDAPP:-}" ] || return 1
-	[ ! -d "$MMDAPP/.local/agents/sessions/$1" ] || rm -rf -- "$MMDAPP/.local/agents/sessions/$1" 2> /dev/null || :
-	return 0
-}
-
-AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), the record as it must still stand (optional)
+AgentsToolsSessionStoreWriteLogAppend(){ . "$agentsLib/lazy/AgentsToolsSessionStoreWriteLogAppend.include" ; }
+AgentsToolsSessionStoreWriteActivityWrite(){ . "$agentsLib/lazy/AgentsToolsSessionStoreWriteActivityWrite.include" ; }
+AgentsToolsSessionStoreWriteDiscard(){ . "$agentsLib/lazy/AgentsToolsSessionStoreWriteDiscard.include" ; }
+AgentsSpawnRecordWrite(){
 	local writeRecord="${1:-}" writeTemp writeIndex writeNow="" writeWhy="" writeSession writeKept writeKeptTemp writeStamp writeBlockSeq="" writeLine writeTracking=""
 	local writeContract writeWhere writeRule writeText writeDetail
-
 	case "$writeRecord" in
 		*/../*|*/./*) writeWhy="its path holds a . or .. part" ;;
 		*/*.spawn.md) ;;
@@ -46,7 +19,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 			case "${2:-$writeRecord}" in -|.|..|*/*|*[[:space:]]*) writeWhy="its folder is no folder name" ;; esac
 			[ -n "${MMDAPP:-}" ] || writeWhy="${writeWhy:-no workspace (MMDAPP) to write it in}"
 			printf -v writeRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP:-}" ".local/agents/spawned" "${2:-$writeRecord}" "$writeRecord"
-		;;
+			;;
 	esac
 	case "${writeRecord%/*/*}" in */.local/agents/spawned) ;; *) writeWhy="${writeWhy:-it lies in no spawned/ store, where its readers look}" ;; esac
 	if [ -n "$writeWhy" ] ; then
@@ -55,11 +28,10 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 	fi
 	mkdir -p "${writeRecord%/*}" 2> /dev/null || return 1
 	writeTemp="$( mktemp "$writeRecord.XXXXXX" 2> /dev/null )" || return 1
-	type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
+	type AgentsToolsTempFiles > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.TempFiles.decl.include"
 	AgentsToolsTempFiles "$writeTemp"
 	if cat > "$writeTemp" 2> /dev/null && chmod 644 "$writeTemp" 2> /dev/null ; then
-		## The record as it would be is asked of its contract, and what it fails is said, never refused: a writer runs inside a live session.
-		type AgentsToolsDocValidateTypeRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateTypeRows.decl.include"
+		type AgentsToolsDocValidateTypeRows > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.DocValidateTypeRows.decl.include"
 		if writeContract="$( AgentsToolsDocValidateContractFile session-item.spawn 2> /dev/null )" ; then
 			while IFS=$'\t' read -r writeWhere writeRule writeText writeDetail ; do
 				[ -n "$writeRule" ] || continue
@@ -71,7 +43,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 			if mv -f "$writeTemp" "$writeRecord" 2> /dev/null ; then
 				touch "${writeRecord%/*/*}" 2> /dev/null || :
 				writeIndex="${writeRecord%/*/*}/.started-records"
-				type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+				type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
 				if writeTemp="$( mktemp "$writeIndex.XXXXXX" 2> /dev/null )" ; then
 					AgentsToolsTempFiles "$writeTemp"
 					if { [ ! -f "$writeIndex" ] || LC_ALL=C grep -v -x -F -- "$writeRecord" "$writeIndex" 2> /dev/null || : ; } > "$writeTemp" 2> /dev/null ; then
@@ -81,35 +53,21 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 						rm -f "$writeTemp" 2> /dev/null
 					fi
 				fi
-				## The folder's rows block is rewritten here, so no reader walks the store.
-				type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+				type AgentsToolsSessionStores > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStores.decl.include"
 				writeTracking="${writeRecord%/*}" ; writeTracking="${writeTracking##*/}"
 				AgentsToolsSpawnRowsBlockWrite "$writeTracking" || :
-				## A standing records.kept list grows with its record; none is started here, or earlier records would drop out.
 				AgentsToolsFrontmatterKeyInto writeSession "$writeRecord" session-id
 				case "$writeSession" in ''|*/*|'.'|'..'|*[[:space:]]*) writeSession="" ;; esac
 				if [ -n "$writeSession" ] && [ -d "${MMDAPP:-}/.local/agents/sessions/$writeSession" ] ; then
 					writeKept="${MMDAPP:-}/.local/agents/sessions/$writeSession/records.kept"
-					type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+					type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.StartedRecords.decl.include"
 					AgentsSpawnedStoreStampInto writeStamp "$MMDAPP"
-					if [ -f "$writeKept" ] && ! grep -q -x -F -- "own	$writeRecord" "$writeKept" 2> /dev/null ; then
-						writeKeptTemp="$( mktemp "$writeKept.XXXXXX" 2> /dev/null )" || :
-						AgentsToolsTempFiles "$writeKeptTemp"
-						## A list that cannot grow is dropped, never left trusted without this record: the next read walks.
-						[ -n "$writeKeptTemp" ] && {
-							case "$writeStamp" in ''|*[!0-9]*) ;; *) printf 'stamp:%s\n' "$writeStamp" ;; esac
-							awk 'NR > 1' "$writeKept" 2> /dev/null && printf 'own\t%s\n' "$writeRecord"
-						} > "$writeKeptTemp" 2> /dev/null && mv -f "$writeKeptTemp" "$writeKept" 2> /dev/null \
-							|| rm -f ${writeKeptTemp:+"$writeKeptTemp"} "$writeKept" 2> /dev/null
+					if [ -f "$writeKept" ] && ! grep -q -x -F -- $'own\t'"$writeRecord" "$writeKept" 2> /dev/null ; then
+						. "$agentsLib/session/AgentsTools.SpawnRecordKeptUpdate.exec.include"
 					fi
 				fi
-				## The session's live block, where its thread keeps one, is rewritten under the `seq:` its state last wrote.
 				if [ -n "$writeSession" ] && [ -f "${MMDAPP:-}/.local/agents/live/$writeSession.rows" ] && [ -f "${MMDAPP:-}/.local/agents/sessions/$writeSession/control/state" ] ; then
-					while IFS= read -r writeLine || [ -n "$writeLine" ] ; do
-						case "$writeLine" in "seq: "*) writeBlockSeq="${writeLine#seq: }" ; break ;; esac
-					done < "${MMDAPP:-}/.local/agents/sessions/$writeSession/control/state" 2> /dev/null
-					type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
-					[ -z "$writeBlockSeq" ] || { type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionLiveBlockText.decl.include" ; AgentsToolsSessionLiveBlockWrite "$writeSession" "$writeBlockSeq" ; } || :
+					. "$agentsLib/session/AgentsTools.SpawnRecordLiveBlockUpdate.exec.include"
 				fi
 				return 0
 			fi

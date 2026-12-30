@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	AgentsToolsSpawnProxyFollow "$outputFile" >&2 4>&- &
+	tailPid=$!
+	type AgentsToolsSpawnProxyHelpers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHelpers.decl.include"
+	tailBegan="$( AgentsToolsSpawnProxyHelpersBegan "$tailPid" )"
+	type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
+	AgentsToolsEventTrackFeedOpen "$MDAT_SPAWN_SESSION_ID" "$eventTrackThread"
+	AgentsToolsEventTrackFeedRun "$MDAT_SPAWN_SESSION_ID" "$callerName" "$eventTrackThread" 4>&- &
+	batchPid=$!
+	batchBegan="$( AgentsToolsSpawnProxyHelpersBegan "$batchPid" )"

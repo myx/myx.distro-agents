@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsMemberWorkspaceSettingsBorrowBegunSayFull(){ ## member, the key deleted, the workspace the member is set up in
+	local begunPrefix begunKeys
+	begunPrefix="$( AgentsToolsMemberWorkspaceSettingsSettingSystemOf "$2" )"
+	[ -n "$begunPrefix" ] || return 0
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	! AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" "$1" "$begunPrefix" || return 0
+	begunKeys="$( AgentsToolsSettingsKeyNamesJoined "$3" "$1" "$begunPrefix" "" )"
+	[ -n "$begunKeys" ] || return 0
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+	echo "# $MDSC_CMD --agents-config-option: member '$1' holds no ${begunPrefix}* setting in ${MMDAPP%/} now that $2 is deleted, so its ${begunPrefix}* settings are read from ${3%/}, the workspace it is set up in, from now on$( AgentsToolsMemberWorkspaceSettingsSideClause "$1" ): $begunKeys" >&2
+	return 0
+}
+
+AgentsToolsMemberWorkspaceSettingsBorrowBegunSay(){ AgentsToolsMemberWorkspaceSettingsBorrowBegunSayFull "$@"; }
+AgentsToolsMemberWorkspaceSettingsBorrowBegunSay "$@"

@@ -1,4 +1,4 @@
-## AgentsRigPortalParts.awk -- the parts of the rig portal one person may open. Takes on stdin the rows of `--access-read` for the person and the role, then a row `declared <project> <part id> <folder>` a declaration, then the `part.list` files as arguments.
+## AgentsRigPortalParts.awk -- the parts of the rig portal one person may open. Takes on stdin the row `tiers <every tier, the lowest first, with a space between>`, the rows of `--access-read` for the person and the role, then a row `declared <project> <part id> <folder>` a declaration, then the `part.list` files as arguments.
 ## Gives `part <id> <project> <folder> <tier held> <icon> <name>` and, in the order of its list, `call <id> <call> <read|write>` for each call the person may make. A part with neither such a call nor a feature that is shown is left out.
 ## Each feature of a part adds `feature <id> <feature> <open|shown|hidden> <title> <purpose>`, and each field or column that needs a feature the person has not open adds `cut <id> <call> <name>`. Each declared call the person may not make adds `closed <id> <call>`. The rows `keyword` and `meta` of the person pass through.
 ## A described call adds `about <id> <call> <purpose>`, then `field <id> <call> <name> <kind> <required|optional> <options> <label>` for each of its fields. Its fields may come from a syntax line of the help instead (AgentsRigSyntaxFields.awk).
@@ -6,16 +6,13 @@
 ## The first `inbox`, the first `dashboard` and the first `directory` row that names such a reading call adds `<that word> <id> <call>`. The first `form` row of a call adds `form <id> <call> <file below the source tree>`.
 ## The first `subject` row of a writing call adds `subject <id> <call> <field>`, the field whose value the log takes for whom or for what the call writes.
 ## The tier held is that of the row `held` of the project. The environment gives PARTS_SOURCE, the source tree. Use as `LC_ALL=C awk -f AgentsRigSyntaxFields.awk -f AgentsRigPortalParts.awk - <list file>...`.
-BEGIN {
-	FS = "\t"
-	split( "tier-moot tier-contact tier-client tier-admin tier-owner", tierWords, " " )
-	for ( tierNumber in tierWords ) { tierRank[tierWords[tierNumber]] = tierNumber + 0 ; }
-}
+BEGIN { FS = "\t" ; }
 ## a tier opens to whoever holds it for the project, any other word to whoever has the feature of that name open
 function opensAt( opensWord ) {
-	return ( opensWord ~ /^tier-(moot|contact|client|admin|owner)$/ ? tierRank[heldTier] >= tierRank[opensWord] : featureStates[opensWord] == "open" ) ;
+	return ( tierRank[opensWord] ? tierRank[heldTier] >= tierRank[opensWord] : featureStates[opensWord] == "open" ) ;
 }
 function showPart() { if ( partId in partRows ) { printf "%s", partRows[partId] ; delete partRows[partId] ; } }
+NR == FNR && $1 == "tiers" { for ( tierNumber = split( $2, tierWords, " " ) ; tierNumber > 0 ; tierNumber-- ) { tierRank[tierWords[tierNumber]] = tierNumber ; } }
 NR == FNR && $1 == "held" { heldTiers[$2] = $3 ; }
 NR == FNR && $1 == "feature" { featureStates[$2] = $3 ; featureProjects[$2] = $4 ; featureTexts[$2] = $5 "\t" $6 ; }
 NR == FNR && ( $1 == "keyword" || $1 == "meta" ) { print ; }

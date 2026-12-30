@@ -1,18 +1,13 @@
 #!/usr/bin/env bash
-
 agentsFrontTableSessionRestPath="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.SessionRest.decl.include"
-
 agentsFrontTable='DistroAgentsSession	--append-transcript	member
 DistroAgentsSession	--settle-pending-reply	member
 DistroAgentsSession	--dismiss-owed-reply	member
 DistroAgentsSession	--wait-for-input	member'
-
 agentsFrontStubs='DistroAgentsSession	--get-uninvited-participants	AgentExecutorTools
 DistroAgentsSession	--set-session-chapter	AgentExecutorTools
 DistroAgentsSession	--set-session-topic	AgentExecutorTools'
-
 agentsFrontJsonOps="--readback-escalation --settle-pending-reply --slack-delete-message --slack-send-message --upsert-inbox-inquiry --wait-for-input"
-
 AgentsContextFrontTable(){
 	local knowsOp="${2:-}"
 	[ "${2:-}" != --mdat-output-format ] || [ "${3:-}" != json ] || knowsOp="${4:-}"
@@ -25,9 +20,6 @@ AgentsContextFrontTable(){
 	case "$knowsAll" in *$'\n'"$1"$'\t'"$knowsOp"$'\t'*|*$'\n'"$1"$'\t'"$knowsOp"$'\n'*) return 0 ;; esac
 	return 1
 }
-
-
-
 AgentsContextFrontTableAudienceInto(){
 	local audFile audOp audWho
 	printf -v "$1" '%s' ""
@@ -37,39 +29,31 @@ AgentsContextFrontTableAudienceInto(){
 	done <<< "$agentsFrontTable"
 	return 0
 }
-
 AgentsContextFrontTableStubOwner(){
 	. "$agentsFrontTableSessionRestPath" || return $?
 	AgentsContextFrontTableStubOwner "$@"
 }
-
 AgentsContextFrontTableAny(){
 	. "$agentsFrontTableSessionRestPath" || return $?
 	AgentsContextFrontTableAny "$@"
 }
-
 AgentsContextFrontTableFile(){
 	. "$agentsFrontTableSessionRestPath" || return $?
 	AgentsContextFrontTableFile "$@"
 }
-
 AgentsContextFrontTablePrefixAudience(){
 	. "$agentsFrontTableSessionRestPath" || return $?
 	AgentsContextFrontTablePrefixAudience "$@"
 }
-
 AgentsContextFrontTableNamesOf(){
 	. "$agentsFrontTableSessionRestPath" || return $?
 	AgentsContextFrontTableNamesOf "$@"
 }
-
 AgentsContextFrontTableOps(){
 	. "$agentsFrontTableSessionRestPath" || return $?
 	AgentsContextFrontTableOps "$@"
 }
-
 AgentsContextFrontTableRoute(){
 	. "$agentsFrontTableSessionRestPath" || return $?
 	AgentsContextFrontTableRoute "$@"
 }
-

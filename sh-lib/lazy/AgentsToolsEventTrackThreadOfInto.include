@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsEventTrackThreadOfIntoFull(){
+	local ofDir="" ofThread=""
+	printf -v "$1" '%s' ""
+	AgentsToolsEventTrackThreadHolderInto ofDir "${2:-}" "${3:-}" || return 0
+	ofThread="$( AgentsToolsEventTrackThreadHeld "$ofDir" )"
+	[ -n "$ofThread" ] || AgentsToolsEventTrackThreadRunHeaderInto ofThread "${2:-}" "${3:-}" agent-log-thread
+	printf -v "$1" '%s' "$ofThread"
+}
+AgentsToolsEventTrackThreadOfInto(){ AgentsToolsEventTrackThreadOfIntoFull "$@" ; }
+AgentsToolsEventTrackThreadOfInto "$@"

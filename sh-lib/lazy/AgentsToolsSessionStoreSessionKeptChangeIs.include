@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreSessionKeptChangeIsFull(){
+	local keptWant
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	printf -v keptWant '%s/%s/%s/changes/%s' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$1" "${2##*/}"
+	[ "${2:-}" = "$keptWant" ]
+}
+AgentsToolsSessionStoreSessionKeptChangeIs(){ AgentsToolsSessionStoreSessionKeptChangeIsFull "$@"; }
+AgentsToolsSessionStoreSessionKeptChangeIs "$@"

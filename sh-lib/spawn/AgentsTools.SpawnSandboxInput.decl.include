@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.SpawnSandboxInput.decl.include -- the input folder of a spawn's sandbox: its named paths, the nearest MAGIC.md, filling and cleaning it, and the conversation threads a brief relays from. Split out of AgentsTools.SpawnSandbox.decl.include by concern, its functions unchanged. Sourced, never
-## run. Each function loads what it calls. The record a spawn's `conversation-threads:` is read from is found through
-## AgentsTools.SessionStore.decl.include's own query, so no store path is built here.
-##
-## Path-like words of a text that name something on disk, one resolved path per line.
-AgentsToolsSpawnSandboxInput(){ ## text
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSpawnSandboxInput(){
 	local namedWord namedPath
 	printf '%s\n' "$1" | LC_ALL=C grep -oE '[A-Za-z0-9_.~/-]*[A-Za-z0-9_.-]/[A-Za-z0-9_./-]+' | LC_ALL=C sort -u | while IFS= read -r namedWord ; do
 		namedWord="${namedWord%%:*}"
@@ -17,9 +11,7 @@ AgentsToolsSpawnSandboxInput(){ ## text
 		done
 	done
 }
-
-## The nearest MAGIC.md above a path, never above $MMDAPP/source.
-AgentsToolsSpawnSandboxInputSandboxNearestMagic(){ ## path
+AgentsToolsSpawnSandboxInputSandboxNearestMagic(){
 	local magicDir="$1" sourceRoot
 	[ -d "$magicDir" ] || magicDir="${magicDir%/*}"
 	magicDir="$( cd "$magicDir" 2> /dev/null && pwd -P )" || return 0
@@ -31,16 +23,10 @@ AgentsToolsSpawnSandboxInputSandboxNearestMagic(){ ## path
 		magicDir="${magicDir%/*}"
 	done
 }
-
-## Fills this run's own input folder: the brief, the board item behind it, the MAGIC.md copies,
-## pointers.md, and conversation.md when the spawn continues a conversation.
-## Copies, never links, and never secret material: the
-## credentials line in pointers.md names the identity the tooling acts as, not a value.
-AgentsToolsSpawnSandboxInputSandboxFillInput(){ ## this run's input folder, brief text, board item path (may be empty), member, conversation threads (may be empty), input scan result file (may be empty)
+AgentsToolsSpawnSandboxInputSandboxFillInput(){
 	local fillInput="$1" fillBrief="$2" fillItem="$3" fillMember="$4" fillConversations="${5:-}"
 	local fillText fillPath fillMagic fillName fillCount=0 fillMembers fillMemberName fillMemberDir
 	[ -d "$fillInput" ] || return 0
-	## This run's own folder, which no sibling writes: any earlier start of this same spawn is emptied first.
 	AgentsToolsSpawnSandboxInputSandboxCleanInput "$fillInput"
 	printf '%s\n' "$fillBrief" > "$fillInput/dispatch.md" || {
 		echo "⚠️ WARNING: $MDSC_CMD: could not write $fillInput/dispatch.md, so this spawn's input/ holds no brief" >&2
@@ -51,7 +37,6 @@ AgentsToolsSpawnSandboxInputSandboxFillInput(){ ## this run's input folder, brie
 		cp -p "$fillItem" "$fillInput/${fillItem##*/}" 2> /dev/null
 		fillText="$fillText"$'\n'"$( < "$fillItem" )"
 	fi
-	## MAGIC.md of every repo or package the brief or its item names, else the workspace's.
 	while IFS= read -r fillPath ; do
 		fillMagic="$( AgentsToolsSpawnSandboxInputSandboxNearestMagic "$fillPath" )"
 		[ -n "$fillMagic" ] || continue
@@ -63,11 +48,7 @@ AgentsToolsSpawnSandboxInputSandboxFillInput(){ ## this run's input folder, brie
 	if [ "$fillCount" -eq 0 ] && [ -f "$MMDAPP/MAGIC.md" ] ; then
 		cp -p "$MMDAPP/MAGIC.md" "$fillInput/MAGIC.workspace.md" 2> /dev/null
 	fi
-	## Routines and skillset files: every one is a pointer, routines included. A copy is a
-	## snapshot of whatever tree the root resolved to at spawn time, and the brief has the
-	## spawn read its routine through the skillset reader anyway, which serves the live file.
-	## Every member's folder, a member of another workspace included (AgentsTools.TeamRegistry.decl.include).
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamRegistry.decl.include"
 	fillMembers="$( AgentsToolsTeamRegistryDirectoryText )"
 	{
 		printf '%s\n' "# Pointers for this spawn" ""
@@ -81,35 +62,23 @@ AgentsToolsSpawnSandboxInputSandboxFillInput(){ ## this run's input folder, brie
 			done <<< "$fillMembers"
 		done
 	} > "$fillInput/pointers.md" 2> /dev/null
-	type AgentsToolsSpawnSandboxInputConversationHistory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInputConversationHistory.decl.include"
+	type AgentsToolsSpawnSandboxInputConversationHistory > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnSandboxInputConversationHistory.decl.include"
 	[ -z "$fillConversations" ] || AgentsToolsSpawnSandboxInputConversationHistory "$fillInput/conversation.md" "$fillMember" "$fillConversations" "$fillItem"
-	## The result of the routine's own input scan, which the spawner ran, beside the brief and the pointers. The
-	## brief names this file only when this start ran a scan, so the name always holds this start's report.
 	if [ -n "${6:-}" ] && [ -f "$6" ] ; then
 		mv -f "$6" "$fillInput/input-scan.md" 2> /dev/null || :
 	fi
-	## Read-only by mode, whatever the client's access flag can say: a flag with no verb
-	## grants input/ for writing too, so the files and the folder carry no write bit.
 	chmod -R a-w "$fillInput" 2> /dev/null || :
 	return 0
 }
-
-## Empties one input folder and keeps the folder itself, its output/ and the root record.
-AgentsToolsSpawnSandboxInputSandboxCleanInput(){ ## an input folder
+AgentsToolsSpawnSandboxInputSandboxCleanInput(){
 	[ -d "$1" ] || return 0
 	chmod -R u+w "$1" 2> /dev/null || :
 	find "$1" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + 2> /dev/null || :
 	return 0
 }
-
-## A conversation thread is `<channel>:<ts>`: an upper-case Slack id and a message ts.
-AgentsToolsSpawnSandboxInputConversationThreadValid(){ ## channel:ts
+AgentsToolsSpawnSandboxInputConversationThreadValid(){
 	printf '%s\n' "$1" | LC_ALL=C grep -qxE '[A-Z0-9]+:[0-9]+\.[0-9]+'
 }
-
-## The conversation threads a brief relays messages from, one `<channel>:<ts>` per line:
-## a relayed Wait result's own "# arrived on: slack:<channel>:<ts>[:conversation]" line,
-## and a Slack permalink carrying thread_ts. Nothing else in a brief is read as one.
-AgentsToolsSpawnSandboxInputConversationDerive(){ ## brief text
-	printf '%s\n' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSandboxConversationThreads.awk"
+AgentsToolsSpawnSandboxInputConversationDerive(){
+	printf '%s\n' "$1" | LC_ALL=C awk -f "$agentsLib/spawn/AgentsSpawnSandboxConversationThreads.awk"
 }

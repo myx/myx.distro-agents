@@ -31,6 +31,12 @@ try-manage	tool	tier-contact	device	look	hub-sessions
 knowledge-search	tool	tier-contact	role	look	hub-knowledge
 question-words	tool	tier-client	role	look	hub-knowledge
 talk-search	tool	tier-owner	role	look	hub-talk
+help-search	tool	tier-admin	rig	look	hub-actions
+help-read	tool	tier-admin	rig	look	hub-actions
+manual-list	tool	tier-admin	rig	look	hub-actions
+manual-read	tool	tier-admin	rig	look	hub-actions
+place-list	tool	tier-admin	rig	look	hub-places
+place-read	tool	tier-admin	rig	look	hub-places
 outside-search	tool	tier-admin	rig	look	hub-outside
 outside-read	tool	tier-admin	rig	look	hub-outside
 outside-picture	tool	tier-admin	rig	look	hub-outside

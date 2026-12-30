@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 while [ $# -gt 0 ] ; do
 	case "$agentsCommonOptions" in *" $1 "*) ;; *) break ;; esac
 	if [ "$runOp" != --intern-context-show ] && { type AgentsToolsCommonOptionsCommonOwns > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.CommonOptionsCommonOwns.decl.include" ; } && AgentsToolsCommonOptionsCommonOwns "$runOp" "$1" ; then break ; fi

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+	ncKept="$( LC_ALL=C awk -v runNames="$ncRuns" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyBoardNames.awk" "${ncItems[@]}" 2> /dev/null )"
+	[ -n "$ncKept" ] || return 0
+	while IFS=$'\t' read -r ncState ncName ncField ncValue ; do
+		[ -n "$ncState" ] && [ -n "$ncName" ] && [ -n "$ncField" ] || continue
+		if [ -n "$ncValue" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
+				--header:upsert:"$ncField":"$ncValue" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null < /dev/null 
+		else
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
+				--header:remove:"$ncField" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null < /dev/null 
+		fi
+	done <<< "$ncKept"
+	return 0

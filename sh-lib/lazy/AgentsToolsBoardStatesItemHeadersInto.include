@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+AgentsToolsBoardStatesItemHeadersIntoFull(){
+	local headItem="" headPair headOne headKeys="" headValues=""
+	printf -v "$2" '%s' ""
+	for headPair in "${@:3}" ; do printf -v "${headPair%%=*}" '%s' "" ; headKeys="$headKeys ${headPair#*=}" ; done
+	AgentsToolsBoardStatesItemInto headItem "$1" || return 1
+	headOne="${headItem%/*}" ; printf -v "$2" '%s' "${headOne##*/}"
+	[ $# -gt 2 ] || return 0
+	headValues="$( LC_ALL=C awk -v fmKeys="$headKeys" -f "$agentsLib/core/AgentsFrontmatterHeaderValues.awk" "$headItem" 2> /dev/null )"
+	{ for headPair in "${@:3}" ; do IFS= read -r headOne || headOne="" ; printf -v "${headPair%%=*}" '%s' "$headOne" ; done ; } <<< "$headValues"
+	return 0
+}
+AgentsToolsBoardStatesItemHeadersInto(){ AgentsToolsBoardStatesItemHeadersIntoFull "$@"; }
+AgentsToolsBoardStatesItemHeadersInto "$@"

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsRunRecordedSupervisorFull(){ ## spawn record file
+	local supervisorHost supervisorNamed supervisorPid supervisorStart
+	supervisorHost="$( hostname -s 2> /dev/null )" || :
+	[ -n "$supervisorHost" ] || supervisorHost="unknown"
+	supervisorNamed="$( MDAT_REGISTRY_THIS_HOST="$supervisorHost" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsRunRecordSupervisor.awk" "${1:-}" 2> /dev/null )" || supervisorNamed=""
+	supervisorPid="${supervisorNamed%% *}" ; supervisorStart="${supervisorNamed#* }"
+	case "$supervisorPid" in ''|*[!0-9]*) printf 'unknown\n' ; return 0 ;; esac
+	case "$supervisorStart" in ''|"$supervisorNamed"|*' '*) printf 'unknown\n' ; return 0 ;; esac
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
+	if [ "$( printf '%s\n' "$supervisorPid" | AgentsToolsRunProcessesBegan )" = "$supervisorNamed" ] ; then
+		printf 'alive\n'
+	else
+		printf 'gone\n'
+	fi
+	return 0
+}
+
+AgentsToolsRunRecordedSupervisor(){ AgentsToolsRunRecordedSupervisorFull "$@"; }
+AgentsToolsRunRecordedSupervisor "$@"

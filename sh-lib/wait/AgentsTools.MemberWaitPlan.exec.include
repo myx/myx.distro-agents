@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.SourceTtl.decl.include"
 for roundPlanSource in $waitSources ; do
 	roundPlanTtl=""

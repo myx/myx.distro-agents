@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreSessionMarkedFull(){
+	local markedFile
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Paths.decl.include"
+	AgentsToolsSessionStorePaths markedFile "${1:-}" "${2:-}" || return 1
+	[ -e "$markedFile" ]
+}
+AgentsToolsSessionStoreSessionMarked(){ AgentsToolsSessionStoreSessionMarkedFull "$@"; }
+AgentsToolsSessionStoreSessionMarked "$@"

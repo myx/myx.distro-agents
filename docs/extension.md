@@ -26,16 +26,15 @@ for the root-native `printback` kind). The name resolves through the communicati
 abstraction, with the drivers ordered by preference — `slack`, then `email`, then `telegram`, then
 `printback`.
 
-## Adding your own channels
+## Adding your own tools
 
-A project registers a communication channel the whole workspace can address by name, with one
-`Declares` entry per channel:
+A tool of a project appears in the Manager Console and in the Hub after one line in its `project.inf`:
 
 	Declares: \
-		magic-team:comms-channel:<channel-name>:<service>:<channel-address> \
+		magic-team:part:<id>:<folder> \
 
-`<service>` is one of the drivers (`slack`, `email`, `telegram`, `printback`); `<channel-address>` is
-that driver's address (a Slack conversation id, an e-mail address, a Telegram chat id, a session id
-for the root-native `printback` kind). The name resolves through the communication-channel-id
-abstraction, with the drivers ordered by preference — `slack`, then `email`, then `telegram`, then
-`printback`.
+"Tools of a project" in the documentation of `myx.distro-.local` (`docs/project-tools.md`) explains the two files of that folder.
+
+`--part-list` prints the tools you may open, and `--part-call <part> <call>` makes one call.
+
+A project that is not trusted waits for the owner. `DistroAgentsContacts.fn.sh --access-projects` lists what waits, `--access-project-read` shows what it declares, and `--access-project-approve <project> <digest>` approves exactly that state.

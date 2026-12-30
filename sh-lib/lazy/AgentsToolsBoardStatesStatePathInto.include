@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsBoardStatesStatePathIntoFull(){
+	local pathDir=""
+	printf -v "$1" '%s' ""
+	case "${3:-}" in ''|*/*|.|..) return 1 ;; esac
+	AgentsToolsBoardStatesStateDirInto pathDir "${2:-}" || return 1
+	printf -v "$1" '%s/%s' "$pathDir" "$3"
+	return 0
+}
+AgentsToolsBoardStatesStatePathInto(){ AgentsToolsBoardStatesStatePathIntoFull "$@"; }
+AgentsToolsBoardStatesStatePathInto "$@"

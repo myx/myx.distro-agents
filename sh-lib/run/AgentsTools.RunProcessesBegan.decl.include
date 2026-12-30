@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-
-
 AgentsToolsRunProcessesBegan(){
 	local beganPids="" beganPid beganStat beganDay beganMonth beganDate beganTime beganYear
 	while IFS=' ' read -r beganPid _ || [ -n "$beganPid" ] ; do

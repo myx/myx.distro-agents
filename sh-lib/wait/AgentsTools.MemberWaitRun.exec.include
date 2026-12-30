@@ -1,150 +1,138 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"
-
-
-		local waitDir waitDirWhy="" agentsWaitLost=""
-		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
-		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWait.decl.include"
-		AgentsToolsMemberWaitFolderSweep "$memberName"
-
-		local waitDirKept="" waitSeenBefore=""
-		if [ -n "${waitStateDir:-}" ] && [ -d "${waitStateDir%/wait}" ] && [ "$waitMode" != "once" ] ; then
-			. "$agentsLib/wait/AgentsTools.MemberWaitKept.exec.include" || return $?
+type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitCore.decl.include"
+local waitDir waitDirWhy="" agentsWaitLost=""
+mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
+type AgentsToolsMemberWait > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWait.decl.include"
+AgentsToolsMemberWaitFolderSweep "$memberName"
+local waitDirKept="" waitSeenBefore=""
+if [ -n "${waitStateDir:-}" ] && [ -d "${waitStateDir%/wait}" ] && [ "$waitMode" != "once" ] ; then
+	. "$agentsLib/wait/AgentsTools.MemberWaitKept.exec.include" || return $?
+fi
+if [ -n "$waitDirKept" ] && mkdir -p "$waitDirKept" 2> /dev/null && AgentsToolsMemberWaitFolderOwn "$waitDirKept" 2> /dev/null && cp -f "$waitDirKept/owner" "$waitDirKept/.held" 2> /dev/null ; then
+	waitDir="$waitDirKept"
+	rm -f "$waitDir/kept" 2> /dev/null
+	{ IFS= read -r waitSeenBefore < "$waitDir/seen.txt" ; } 2> /dev/null || waitSeenBefore=""
+	agentsWaitConvSeen="$waitSeenBefore"
+else
+	waitDirKept=""
+	waitDir="$( mktemp -d "$MMDAPP/.local/temp/mdat-member-wait.$memberName.XXXXXX" 2>&1 )" || { waitDirWhy="${waitDir//$'\n'/ }" ; waitDir="" ; }
+	if [ -n "$waitDir" ] && [ ! -d "$waitDir" ] ; then
+		waitDirWhy="mktemp named ${waitDir//$'\n'/ }, which is no directory" ; waitDir=""
+	fi
+	if [ -n "$waitDir" ] && ! AgentsToolsMemberWaitFolderOwn "$waitDir" 2> /dev/null ; then
+		rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$memberName.${waitDir##*.}" 2> /dev/null || :
+		waitDirWhy="the owner record could not be written into $waitDir" ; waitDir=""
+	fi
+fi
+if [ -z "$waitDir" ] ; then
+	echo "WAIT-RESULT: ERROR"
+	echo "⛔ ERROR: $MDSC_CMD --wait-for-input: could not create a working directory under $MMDAPP/.local/temp (${waitDirWhy:-mktemp gave no reason}), so no probe could write a rendering. Nothing was waited on." >&2
+	set +e ; return 1
+fi
+local waitBaselineMode="first-probe"
+[ -z "$waitSince" ] || waitBaselineMode="empty"
+local waitStart waitSecs0 waitCallerPid waitDeadline=""
+waitStart="$( date +%s )"
+waitSecs0=$SECONDS
+[ -n "$waitCollect" ] || waitCallerPid=$PPID
+[ -z "$waitTimeout" ] || waitDeadline=$(( waitStart + waitTimeout ))
+local waitReadFloor="${waitSince:-$waitStart}"
+local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt
+if [ -n "$waitSources" ] ; then
+	. "$agentsLib/wait/AgentsTools.MemberWaitPlan.exec.include" || return $?
+fi
+local waitFloorOf=() waitFloorNew=() waitFloorsUsed="" floorIndex=0 floorStored floorStoredIndex floorStoredSource floorSameHere
+[ "$waitMode" != "continue" ] || waitBaselineMode="stored"
+local collectKey="" collectStored
+if [ -n "$waitCollect" ] ; then
+	. "$agentsLib/wait/AgentsTools.MemberWaitCollect.exec.include" || return $?
+fi
+if [ "$waitMode" = "default" ] && [ -z "$waitHeldSet" ] && [ -n "${waitDirKept:-}" ] && [ -n "${waitStoredSources// /}" ] ; then
+	. "$agentsLib/wait/AgentsTools.MemberWaitMove.exec.include" || return $?
+fi
+if [ -n "$waitSources" ] ; then
+	. "$agentsLib/wait/AgentsTools.MemberWaitFloors.exec.include" || return $?
+fi
+[ "$waitMode" != "default" ] || [ -n "$waitHeldSet" ] || rm -f "$waitStateDir"/base.* 2> /dev/null || :
+local waitNapFifo="" waitNapLine="" waitNapPointer=""
+if mkfifo "$waitDir/nap.fifo" 2> /dev/null || [ -p "$waitDir/nap.fifo" ] ; then
+	{ exec 6<> "$waitDir/nap.fifo" ; } 2> /dev/null && waitNapFifo="yes"
+fi
+if [ -n "$waitNapFifo" ] && [ -n "$waitSessionId" ] ; then
+	waitNapPointer="$MMDAPP/.local/temp/mdat-member-wait.$memberName/nap.run.${waitSessionId:-${waitDir##*/}}"
+	{ mkdir -p "${waitNapPointer%/*}" && printf '%s\n' "$waitDir/nap.fifo" > "$waitNapPointer" ; } 2> /dev/null || waitNapPointer=""
+fi
+local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
+case "$waitReadBoundBase" in ''|*[!0-9]*) waitReadBoundBase=120 ;; esac
+local waitRound=0 waitOutcome="TIMEOUT" waitHits="" waitWakeReread=""
+local waitCacheOnly="" waitProbedDirty="" waitProbedFlushedAt=""
+local waitProbeFailures="" waitReadAt=() waitRemindNext=0 waitProbedAt=() waitDeferred="" waitReturned="" waitPermissionErrors="" waitDetachedTask=""
+local waitProbedFile="" probedSource probedAt probedIndex=0 probedLines="" probedName probedWhen
+case " ${waitSources:-} " in
+	*" tagged:"*|*" scan:"*|*" mentions:"*|*" dms:"*|*" slack:"*)
+		if [ -n "$waitStateDir" ] ; then
+			. "$agentsLib/wait/AgentsTools.MemberWaitProbed.exec.include" || return $?
 		fi
-		if [ -n "$waitDirKept" ] && mkdir -p "$waitDirKept" 2> /dev/null && AgentsToolsMemberWaitFolderOwn "$waitDirKept" 2> /dev/null && cp -f "$waitDirKept/owner" "$waitDirKept/.held" 2> /dev/null ; then
-			waitDir="$waitDirKept"
-			rm -f "$waitDir/kept" 2> /dev/null
-			{ IFS= read -r waitSeenBefore < "$waitDir/seen.txt" ; } 2> /dev/null || waitSeenBefore=""
-			agentsWaitConvSeen="$waitSeenBefore"
-		else
-			waitDirKept=""
-			waitDir="$( mktemp -d "$MMDAPP/.local/temp/mdat-member-wait.$memberName.XXXXXX" 2>&1 )" || { waitDirWhy="${waitDir//$'\n'/ }" ; waitDir="" ; }
-			if [ -n "$waitDir" ] && [ ! -d "$waitDir" ] ; then
-				waitDirWhy="mktemp named ${waitDir//$'\n'/ }, which is no directory" ; waitDir=""
+		;;
+esac
+agentsWaitCovered="?" ; agentsWaitCoverSources="$waitSources"
+local waitRoundFn=() waitRoundTtl=() waitRoundIndex=0 waitRoundSource
+for waitRoundSource in $waitSources ; do
+	waitRoundIndex=$(( waitRoundIndex + 1 ))
+	waitRoundFn[$waitRoundIndex]="${agentsWaitProbeOf#* ${waitRoundSource%%:*}:}" ; waitRoundFn[$waitRoundIndex]="${waitRoundFn[$waitRoundIndex]%% *}"
+done
+local waitCacheTtl=1
+case "${MDAT_SLACK_THREAD_CACHE_SECONDS:-1}" in 0) waitCacheTtl=0 waitCacheOnly="${MDAT_WAIT_CACHE_ONLY:-false}" ;; esac
+while : ; do
+	waitRound=$(( waitRound + 1 ))
+	case "$waitCallerPid" in
+		''|*[!0-9]*) ;;
+		*)
+			if ! kill -0 "$waitCallerPid" 2> /dev/null ; then
+				AgentsToolsMemberWaitFolderEnd
+				echo "WAIT-RESULT: ERROR"
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: the process that started this wait is gone, so nothing is waiting for its result. The wait ended at once." >&2
+				set +e ; return 1
 			fi
-			if [ -n "$waitDir" ] && ! AgentsToolsMemberWaitFolderOwn "$waitDir" 2> /dev/null ; then
-				rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$memberName.${waitDir##*.}" 2> /dev/null || :
-				waitDirWhy="the owner record could not be written into $waitDir" ; waitDir=""
-			fi
-		fi
-		if [ -z "$waitDir" ] ; then
-			echo "WAIT-RESULT: ERROR"
-			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: could not create a working directory under $MMDAPP/.local/temp (${waitDirWhy:-mktemp gave no reason}), so no probe could write a rendering. Nothing was waited on." >&2
-			set +e ; return 1
-		fi
-
-		local waitBaselineMode="first-probe"
-		[ -z "$waitSince" ] || waitBaselineMode="empty"
-
-		local waitStart waitSecs0 waitCallerPid waitDeadline=""
-		waitStart="$( date +%s )"
-		waitSecs0=$SECONDS
-		[ -n "$waitCollect" ] || waitCallerPid=$PPID
-		[ -z "$waitTimeout" ] || waitDeadline=$(( waitStart + waitTimeout ))
-
-		local waitReadFloor="${waitSince:-$waitStart}"
-
-		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt
-		if [ -n "$waitSources" ] ; then
-			. "$agentsLib/wait/AgentsTools.MemberWaitPlan.exec.include" || return $?
-		fi
-
-		local waitFloorOf=() waitFloorNew=() waitFloorsUsed="" floorIndex=0 floorStored floorStoredIndex floorStoredSource floorSameHere
-		[ "$waitMode" != "continue" ] || waitBaselineMode="stored"
-		local collectKey="" collectStored
-		if [ -n "$waitCollect" ] ; then
-			. "$agentsLib/wait/AgentsTools.MemberWaitCollect.exec.include" || return $?
-		fi
-		if [ "$waitMode" = "default" ] && [ -z "$waitHeldSet" ] && [ -n "${waitDirKept:-}" ] && [ -n "${waitStoredSources// /}" ] ; then
-			. "$agentsLib/wait/AgentsTools.MemberWaitMove.exec.include" || return $?
-		fi
-		if [ -n "$waitSources" ] ; then
-			. "$agentsLib/wait/AgentsTools.MemberWaitFloors.exec.include" || return $?
-		fi
-		[ "$waitMode" != "default" ] || [ -n "$waitHeldSet" ] || rm -f "$waitStateDir"/base.* 2> /dev/null || :
-
-		local waitNapFifo="" waitNapLine="" waitNapPointer=""
-		if mkfifo "$waitDir/nap.fifo" 2> /dev/null || [ -p "$waitDir/nap.fifo" ] ; then
-			{ exec 6<> "$waitDir/nap.fifo" ; } 2> /dev/null && waitNapFifo="yes"
-		fi
-		if [ -n "$waitNapFifo" ] && [ -n "$waitSessionId" ] ; then
-			waitNapPointer="$MMDAPP/.local/temp/mdat-member-wait.$memberName/nap.run.${waitSessionId:-${waitDir##*/}}"
-			{ mkdir -p "${waitNapPointer%/*}" && printf '%s\n' "$waitDir/nap.fifo" > "$waitNapPointer" ; } 2> /dev/null || waitNapPointer=""
-		fi
-
-		local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
-		case "$waitReadBoundBase" in ''|*[!0-9]*) waitReadBoundBase=120 ;; esac
-		local waitRound=0 waitOutcome="TIMEOUT" waitHits="" waitWakeReread=""
-		local waitCacheOnly="" waitProbedDirty="" waitProbedFlushedAt=""
-		local waitProbeFailures="" waitReadAt=() waitRemindNext=0 waitProbedAt=() waitDeferred="" waitReturned="" waitPermissionErrors="" waitDetachedTask=""
-		local waitProbedFile="" probedSource probedAt probedIndex=0 probedLines="" probedName probedWhen
-		case " ${waitSources:-} " in
-			*" tagged:"*|*" scan:"*|*" mentions:"*|*" dms:"*|*" slack:"*)
-				if [ -n "$waitStateDir" ] ; then
-					. "$agentsLib/wait/AgentsTools.MemberWaitProbed.exec.include" || return $?
-				fi
 			;;
-		esac
-		agentsWaitCovered="?" ; agentsWaitCoverSources="$waitSources"
-		local waitRoundFn=() waitRoundTtl=() waitRoundIndex=0 waitRoundSource
-		for waitRoundSource in $waitSources ; do
-			waitRoundIndex=$(( waitRoundIndex + 1 ))
-			waitRoundFn[$waitRoundIndex]="${agentsWaitProbeOf#* ${waitRoundSource%%:*}:}" ; waitRoundFn[$waitRoundIndex]="${waitRoundFn[$waitRoundIndex]%% *}"
-		done
-		local waitCacheTtl=1
-		case "${MDAT_SLACK_THREAD_CACHE_SECONDS:-1}" in 0) waitCacheTtl=0 waitCacheOnly="${MDAT_WAIT_CACHE_ONLY:-false}" ;; esac
-		while : ; do
-			waitRound=$(( waitRound + 1 ))
-			case "$waitCallerPid" in
-				''|*[!0-9]*) ;;
-				*)
-					if ! kill -0 "$waitCallerPid" 2> /dev/null ; then
-						AgentsToolsMemberWaitFolderEnd
-						echo "WAIT-RESULT: ERROR"
-						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: the process that started this wait is gone, so nothing is waiting for its result. The wait ended at once." >&2
-						set +e ; return 1
-					fi
-				;;
-			esac
-			if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
-			local roundSource roundKind roundTarget roundFn roundQuietFrom roundQuiet roundStaleOk roundIndex=0 roundRc roundEvery roundNow sourceNow roundTtl roundSlowGap="" roundProbeTimeout="" roundReadBound="" roundSecondsLeft="" roundCacheWait roundCacheUntil roundDenial
-			roundNow=$(( waitStart + SECONDS - waitSecs0 ))
-			agentsWaitRoundNow="$roundNow"
-			if [ -n "$waitSources" ] ; then
-				type AgentsToolsMemberWaitRound > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitRound.decl.include"
-				AgentsToolsMemberWaitRound
-			fi
-			waitWakeReread=""
-			if [ -n "$waitDeferred" ] ; then
-				type AgentsToolsWaitRoundDeferred > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundDeferred.exec.include" || return $?
-				AgentsToolsWaitRoundDeferred
-			fi
-			[ "$waitOutcome" != "LOST" ] || break
-			[ "$waitOutcome" != "RECEIVED" ] || break
-			local waitNow waitRemaining waitNap
-			waitNow=$(( waitStart + SECONDS - waitSecs0 ))
-			[ -z "$waitDetachedTask" ] || { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || break ; }
-			[ -n "$waitDeadline" ] || [ ${#waitReadAt[@]} -gt 0 ] || break
-
-			if [ -n "$waitWakeSeen" ] ; then
-				type AgentsToolsWaitRoundWakeReread > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundWakeReread.exec.include" || return $?
-				AgentsToolsWaitRoundWakeReread
-			fi
-			if [ "$waitNow" -ge "$waitRemindNext" ] ; then
-				waitRemindNext=$(( waitNow + 60 ))
-				if [ "${MDAT_WAIT_REMIND:-}" != "off" ] && [ -d "$MMDAPP/.local/agents/pending" ] && { [ -n "$waitSessionId" ] || case " $waitSources" in *" ask:"*) true ;; *) false ;; esac ; } ; then
-					type AgentsToolsMemberWaitRemind > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitRemind.decl.include"
-					AgentsToolsMemberWaitRemind "$waitSessionId" "$waitSources" "$waitDir" || :
-				fi
-			fi
-			if [ -n "$waitDeadline" ] && [ "$waitNow" -ge "$waitDeadline" ] ; then
-				break
-			fi
-			type AgentsToolsWaitRoundNap > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundNap.exec.include" || return $?
-			AgentsToolsWaitRoundNap
-		done
-		[ -z "$waitNapFifo" ] || exec 6>&-
-		. "$agentsLib/wait/AgentsTools.MemberWaitResult.exec.include"
-		return $?
+	esac
+	if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
+	local roundSource roundKind roundTarget roundFn roundQuietFrom roundQuiet roundStaleOk roundIndex=0 roundRc roundEvery roundNow sourceNow roundTtl roundSlowGap="" roundProbeTimeout="" roundReadBound="" roundSecondsLeft="" roundCacheWait roundCacheUntil roundDenial
+	roundNow=$(( waitStart + SECONDS - waitSecs0 ))
+	agentsWaitRoundNow="$roundNow"
+	if [ -n "$waitSources" ] ; then
+		type AgentsToolsMemberWaitRound > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitRound.decl.include"
+		AgentsToolsMemberWaitRound
+	fi
+	waitWakeReread=""
+	if [ -n "$waitDeferred" ] ; then
+		type AgentsToolsWaitRoundDeferred > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundDeferred.exec.include" || return $?
+		AgentsToolsWaitRoundDeferred
+	fi
+	[ "$waitOutcome" != "LOST" ] || break
+	[ "$waitOutcome" != "RECEIVED" ] || break
+	local waitNow waitRemaining waitNap
+	waitNow=$(( waitStart + SECONDS - waitSecs0 ))
+	[ -z "$waitDetachedTask" ] || { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || break ; }
+	[ -n "$waitDeadline" ] || [ ${#waitReadAt[@]} -gt 0 ] || break
+	if [ -n "$waitWakeSeen" ] ; then
+		type AgentsToolsWaitRoundWakeReread > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundWakeReread.exec.include" || return $?
+		AgentsToolsWaitRoundWakeReread
+	fi
+	if [ "$waitNow" -ge "$waitRemindNext" ] ; then
+		waitRemindNext=$(( waitNow + 60 ))
+		if [ "${MDAT_WAIT_REMIND:-}" != "off" ] && [ -d "$MMDAPP/.local/agents/pending" ] && { [ -n "$waitSessionId" ] || case " $waitSources" in *" ask:"*) true ;; *) false ;; esac ; } ; then
+			type AgentsToolsMemberWaitRemind > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitRemind.decl.include"
+			AgentsToolsMemberWaitRemind "$waitSessionId" "$waitSources" "$waitDir" || :
+		fi
+	fi
+	if [ -n "$waitDeadline" ] && [ "$waitNow" -ge "$waitDeadline" ] ; then
+		break
+	fi
+	type AgentsToolsWaitRoundNap > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.WaitRoundNap.exec.include" || return $?
+	AgentsToolsWaitRoundNap
+done
+[ -z "$waitNapFifo" ] || exec 6>&-
+. "$agentsLib/wait/AgentsTools.MemberWaitResult.exec.include"
+return $?

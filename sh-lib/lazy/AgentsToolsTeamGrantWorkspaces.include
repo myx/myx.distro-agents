@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+AgentsToolsTeamGrantWorkspacesFull(){
+	local grantSelf="${1%/}" grantRoot grantSeen=$'\n'
+	if [ -n "$grantSelf" ] ; then
+		printf '%s\n' "$grantSelf"
+		grantSeen="$grantSeen$grantSelf"$'\n'
+	fi
+	[ -f "${HOME:-}/.agents/magic-team/permissions.registry" ] || return 0
+	while IFS= read -r grantRoot ; do
+		grantRoot="${grantRoot%/}"
+		case "$grantRoot" in /*) ;; *) continue ;; esac
+		case "$grantSeen" in *$'\n'"$grantRoot"$'\n'*) continue ;; esac
+		grantSeen="$grantSeen$grantRoot"$'\n'
+		printf '%s\n' "$grantRoot"
+	done < "${HOME:-}/.agents/magic-team/permissions.registry"
+}
+AgentsToolsTeamGrantWorkspaces(){ AgentsToolsTeamGrantWorkspacesFull "$@"; }
+AgentsToolsTeamGrantWorkspaces "$@"

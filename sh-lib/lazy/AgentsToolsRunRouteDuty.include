@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsRunRouteDutyFull(){
+	local dutyId=""
+	IFS= read -r dutyId 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
+	case "$dutyId" in ''|*/*|.|..) return 1 ;; esac
+	type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.RunRouteAvailable.decl.include"
+	AgentsToolsRunRouteAvailable "$dutyId" magic-coordinator "${1:-}" 2> /dev/null || return 1
+	printf '%s:magic-coordinator\n' "$dutyId"
+}
+AgentsToolsRunRouteDuty(){ AgentsToolsRunRouteDutyFull "$@"; }
+AgentsToolsRunRouteDuty "$@"

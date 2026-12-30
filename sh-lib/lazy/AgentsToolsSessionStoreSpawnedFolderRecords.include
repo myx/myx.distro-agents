@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreSpawnedFolderRecordsFull(){
+	local folderRecord
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	for folderRecord in "${MMDAPP:-/nonexistent}/.local/agents/spawned/$1"/*.spawn.md ; do
+		[ -f "$folderRecord" ] && printf '%s\n' "$folderRecord"
+	done
+	return 0
+}
+AgentsToolsSessionStoreSpawnedFolderRecords(){ AgentsToolsSessionStoreSpawnedFolderRecordsFull "$@"; }
+AgentsToolsSessionStoreSpawnedFolderRecords "$@"

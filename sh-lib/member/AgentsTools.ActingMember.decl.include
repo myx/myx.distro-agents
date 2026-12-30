@@ -1,49 +1,19 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.ActingMember.decl.include -- the member a call acts as, the session it comes from, and the refusal of a call naming another
-## member than its own session's. Split from AgentsTools.CallerCheck.decl.include: a path that only asks who acts here parses this and not
-## the four caller checks, and the 32 sites that ask it say so at the call.
-##
-
-type AgentsToolsActingMember >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMemberCheck.decl.include"
-
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+type AgentsToolsActingMember >/dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMemberCheck.decl.include"
 if ! type AgentsToolsActingSession >/dev/null 2>&1 ; then
-	## The session this call comes from, by the rule the spawn proxy names a parent with.
 	AgentsToolsActingSession(){
-		## A root session, never minted through a spawn, names its own coworking session here
-		## too (S21.21): no tooling file read MDAT_SESSION_ID before.
 		printf '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-${MDAT_SESSION_ID:-}}}}"
 	}
-	## The session a call belongs to, by id: the run's own where it runs as itself, the one it joined
-	## where the spawn proxy exported that as MDAT_SESSION_ID. A joined run's own id is its spawn id,
-	## and the two differ, so a call asking about a session reads this and not the id alone.
-	AgentsToolsActingSessionIs(){ ## session id
+	AgentsToolsActingSessionIs(){
 		[ -n "${1:-}" ] || return 1
 		[ "$1" = "$( AgentsToolsActingSession )" ] && return 0
 		[ "$1" = "${MDAT_SESSION_ID:-}" ]
 	}
 fi
-
 if ! type AgentsToolsConsoleAccount >/dev/null 2>&1 ; then
-	## THE PERSON AT THE CONSOLE, the one place that says it, and every caller takes it from here: the account that used sudo to get to this process
-	## (SUDO_USER, root included, so a root login acting as another account is told from that account itself), else the effective account of the process
-	## (`id -un`, or USER and LOGNAME where the system gives none). One word, blanks as `_`. Nothing and rc 1 where there is none: the name is never made up.
-AgentsToolsConsoleAccount(){
-	type AgentsToolsConsoleAccountFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.AgentsToolsConsoleAccount.Lazy.decl.include"
-	AgentsToolsConsoleAccountFull "$@"
-}
+	AgentsToolsConsoleAccount(){ . "$agentsLib/lazy/AgentsToolsConsoleAccount.include" ; }
 fi
-
 if ! type AgentsToolsCallerRefusalId >/dev/null 2>&1 ; then
-	## EVERY REFUSAL OF THIS FILE CARRIES ITS REFUSAL-ID: the permission model records it, and the brief every member holds says to
-	## escalate a refusal by that id (RequestPermission refusal_id). Prints ` REFUSAL-ID: <id>` for the end of the message, and
-	## ` REFUSAL-ID: none` where nothing could be recorded. Runs on a refusal only, so an allowed call pays nothing for it.
-	AgentsToolsCallerRefusalId(){ ## acting member, operation, reason
-		local refusalId="" refusalSession=""
-		refusalSession="$( AgentsToolsActingSession )"
-		refusalId="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-refusal-log "$1" --session-id "${refusalSession:-no-session-$$}" --tool "$2" --target "$2" --reason "$3" \
-			| LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; }' )" || refusalId=""
-		printf ' REFUSAL-ID: %s' "${refusalId:-none}"
-	}
+	AgentsToolsCallerRefusalId(){ . "$agentsLib/lazy/AgentsToolsCallerRefusalId.include" ; }
 fi

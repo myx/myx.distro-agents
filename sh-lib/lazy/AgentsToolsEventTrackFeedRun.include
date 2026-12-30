@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+AgentsToolsEventTrackFeedRunFull(){
+	[ -n "${MDAT_SPAWN_PROXY_OWN_FEED:-}" ] || return 0
+	type AgentsToolsEventTrackFeedPoll > /dev/null 2>&1 || . "$agentsLib/event-track/AgentsTools.EventTrackFeedPoll.decl.include"
+	AgentsToolsEventTrackFeedPoll "$@"
+}
+AgentsToolsEventTrackFeedRun(){ AgentsToolsEventTrackFeedRunFull "$@"; }
+AgentsToolsEventTrackFeedRun "$@"

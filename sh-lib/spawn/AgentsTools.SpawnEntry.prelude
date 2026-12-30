@@ -1,0 +1,2503 @@
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+agentsTeamDataGateRestPath="$agentsLib/team-data/AgentsTools.TeamDataGateRest.decl.include"
+agentsTeamDataGateOps="--intern-op-board-upsert-move-edit
+--intern-op-item-rename
+--intern-op-board-rename
+--intern-op-board-trash
+--intern-team-data-final-gc-deletion
+--intern-team-data-reflection-sweep
+--intern-op-inbox-to-processed
+--intern-op-member-inbox-upsert
+--append-transcript
+--intern-op-append-session-transcript
+--intern-artifact-*
+--move-to-*
+--create-running
+--grooming-*
+--sweep-state-*
+--spawn-prompt
+--send-report
+--state-note-*
+--intern-op-state-note-upsert
+--advance-*
+--daily-*
+--retro-*
+--commit-pending
+--repair-team-data-checkout
+--intern-op-routine-lock-take
+--intern-op-routine-lock-close
+--intern-op-routine-lock-release
+--intern-main-loop"
+AgentsToolsTeamDataGateMode(){
+	local modeValue="" modeSource="workspace"
+	if [ -n "${agentsWorkspaceModeKept:-}" ] && [ "${agentsWorkspaceModeKeptFor:-}" = "${MMDAPP:-}" ] ; then
+		printf '%s\n' "$agentsWorkspaceModeKept"
+		return 0
+	fi
+	modeValue="$( set -- --agents-config-option magic-team --select MDAT_WORKSPACE_MODE ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
+	case "$modeValue" in
+		just-agents|rig-client|team-rig) ;;
+		*)
+			modeSource="default" ; modeValue="${MDAT_WORKSPACE_MODE:-}"
+			case "$modeValue" in just-agents|rig-client|team-rig) ;; *) modeValue="just-agents" ;; esac
+			;;
+	esac
+	agentsWorkspaceModeKept="$modeValue $modeSource" agentsWorkspaceModeKeptFor="${MMDAPP:-}"
+	printf '%s %s\n' "$modeValue" "$modeSource"
+}
+AgentsToolsTeamDataGateOpen(){
+	local openMode="" openSource=""
+	read -r openMode openSource <<< "$( AgentsToolsTeamDataGateMode )" || :
+	[ "$openMode" = "team-rig" ]
+}
+AgentsToolsTeamDataGateWrites(){
+	eval "case \"\$1\" in ${agentsTeamDataGateOps//$'\n'/|}) return 0 ;; esac"
+	return 1
+}
+AgentsToolsTeamDataGate(){
+	AgentsToolsTeamDataGateWrites "$1" || return 0
+	AgentsToolsTeamDataGateRefuse "$1"
+}
+AgentsToolsTeamDataGateActive(){
+	. "$agentsTeamDataGateRestPath" || return $?
+	AgentsToolsTeamDataGateActive "$@"
+}
+AgentsToolsTeamDataGateRefuse(){
+	. "$agentsTeamDataGateRestPath" || return $?
+	AgentsToolsTeamDataGateRefuse "$@"
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsTeamRegistry(){
+	. "$agentsLib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamRegistry "$@"
+}
+AgentsToolsTeamGrantWorkspaces(){
+	. "$agentsLib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamGrantWorkspaces "$@"
+}
+AgentsToolsTeamGrantRows(){
+	. "$agentsLib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamGrantRows "$@"
+}
+AgentsToolsTeamGrantRuleRows(){
+	. "$agentsLib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamGrantRuleRows "$@"
+}
+AgentsToolsTeamGrantPointerUpsert(){
+	. "$agentsLib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamGrantPointerUpsert "$@"
+}
+AgentsToolsTeamRegistryReferenceOnly(){
+	. "$agentsLib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamRegistryReferenceOnly "$@"
+}
+AgentsToolsTeamRegistryIsTeam(){
+	. "$agentsLib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamRegistryIsTeam "$@"
+}
+AgentsToolsTeamRegistryStartCheck(){
+	. "$agentsLib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsTeamRegistryStartCheck "$@"
+}
+AgentsToolsRoutineFile(){
+	. "$agentsLib/team-data/AgentsTools.TeamRegistryRest.decl.include" || return $?
+	AgentsToolsRoutineFile "$@"
+}
+AgentsToolsTeamRegistryDirectoryText(){
+	local directoryRoot="" directoryShared directoryHomes directoryFolder directoryPaths=()
+	local directoryMember directoryWorkspace directoryKind directoryRelative directoryRest
+	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Root.decl.include"
+	AgentsToolsMemberWorkspaceRoot directoryRoot "${MMDAPP:-}"
+	directoryShared="${HOME:-}/.agents/magic-team/members.registry"
+	[ -f "$directoryShared" ] || directoryShared=/dev/null
+	directoryHomes="${HOME:-}/.agents/magic-team/member-homes.registry"
+	[ -f "$directoryHomes" ] || directoryHomes=/dev/null
+	if [ -n "$directoryRoot" ] ; then directoryPaths=( "$directoryRoot"/*/ ) ; [ -d "${directoryPaths[0]}" ] || directoryPaths=() ; fi
+	awk -F'\t' -v directoryCount="${#directoryPaths[@]}" -v homePath="$directoryHomes" -f "$agentsLib/team-data/AgentsTeamRegistryDirectoryText.awk" "${directoryPaths[@]}" "$directoryHomes" <(
+		while IFS=$'\t' read -r directoryMember directoryWorkspace directoryKind directoryRelative directoryFolder directoryRest || [ -n "$directoryMember" ] ; do
+			[ -n "$directoryFolder" ] && [ -n "$directoryMember" ] && [ "$directoryMember" != "trash" ] && [ "$directoryKind" != "rules-symlink" ] || continue
+			if [ -d "$directoryFolder" ] ; then
+				printf '%s\t%s\t%s\t%s\t%s\tpresent\n' "$directoryMember" "$directoryWorkspace" "$directoryKind" "$directoryRelative" "$directoryFolder"
+			else
+				printf '%s\t%s\t%s\t%s\t%s\tabsent\n' "$directoryMember" "$directoryWorkspace" "$directoryKind" "$directoryRelative" "$directoryFolder"
+			fi
+		done < "$directoryShared"
+	)
+}
+AgentsToolsTeamRegistryDirectory(){
+	local directoryRoot="" directoryFound
+	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Root.decl.include"
+	AgentsToolsMemberWorkspaceRoot directoryRoot "${MMDAPP:-}"
+	[ -n "$1" ] || return 1
+	if [ -n "$directoryRoot" ] && [ -d "$directoryRoot/$1" ] ; then
+		printf '%s\n' "$directoryRoot/$1"
+		return 0
+	fi
+	directoryFound="$( AgentsToolsTeamRegistryDirectoryText | awk -F'\t' -v memberName="$1" '$1 == memberName { print $2 ; exit ; }' )"
+	[ -n "$directoryFound" ] && [ -d "$directoryFound" ] || return 1
+	printf '%s\n' "$directoryFound"
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsMemberWorkspaceSettings(){
+	case "$1" in
+		SPAWN_CLI_SERVICE|SPAWN_HARNESS_TIER|HARNESS_MODEL_LIGHT|HARNESS_MODEL_MAIN|HARNESS_EFFORT|HARNESS_ENDPOINT_URL|HARNESS_INPUT_CACHE_TIME|HARNESS_MODEL_TAKES_IMAGES|PRESET_CONTEXT_MAX_SIZE) return 0 ;;
+		''|SPAWN_*|*[!A-Z0-9_]*) return 1 ;;
+	esac
+	[ -n "${agentsSpawnKeyNames+set}" ] || agentsSpawnKeyNames="$( sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "${BASH_SOURCE[0]%/*}/../harness/"Agents*Harness.sh 2> /dev/null | LC_ALL=C tr -c 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_' ' ' )" || :
+	case " $agentsSpawnKeyNames " in
+		*" $1 "*) return 0 ;;
+	esac
+	return 1
+}
+AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace(){
+	local payName payPath
+	if [ "${agentsSpawnSettingsWorkspaceAt:-}" = "${MMDAPP:-}" ] && [ "${agentsSpawnSettingsWorkspaceDone:-}" = yes ] ; then
+		. "$agentsLib/member/AgentsTools.SettingsWorkspaceCache.exec.include"
+		return $?
+	fi
+	agentsSpawnSettingsWorkspaceAt="${MMDAPP:-}" ; agentsSpawnSettingsWorkspaceDone="" ; agentsSpawnSettingsWorkspacePath=""
+	if [ -n "${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" ] ; then
+		. "$agentsLib/member/AgentsTools.SettingsWorkspaceEnv.exec.include"
+		return $?
+	fi
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+	payName="$( AgentsToolsSettings "${MMDAPP%/}" magic-team --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
+	if [ -z "$payName" ] ; then
+		agentsSpawnSettingsWorkspaceDone=yes
+		return 0
+	fi
+	. "$agentsLib/member/AgentsTools.SettingsWorkspaceNamed.exec.include"
+	return $?
+}
+AgentsToolsMemberWorkspaceSettingsSettingSystemOf(){ . "$agentsLib/lazy/AgentsToolsMemberWorkspaceSettingsSettingSystemOf.include" ; }
+AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){
+	local settleName="$2" settleBy="--spawn-settings-workspace" settlePath
+	if [ -z "$settleName" ] && [ -n "${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" ] ; then
+		. "$agentsLib/member/AgentsTools.SettingsSettleEnv.exec.include"
+		return $?
+	fi
+	if [ -z "$settleName" ] ; then
+		settleBy="SPAWN_SETTINGS_WORKSPACE in the $1 scope"
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
+		settleName="$( AgentsToolsConfigOption "$1" --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
+	fi
+	if [ -z "$settleName" ] ; then
+		settlePath="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || {
+			echo "$MDSC_CMD: $3: ⛔ ERROR: the workspace that pays for this spawn of $1 could not be settled -- nothing was started" >&2
+			return 1
+		}
+		[ -n "$settlePath" ] || return 0
+		printf '%s\n' "$settlePath" ; return 0
+	fi
+	. "$agentsLib/member/AgentsTools.SettingsSettleNamed.exec.include"
+}
+AgentsToolsMemberWorkspaceSettingsBorrowEndedSay(){ . "$agentsLib/lazy/AgentsToolsMemberWorkspaceSettingsBorrowEndedSay.include" ; }
+AgentsToolsMemberWorkspaceSettingsBorrowBegunSay(){ . "$agentsLib/lazy/AgentsToolsMemberWorkspaceSettingsBorrowBegunSay.include" ; }
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsConfigOption(){
+	set -- --agents-config-option "$@"
+	case "${3:-}" in
+		--upsert|--upsert-from-stdin|--upsert-if|--delete|--delete-if)
+			type AgentsToolsConfigOptionWrite > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOptionWrite.decl.include" || return $?
+			AgentsToolsConfigOptionWrite "$@"
+			return $?
+			;;
+		--select|--select-default)
+			if [ "$2" = "magic-team" ] ; then
+				if [ "${4:-}" = "REFLECT_MODELS" ] ; then
+					local defaultOut=""
+					defaultOut="$( set -- --agents-config-option magic-team "$3" REFLECT_MODELS ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )" || :
+					if [ -n "$defaultOut" ] ; then printf '%s\n' "$defaultOut" ; elif [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-none}" ; else printf 'none\n' ; fi
+					return 0
+				fi
+				local overlayOut overlayRc
+				overlayRc=0 ; case "${4:-}" in
+					SLACK_*|EMAIL_*|JIRA_*|CONFLUENCE_*|TRELLO_*|GOOGLE_*|WAIT_*) overlayRc=1 ;;
+					*)
+						type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.PresetOverlay.decl.include"
+						overlayOut="$( AgentsToolsPresetOverlay "${4:-}" )" || overlayRc=$?
+						;;
+				esac
+				case "$overlayRc" in
+					0)
+						if [ -n "$overlayOut" ] ; then printf '%s\n' "$overlayOut" ; elif [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-}" ; fi
+						return 0
+						;;
+					1)
+						if [ "${4:-}" = "SPAWN_CLI_SERVICE" ] ; then
+							if [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-}" ; fi
+							return 0
+						fi
+						;;
+					*) set +e ; return 1 ;;
+				esac
+			fi
+			type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
+			AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$2" "${4:-}" || { set +e ; return 1 ; }
+			local MMDAPP="${agentsConfigOptionElsewhere:-${MMDAPP:-}}"
+			;;
+	esac
+	. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	return $?
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+agentsPresetKeys="PRESET_EXTEND PRESET_CLI_SERVICE PRESET_ENDPOINT_URL PRESET_MODEL_OR_MACRO PRESET_EFFORT PRESET_INPUT_CACHE_TIME PRESET_MODEL_TAKES_IMAGES PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE PRESET_MODEL_TIER PRESET_ROUTES PRESET_ORDER"
+agentsPresetCliServices="claude copilot grok gemini scaleway standard-v1 deepseek local claude-native copilot-native grok-native"
+agentsPresetEfforts="unset none low normal high"
+agentsPresetTierWords="low light normal high heavy"
+agentsPresetCacheTimes="5m 1h"
+AgentsToolsPresetRefuse(){
+	echo "$MDSC_CMD: ⛔ ERROR: --agents-config-option: $1 -- nothing was written" >&2
+	return 1
+}
+AgentsToolsPresetEffortTaken(){ . "$agentsLib/lazy/AgentsToolsPresetEffortTaken.include" ; }
+AgentsToolsPreset(){
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+	AgentsToolsSettingsScopeHas "$1" "$2" || return 0
+	AgentsToolsSettings "$1" "$2" --select "$3"
+}
+AgentsToolsPresetExtraSpawnLine(){
+	local lineName="${2%%:*}"
+	[ -n "$lineName" ] || return 0
+	AgentsToolsPresetNameCheck "$lineName" || return 0
+	AgentsToolsPresetEffective "$1" "$lineName" PRESET_EXTRA_SPAWN_LINE 2> /dev/null || :
+}
+AgentsToolsPresetCredentialHolder(){
+	local holdName="${2%%:*}" holdService holdKey holdScope holdDepth holdParent
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+	[ -n "$holdName" ] || return 0
+	AgentsToolsPresetNameCheck "$holdName" || return 0
+	holdService="$( AgentsToolsPresetEffective "$1" "$holdName" PRESET_CLI_SERVICE 2> /dev/null )" || return 0
+	[ -n "$holdService" ] || return 0
+	for holdKey in $( AgentsToolsPresetCredentialKeys "$holdService" ) ; do
+		holdScope="$holdName" ; holdDepth=0
+		while [ "$holdDepth" -lt "$agentsPresetChainLimit" ] && AgentsToolsSettingsScopeHas "${1%/}" "preset-$holdScope" ; do
+			if [ -n "$( AgentsToolsPreset "$1" "preset-$holdScope" "$holdKey" )" ] ; then
+				printf 'preset-%s/%s\n' "$holdScope" "$holdKey"
+				return 0
+			fi
+			holdParent="$( AgentsToolsPreset "$1" "preset-$holdScope" PRESET_EXTEND )"
+			[ -n "$holdParent" ] || break
+			holdScope="$holdParent" ; holdDepth=$(( holdDepth + 1 ))
+		done
+	done
+	return 0
+}
+agentsPresetStdin=""
+agentsPresetStdinTaken=""
+AgentsToolsPresetSpawnCli(){
+	local spawnCliSpec spawnCliRoot spawnCliName spawnCliService
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+	spawnCliSpec="${MDAT_SPAWN_PRESET:-}"
+	case "$spawnCliSpec" in
+		-*) printf '%s\n' "${spawnCliSpec#-}" ; return 0 ;;
+	esac
+	spawnCliRoot="$( AgentsToolsPresetPayRoot )" || return 2
+	if [ -z "$spawnCliSpec" ] ; then
+		type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.PresetOverlay.decl.include"
+		spawnCliSpec="$( AgentsToolsPresetChosen "" )" || return 2
+		if [ -z "$spawnCliSpec" ] ; then
+			. "$agentsLib/settings/AgentsTools.PresetErrTier.exec.include"
+			return $?
+		fi
+	fi
+	spawnCliName="${spawnCliSpec%%:*}"
+	if ! AgentsToolsPresetNameCheck "$spawnCliName" || ! AgentsToolsSettingsScopeHas "$spawnCliRoot" "preset-$spawnCliName" ; then
+		. "$agentsLib/settings/AgentsTools.PresetErrName.exec.include"
+		return $?
+	fi
+	spawnCliService="$( AgentsToolsPresetEffective "$spawnCliRoot" "$spawnCliName" PRESET_CLI_SERVICE )" || return 2
+	if [ -z "$spawnCliService" ] ; then
+		. "$agentsLib/settings/AgentsTools.PresetErrCli.exec.include"
+		return $?
+	fi
+	printf '%s\n' "$spawnCliService"
+}
+AgentsToolsPresetCacheTimeCheck(){
+	local cacheRoot cacheName="${1%%:*}" cacheTime
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+	[ -n "$cacheName" ] || return 0
+	cacheRoot="$( AgentsToolsPresetPayRoot )" || return 0
+	AgentsToolsSettingsScopeHas "$cacheRoot" "preset-$cacheName" || return 0
+	cacheTime="$( AgentsToolsPresetEffective "$cacheRoot" "$cacheName" PRESET_INPUT_CACHE_TIME 2> /dev/null )" || :
+	[ -z "$cacheTime" ] || AgentsToolsPresetIsOneOf "$cacheTime" "$agentsPresetCacheTimes" || {
+		. "$agentsLib/settings/AgentsTools.PresetErrCache.exec.include"
+		return $?
+	}
+	return 0
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+agentsPresetMacros="low easy normal default high hard"
+agentsPresetChainLimit=8
+AgentsToolsPresetIsOneOf(){
+	case " $2 " in *" $1 "*) [ -n "$1" ] ;; *) return 1 ;; esac
+}
+AgentsToolsPresetNameCheck(){
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$1" "a preset name" preset 2> /dev/null || return 1
+	case "$1" in *[A-Z]*) return 1 ;; esac
+	return 0
+}
+AgentsToolsPresetCredentialKeys(){
+	local legName="${1%-native}" legFile legAssign=""
+	case "$legName" in *[!A-Za-z0-9_-]*) return 0 ;; esac
+	while IFS= read -r legFile ; do
+		[ -n "$legFile" ] || continue
+		legAssign="$( sed -n '/^HARNESS_CREDENTIAL_NAMES=/{p;q;}' "$legFile" 2> /dev/null )" || :
+		[ -n "$legAssign" ] || { echo ; return 0 ; }
+		env -i "$BASH" -c "$legAssign"' ; printf "%s\n" "$HARNESS_CREDENTIAL_NAMES"' 2> /dev/null | LC_ALL=C tr ' \t' '\n\n' \
+		| LC_ALL=C awk '/^[A-Z][A-Z0-9_]*$/ { printf "%s%s", joinText, $0 ; joinText = " " ; } END { print "" ; }'
+		return 0
+	done < <( shopt -s nocaseglob ; compgen -G "$agentsLib/harness/Agents${legName//-/}Harness.sh" )
+	return 0
+}
+AgentsToolsPresetEffective(){
+	local effName="$2" effKey="$3" effDepth=0 effParent effValue
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+	while [ "$effDepth" -lt "$agentsPresetChainLimit" ] ; do
+		if ! AgentsToolsSettingsScopeHas "${1%/}" "preset-$effName" ; then
+			echo "$MDSC_CMD: ⛔ ERROR: preset $effName is not configured" >&2
+			return 1
+		fi
+		type AgentsToolsPreset > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Preset.decl.include"
+		effParent="$( AgentsToolsPreset "$1" "preset-$effName" PRESET_EXTEND )"
+		if [ "$effKey" = PRESET_EXTEND ] ; then
+			printf '%s' "$effParent"
+			return 0
+		fi
+		if [ -z "$effParent" ] || [ "$effKey" != PRESET_CLI_SERVICE ] ; then
+			effValue="$( AgentsToolsPreset "$1" "preset-$effName" "$effKey" )"
+			if [ -n "$effValue" ] ; then
+				printf '%s' "$effValue"
+				return 0
+			fi
+		fi
+		[ -n "$effParent" ] || return 0
+		effName="$effParent"
+		effDepth=$(( effDepth + 1 ))
+	done
+	echo "$MDSC_CMD: ⛔ ERROR: the chain of PRESET_EXTEND from preset $2 is longer than $agentsPresetChainLimit: a preset extends itself, or the chain loops" >&2
+	return 1
+}
+AgentsToolsPresetPayRoot(){
+	local payRoot
+	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+	payRoot="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || return 1
+	printf '%s' "${payRoot:-${MMDAPP%/}}"
+}
+AgentsToolsPresetTier(){ . "$agentsLib/lazy/AgentsToolsPresetTier.include" ; }
+AgentsToolsPresetChosen(){
+	local chosenLine
+	chosenLine="$( AgentsToolsPresetChosenLine "$@" )" || return 1
+	printf '%s' "${chosenLine%%$'\t'*}"
+}
+AgentsToolsPresetChosenLine(){
+	local chosenRoot chosenTier chosenSuffix chosenOne chosenValue chosenHow="nothing is set" chosenOwner="${1:-}"
+	chosenRoot="$( AgentsToolsPresetPayRoot )" || return 1
+	chosenTier="${2:-}"
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Preset.decl.include"
+	[ -n "$chosenTier" ] || chosenTier="$( AgentsToolsPreset "$chosenRoot" magic-team SPAWN_HARNESS_TIER )"
+	case "$chosenTier" in
+		light|low) chosenSuffix="LOW" ;;
+		heavy|high) chosenSuffix="HIGH" ;;
+		*) chosenSuffix="NORMAL" ;;
+	esac
+	for chosenOne in "member:$chosenSuffix" "team:$chosenSuffix" "member:NORMAL" "team:NORMAL" ; do
+		case "${chosenOne%%:*}" in
+			member)
+				[ -n "${1:-}" ] || continue
+				if [ "$1" = "magic-team" ] ; then
+					chosenValue="$( AgentsToolsPreset "$chosenRoot" magic-team "SPAWN_TIER_${chosenOne#*:}" )"
+				else
+					type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
+					AgentsToolsBareName "$1" "the member" preset 2> /dev/null || continue
+					chosenValue="$( AgentsToolsPreset "$chosenRoot" "$1" "SPAWN_TIER_${chosenOne#*:}" )"
+				fi
+				;;
+			*) chosenValue="$( AgentsToolsPreset "$chosenRoot" magic-team "SPAWN_TIER_${chosenOne#*:}" )" ;;
+		esac
+		[ -z "$chosenValue" ] || {
+			case "$chosenOne" in
+				member:*)
+					if [ "${chosenOne#*:}" = "$chosenSuffix" ] ; then chosenHow="set"
+					elif [ "$chosenOwner" = "magic-team" ] ; then chosenHow="uses the normal tier, used for all tiers"
+					else chosenHow="uses its normal tier" ; fi
+					;;
+				team:*)
+					if [ "${chosenOne#*:}" = "$chosenSuffix" ] ; then
+						[ -n "$chosenOwner" ] && [ "$chosenOwner" != "magic-team" ] && chosenHow="inherits the team's" || chosenHow="set"
+					elif [ "$chosenOwner" = "magic-team" ] ; then chosenHow="uses the normal tier, used for all tiers"
+					elif [ -n "$chosenOwner" ] ; then chosenHow="uses the team's normal tier"
+					else chosenHow="uses the normal tier, used for all tiers" ; fi
+					;;
+			esac
+			printf '%s\t%s\n' "$chosenValue" "$chosenHow"
+			return 0
+		}
+	done
+	printf '\t%s\n' "$chosenHow"
+	return 0
+}
+AgentsToolsPresetNamedCredential(){ . "$agentsLib/lazy/AgentsToolsPresetNamedCredential.include" ; }
+AgentsToolsPresetOverlay(){
+	local ovRoot ovSpec ovName ovEffort="" ovCli ovMacro ovAsked ovTier ovValue ovNamed ovKey
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Preset.decl.include"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+	AgentsToolsMemberWorkspaceSettings "$1" || return 1
+	. "$agentsLib/settings/AgentsTools.PresetOverlayBody.exec.include"
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+agentsBoardStates="backlog pending running review blocked parked processed archived retained"
+agentsBoardOpenStates="backlog pending running review blocked parked"
+agentsBoardConcludedStates="processed archived retained"
+agentsBoardSettledStates="processed archived"
+agentsBoardLiveStates="backlog pending running review blocked parked archived"
+agentsBoardActiveStates="pending running review blocked parked"
+agentsBoardUnderwayStates="pending running review blocked"
+agentsBoardAwaitingStates="backlog pending running review blocked"
+agentsBoardWorkStates="running review"
+agentsBoardWaitingReplyStates="running blocked"
+agentsBoardQueuedStates="pending running"
+agentsBoardMovingStates="running review blocked parked processed"
+agentsBoardDisplayStates="running review blocked pending backlog parked retained processed archived"
+agentsBoardStaleWindowSeconds=3600
+AgentsToolsBoardStatesStateFoldersInto(){ . "$agentsLib/lazy/AgentsToolsBoardStatesStateFoldersInto.include" ; }
+AgentsToolsBoardStates(){ . "$agentsLib/lazy/AgentsToolsBoardStates.include" ; }
+AgentsToolsBoardStatesRootInto(){
+	printf -v "$1" '%s' ""
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
+	printf -v "$1" '%s/board' "$MDAT_DATA_ROOT"
+	return 0
+}
+AgentsToolsBoardStatesStateDirInto(){ . "$agentsLib/lazy/AgentsToolsBoardStatesStateDirInto.include" ; }
+AgentsToolsBoardStatesStatePathInto(){ . "$agentsLib/lazy/AgentsToolsBoardStatesStatePathInto.include" ; }
+AgentsToolsBoardStatesItemsInto(){
+	local itemsVar="$1" itemsPrefix="${2:-}" itemsOne itemsState
+	case "$itemsVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	eval "$itemsVar=()"
+	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
+		[ ! -d "${MMDAPP:-/nonexistent}/.local/agents/team-data-root/board" ] || printf '🙋 WARNING: board-items: no team data root is resolved in this call, so no board item was read: load the tooling context\n' >&2
+		return 0
+	fi
+	case "$itemsPrefix" in */*) return 1 ;; esac
+	shift 2 2> /dev/null || shift $#
+	if [ $# -eq 0 ] ; then
+		for itemsOne in "$MDAT_DATA_ROOT/board"/*/"$itemsPrefix"*.md ; do
+			[ -f "$itemsOne" ] && eval "$itemsVar+=( \"\$itemsOne\" )"
+		done
+		return 0
+	fi
+	for itemsState in "$@" ; do
+		case "$itemsState" in ''|*/*|.|..) continue ;; esac
+		for itemsOne in "$MDAT_DATA_ROOT/board/$itemsState/$itemsPrefix"*.md ; do
+			[ -f "$itemsOne" ] && eval "$itemsVar+=( \"\$itemsOne\" )"
+		done
+	done
+	return 0
+}
+AgentsToolsBoardStatesItemInStates(){ . "$agentsLib/lazy/AgentsToolsBoardStatesItemInStates.include" ; }
+AgentsToolsBoardStatesStateUnreadable(){ . "$agentsLib/lazy/AgentsToolsBoardStatesStateUnreadable.include" ; }
+AgentsToolsBoardStatesItemInto(){ . "$agentsLib/lazy/AgentsToolsBoardStatesItemInto.include" ; }
+AgentsToolsBoardStatesItemHeadersInto(){ . "$agentsLib/lazy/AgentsToolsBoardStatesItemHeadersInto.include" ; }
+AgentsToolsBoardStatesItemSignatureInto(){ . "$agentsLib/lazy/AgentsToolsBoardStatesItemSignatureInto.include" ; }
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSpawnSandboxInput(){
+	local namedWord namedPath
+	printf '%s\n' "$1" | LC_ALL=C grep -oE '[A-Za-z0-9_.~/-]*[A-Za-z0-9_.-]/[A-Za-z0-9_./-]+' | LC_ALL=C sort -u | while IFS= read -r namedWord ; do
+		namedWord="${namedWord%%:*}"
+		for namedPath in "$MMDAPP/source/$namedWord" "$MMDAPP/source"/*/"$namedWord" "$MMDAPP/$namedWord" "$namedWord" ; do
+			[ -e "$namedPath" ] || continue
+			printf '%s\n' "$namedPath"
+			break
+		done
+	done
+}
+AgentsToolsSpawnSandboxInputSandboxNearestMagic(){
+	local magicDir="$1" sourceRoot
+	[ -d "$magicDir" ] || magicDir="${magicDir%/*}"
+	magicDir="$( cd "$magicDir" 2> /dev/null && pwd -P )" || return 0
+	sourceRoot="$( cd "$MMDAPP/source" 2> /dev/null && pwd -P )" || return 0
+	while [ -n "$magicDir" ] ; do
+		case "$magicDir/" in "$sourceRoot"/*) ;; *) return 0 ;; esac
+		[ ! -f "$magicDir/MAGIC.md" ] || { printf '%s\n' "$magicDir/MAGIC.md" ; return 0 ; }
+		[ "$magicDir" != "$sourceRoot" ] || return 0
+		magicDir="${magicDir%/*}"
+	done
+}
+AgentsToolsSpawnSandboxInputSandboxFillInput(){
+	local fillInput="$1" fillBrief="$2" fillItem="$3" fillMember="$4" fillConversations="${5:-}"
+	local fillText fillPath fillMagic fillName fillCount=0 fillMembers fillMemberName fillMemberDir
+	[ -d "$fillInput" ] || return 0
+	AgentsToolsSpawnSandboxInputSandboxCleanInput "$fillInput"
+	printf '%s\n' "$fillBrief" > "$fillInput/dispatch.md" || {
+		echo "⚠️ WARNING: $MDSC_CMD: could not write $fillInput/dispatch.md, so this spawn's input/ holds no brief" >&2
+		return 0
+	}
+	fillText="$fillBrief"
+	if [ -n "$fillItem" ] && [ -f "$fillItem" ] ; then
+		cp -p "$fillItem" "$fillInput/${fillItem##*/}" 2> /dev/null
+		fillText="$fillText"$'\n'"$( < "$fillItem" )"
+	fi
+	while IFS= read -r fillPath ; do
+		fillMagic="$( AgentsToolsSpawnSandboxInputSandboxNearestMagic "$fillPath" )"
+		[ -n "$fillMagic" ] || continue
+		fillName="${fillMagic#"$( cd "$MMDAPP/source" && pwd -P )"/}"
+		fillName="MAGIC.${fillName%/MAGIC.md}.md"
+		fillName="${fillName//\//--}"
+		[ -e "$fillInput/$fillName" ] || { cp -p "$fillMagic" "$fillInput/$fillName" 2> /dev/null && fillCount=$(( fillCount + 1 )) ; }
+	done < <( AgentsToolsSpawnSandboxInput "$fillText" )
+	if [ "$fillCount" -eq 0 ] && [ -f "$MMDAPP/MAGIC.md" ] ; then
+		cp -p "$MMDAPP/MAGIC.md" "$fillInput/MAGIC.workspace.md" 2> /dev/null
+	fi
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamRegistry.decl.include"
+	fillMembers="$( AgentsToolsTeamRegistryDirectoryText )"
+	{
+		printf '%s\n' "# Pointers for this spawn" ""
+		printf '%s\n' "Credentials: none are copied here. The team tooling acts as \`$fillMember\` for this spawn and resolves that member's credentials itself."
+		printf '%s\n' ""
+		printf '%s\n' "$fillText" | LC_ALL=C grep -oE '[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)+\.md' | LC_ALL=C sort -u | while IFS= read -r fillName ; do
+			while IFS=$'\t' read -r fillMemberName fillMemberDir ; do
+				[ -n "$fillMemberDir" ] && [ -f "$fillMemberDir/$fillName" ] || continue
+				printf '%s\n' "- \`$fillName\`: read with Skill, name \`$fillMemberName\`, file \`$fillName\`"
+				break
+			done <<< "$fillMembers"
+		done
+	} > "$fillInput/pointers.md" 2> /dev/null
+	type AgentsToolsSpawnSandboxInputConversationHistory > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnSandboxInputConversationHistory.decl.include"
+	[ -z "$fillConversations" ] || AgentsToolsSpawnSandboxInputConversationHistory "$fillInput/conversation.md" "$fillMember" "$fillConversations" "$fillItem"
+	if [ -n "${6:-}" ] && [ -f "$6" ] ; then
+		mv -f "$6" "$fillInput/input-scan.md" 2> /dev/null || :
+	fi
+	chmod -R a-w "$fillInput" 2> /dev/null || :
+	return 0
+}
+AgentsToolsSpawnSandboxInputSandboxCleanInput(){
+	[ -d "$1" ] || return 0
+	chmod -R u+w "$1" 2> /dev/null || :
+	find "$1" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + 2> /dev/null || :
+	return 0
+}
+AgentsToolsSpawnSandboxInputConversationThreadValid(){
+	printf '%s\n' "$1" | LC_ALL=C grep -qxE '[A-Z0-9]+:[0-9]+\.[0-9]+'
+}
+AgentsToolsSpawnSandboxInputConversationDerive(){
+	printf '%s\n' "$1" | LC_ALL=C awk -f "$agentsLib/spawn/AgentsSpawnSandboxConversationThreads.awk"
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+agentsRunRouteField="reports-to"
+agentsRunRouteMemberFirst="parent-member"
+AgentsToolsRunRouteValid(){
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
+	case "$1" in
+		''|*:*:*|:*|*:) return 1 ;;
+		*:*) AgentsToolsBareName "${1%%:*}" "an address's session" AgentsToolsRunRouteValid 2> /dev/null && AgentsToolsBareName "${1#*:}" "an address's member" AgentsToolsRunRouteValid 2> /dev/null ;;
+		*) AgentsToolsBareName "$1" "an address" AgentsToolsRunRouteValid 2> /dev/null ;;
+	esac
+}
+AgentsToolsRunRouteKind(){
+	case "$1" in
+		none) printf 'none\n' ;;
+		''|human-owner|user-?*) printf 'person\n' ;;
+		*:*) printf 'session\n' ;;
+		magic-*|keeper-*|warden-*|partner-*|client-*|oncall-*|expert-*) printf 'member\n' ;;
+		*)
+			type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamRegistry.decl.include"
+			if AgentsToolsTeamRegistryDirectory "$1" > /dev/null 2>&1 ; then printf 'member\n' ; else printf 'session\n' ; fi
+			;;
+	esac
+}
+AgentsToolsRunRouteMember(){ . "$agentsLib/lazy/AgentsToolsRunRouteMember.include" ; }
+AgentsToolsRunRouteDuty(){ . "$agentsLib/lazy/AgentsToolsRunRouteDuty.include" ; }
+AgentsToolsRunRoute(){
+	local routeRecord="${1:-}" routeValue="" routeSession="" routeInitiator="" routeExecutor="" routeOne routeHop routeParent=""
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
+	[ -n "$routeRecord" ] && [ -f "$routeRecord" ] || { AgentsToolsRunRouteDuty "" || printf 'human-owner\n' ; return 0 ; }
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	if [ -z "${agentsRunRouteHopped:-}" ] && [ "$( AgentsToolsFrontmatterKey "$routeRecord" agent-less )" != true ] ; then
+		routeHop=""
+		[ "${2:-}" = default ] || routeHop="$( AgentsToolsFrontmatterKey "$routeRecord" "$agentsRunRouteField" )"
+		AgentsToolsRunRouteValid "$routeHop" || routeHop=""
+		[ -n "$routeHop" ] || routeHop="$( AgentsToolsFrontmatterKey "$routeRecord" parent-session-id )"
+		routeHop="${routeHop%%:*}"
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
+		if AgentsToolsBareName "$routeHop" "the agent-less parent" AgentsToolsRunRoute 2> /dev/null \
+			&& AgentsToolsSessionStoreSessionRunRecordInto routeParent "$routeHop" \
+			&& [ "$( AgentsToolsFrontmatterKey "$routeParent" agent-less )" = true ] ; then
+			routeOne="$( AgentsToolsFrontmatterKey "$routeParent" "$agentsRunRouteField" )"
+			if AgentsToolsRunRouteValid "$routeOne" && [ "${routeOne%%:*}" != "$routeHop" ] ; then printf '%s\n' "$routeOne" ; return 0 ; fi
+			routeOne="$( agentsRunRouteHopped=1 AgentsToolsRunRoute "$routeParent" )"
+			if ! AgentsToolsSessionStoreSessionRunRecordInto routeParent "${routeOne%%:*}" \
+				|| [ "$( AgentsToolsFrontmatterKey "$routeParent" agent-less )" != true ] ; then
+				printf '%s\n' "$routeOne" ; return 0
+			fi
+			routeOne="$( AgentsToolsFrontmatterKey "$routeRecord" session-id )"
+			type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.RunRouteAvailable.decl.include"
+			! AgentsToolsRunRouteAvailable "$routeOne" magic-coordinator "$routeRecord" || { printf '%s:magic-coordinator\n' "$routeOne" ; return 0 ; }
+			AgentsToolsRunRouteDuty "$routeRecord" || printf 'human-owner\n' ; return 0
+		fi
+	fi
+	if [ "${2:-}" != default ] ; then
+		routeValue="$( AgentsToolsFrontmatterKey "$routeRecord" "$agentsRunRouteField" )"
+		if AgentsToolsRunRouteValid "$routeValue" ; then
+			type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.RunRouteAvailable.decl.include"
+			case "$routeValue" in
+				*:*) ! AgentsToolsRunRouteAvailable "${routeValue%%:*}" "${routeValue#*:}" "$routeRecord" || { printf '%s\n' "$routeValue" ; return 0 ; } ;;
+				*) printf '%s\n' "$routeValue" ; return 0 ;;
+			esac
+		fi
+	fi
+	. "$agentsLib/member/AgentsTools.RunRouteFallback.exec.include"
+	return $?
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSessionSeats(){
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$2" "the session" AgentsToolsSessionSeatFile 2> /dev/null && AgentsToolsBareName "$3" "the member" AgentsToolsSessionSeatFile 2> /dev/null || return 1
+	printf -v "$1" '%s' "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/seats/$3"
+}
+AgentsToolsSessionSeatFile(){
+	local seatPath
+	AgentsToolsSessionSeats seatPath "$1" "$2" || return 1
+	printf '%s' "$seatPath"
+}
+AgentsToolsSessionRecordLive(){ . "$agentsLib/lazy/AgentsToolsSessionRecordLive.include" ; }
+AgentsToolsSessionSeatHolder(){
+	local holderFile holderId="" holderRecord
+	AgentsToolsSessionSeats holderFile "$1" "$2" || return 1
+	[ -f "$holderFile" ] || return 1
+	IFS= read -r holderId < "$holderFile" || :
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunRecordInto holderRecord "$holderId" || return 1
+	AgentsToolsSessionRecordLive "$holderRecord" || return 1
+	printf '%s\n' "$holderId"
+}
+AgentsToolsSpawnProxyFollow(){ . "$agentsLib/lazy/AgentsToolsSpawnProxyFollow.include" ; }
+AgentsToolsSessionSeatLock(){
+	local lockTries=0
+	mkdir -p "${1%/*}" 2> /dev/null || return 1
+	while ! mkdir "$1.lock" 2> /dev/null ; do
+		lockTries=$(( lockTries + 1 ))
+		[ "$lockTries" -lt 50 ] || return 1
+		[ -z "$( find "$1.lock" -maxdepth 0 -mmin +1 2> /dev/null )" ] || rmdir "$1.lock" 2> /dev/null || :
+		sleep 0.1 2> /dev/null || sleep 1
+	done
+	return 0
+}
+AgentsToolsSessionSeatTake(){
+	local takeFile takeRun takeHolder="" takeHolderRecord takeTemp="" takeRc=0
+	AgentsToolsSessionSeats takeFile "$1" "$2" || return 2
+	takeRun="${3##*/}" ; takeRun="${takeRun%.spawn.md}"
+	AgentsToolsSessionSeatLock "$takeFile" || return 2
+	[ ! -f "$takeFile" ] || IFS= read -r takeHolder < "$takeFile" || :
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
+	if [ -n "$takeHolder" ] && [ "$takeHolder" != "$takeRun" ] && AgentsToolsSessionStoreSessionRunRecordInto takeHolderRecord "$takeHolder" \
+		&& AgentsToolsSessionRecordLive "$takeHolderRecord" ; then
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+		[ "$( AgentsToolsFrontmatterKey "$3" restarted-from )" = "$takeHolder" ] || takeRc=1
+	fi
+	if [ "$takeRc" = 0 ] && [ "$takeHolder" != "$takeRun" ] ; then
+		takeTemp="$( mktemp "$takeFile.XXXXXX" 2> /dev/null )" && printf '%s\n' "$takeRun" > "$takeTemp" && mv -f "$takeTemp" "$takeFile" \
+		|| { [ -z "$takeTemp" ] || rm -f "$takeTemp" ; takeRc=2 ; }
+	fi
+	rmdir "$takeFile.lock" 2> /dev/null || :
+	[ "$takeRc" != 1 ] || printf '%s\n' "$takeHolder"
+	return "$takeRc"
+}
+AgentsToolsSessionSeatRelease(){
+	local releaseFile releaseHolder=""
+	AgentsToolsSessionSeats releaseFile "$1" "$2" || return 0
+	[ -f "$releaseFile" ] || return 0
+	AgentsToolsSessionSeatLock "$releaseFile" || return 0
+	IFS= read -r releaseHolder < "$releaseFile" || :
+	[ "$releaseHolder" != "$3" ] || rm -f "$releaseFile"
+	rmdir "$releaseFile.lock" 2> /dev/null || :
+	return 0
+}
+AgentsToolsSessionRunSeatless(){ . "$agentsLib/lazy/AgentsToolsSessionRunSeatless.include" ; }
+AgentsToolsSessionRunExecutor(){
+	local execContext execRun
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	execContext="$( AgentsToolsFrontmatterKey "$1" start-context )"
+	if [ -n "$execContext" ] ; then
+		[ "$execContext" = spawned ]
+		return
+	fi
+	execRun="${1##*/}" ; execRun="${execRun%.spawn.md}"
+	[ "$execRun" = "$( AgentsToolsFrontmatterKey "$1" session-id )" ]
+}
+AgentsToolsSessionAddressNames(){
+	case "$1" in
+		''|'-') return 1 ;;
+		"$3"|"$2:$3") return 0 ;;
+		"$2") [ "${4:-}" = executor ] ;;
+		*) return 1 ;;
+	esac
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSessionStore(){
+	local threadSession="${1:-}" threadHere threadValue="" threadRecord
+	case "$threadSession" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 0
+	printf -v threadHere '%s/%s/%s' "${MMDAPP%/}" ".local/agents/sessions" "$threadSession"
+	{ IFS= read -r threadValue < "$threadHere/session.thread" ; } 2> /dev/null || threadValue=""
+	if [ -z "$threadValue" ] ; then
+		printf -v threadRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP%/}" ".local/agents/spawned" "$threadSession" "$threadSession"
+		if [ -f "$threadRecord" ] ; then
+			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+			AgentsToolsFrontmatterKeyInto threadValue "$threadRecord" session-thread
+		fi
+		case "$threadValue" in [A-Z]*:[0-9]*.[0-9]*) printf '%s\n' "$threadValue" > "$threadHere/session.thread" 2> /dev/null || : ;; *) threadValue="" ;; esac
+	fi
+	printf '%s' "$threadValue"
+}
+AgentsToolsSessionStoreSpawnedThreadOfRecord(){
+	local recordThread=""
+	{ IFS= read -r recordThread < "${1%/*}/session.thread" ; } 2> /dev/null || recordThread=""
+	printf '%s' "$recordThread"
+}
+AgentsToolsSessionStoreSessionHasDeathRecord(){
+	case "${1:-}" in ''|-|.|..|*/*) return 1 ;; esac
+	[ -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead" ]
+}
+AgentsToolsSessionStoreSessionDeathSessions(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionDeathSessions.include" ; }
+AgentsToolsSessionStoreSessionDeathLines(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionDeathLines.include" ; }
+AgentsToolsSessionStoreSessionMarked(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionMarked.include" ; }
+AgentsToolsSessionStoreSessionRunOwnRecordInto(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionRunOwnRecordInto.include" ; }
+AgentsToolsSessionStoreSpawnedFolderRecords(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSpawnedFolderRecords.include" ; }
+AgentsToolsSessionStoreSessionLaunchWordInto(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionLaunchWordInto.include" ; }
+AgentsToolsSessionStoreSessionRunRecordInto(){
+	local recordOne="" recordWs="${3:-${MMDAPP:-/nonexistent}}" recordLine recordSaid recordSession recordPass
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	for recordPass in own all ; do
+		if [ "$recordPass" = own ] ; then
+			set -- "$1" "$2" "${recordWs%/}/.local/agents/spawned/$2/$2.spawn.md"
+		else
+			set -- "$1" "$2" "${recordWs%/}/.local/agents/spawned"/*/"$2.spawn.md"
+		fi
+		for recordOne in "${@:3}" ; do
+			[ -f "$recordOne" ] || continue
+			recordSaid="" recordSession=""
+			while IFS= read -r recordLine ; do
+				case "$recordLine" in
+					'session-id: '*) recordSession="${recordLine#session-id: }" ;;
+					'spawn-id: '*) recordSaid="${recordLine#spawn-id: }" ; break ;;
+					'# '*) break ;;
+				esac
+			done < "$recordOne"
+			case "$recordSaid" in ''|"$2") printf -v "$1" '%s' "$recordOne" ; return 0 ;; esac
+			[ "$recordSession" != "$2" ] || { printf -v "$1" '%s' "$recordOne" ; return 0 ; }
+		done
+	done
+	return 1
+}
+AgentsToolsSessionStoreSessionRunHeadersInto(){
+	local headRun="${1:-}" headRecord="" headPair headOne headKeys="" headValues=""
+	shift
+	for headPair in "$@" ; do printf -v "${headPair%%=*}" '%s' "" ; headKeys="$headKeys ${headPair#*=}" ; done
+	AgentsToolsSessionStoreSessionRunRecordInto headRecord "$headRun" || return 1
+	[ $# -gt 0 ] || return 0
+	headValues="$( LC_ALL=C awk -v fmKeys="$headKeys" -f "$agentsLib/core/AgentsFrontmatterHeaderValues.awk" "$headRecord" 2> /dev/null )"
+	{ for headPair in "$@" ; do IFS= read -r headOne || headOne="" ; printf -v "${headPair%%=*}" '%s' "$headOne" ; done ; } <<< "$headValues"
+	return 0
+}
+AgentsToolsSessionStoreSessionKeptChangeIs(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionKeptChangeIs.include" ; }
+AgentsToolsSessionStoreSessionFolderStartedRecords(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionFolderStartedRecords.include" ; }
+agentsSessionFolderCacheKey=""
+agentsSessionFolderCacheValue=""
+AgentsToolsSessionStoreSessionFolderInto(){
+	local folderKey="${2:-}|${3:-}|${MDAT_SESSION_FOLDER:-}|${MDAT_SESSION_ID:-}"
+	if [ -n "$agentsSessionFolderCacheValue" ] && [ "$folderKey" = "$agentsSessionFolderCacheKey" ] ; then printf -v "$1" '%s' "$agentsSessionFolderCacheValue" ; return 0 ; fi
+	printf -v "$1" '%s' ""
+	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	if [ -n "${MDAT_SESSION_FOLDER:-}" ] && [ "$3" = "${MDAT_SESSION_ID:-}" ] ; then
+		agentsSessionFolderCacheKey="$folderKey" ; agentsSessionFolderCacheValue="${MDAT_SESSION_FOLDER%/}" ; printf -v "$1" '%s' "$agentsSessionFolderCacheValue" ; return 0
+	fi
+	case "${2:-}" in ''|/) return 1 ;; esac
+	agentsSessionFolderCacheKey="$folderKey" ; agentsSessionFolderCacheValue="${2%/}/.local/agents/sessions/$3" ; printf -v "$1" '%s' "$agentsSessionFolderCacheValue"
+}
+AgentsToolsSessionStoreSpawnRecordInto(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSpawnRecordInto.include" ; }
+AgentsToolsSessionStoreSessionPartInto(){
+	local partFolder=""
+	printf -v "$1" '%s' ""
+	AgentsToolsSessionStoreSessionFolderInto partFolder "${2:-}" "${3:-}" || return 1
+	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	printf -v "$1" '%s/%s' "$partFolder" "$4"
+}
+AgentsToolsSessionStoreSessionStoreTreeIs(){
+	case "${1:-}/" in
+		*".local/agents/sessions"/*|*".local/agents/spawned"/*) return 0 ;;
+	esac
+	return 1
+}
+AgentsToolsSessionStoreSessionLogInto(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSessionLogInto.include" ; }
+AgentsToolsSessionStoreSessionLogTail(){
+	local tailLog
+	AgentsToolsSessionStoreSessionLogInto tailLog "${1:-}" || return 1
+	tail -n "$2" "$tailLog" 2> /dev/null
+}
+AgentsToolsSessionStoreSessionKnownIn(){
+	local knownFolder=""
+	AgentsToolsSessionStoreSessionFolderInto knownFolder "${1:-}" "${2:-}" || return 1
+	[ -d "$knownFolder" ]
+}
+AgentsToolsSessionStoreSpawnedRecords(){ . "$agentsLib/lazy/AgentsToolsSessionStoreSpawnedRecords.include" ; }
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+agentsSessionStoreLeaf=".local/agents/sessions"
+agentsSpawnedStoreLeaf=".local/agents/spawned"
+agentsSessionTierName="security.tier"
+agentsSessionProjectsName="projects.selector"
+AgentsToolsSessionStorePathsSessionProjectsRecordInto(){
+	[ -n "${2:-}" ] || return 1
+	printf -v "$1" '%s/%s' "${2%/}" "$agentsSessionProjectsName"
+}
+AgentsToolsSessionStorePaths(){
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "${3:-}" in review-expired|paused|parked|dismissed|stop.left|control/closed|control/state|root.want|root.end|root.pause|ended|floor-dropped|reload.due|skill.loaded|rules.cut|rules.served|handback.recheck) ;; *) return 1 ;; esac
+	printf -v "$1" '%s/%s/%s/%s' "${MMDAPP:-/nonexistent}" "$agentsSessionStoreLeaf" "$2" "$3"
+}
+AgentsToolsSessionStorePathsSessionMarkerFile(){
+	local markerPath
+	AgentsToolsSessionStorePaths markerPath "${1:-}" "${2:-}" || return 1
+	printf '%s\n' "$markerPath"
+}
+AgentsToolsSessionStorePathsSessionLogMakeInto(){ . "$agentsLib/lazy/AgentsToolsSessionStorePathsSessionLogMakeInto.include" ; }
+AgentsToolsSessionStorePathsToolsSessionChatDir(){
+	case "$1" in
+		''|.|..|*/*|*[[:space:]]*) return 1 ;;
+	esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	printf '%s' "$MMDAPP/$agentsSessionStoreLeaf/$1"
+}
+AgentsToolsSessionStorePathsSpawnedRunDir(){
+	printf '%s\n' "$MMDAPP/$agentsSpawnedStoreLeaf/$1"
+}
+AgentsToolsSessionStorePathsSpawnedRecord(){
+	printf '%s/%s.spawn.md\n' "$( AgentsToolsSessionStorePathsSpawnedRunDir "$1" )" "$1"
+}
+AgentsToolsSessionStorePathsSessionStoreDirInto(){
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|/) return 1 ;; esac
+	printf -v "$1" '%s/%s' "${2%/}" "$agentsSessionStoreLeaf"
+}
+AgentsToolsSessionStorePathsSpawnedStoreDirInto(){
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|/) return 1 ;; esac
+	printf -v "$1" '%s/%s' "${2%/}" "$agentsSpawnedStoreLeaf"
+}
+AgentsToolsSessionStorePathsToolsSessionLiveIds(){ . "$agentsLib/lazy/AgentsToolsSessionStorePathsToolsSessionLiveIds.include" ; }
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSessionStoreWrite(){
+	local setHere
+	printf -v setHere '%s/%s/%s' "${MMDAPP%/}" ".local/agents/sessions" "$1"
+	mkdir -p "$setHere" && printf '%s\n' "$2" > "$setHere/session.thread"
+}
+AgentsToolsSessionStoreWriteLogAppend(){ . "$agentsLib/lazy/AgentsToolsSessionStoreWriteLogAppend.include" ; }
+AgentsToolsSessionStoreWriteActivityWrite(){ . "$agentsLib/lazy/AgentsToolsSessionStoreWriteActivityWrite.include" ; }
+AgentsToolsSessionStoreWriteDiscard(){ . "$agentsLib/lazy/AgentsToolsSessionStoreWriteDiscard.include" ; }
+AgentsSpawnRecordWrite(){
+	local writeRecord="${1:-}" writeTemp writeIndex writeNow="" writeWhy="" writeSession writeKept writeKeptTemp writeStamp writeBlockSeq="" writeLine writeTracking=""
+	local writeContract writeWhere writeRule writeText writeDetail
+	case "$writeRecord" in
+		*/../*|*/./*) writeWhy="its path holds a . or .. part" ;;
+		*/*.spawn.md) ;;
+		''|-|.|..|*/*|*[[:space:]]*) writeWhy="it names no run and no record" ;;
+		*)
+			case "${2:-$writeRecord}" in -|.|..|*/*|*[[:space:]]*) writeWhy="its folder is no folder name" ;; esac
+			[ -n "${MMDAPP:-}" ] || writeWhy="${writeWhy:-no workspace (MMDAPP) to write it in}"
+			printf -v writeRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP:-}" ".local/agents/spawned" "${2:-$writeRecord}" "$writeRecord"
+			;;
+	esac
+	case "${writeRecord%/*/*}" in */.local/agents/spawned) ;; *) writeWhy="${writeWhy:-it lies in no spawned/ store, where its readers look}" ;; esac
+	if [ -n "$writeWhy" ] ; then
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the spawn record $writeRecord was not written: $writeWhy" >&2
+		return 1
+	fi
+	mkdir -p "${writeRecord%/*}" 2> /dev/null || return 1
+	writeTemp="$( mktemp "$writeRecord.XXXXXX" 2> /dev/null )" || return 1
+	type AgentsToolsTempFiles > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.TempFiles.decl.include"
+	AgentsToolsTempFiles "$writeTemp"
+	if cat > "$writeTemp" 2> /dev/null && chmod 644 "$writeTemp" 2> /dev/null ; then
+		type AgentsToolsDocValidateTypeRows > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.DocValidateTypeRows.decl.include"
+		if writeContract="$( AgentsToolsDocValidateContractFile session-item.spawn 2> /dev/null )" ; then
+			while IFS=$'\t' read -r writeWhere writeRule writeText writeDetail ; do
+				[ -n "$writeRule" ] || continue
+				echo "${MDSC_CMD:-DistroAgentsTools}: ⚠️ WARNING: the spawn record ${writeRecord##*/} breaks the session-item.spawn contract, line $writeWhere: $writeRule: $writeText${writeDetail:+: $writeDetail}" >&2
+			done <<< "$( AgentsToolsDocValidateTypeRows "$writeContract" "${writeRecord##*/}" < "$writeTemp" 2> /dev/null || : )"
+		fi
+		[ $# -lt 3 ] || { IFS= read -r -d '' writeNow < "$writeRecord" 2> /dev/null || : ; }
+		if [ $# -lt 3 ] || [ "$writeNow" = "$3" ] ; then
+			if mv -f "$writeTemp" "$writeRecord" 2> /dev/null ; then
+				touch "${writeRecord%/*/*}" 2> /dev/null || :
+				writeIndex="${writeRecord%/*/*}/.started-records"
+				type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+				if writeTemp="$( mktemp "$writeIndex.XXXXXX" 2> /dev/null )" ; then
+					AgentsToolsTempFiles "$writeTemp"
+					if { [ ! -f "$writeIndex" ] || LC_ALL=C grep -v -x -F -- "$writeRecord" "$writeIndex" 2> /dev/null || : ; } > "$writeTemp" 2> /dev/null ; then
+						[ "$( AgentsToolsFrontmatterKey "$writeRecord" status )" != "spawn-started" ] || printf '%s\n' "$writeRecord" >> "$writeTemp" 2> /dev/null
+						mv -f "$writeTemp" "$writeIndex" 2> /dev/null || rm -f "$writeTemp" 2> /dev/null
+					else
+						rm -f "$writeTemp" 2> /dev/null
+					fi
+				fi
+				type AgentsToolsSessionStores > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStores.decl.include"
+				writeTracking="${writeRecord%/*}" ; writeTracking="${writeTracking##*/}"
+				AgentsToolsSpawnRowsBlockWrite "$writeTracking" || :
+				AgentsToolsFrontmatterKeyInto writeSession "$writeRecord" session-id
+				case "$writeSession" in ''|*/*|'.'|'..'|*[[:space:]]*) writeSession="" ;; esac
+				if [ -n "$writeSession" ] && [ -d "${MMDAPP:-}/.local/agents/sessions/$writeSession" ] ; then
+					writeKept="${MMDAPP:-}/.local/agents/sessions/$writeSession/records.kept"
+					type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.StartedRecords.decl.include"
+					AgentsSpawnedStoreStampInto writeStamp "$MMDAPP"
+					if [ -f "$writeKept" ] && ! grep -q -x -F -- $'own\t'"$writeRecord" "$writeKept" 2> /dev/null ; then
+						. "$agentsLib/session/AgentsTools.SpawnRecordKeptUpdate.exec.include"
+					fi
+				fi
+				if [ -n "$writeSession" ] && [ -f "${MMDAPP:-}/.local/agents/live/$writeSession.rows" ] && [ -f "${MMDAPP:-}/.local/agents/sessions/$writeSession/control/state" ] ; then
+					. "$agentsLib/session/AgentsTools.SpawnRecordLiveBlockUpdate.exec.include"
+				fi
+				return 0
+			fi
+		fi
+	fi
+	rm -f "$writeTemp" 2> /dev/null
+	return 1
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSessionStores(){
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|/) return 1 ;; esac
+	printf -v "$1" '%s/.local/agents/live' "${2%/}"
+}
+AgentsToolsSpawnRowsDirInto(){
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|/) return 1 ;; esac
+	printf -v "$1" '%s/.local/agents/spawned-rows' "${2%/}"
+}
+AgentsToolsSessionLiveBlockStartWrite(){
+	local swId="${1:-}" swTracking="${2:-}" swSpawn="${3:-}" swDir swPath swRecord swTemp
+	case "$swId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$swTracking" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$swSpawn" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	AgentsToolsSessionStores swDir "$MMDAPP" || return 1
+	swPath="$swDir/$swId.rows"
+	[ ! -e "$swPath" ] || return 1
+	swRecord="$MMDAPP/.local/agents/spawned/$swTracking/$swSpawn.spawn.md"
+	[ ! -d "$swRecord" ] || swRecord="$swRecord/$swSpawn.spawn.md"
+	[ -f "$swRecord" ] || return 1
+	mkdir -p "$swDir" 2> /dev/null || return 1
+	swTemp="$( mktemp "$swPath.XXXXXX" 2> /dev/null )" || return 1
+	{
+		printf 'seq: 0\nowner: -\n'
+		{
+			printf 'D%s\n' "$swId"
+			printf 'S%s\n' "$swRecord"
+		} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=17 -f "$agentsLib/team-data/AgentsRegistryHeaderRows.awk"
+	} > "$swTemp" 2> /dev/null \
+	&& chmod 644 "$swTemp" 2> /dev/null \
+	&& mv -f "$swTemp" "$swPath" 2> /dev/null \
+	|| { rm -f "$swTemp" 2> /dev/null ; return 1 ; }
+	printf '%s\n' "$swPath"
+	return 0
+}
+AgentsToolsSpawnRowsBlockWrite(){
+	local rwName="${1:-}" rwDir rwTemp rwToken rwOne rwFolder rwState
+	case "$rwName" in ''|-|.|..|-*|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	rwFolder="$MMDAPP/.local/agents/spawned/$rwName"
+	[ -d "$rwFolder" ] || return 1
+	AgentsToolsSpawnRowsDirInto rwDir "$MMDAPP" || return 1
+	mkdir -p "$rwDir" 2> /dev/null || return 1
+	type AgentsToolsRegistries > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.Registries.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	rwToken="- - -" rwState=""
+	for rwOne in "$rwFolder"/*.spawn.md ; do
+		[ -f "$rwOne" ] || continue
+		rwToken="$( AgentsToolsFrontmatterKey "$rwOne" status ) $( AgentsToolsFrontmatterKey "$rwOne" resolved-at ) $( AgentsToolsFrontmatterKey "$rwOne" exit-code )"
+		rwToken="$( printf '%s\n' "$rwToken" | awk -f "$agentsLib/session/AgentsSpawnRowsToken.awk" )"
+		break
+	done
+	rwOne="$( AgentsToolsFrontmatterKey "$rwFolder/$rwName.spawn.md" session-id )" || rwOne="-"
+	[ "$rwOne" = "-" ] || rwState="$MMDAPP/.local/agents/sessions/$rwOne/control/state"
+	rwTemp="$( mktemp "$rwDir/$rwName.rows.XXXXXX" 2> /dev/null )" || return 1
+	{
+		printf 'src: %s\n' "$rwToken"
+		{
+			[ -z "$rwState" ] || [ ! -f "$rwState" ] || printf 'T%s\n' "$rwState"
+			AgentsToolsRegistriesRowsEntry D "$rwName"
+			for rwOne in "$rwFolder"/*.spawn.md ; do
+				[ -f "$rwOne" ] || continue
+				AgentsToolsRegistriesRowsEntry S "$rwOne"
+			done
+		} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=17 -f "$agentsLib/team-data/AgentsRegistryHeaderRows.awk"
+	} > "$rwTemp" 2> /dev/null || { rm -f "$rwTemp" 2> /dev/null ; return 1 ; }
+	chmod 644 "$rwTemp" 2> /dev/null || :
+	mv -f "$rwTemp" "$rwDir/$rwName.rows" 2> /dev/null || { rm -f "$rwTemp" 2> /dev/null ; return 1 ; }
+	return 0
+}
+AgentsToolsSpawnRowsBlockRemove(){ . "$agentsLib/lazy/AgentsToolsSpawnRowsBlockRemove.include" ; }
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsIncoming(){ . "$agentsLib/lazy/AgentsToolsIncoming.include" ; }
+AgentsToolsIncomingChat(){ . "$agentsLib/lazy/AgentsToolsIncomingChat.include" ; }
+AgentsToolsIncomingOne(){
+	local incomingKind="$1" incomingMember="$2" incomingForce="${3:-no}" incomingRc=0
+	case "$incomingKind" in
+		mail|trello)
+			type AgentsToolsCollect > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.Collect.decl.include"
+			AgentsToolsCollectOne "$incomingKind" "$incomingMember" "$incomingForce" || incomingRc=$?
+			printf '%s\n' "$agentsCollectLine"
+			return "$incomingRc"
+			;;
+		tagged)
+			type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$agentsLib/schedule/AgentsTools.DispatcherSchedule.decl.include"
+			AgentsToolsDispatcherScheduleTeamTags "$incomingMember" > /dev/null 2>&1 || :
+			if AgentsToolsDispatcherScheduleTagNews "$incomingMember" ; then
+				printf 'collect: tagged:%s: 1 new\n' "$incomingMember"
+			else
+				printf 'collect: tagged:%s: 0 new\n' "$incomingMember"
+			fi
+			return 0
+			;;
+		dm) AgentsToolsIncoming "$incomingMember" || incomingRc=$? ;;
+		chat) AgentsToolsIncomingChat "$incomingMember" || incomingRc=$? ;;
+		*)
+			echo "⛔ ERROR: $MDSC_CMD incoming: no such kind of incoming source: $incomingKind -- the kinds are mail trello tagged dm chat" >&2
+			return 1
+			;;
+	esac
+	return "$incomingRc"
+}
+AgentsToolsIncomingSync(){
+	local incomingMember="${1:-}" incomingScope="${2:-all}" incomingKinds="" incomingKind=""
+	if [ -z "$incomingMember" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD member-incoming-sync: syntax is <team-member> [start]" >&2
+		return 1
+	fi
+	case "$incomingScope" in
+		all|'') incomingKinds="mail trello tagged dm chat" ;;
+		start) incomingKinds="mail" ;;
+		*)
+			echo "⛔ ERROR: $MDSC_CMD member-incoming-sync: no such scope of the sync: $incomingScope -- the scopes are all start" >&2
+			return 1
+			;;
+	esac
+	for incomingKind in $incomingKinds ; do
+		AgentsToolsIncomingOne "$incomingKind" "$incomingMember" yes || :
+	done
+	return 0
+}
+AgentsToolsIncomingSyncBounded(){
+	local syncMember="${1:-}" syncScope="${2:-all}" syncBound syncPid syncTurns=0 syncRc=0 syncMonitor
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
+	syncBound="$( AgentsToolsConfigOption magic-team --select-default SPAWN_INCOMING_SYNC_SECONDS 20 2> /dev/null )" || :
+	case "$syncBound" in ''|*[!0-9]*) syncBound=20 ;; esac
+	if [ "$syncBound" = "0" ] ; then
+		AgentsToolsIncomingSync "$syncMember" "$syncScope"
+		return $?
+	fi
+	syncMonitor="$BASH_SUBSHELL:$-"
+	set -m
+	( set +m ; AgentsToolsIncomingSync "$syncMember" "$syncScope" ) &
+	syncPid=$!
+	case "$syncMonitor" in 0:*m*) ;; *) set +m ;; esac
+	while [ "$syncTurns" -lt "$syncBound" ] && kill -0 "$syncPid" 2> /dev/null ; do
+		sleep 1 ; syncTurns=$(( syncTurns + 1 ))
+	done
+	if kill -0 "$syncPid" 2> /dev/null ; then
+		kill -TERM -- "-$syncPid" 2> /dev/null || kill -TERM "$syncPid" 2> /dev/null || :
+		printf 'collect: bound: %s: the read was still running after %ss, so this start went on without it -- its notes are read at the next scan of that member\n' "$syncMember" "$syncBound"
+		return 0
+	fi
+	{ wait "$syncPid" ; } 2> /dev/null || syncRc=$?
+	[ "$syncRc" = 0 ] || printf 'collect: bound: %s: the read ended with rc %s, so this start read only what was already there\n' "$syncMember" "$syncRc"
+	return 0
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+agentsCollectLine="" agentsCollectNew=0 agentsCollectWhy="" agentsCollectAuth=""
+agentsCollectWritten=() agentsCollectDefer="no"
+AgentsToolsCollect(){
+	awk -v wantText="$3" '$1 == wantText { sub( /^[^ ]+ ?/, "" ) ; print ; exit ; }' "$MMDAPP/.local/agents/collect/$1.$2.state" 2> /dev/null || :
+}
+AgentsToolsCollectStateSet(){ . "$agentsLib/lazy/AgentsToolsCollectStateSet.include" ; }
+AgentsToolsCollectConfigured(){
+	local confKind="$1" confMember="$2" confA confB confC
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsSide.decl.include"
+	AgentsToolsCommsSide "$confMember" || return 5
+	case "$confKind" in
+		mail)
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
+			confA="$( AgentsToolsConfigOption "$confMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || :
+			confB="$( AgentsToolsConfigOption "$confMember" --select EMAIL_USER 2> /dev/null )" || :
+			confC="$( AgentsToolsConfigOption "$confMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || :
+			[ -n "$confA" ] && [ -n "$confB" ] && [ -n "$confC" ] || return 4
+			;;
+		trello)
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
+			confA="$( AgentsToolsConfigOption "$confMember" --select TRELLO_KEY 2> /dev/null )" || :
+			confB="$( AgentsToolsConfigOption "$confMember" --select TRELLO_TOKEN 2> /dev/null )" || :
+			[ -n "$confA" ] && [ -n "$confB" ] || return 4
+			;;
+		*) return 4 ;;
+	esac
+	return 0
+}
+AgentsToolsCollectCommit(){ . "$agentsLib/lazy/AgentsToolsCollectCommit.include" ; }
+AgentsToolsCollectKnown(){ . "$agentsLib/lazy/AgentsToolsCollectKnown.include" ; }
+AgentsToolsCollectOne(){
+	local oneKind="$1" oneMember="$2" oneForce="${3:-no}" oneSince="${4:-}" oneKnown="${5:-no}" oneSource oneConfRc=0 oneTtl oneChecked oneTried oneLast oneRetryAt oneWait oneNow oneLockPath oneRc=0 onePrevAuth onePrevWait onePrevResult
+	oneSource="$oneKind:$oneMember"
+	agentsCollectLine="" ; agentsCollectNew=0 ; agentsCollectWhy="" ; agentsCollectAuth=""
+	[ "$oneKnown" = "yes" ] || AgentsToolsCollectConfigured "$oneKind" "$oneMember" || oneConfRc=$?
+	case "$oneConfRc" in
+		4) agentsCollectLine="collect: $oneSource: not configured" ; return 4 ;;
+		5) agentsCollectLine="collect: $oneSource: skipped -- the $oneKind of a client-* member is the other organisation's, read on its own side" ; return 5 ;;
+	esac
+	. "$agentsLib/comms/AgentsTools.CollectOneBody.exec.include"
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSessionTranscriptLife(){
+	local relName relMonth relStamp
+	type AgentsToolsAuditMonth > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.InternOpDataRead.exec.include" || return 1
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionTranscript.decl.include"
+	AgentsToolsSessionTranscript relStamp ; AgentsToolsSessionTranscriptUtcInto relStamp "$relStamp" compact
+	relName="session-$relStamp-${1:-unknown}-${2:0:8}.log"
+	relMonth="$( AgentsToolsAuditMonth "$relName" )" || return 1
+	printf 'audit/%s/%s' "$relMonth" "$relName"
+}
+AgentsToolsSessionTranscriptLifeStart(){
+	local startSession="$1" startRoot="$2" startRel="$3" startMember="$4" startDir startPath startLine
+	shift 4
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionTranscript.decl.include"
+	AgentsToolsSessionTranscriptSessionDirInto startDir "$startSession" || return 0
+	[ -n "$startRoot" ] && [ -n "$startRel" ] || return 0
+	startPath="$startRoot/$startRel"
+	mkdir -p "${startPath%/*}" "$startDir" 2> /dev/null || return 0
+	startLine="$( AgentsToolsSessionTranscriptEventLine START session "$startSession" member "$startMember" "$@" )" || return 0
+	printf '%s\n' "$startLine" >> "$startPath" 2> /dev/null || return 0
+	printf '%s\n' "$startPath" > "$startDir/transcript" 2> /dev/null || :
+	printf '%s\n' "$startRoot" > "$startDir/data-root" 2> /dev/null || :
+	return 0
+}
+AgentsToolsSessionTranscriptLifeSetItem(){ . "$agentsLib/lazy/AgentsToolsSessionTranscriptLifeSetItem.include" ; }
+AgentsToolsSessionTranscriptLifeSpawnEnd(){
+	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionTokens.decl.include"
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionTranscript.decl.include"
+	AgentsToolsSessionTranscriptEvent "$1" END "" 0 outcome "$2" exit "$3" tokens "$( AgentsToolsSessionTokensSessionTokensHeaderValue "$1" )"
+	AgentsToolsSessionTranscriptMilestone "$1" "end"
+	return 0
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+agentsTranscriptT0=""
+agentsTranscriptRoundText=""
+agentsTranscriptFromLog=""
+AgentsToolsSessionTranscript(){
+	local intoClock
+	if [ -z "${agentsTranscriptClockEpoch:-}" ] || [ "$(( SECONDS - ${agentsTranscriptClockSeconds:-0} ))" -ge 60 ] ; then
+		intoClock="$( date '+%s %z' )"
+		agentsTranscriptClockEpoch="${intoClock%% *}" ; agentsTranscriptClockZone="${intoClock#* }" ; agentsTranscriptClockSeconds="$SECONDS"
+	fi
+	printf -v "$1" '%s' "$(( agentsTranscriptClockEpoch + SECONDS - agentsTranscriptClockSeconds ))"
+}
+AgentsToolsSessionTranscriptUtcInto(){
+	case "${2:-}" in ''|*[!0-9]*) return 1 ;; esac
+	local utcDay=$(( $2 / 86400 + 719468 )) utcSec=$(( $2 % 86400 )) utcEra utcDoe utcYoe utcDoy utcMp utcYear utcMonth utcDate
+	utcEra=$(( utcDay / 146097 )) ; utcDoe=$(( utcDay - utcEra * 146097 ))
+	utcYoe=$(( ( utcDoe - utcDoe / 1460 + utcDoe / 36524 - utcDoe / 146096 ) / 365 ))
+	utcYear=$(( utcYoe + utcEra * 400 )) ; utcDoy=$(( utcDoe - ( 365 * utcYoe + utcYoe / 4 - utcYoe / 100 ) ))
+	utcMp=$(( ( 5 * utcDoy + 2 ) / 153 )) ; utcDate=$(( utcDoy - ( 153 * utcMp + 2 ) / 5 + 1 ))
+	utcMonth=$(( utcMp < 10 ? utcMp + 3 : utcMp - 9 )) ; [ "$utcMonth" -gt 2 ] || utcYear=$(( utcYear + 1 ))
+	if [ -n "${3:-}" ] ; then
+		printf -v "$1" '%04d%02d%02dT%02d%02d%02dZ' "$utcYear" "$utcMonth" "$utcDate" "$(( utcSec / 3600 ))" "$(( utcSec % 3600 / 60 ))" "$(( utcSec % 60 ))"
+	else
+		printf -v "$1" '%04d-%02d-%02dT%02d:%02d:%02dZ' "$utcYear" "$utcMonth" "$utcDate" "$(( utcSec / 3600 ))" "$(( utcSec % 3600 / 60 ))" "$(( utcSec % 60 ))"
+	fi
+}
+agentsSessionTranscriptSessionDirCacheKey=""
+agentsSessionTranscriptSessionDirCacheValue=""
+AgentsToolsSessionTranscriptSessionDirInto(){
+	local sessionDirKey="${2:-}|${MMDAPP:-}"
+	if [ -n "$agentsSessionTranscriptSessionDirCacheValue" ] && [ "$sessionDirKey" = "$agentsSessionTranscriptSessionDirCacheKey" ] ; then printf -v "$1" '%s' "$agentsSessionTranscriptSessionDirCacheValue" ; return 0 ; fi
+	case "${2:-}" in
+		''|*/*|.|..|*' '*) return 1 ;;
+	esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	agentsSessionTranscriptSessionDirCacheKey="$sessionDirKey" ; agentsSessionTranscriptSessionDirCacheValue="$MMDAPP/.local/agents/sessions/$2" ; printf -v "$1" '%s' "$agentsSessionTranscriptSessionDirCacheValue"
+}
+AgentsToolsSessionTranscriptSessionDir(){
+	local intoDir ; AgentsToolsSessionTranscriptSessionDirInto intoDir "${1:-}" || return 1 ; printf '%s' "$intoDir"
+}
+AgentsToolsSessionTranscriptBaseInto(){
+	local intoSessionDir intoBase=""
+	AgentsToolsSessionTranscriptSessionDirInto intoSessionDir "${2:-}" || return 1
+	[ -s "$intoSessionDir/transcript" ] || return 1
+	IFS= read -r intoBase < "$intoSessionDir/transcript" || :
+	[ -n "$intoBase" ] && [ -f "$intoBase" ] || return 1
+	printf -v "$1" '%s' "$intoBase"
+}
+AgentsToolsSessionTranscriptBase(){
+	local intoBasePath ; AgentsToolsSessionTranscriptBaseInto intoBasePath "${1:-}" || return 1 ; printf '%s' "$intoBasePath"
+}
+AgentsToolsSessionTranscriptParts(){
+	local basePath partNumber=2
+	AgentsToolsSessionTranscriptBaseInto basePath "$1" || return 1
+	printf '%s\n' "$basePath"
+	while [ -f "${basePath%.log}-part$partNumber.log" ] ; do
+		printf '%s\n' "${basePath%.log}-part$partNumber.log"
+		partNumber=$(( partNumber + 1 ))
+	done
+}
+AgentsToolsSessionTranscriptPathInto(){
+	local intoBasePath intoCurrent intoNext intoPart=1 intoBytes intoRoll intoStamp intoSizeDir intoNow intoKeptAt intoKeptBytes intoKept
+	AgentsToolsSessionTranscriptBaseInto intoBasePath "${2:-}" || return 1
+	intoCurrent="$intoBasePath"
+	while : ; do
+		intoNext="${intoBasePath%.log}-part$(( intoPart + 1 )).log"
+		[ -f "$intoNext" ] || break
+		intoCurrent="$intoNext"
+		intoPart=$(( intoPart + 1 ))
+	done
+	if [ "$intoCurrent" = "${agentsTranscriptSizedPath:-}" ] && [ "$(( SECONDS - ${agentsTranscriptSizedAt:--100} ))" -lt 60 ] ; then
+		intoBytes="${agentsTranscriptSizedBytes:-0}"
+	else
+		AgentsToolsSessionTranscript intoNow
+		intoKeptAt="" ; intoKeptBytes="" ; intoKept="" ; intoSizeDir=""
+		AgentsToolsSessionTranscriptSessionDirInto intoSizeDir "${2:-}" || intoSizeDir=""
+		[ -z "$intoSizeDir" ] || { read -r intoKeptAt intoKeptBytes intoKept < "$intoSizeDir/transcript.size" ; } 2> /dev/null || :
+		case "$intoKeptAt:$intoKeptBytes" in *[!0-9:]*|:*|*:) intoKept="" ;; esac
+		if [ -n "$intoKept" ] && [ "$intoKept" = "$intoCurrent" ] && [ "$(( intoNow - intoKeptAt ))" -ge 0 ] && [ "$(( intoNow - intoKeptAt ))" -lt 60 ] ; then
+			intoBytes="$intoKeptBytes"
+			agentsTranscriptSizedAt="$(( SECONDS - ( intoNow - intoKeptAt ) ))"
+		else
+			intoBytes="$(( $( wc -c < "$intoCurrent" 2> /dev/null ) ))"
+			case "$intoBytes" in ''|*[!0-9]*) intoBytes=0 ;; esac
+			agentsTranscriptSizedAt="$SECONDS"
+			[ -z "$intoSizeDir" ] || printf '%s %s %s\n' "$intoNow" "$intoBytes" "$intoCurrent" > "$intoSizeDir/transcript.size" 2> /dev/null || :
+		fi
+		agentsTranscriptSizedPath="$intoCurrent" ; agentsTranscriptSizedBytes="$intoBytes"
+	fi
+	intoRoll="${MDAT_TRANSCRIPT_ROLL_BYTES:-8388608}"
+	case "$intoRoll" in ''|*[!0-9]*) intoRoll=8388608 ;; esac
+	if [ "$intoBytes" -ge "$intoRoll" ] ; then
+		if ( set -C ; : > "$intoNext" ) 2> /dev/null ; then
+			AgentsToolsSessionTranscript intoStamp ; AgentsToolsSessionTranscriptUtcInto intoStamp "$intoStamp"
+			printf '%s ROLL -> %s\n' "$intoStamp" "${intoNext##*/}" >> "$intoCurrent" 2> /dev/null
+			printf '%s CONTINUED from %s\n' "$intoStamp" "${intoCurrent##*/}" >> "$intoNext" 2> /dev/null
+		fi
+		intoCurrent="$intoNext"
+	fi
+	printf -v "$1" '%s' "$intoCurrent"
+}
+AgentsToolsSessionTranscriptPath(){
+	local intoPathOut ; AgentsToolsSessionTranscriptPathInto intoPathOut "${1:-}" || return 1 ; printf '%s' "$intoPathOut"
+}
+AgentsToolsSessionTranscriptAppend(){
+	local LC_ALL=C appendLock=""
+	if [ "${#2}" -le 4096 ] ; then
+		printf '%s\n' "$2" >> "$1" 2> /dev/null || :
+	else
+		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.LocalLock.decl.include"
+		AgentsToolsLocalLockTakeInto appendLock "transcript.${1##*/}" 10 "transcript ${1##*/}" 2> /dev/null || :
+		printf '%s\n' "$2" >> "$1" 2> /dev/null || :
+		[ -z "$appendLock" ] || AgentsToolsLocalLockGive "$appendLock" 2> /dev/null || :
+	fi
+	agentsTranscriptBoundAt="${agentsTranscriptBoundAt:-$SECONDS}"
+	[ "$(( SECONDS - agentsTranscriptBoundAt ))" -ge "${MDAT_TRANSCRIPT_COMMIT_SECONDS:-120}" ] || return 0
+	agentsTranscriptBoundAt="$SECONDS"
+	case "$1" in */audit/*) : ;; *) return 0 ;; esac
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	MDAT_DATA_ROOT="${1%%/audit/*}" AgentsToolsTeamDataCommitPaths "transcript ${1##*/}: the lines the bound carried" "$1" > /dev/null 2>&1 || :
+	return 0
+}
+AgentsToolsSessionTranscriptEventLine(){
+	local eventKind="$1" eventValue eventStamp
+	shift
+	AgentsToolsSessionTranscript eventStamp ; AgentsToolsSessionTranscriptUtcInto eventStamp "$eventStamp"
+	{
+		while [ $# -ge 2 ] ; do
+			eventValue="$2"
+			eventValue="${eventValue//$'\n'/ }"
+			eventValue="${eventValue//$'\t'/ }"
+			eventValue="${eventValue//$'\r'/ }"
+			printf '%s\t%s\n' "$1" "$eventValue"
+			shift 2
+		done
+	} | STL_TS="$eventStamp" STL_KIND="$eventKind" LC_ALL=C awk -v stlStandalone=event -f "$agentsLib/transcript/AgentsSessionTranscriptFormat.awk"
+}
+AgentsToolsSessionTranscriptEvent(){
+	local eventSession="$1" eventKind="$2" eventBody="$3" eventCap="$4" eventPath eventBlock eventNow
+	shift 4
+	AgentsToolsSessionTranscript eventNow
+	AgentsToolsSessionTranscriptPathInto eventPath "$eventSession" || return 0
+	eventBlock="$( AgentsToolsSessionTranscriptEventLine "$eventKind" "$@" )" || return 0
+	[ -n "$eventBlock" ] || return 0
+	[ -z "$eventBody" ] || eventBlock="$eventBlock"$'\n'"$( printf '%s' "$eventBody" | STL_CAP="${eventCap:-0}" LC_ALL=C awk -v stlStandalone=body -f "$agentsLib/transcript/AgentsSessionTranscriptFormat.awk" )"
+	AgentsToolsSessionTranscriptAppend "$eventPath" "$eventBlock"
+	AgentsToolsSessionTranscriptFeed "$eventSession" "$eventBlock"
+	return 0
+}
+AgentsToolsSessionTranscriptFeed(){
+	[ -n "${2:-}" ] || return 0
+	type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$agentsLib/event-track/AgentsTools.EventTrackFeed.decl.include"
+	printf '%s\n' "$2" | AgentsToolsEventTrackFeedAppend "$1"
+	return 0
+}
+AgentsToolsSessionTranscriptMilestone(){
+	local milestoneSession="$1" milestoneReason="$2" milestoneDir milestoneRoot="" milestonePart milestoneParts=() milestoneStamp
+	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}"
+	AgentsToolsSessionTranscriptSessionDirInto milestoneDir "$milestoneSession" || return 0
+	mkdir -p "$milestoneDir" 2> /dev/null || :
+	AgentsToolsSessionTranscript milestoneStamp ; AgentsToolsSessionTranscriptUtcInto milestoneStamp "$milestoneStamp"
+	printf '%s %s\n' "$milestoneStamp" "$milestoneReason" >> "$milestoneDir/milestones" 2> /dev/null || return 0
+	[ -s "$milestoneDir/transcript" ] || return 0
+	[ ! -s "$milestoneDir/data-root" ] || IFS= read -r milestoneRoot < "$milestoneDir/data-root" || :
+	[ -n "$milestoneRoot" ] || milestoneRoot="${MDAT_DATA_ROOT:-}"
+	[ -n "$milestoneRoot" ] || return 0
+	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionTokens.decl.include"
+	MDAT_DATA_ROOT="$milestoneRoot" AgentsToolsSessionTokensSessionTokensHeaderUpdate "$milestoneSession" || :
+	while IFS= read -r milestonePart ; do
+		[ -z "$milestonePart" ] || milestoneParts+=( "$milestonePart" )
+	done <<< "$( AgentsToolsSessionTranscriptParts "$milestoneSession" )"
+	[ "${#milestoneParts[@]}" -gt 0 ] || return 0
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	MDAT_DATA_ROOT="$milestoneRoot" AgentsToolsTeamDataCommitPaths "session transcript ${milestoneSession:0:8}: $milestoneReason" ${milestoneParts[@]+"${milestoneParts[@]}"} >&2 || :
+	return 0
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+declare -F DistroAgentsTools > /dev/null 2>&1 || DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" && DistroAgentsTools "$@" ; }
+AgentsToolsEventTrackThread(){
+	local folderWs="${3:-${MMDAPP:-}}"
+	printf -v "$1" '%s' ""
+	[ -n "$folderWs" ] || return 1
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionFolderInto "$1" "$folderWs" "$2"
+}
+if ! type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 ; then
+	AgentsToolsEventTrackThreadRunHeaderInto(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadRunHeaderInto.include" ; }
+	AgentsToolsEventTrackThreadHeld(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadHeld.include" ; }
+	AgentsToolsEventTrackThreadWrite(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadWrite.include" ; }
+	AgentsToolsEventTrackThreadHolderInto(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadHolderInto.include" ; }
+	AgentsToolsEventTrackThreadOfInto(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadOfInto.include" ; }
+	AgentsToolsEventTrackThreadRecord(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadRecord.include" ; }
+	AgentsToolsEventTrackThreadPost(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadPost.include" ; }
+	AgentsEventTrackFeedOn(){
+		local onDir=""
+		AgentsToolsEventTrackThread onDir "${1:-}" "${2:-}" || return 1
+		[ -e "$onDir/feed.open" ] || [ -s "$onDir/event-track" ]
+	}
+	AgentsEventTrackFeedPathInto(){ . "$agentsLib/lazy/AgentsEventTrackFeedPathInto.include" ; }
+	AgentsToolsEventTrackFeedSwitchOn(){ . "$agentsLib/lazy/AgentsToolsEventTrackFeedSwitchOn.include" ; }
+fi
+if ! type AgentsToolsEventTrackThreadIs > /dev/null 2>&1 ; then
+	AgentsToolsEventTrackChannel(){
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
+		AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null || :
+	}
+	AgentsToolsEventTrackThreadIs(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadIs.include" ; }
+fi
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSpawnProxyEventTrack(){
+	local rootMember="$1" rootName="$2" rootBy="${3:-}" rootTarget="${4:-magic-team}" rootStack="${5:-}" rootRequest="${6:-}"
+	local rootLine="" rootShown=""
+	local rootText="" rootChannel="" rootPayload="" rootResponse="" rootErrFile="" rootError="" rootRc=0 rootTs="" rootIn="" rootJoined="false" rootDmUser=""
+	local rootOutcome="failed" rootReason="not posted: session-thread root" rootStamp="" rootCaller="$1" rootRetried="false" rootThread="" rootThreadRoot="" rootWhy=""
+	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$agentsLib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
+	AgentsToolsResolveSlackBotToken "$rootMember" > /dev/null 2>&1 || {
+		[ -z "$rootRequest" ] || echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: no bot token resolves for $rootMember, so the request thread $rootRequest is not used" >&2
+		return 0
+	}
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyEventTrackRoot.exec.include"
+}
+AgentsToolsSpawnProxyEventTrackPostLink(){ . "$agentsLib/lazy/AgentsToolsSpawnProxyEventTrackPostLink.include" ; }
+AgentsToolsSpawnProxyEventTrackClose(){
+	local closeThread="$1" closeMember="$2" closeOutcome="$3" closeExit="$4" closeMarker="$5" closeTimedOut="$6" closeTimeout="$7" closeStart="${8:-}"
+	local closeArmed="unknown" closeSetup="" closeTokens="" closeArmedAt="" closeEndedAt=""
+	[ -n "$closeThread" ] || return 0
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyEventTrackCloseBody.exec.include"
+}
+AgentsToolsSpawnProxyEventTrackBatch(){ . "$agentsLib/lazy/AgentsToolsSpawnProxyEventTrackBatch.include" ; }
+AgentsToolsSpawnProxyEventTrackLaunchedPost(){
+	local launchedThread="$1" launchedMember="$2" launchedMarker="$3" launchedResolved="$4" launchedCli
+	type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
+	[ -n "$launchedThread" ] && AgentsToolsSpawnProxyLaunch "$launchedMarker" || return 0
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyEventTrackLaunchedPostBody.exec.include"
+}
+AgentsToolsSpawnProxyEventTrackLaunched(){
+	local launchedSelf launchedStarter launchedNow
+	[ -n "$1" ] || return 0
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyEventTrackLaunchedWait.exec.include"
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsCheckListSeedSectionItems(){
+	LC_ALL=C awk -f "$agentsLib/session/AgentsCheckListSeedSectionItems.awk"
+}
+AgentsToolsCheckListEpicFeatureItems(){ . "$agentsLib/lazy/AgentsToolsCheckListEpicFeatureItems.include" ; }
+AgentsToolsCheckListEpicItems(){
+	local epicText epicToken epicPath epicIds epicPlace epicRest
+	epicText="$( cat )"
+	epicToken="$( printf '%s\n' "$epicText" | LC_ALL=C awk 'match( $0, /[-A-Za-z0-9_.\/]+\.epic\.md/ ) { print substr( $0, RSTART, RLENGTH ) ; exit ; }' )"
+	[ -n "$epicToken" ] || return 0
+	epicPath=""
+	case "$epicToken" in
+		/*) [ ! -f "$epicToken" ] || epicPath="$epicToken" ;;
+		*/*)
+			epicPlace="${epicToken%%/*}" ; epicRest="${epicToken#*/}"
+			type LocalToolsPlacesResolve > /dev/null 2>&1 || { [ ! -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" ] || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" ; }
+			epicPath="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$epicPlace" 2> /dev/null )" || :
+			[ -z "$epicPath" ] || epicPath="$epicPath/$epicRest"
+			[ -n "$epicPath" ] && [ -f "$epicPath" ] || epicPath="$1/$epicToken"
+			;;
+		*) epicPath="$1/$epicToken" ;;
+	esac
+	[ -n "$epicPath" ] && [ -f "$epicPath" ] || {
+		echo "agent-spawn-proxy: ⚠️ WARNING: the epic file $epicToken this dispatch names is no file here, so its open work seeds nothing" >&2
+		return 0
+	}
+	epicIds="$( printf '%s\n' "$epicText" | LC_ALL=C awk -f "$agentsLib/session/AgentsCheckListEpicFeatureIds.awk" )"
+	case "$epicIds" in
+		*$'\n'*) echo "agent-spawn-proxy: ⚠️ WARNING: this dispatch names more than one epic feature, so its open work seeds nothing" >&2 ; return 0 ;;
+	esac
+	[ "$( awk -v wantText="## $epicIds " 'index( $0, wantText ) == 1 { rowCount++ ; } END { print rowCount + 0 ; }' "$epicPath" )" -eq 1 ] || epicIds="${epicIds%.*}"
+	AgentsToolsCheckListEpicFeatureItems "$epicPath" "$epicIds"
+}
+AgentsToolsCheckListRoutineSteps(){
+	CHECKLIST_MEMBERS="${3:-}" LC_ALL=C awk -v sessionId="$1" -v spawnId="$2" -f "$agentsLib/session/AgentsCheckListRoutineSteps.awk"
+}
+AgentsToolsCheckListSeed(){
+	local seedFolder seedTemp seedHeld="" seedLine seedAdded=0 seedFile="" seedAddedText=""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunRecordInto seedFolder "$1" || :
+	seedFolder="${seedFolder%/*}"
+	[ -n "$seedFolder" ] || seedFolder="$MMDAPP/.local/agents/sessions/$1"
+	seedFile="$seedFolder/$2.checklist.md"
+	mkdir -p "$seedFolder" && seedTemp="$( mktemp "$seedFolder/$2.checklist.md.XXXXXX" )" || return 1
+	if [ -f "$seedFile" ] ; then
+		seedHeld="$( cat "$seedFile" ; printf x )" ; seedHeld="${seedHeld%x}"
+		printf '%s' "$seedHeld" > "$seedTemp"
+	fi
+	case "$seedHeld" in ''|*$'\n') ;; *) printf '\n' >> "$seedTemp" ; seedHeld="$seedHeld"$'\n' ;; esac
+	while IFS= read -r seedLine || [ -n "$seedLine" ] ; do
+		[ -n "$seedLine" ] || continue
+		case "$seedHeld" in *"] $seedLine"*) continue ;; esac
+		printf -- '- [ ] %s\n' "$seedLine" >> "$seedTemp"
+		seedHeld="$seedHeld- [ ] $seedLine"$'\n'
+		seedAddedText="$seedAddedText$seedLine"$'\n'
+		seedAdded=$(( seedAdded + 1 ))
+	done
+	if [ "$seedAdded" -gt 0 ] ; then
+		mv -f "$seedTemp" "$seedFile" || { rm -f "$seedTemp" ; return 1 ; }
+	else
+		rm -f "$seedTemp"
+	fi
+	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.CheckListSources.decl.include"
+	AgentsToolsCheckListSourcesMark "$seedFile" "${3:-}" "$seedAddedText" 2> /dev/null || :
+	printf '%s\n' "$seedAdded"
+}
+AgentsSessionChecklistFileInto(){ . "$agentsLib/lazy/AgentsSessionChecklistFileInto.include" ; }
+AgentsSessionChecklistLineNamesWait(){
+	case "$1" in
+		*--idle-wait*|*[Ww]ait-for-more*|*[Ww]ait\ for\ more*|*[Ww]ait\ for\ the\ next\ arrival*) return 0 ;;
+	esac
+	return 1
+}
+AgentsSessionChecklistOpenInto(){ . "$agentsLib/lazy/AgentsSessionChecklistOpenInto.include" ; }
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSpawnProxyClose(){ . "$agentsLib/lazy/AgentsToolsSpawnProxyClose.include" ; }
+AgentsToolsSpawnProxyShellNote(){
+	local noteShell noteStart
+	case "${agentsSpawnProxyShellOf:-}" in "level-$BASH_SUBSHELL") return 0 ;; esac
+	agentsSpawnProxyShellIs="" ; agentsSpawnProxyShellOf="level-$BASH_SUBSHELL"
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$agentsLib/run/AgentsTools.RunProcesses.decl.include"
+	noteShell="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
+	case "$noteShell" in ''|*[!0-9]*) return 0 ;; esac
+	noteStart="$( AgentsToolsRunProcessStart "$noteShell" )" || :
+	agentsSpawnProxyShellIs="${noteStart:+$noteShell $noteStart}"
+	return 0
+}
+AgentsToolsSpawnProxyRunRecord(){
+	local runFile="${MDAT_SPAWN_SANDBOX_ROOT:-}/${MDAT_SPAWN_SESSION_ID:-}.spawn.md" runStart runOps runBody runSeen runTries=0
+	[ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -f "$runFile" ] || return 0
+	case "${1:-}" in ''|*[!0-9]*) return 0 ;; esac
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$agentsLib/run/AgentsTools.RunProcesses.decl.include"
+	runStart="$( AgentsToolsRunProcessStart "$1" )" || :
+	AgentsToolsSpawnProxyShellNote
+	[ -n "$runStart${agentsSpawnProxyShellIs:-}" ] || return 0
+	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || return 0
+	runOps="$( mktemp "$MMDAPP/.local/temp/mdat-session-run-ops.XXXXXX" 2> /dev/null )" || return 0
+	{
+		[ -z "$runStart" ] || printf 'upsert\trun-process\t%s %s\n' "$1" "$runStart"
+		[ -z "${agentsSpawnProxyShellIs:-}" ] || printf 'upsert\tsupervisor-process\t%s\n' "$agentsSpawnProxyShellIs"
+	} > "$runOps" 2> /dev/null || return 0
+	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Write.decl.include"
+	while [ "$runTries" -lt 3 ] ; do
+		runTries=$(( runTries + 1 ))
+		runSeen="" ; IFS= read -r -d '' runSeen < "$runFile" 2> /dev/null || :
+		[ -n "$runSeen" ] || break
+		runBody="$( printf '%s' "$runSeen" | LC_ALL=C awk -v opsFile="$runOps" -f "$agentsLib/board/AgentsBoardItemHeaderOpsApply.awk" 2> /dev/null )" || :
+		[ -n "$runBody" ] || break
+		printf '%s\n' "$runBody" | AgentsSpawnRecordWrite "$runFile" "" "$runSeen" && break
+	done
+	rm -f "$runOps"
+	return 0
+}
+AgentsToolsSpawnProxyRecordOwn(){
+	local ownRun="${spawnRunId:-${MDAT_SPAWN_SESSION_ID:-}}" ownRecorded
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	ownRecorded="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
+	[ -z "$ownRun" ] || [ -z "$ownRecorded" ] || [ "$ownRecorded" = "$ownRun" ]
+}
+AgentsToolsSpawnProxyCloseSandboxOnce(){
+	local sandboxFile="$1" sandboxOutcome="$2" sandboxExit="$3" sandboxEndReason="${4:-}" sandboxOps sandboxBody sandboxReason="" sandboxRestarts="" sandboxRefused="" sandboxLine=""
+	local sandboxSignal=""
+	[ -f "$sandboxFile" ] || return 1
+	AgentsToolsSpawnProxyCloseSettled "$sandboxFile" && return 0
+	case "${sandboxExit:-}" in ''|*[!0-9]*) ;; *)
+			if [ "$sandboxExit" -gt 128 ] && [ "$sandboxExit" -le 192 ] ; then
+				sandboxSignal="$( kill -l "$(( sandboxExit - 128 ))" 2> /dev/null )"
+			fi
+			;;
+	esac
+	case "$sandboxSignal" in ''|*[!A-Z0-9+\-]*) sandboxSignal="" ;; esac
+	mkdir -p "$MMDAPP/.local/temp" || return 1
+	sandboxOps="$( mktemp "$MMDAPP/.local/temp/mdat-session-header-ops.XXXXXX" )" || return 1
+	type AgentsToolsTempFiles > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.TempFiles.decl.include"
+	AgentsToolsTempFiles "$sandboxOps"
+	{
+		printf 'upsert\tstatus\tspawn-%s\n' "$sandboxOutcome"
+		printf 'upsert\texit-code\t%s\n' "$sandboxExit"
+		printf 'upsert\tresolved-at\t%s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
+		if [ -s "${sandboxFile%.spawn.md}.armed" ] ; then
+			printf 'upsert\tarmed\tyes\n'
+			IFS= read -r sandboxLine < "${sandboxFile%.spawn.md}.armed" || :
+			printf 'upsert\tarmed-at\t%s\n' "$sandboxLine"
+		elif [ -e "${sandboxFile%.spawn.md}.harness" ] ; then
+			printf 'upsert\tarmed\tno\n'
+		else
+			printf 'upsert\tarmed\tunknown\n'
+		fi
+		if [ -s "${sandboxFile%.spawn.md}.refused" ] && [ "$sandboxOutcome" = failed ] ; then
+			IFS= read -r sandboxReason < "${sandboxFile%.spawn.md}.refused" || :
+			sandboxReason="${sandboxReason//$'\t'/ }"
+			printf 'upsert\tend-reason\t%s\n' "$sandboxReason"
+		elif [ -n "$sandboxSignal" ] ; then
+			sandboxReason="${sandboxEndReason//$'\t'/ }"
+			case "$sandboxReason" in ''|*'spawn bound'*|session-control|myx) sandboxReason="${sandboxReason:-no kill and no bound recorded}" ;; *) sandboxReason="$sandboxReason, no kill and no bound recorded" ;; esac
+			printf 'upsert\tend-reason\tSIG%s (%s), %s\n' "$sandboxSignal" "$sandboxExit" "$sandboxReason"
+		elif [ -n "$sandboxEndReason" ] ; then
+			sandboxReason="${sandboxEndReason//$'\t'/ }"
+			printf 'upsert\tend-reason\t%s\n' "$sandboxReason"
+		fi
+		if [ -s "${sandboxFile%.spawn.md}.restarts" ] ; then
+			sandboxRestarts="$( awk 'NF { countedRows++ ; } END { print countedRows + 0 ; }' "${sandboxFile%.spawn.md}.restarts" 2> /dev/null )"
+			case "$sandboxRestarts" in ''|0|*[!0-9]*) ;; *) printf 'upsert\trestarts\t%s\n' "$sandboxRestarts" ;; esac
+		fi
+		if [ -s "${sandboxFile%.spawn.md}.refused-log" ] ; then
+			sandboxRefused="$( awk 'NF { countedRows++ ; } END { print countedRows + 0 ; }' "${sandboxFile%.spawn.md}.refused-log" 2> /dev/null )"
+			case "$sandboxRefused" in ''|0|*[!0-9]*) ;; *) printf 'upsert\trefused\t%s\n' "$sandboxRefused" ;; esac
+		fi
+	} > "$sandboxOps" || { rm -f "$sandboxOps" ; return 1 ; }
+	sandboxBody="$( LC_ALL=C awk -v opsFile="$sandboxOps" -f "$agentsLib/board/AgentsBoardItemHeaderOpsApply.awk" < "$sandboxFile" )" || :
+	rm -f "$sandboxOps"
+	[ -n "$sandboxBody" ] || return 1
+	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Write.decl.include"
+	printf '%s\n' "$sandboxBody" | AgentsSpawnRecordWrite "$sandboxFile" || return 1
+	if [ -s "${sandboxFile%.spawn.md}.refused" ] && [ "$sandboxOutcome" = failed ] ; then
+		type AgentsToolsUsageLimit > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.UsageLimit.decl.include"
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+		IFS= read -r sandboxLine < "${sandboxFile%.spawn.md}.refused" || :
+		AgentsToolsUsageLimitMark "$( AgentsToolsFrontmatterKey "$sandboxFile" spawn-id )" "$sandboxLine" 2> /dev/null || :
+	fi
+	return 0
+}
+AgentsToolsSpawnProxyWithdrawAsks(){
+	local askRun askFile askList askId askOwner askReason="" askRc=0 askWarned="" askSeen="" askFiles=()
+	local collectTyped=1
+	[ -f "${1:-}" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	[ "$( AgentsToolsFrontmatterKey "$1" status )" = "spawn-started" ] || return 0
+	askRun="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
+	case "$askRun" in ''|'-') askRun="$( AgentsToolsFrontmatterKey "$1" session-id )" ;; esac
+	case "$askRun" in ''|-|.|..|*/*) return 0 ;; esac
+	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$agentsLib/questions/AgentsTools.PendingPaths.decl.include"
+	while IFS= read -r askFile ; do
+		[ -z "$askFile" ] || [ ! -f "$askFile" ] || askFiles[${#askFiles[@]}]="$askFile"
+	done <<< "$( AgentsToolsPendingPathsKeys files "session-id: $askRun" )"
+	[ "${#askFiles[@]}" -gt 0 ] || return 0
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyCloseWithdrawAsksBody.exec.include"
+}
+AgentsToolsSpawnProxyChildrenDismiss(){
+	local cdRecord="$1" cdBy
+	[ -f "$cdRecord" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	cdBy="$( AgentsToolsFrontmatterKey "$cdRecord" owner )"
+	[ -n "$cdBy" ] || return 0
+	type AgentsToolsReviewFlowReviewChildrenDismiss > /dev/null 2>&1 || . "$agentsLib/board/AgentsTools.ReviewFlowReviewChildrenDismiss.decl.include"
+	AgentsToolsReviewFlowReviewChildrenDismiss "$cdRecord" "$cdBy" 2> /dev/null || :
+	return 0
+}
+AgentsToolsSpawnProxyParkClear(){
+	local pcRecord="$1" pcSpawn pcSession pcParked
+	[ -f "$pcRecord" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	pcSpawn="$( AgentsToolsFrontmatterKey "$pcRecord" spawn-id )"
+	pcSession="$( AgentsToolsFrontmatterKey "$pcRecord" session-id )"
+	case "$pcSpawn" in ''|-|.|..|*/*) pcSpawn="" ;; esac
+	case "$pcSession" in ''|-|.|..|*/*) pcSession="" ;; esac
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	[ -z "$pcSpawn" ] || ! AgentsToolsSessionStorePaths pcParked "$pcSpawn" parked || rm -f "$pcParked" 2> /dev/null || :
+	[ -z "$pcSession" ] || [ "$pcSession" = "$pcSpawn" ] || ! AgentsToolsSessionStorePaths pcParked "$pcSession" parked || rm -f "$pcParked" 2> /dev/null || :
+	return 0
+}
+AgentsToolsSpawnProxyBoardNameClear(){
+	local ncRecord="$1" ncRuns="" ncItems ncState ncName ncField ncValue ncKept
+	[ -f "$ncRecord" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	for ncField in spawn-id session-id ; do
+		ncValue="$( AgentsToolsFrontmatterKey "$ncRecord" "$ncField" )"
+		case "$ncValue" in ''|-|.|..|*/*) continue ;; esac
+		case " $ncRuns " in *" $ncValue "*) continue ;; esac
+		ncRuns="$ncRuns $ncValue"
+	done
+	[ -n "$ncRuns" ] || return 0
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include"
+	AgentsToolsBoardStatesItemsInto ncItems "" backlog $agentsBoardActiveStates || return 0
+	[ "${#ncItems[@]}" -gt 0 ] || return 0
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyCloseBoardNameClearBody.exec.include"
+}
+AgentsToolsSpawnProxyCloseSettled(){
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	local settledStatus
+	settledStatus="$( AgentsToolsFrontmatterKey "$1" status )"
+	case "$settledStatus" in
+		''|spawn-started) return 1 ;;
+	esac
+	printf 'CLOSE: %s is already settled as %s\n' "${1##*/}" "$settledStatus"
+	return 0
+}
+AgentsToolsSpawnProxyCloseSandbox(){
+	local viewLock=""
+	[ -f "$1" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	AgentsToolsSpawnProxyParkClear "$1" || :
+	AgentsToolsSpawnProxyBoardNameClear "$1" || :
+	AgentsToolsSpawnProxyCloseSettled "$1" && return 0
+	AgentsToolsSpawnProxyWithdrawAsks "$1" || :
+	if [ -n "$( AgentsToolsFrontmatterKey "$1" routine-lock )" ] ; then
+		type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$agentsLib/routine/AgentsTools.RoutineLock.decl.include"
+		AgentsToolsRoutineLockRelease "$1" "$2" "$3" || :
+	fi
+	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionSeats.decl.include"
+	AgentsToolsSessionSeatRelease "$( AgentsToolsFrontmatterKey "$1" session-id )" "$( AgentsToolsFrontmatterKey "$1" owner )" "$( AgentsToolsFrontmatterKey "$1" spawn-id )" || :
+	AgentsToolsSpawnProxyChildrenDismiss "$1" || :
+	if AgentsToolsSpawnProxyCloseSandboxOnce "$@" || { sleep 1 || : ; AgentsToolsSpawnProxyCloseSandboxOnce "$@" ; } ; then
+		type AgentsToolsSpawnProxyRootMarks > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnProxyRootMarks.decl.include"
+		AgentsToolsSpawnProxyRootMarks "$1" || :
+		type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
+		AgentsToolsSpawnSandboxSweepReleaseCopies "${1%/*}" || :
+		[ "${MDAT_SCHEDULE_THREAD:-}" = off ] || { IFS= read -r viewLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$viewLock" ] ; } 2> /dev/null || viewLock=""
+		if [ "${MDAT_SCHEDULE_THREAD:-}" != off ] && { [ -z "$viewLock" ] || ! kill -0 "${viewLock%% *}" 2> /dev/null ; } ; then
+			type AgentsToolsScheduleThreadAskDue > /dev/null 2>&1 || . "$agentsLib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include"
+			AgentsToolsScheduleThreadAskDue view > /dev/null 2>&1 || :
+		fi
+		return 0
+	fi
+	echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the spawn record $1 could not be closed as spawn-$2 (exit $3), tried twice: it still says what it said" >&2 || :
+	return 0
+}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSpawnProxyRootMarksTarget(){
+	local markSession="$1" markTarget=""
+	case "$markSession" in ''|-|.|..|*/*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include" || return 1
+	markTarget="$( AgentsToolsSessionStore "$markSession" )"
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnSandboxInput.decl.include" || return 1
+	AgentsToolsSpawnSandboxInputConversationThreadValid "$markTarget" || return 1
+	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$agentsLib/event-track/AgentsTools.EventTrackThread.decl.include" || return 1
+	AgentsToolsEventTrackThreadIs "$markTarget" && return 1
+	printf '%s\n' "$markTarget"
+}
+AgentsToolsSpawnProxyRootMarksMarkPlace(){ . "$agentsLib/lazy/AgentsToolsSpawnProxyRootMarksMarkPlace.include" ; }
+AgentsToolsSpawnProxyRootMarks(){
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	local markRecord="$1" markSession markCandidate markStatus markGood="white_check_mark" markWant
+	[ -f "$markRecord" ] || return 0
+	markSession="$( AgentsToolsFrontmatterKey "$markRecord" session-id )"
+	case "$markSession" in ''|-|.|..|*/*) return 0 ;; esac
+	AgentsToolsSpawnProxyRootMarksTarget "$markSession" > /dev/null || return 0
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.decl.include" || return 1
+	! AgentsToolsSessionStoreSessionMarked "$markSession" root.end || return 0
+	AgentsToolsSessionStorePaths markWant "$markSession" root.want || return 0
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.StartedRecords.decl.include"
+	for markCandidate in $( AgentsToolsSpawnedSessionRecords "$markSession" own 2> /dev/null ) ; do
+		markStatus="$( AgentsToolsFrontmatterKey "$markCandidate" status )"
+		case "$markStatus" in
+			''|spawn-started) return 0 ;;
+			spawn-succeeded) ;;
+			*) markGood="octagonal_sign" ;;
+		esac
+	done
+	{
+		printf 'checkered_flag\n'
+		printf '%s\n' "$markGood"
+	} > "$markWant.aside" \
+	&& mv -f "$markWant.aside" "$markWant" \
+	|| { rm -f "$markWant.aside" ; return 0 ; }
+	AgentsToolsSpawnProxyRootMarksMarkPlace "$markSession"
+}
+AgentsToolsSpawnProxyRootMarksMarkRetry(){ . "$agentsLib/lazy/AgentsToolsSpawnProxyRootMarksMarkRetry.include" ; }
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSpawnProxyNoticesEndNotice(){
+	local endRecord="${1:-}" endSeen="${2:-}" endBound="${3:-}"
+	local endRun endMember endOwn endRoute endRouted="" endTo="" endTell="" endLine="" endBy="" endAt="" endUnrequested="" endLimit=""
+	local endPart endEvents="" endStop endWent endHeld="" endGave=""
+	agentsSpawnProxyEndNoticeSaid="none"
+	[ -n "$endRecord" ] && [ -f "$endRecord" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.RunRoute.decl.include"
+	[ "$endSeen" = "died" ] || [ -z "$( AgentsToolsFrontmatterKey "$endRecord" death-told )" ] || return 0
+	[ -z "$( AgentsToolsFrontmatterKey "$endRecord" end-told )" ] || return 0
+	endRun="${endRecord##*/}" ; endRun="${endRun%.spawn.md}"
+	endMember="$( AgentsToolsFrontmatterKey "$endRecord" owner )"
+	[ -n "$endMember" ] || return 0
+	type AgentsToolsUsageLimit > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.UsageLimit.decl.include"
+	endLimit="$( AgentsToolsUsageLimitRun "$endRun" 2> /dev/null )" || :
+	if [ -z "$endLimit" ] && [ -s "${endRecord%.spawn.md}.refused" ] && [ "$( AgentsToolsFrontmatterKey "$endRecord" status )" = spawn-failed ] ; then
+		endLimit="$( AgentsToolsUsageLimit "$( LC_ALL=C sed -n 1p "${endRecord%.spawn.md}.refused" )" 2> /dev/null )" || :
+	fi
+	endOwn="$( AgentsToolsFrontmatterKey "$endRecord" session-thread )"
+	AgentsToolsSpawnSandboxInputConversationThreadValid "$endOwn" || endOwn=""
+	endRoute="$( AgentsToolsRunRoute "$endRecord" )"
+	case "$( AgentsToolsRunRouteKind "$endRoute" )" in
+		none) return 0 ;;
+		session)
+			type AgentsToolsSessionParentThreadFind > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.SessionParentThreadFind.decl.include"
+			endRouted="$( MDAT_SPAWN_SESSION_ID="$endRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || :
+			endRouted="${endRouted%% *}"
+			AgentsToolsSpawnSandboxInputConversationThreadValid "$endRouted" || endRouted=""
+			endTo="${endRouted:-$endOwn}"
+			endTell="$( AgentsToolsRunRouteMember "$endRoute" 2> /dev/null )" || :
+			if [ -z "$endTo" ] ; then
+				type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsPrintback.decl.include"
+				if AgentsToolsCommsPrintbackSessionInUse "${endRoute%%:*}" ; then
+					endTo="$( AgentsToolsCommsPrintback "${endRoute%%:*}" 2> /dev/null )" || :
+				fi
+			fi
+			;;
+		member)
+			endRouted="$endRoute" ; endTo="$endRoute" ; endTell="$endRoute"
+			;;
+		*)
+			endRouted="human-owner" ; endTo="$endOwn"
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
+			if [ "${4:-}" != "caller-waits" ] && [ -n "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" ] ; then
+				endTo="human-owner" ; endTell="human-owner"
+				type AgentsToolsAskPost > /dev/null 2>&1 || . "$agentsLib/questions/AgentsTools.AskPost.decl.include"
+				endUnrequested="$( ASKP_BLOCK="Session/unrequested" ASKP_F_session="$( AgentsToolsFrontmatterKey "$endRecord" session-comment )" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
+			fi
+			;;
+	esac
+	[ -n "$endTo" ] || return 0
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyNoticesEndNoticeBody.exec.include"
+}
+agentsSpawnRunInline(){
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+local payerSettled itemRoute itemPreset itemEffort itemTier itemThinking readArgs boardFolder boardFolders routinePresetFile
+local routinePresetWant routinePresetNames routineDeclTier routineDeclEffort spawnPresetRecorded spawnCredentialRecorded dutyKeptFile dutyKeptId dutyKeptHeld dutyKeptGiven
+local dutyKeptRecord joinSessionThread trackedMode trackedItemName auditReadArgs auditReadFolder trackedItemPath untrackedName untrackedPath seedSourceText
+local routineRecorded routineReportsTo routineFilePath startWarnings routineOverrides workDutyDispatchFile routineStackLines spawnProxyRoutineBriefEnded prefixRoutineRecorded decisionsPath
+local decisionsBlock derivedThread itemAddrFile itemAddrLine itemAddrId itemAddrReq itemAddrFence itemAddrSlack requestThread requestMissed
+local requestTrack requestKept requestWord conversationJoin teamDataKept spawnCliArgs spawnConsoleArms resumeFrom resumeText resumeContextFile
+local receiptId spawnStampUtc parentSessionId inheritedSessionId spawnerMember spawnStartedBy startedRecord startedRoutine spawnForMember startedByMember
+local startedByRoutine startedRecords spawnCallMember owedHere owedSeconds spawnRunId spawnJoinRun spawnJoinRecord sessionId sessionOfCaller sessionOwnId dutyLockHeld
+local dutyRecordedId dutyKeptTemp startContext parentSession reportsTo requirementHeld spawnProxyRoutineRequirementsEnded seatHolder callerRecordAny sandboxName
+local sandboxStore sandboxRoot spawnHostName spawnStartRecord spawnStartLive spawnStartLiveMine spawnStartComment spawnStartLabel awaitDefs awaitGiven
+local awaitRc routineLockDoc routineLockTaken routineLockShort routineLockSaid incomingSyncInclude incomingSyncOk transcriptRel sessionStateDir outputFile
+local sessionJoinDir spawnDescriptionKept sessionCommentKept sessionTitleRoutine sessionTitleItem executingWorkspaceName payingWorkspaceName memberWorkspaceName dispatchItemName dispatchBriefBody
+local dispatchMark dispatchTrackedFile dispatchLine dispatchFence spawnProxyDispatchCreateEnded sandboxInput sessionThread sessionThreadLock sessionThreadRecord sessionJoined
+local sessionTrackChannel sessionPrintback sessionTrack joinChapterDir joinChapterNow joinChapterText joinedArgs joinedTo joinedLine spawnCliResolved spawnCliDetailFile spawnCliStatus
+local spawnSettingsKind spawnSettingsLegFile spawnSettingsLegPath spawnSettingsLegName spawnSettingsLegDefault spawnSettingsEndpoint spawnSettingsKeys spawnSettingsKeyName spawnSettingsKeyFound
+local spawnCliTier eventTrackSessionThread eventTrackParent eventTrackTracking eventTrackStartedBy eventTrackSessionId eventTrackJoined eventTrackSessionThreadNow eventTrackSessionLink
+local eventTrackStartedAt eventTrackTaskFile eventTrackTask eventTrackMemberWorkspace eventTrackPayingWorkspace eventTrackRoutine eventTrackFields eventTrackThread eventTrackStart eventTrackRc
+local sandboxTracking parentThread spawnCachePrefix prefixRoutine parentPrefixWord spawnScopeLines spawnCacheRow spawnCacheRound spawnCacheLife spawnCacheTurns
+local routineStackHeld spawnClaimAt sandboxItem inputScanDef inputScanFile scanStepsFile launchStepMarker seedRoutineSteps stayingText presetExtraLine sessionThreadNone
+local sessionTrackThread conversationLine conversationNote resumeContext spawnProxyWaitCloseEnded spawnMonitor detachFd controlSaid commsSaid scheduleSaid
+local spawnProxyContinueExitCode bgEndReason spawnCollected bgLaunched spawnPid spawnLaunched spawnLaunchRc uninvitedNow
+local spawnWordsSolved spawnWordsIds spawnIdsList spawnIdsSeen spawnEntryLine spawnEntryList spawnEntrySelector spawnEntryIds spawnEntryRc spawnEntryKey spawnEntryWords spawnEntryHit
+local -x MDAT_SPAWN_SETTINGS_WORKSPACE="${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" MDAT_SPAWN_EFFORT MDAT_SPAWN_PRESET HARNESS_MODEL_LIGHT HARNESS_MODEL_MAIN HARNESS_EFFORT
+case "$MDAT_DATA_ROOT" in
+	*/.local/agents/team-data-root) . "$agentsLib/spawn/AgentsTools.SpawnRunTeamDataRoot.exec.include" ;;
+esac
+payerSettled=""
+type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+payerSettled="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle "$callerName" "$spawnSettingsWorkspace" agent-spawn-proxy )" || { set +e ; return 1 ; }
+MDAT_SPAWN_SETTINGS_WORKSPACE="${payerSettled%/}"
+if [ "$MDAT_SPAWN_SETTINGS_WORKSPACE" = "${MMDAPP%/}" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunSettingsHolds.exec.include"
+fi
+spawnPayingWorkspace="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || {
+	. "$agentsLib/spawn/AgentsTools.SpawnRunPayerError.exec.include"
+	return $?
+}
+[ -n "$spawnPayingWorkspace" ] || spawnPayingWorkspace="$MMDAPP"
+itemRoute="" ; itemPreset="" ; itemEffort="" ; itemTier="" ; itemThinking=""
+MDAT_SPAWN_EFFORT=""
+if [ "$sourceMode" = "board" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyBoard1.exec.include" || return $?
+fi
+MDAT_SPAWN_PRESET="" ; HARNESS_MODEL_LIGHT="" ; HARNESS_MODEL_MAIN="" ; HARNESS_EFFORT=""
+type AgentsToolsPreset > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Preset.decl.include"
+type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+routinePresetFile="" ; routinePresetWant="" ; routinePresetNames="" ; routineDeclTier="" ; routineDeclEffort=""
+if [ -n "$routineSelector" ] || [ "$routineDefault" = "true" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRoutineSelection.exec.include" || return $?
+fi
+if [ -n "$spawnCliService" ] && AgentsToolsSettingsScopeHas "${MDAT_SPAWN_SETTINGS_WORKSPACE:-${MMDAPP%/}}" "preset-${spawnCliService%%:*}" ; then
+	MDAT_SPAWN_PRESET="$spawnCliService"
+	spawnCliService=""
+elif [ -n "$spawnCliService" ] ; then
+	MDAT_SPAWN_PRESET="-$spawnCliService"
+else
+	if [ -n "$routinePresetWant" ] ; then
+		. "$agentsLib/spawn/AgentsTools.SpawnRunRoutinePreset.exec.include" || return $?
+	else
+		type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.PresetOverlay.decl.include"
+		MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$callerName" "${itemTier:-$routineDeclTier}" )" || :
+	fi
+fi
+[ -n "$MDAT_SPAWN_EFFORT" ] || MDAT_SPAWN_EFFORT="$routineDeclEffort"
+AgentsToolsPresetCacheTimeCheck "$MDAT_SPAWN_PRESET" || { set +e ; return 1 ; }
+type AgentsToolsReviewFlowReviewCliSetting > /dev/null 2>&1 || . "$agentsLib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include"
+spawnCliDetailFile="$( mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mktemp "$MMDAPP/.local/temp/spawn-cli-detail.XXXXXX" 2> /dev/null )" || spawnCliDetailFile=""
+spawnCliStatus=0
+spawnCliResolved="$( AgentsToolsReviewFlowReviewCliResolved "" "$spawnCliDetailFile" )" || spawnCliStatus=$?
+if [ "$spawnCliResolved" = "none" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyCliResolvedNone.exec.include" || return $?
+fi
+[ -z "$spawnCliDetailFile" ] || rm -f -- "$spawnCliDetailFile" 2> /dev/null
+type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
+spawnSettingsKind="$( AgentsToolsSpawnProxyLaunchCliKind "$spawnCliResolved" )"
+if [ "$spawnSettingsKind" = "harness" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyPreflightHarness.exec.include" || return $?
+fi
+spawnPresetRecorded="" ; spawnCredentialRecorded=""
+case "$MDAT_SPAWN_PRESET" in
+	''|-*) ;;
+	*)
+		spawnPresetRecorded="$MDAT_SPAWN_PRESET"
+		spawnCredentialRecorded="$( AgentsToolsPresetCredentialHolder "${MDAT_SPAWN_SETTINGS_WORKSPACE:-${MMDAPP%/}}" "$MDAT_SPAWN_PRESET" 2> /dev/null )" || :
+		;;
+esac
+if [ -n "$parentSessionSaid" ] && [ -n "$parentNoneSaid" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyParentConflict.exec.include" || return $?
+fi
+dutyKeptFile="" ; dutyKeptId="" ; dutyKeptHeld=no ; dutyKeptGiven=""
+type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$agentsLib/routine/AgentsTools.DutyRoutine.decl.include"
+if AgentsToolsDutyRoutine "$routineSelector" ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyDutyKept.exec.include" || return $?
+fi
+if [ -n "$joinSessionId" ] && [ -n "$sessionNew" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyJoinAndNew.exec.include" || return $?
+fi
+joinSessionThread=""
+if [ -n "$joinSessionId" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyJoinSessionId.exec.include" || return $?
+fi
+trackedMode="false" ; trackedItemName=""
+type AgentsToolsDataRead > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.InternOpDataRead.exec.include"
+case "$sourceMode" in
+	stdin)
+		spawnContext="$( cat )"
+		type AgentsToolsOutputStyle > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.OutputStyle.decl.include"
+		printf '%s' "$spawnContext" | awk -v textMode=print -f "$agentsLib/spawn/AgentsSpawnBriefOwnText.awk" | AgentsToolsOutputStyleRefusal "$callerName" "" "spawn brief" "" none || :
+		;;
+	*)
+		. "$agentsLib/spawn/AgentsTools.SpawnProxySourceOther.exec.include" || return $?
+		;;
+esac
+if [ -n "$trackedItemSaid" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyTrackedItemSaid.exec.include" || return $?
+fi
+spawnWordsSolved="" ; spawnWordsIds="" ; spawnIdsList="" ; spawnIdsSeen=" "
+spawnScopeAdd(){ . "$agentsLib/lazy/spawnScopeAdd.include" ; }
+if [ ${#sessionSelectorWords[@]} -gt 0 ] || [ -n "$trackedItemName" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyScope.exec.include" || return $?
+fi
+[ -z "$startItemSaid" ] || . "$agentsLib/spawn/AgentsTools.SpawnProxyStartItem.exec.include" || { set +e ; return 1 ; }
+if [ -z "$trackedItemName" ] ; then
+	untrackedName="" ; untrackedPath=""
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include"
+	while IFS= read -r untrackedName ; do
+		[ -n "$untrackedName" ] || continue
+		. "$agentsLib/spawn/AgentsTools.SpawnRunUntrackedItem.exec.include"
+	done <<< "$( printf '%s' "$spawnContext" | LC_ALL=C awk -v textMode=items -f "$agentsLib/spawn/AgentsSpawnBriefOwnText.awk" )"
+fi
+seedSourceText="$spawnContext"
+routineRecorded="" ; routineReportsTo="" ; routineFilePath="" ; startWarnings="" ; routineOverrides="" ; workDutyDispatchFile="" ; routineStackLines=""
+if [ -n "$routineSelector" ] || [ "$routineDefault" = "true" ] ; then
+	spawnProxyRoutineBriefEnded=""
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRoutineBrief.exec.include"
+	[ -z "$spawnProxyRoutineBriefEnded" ] || { set +e ; return 1 ; }
+fi
+if [ -z "$securityTier" ] && [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
+	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$agentsLib/routine/AgentsTools.RoutineRequirements.decl.include"
+	securityTier="$( AgentsToolsRoutineRequirementsSecurityTier "$routineFilePath" 2> /dev/null )" || :
+fi
+if [ -z "$securityTier" ] ; then
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
+	securityTier="$( AgentsToolsConfigOption magic-team --select-default SECURITY_TIER_DEFAULT system 2> /dev/null )" || :
+	case "$securityTier" in
+		private|system|shared|public) ;;
+		*) securityTier="system" ;;
+	esac
+fi
+prefixRoutineRecorded=""
+if [ -n "$prefixRoutineSelector" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyPrefixRoutine.exec.include" || return $?
+fi
+decisionsPath="" ; decisionsBlock=""
+if [ "$sourceMode" = "board" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyBoard2.exec.include" || return $?
+fi
+type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+while IFS= read -r derivedThread ; do
+	[ -n "$derivedThread" ] || continue
+	. "$agentsLib/spawn/AgentsTools.SpawnRunConversationThread.exec.include"
+done <<< "$( AgentsToolsSpawnSandboxInputConversationDerive "$spawnContext" )"
+if [ -z "$requestWords" ] && [ -n "$trackedItemName" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyTrackedRequestThread.exec.include" || return $?
+fi
+requestThread="" ; requestMissed=""
+if [ -n "$requestWords" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRequestThreads.exec.include" || return $?
+fi
+if [ -z "$joinSessionId" ] && [ -n "$conversationThreads" ] && [ "$sessionThreadMode" != "event-track" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyConversationJoin.exec.include" || return $?
+fi
+if [ -z "$dispatchDocMode" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunMissingDispatch.exec.include"
+	return $?
+fi
+if [ "$dispatchDocMode" = "reuse" ] && [ "$trackedMode" != "true" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyReuseTracked.exec.include" || return $?
+fi
+teamDataKept="yes"
+type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataGate.decl.include"
+AgentsToolsTeamDataGateOpen || teamDataKept="no"
+if [ "$teamDataKept" = "no" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyTeamDataNotKept.exec.include" || return $?
+fi
+if [ -z "$spawnContext" ] ; then
+	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: empty spawn context" >&2
+	set +e ; return 1
+fi
+if [ ! -x "$MMDAPP/DistroAgentsConsole.sh" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunNoConsole.exec.include"
+	return $?
+fi
+spawnCliArgs=( --cli-configured ) ; spawnConsoleArms=""
+spawnConsoleArms=" $( awk -f "$agentsLib/spawn/AgentsSpawnConsoleArmsScan.awk" "$MMDAPP/DistroAgentsConsole.sh" 2> /dev/null ) "
+if [ -n "$spawnCliService" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyCliServiceFlag.exec.include" || return $?
+fi
+resumeFrom="${MDAT_SPAWN_RESUME_FROM:-}" ; resumeText="${MDAT_SPAWN_RESUME_TEXT:-}"
+unset MDAT_SPAWN_RESUME_FROM MDAT_SPAWN_RESUME_TEXT
+if [ -n "$resumeFrom" ] && { [ "$waitMode" = "true" ] || [ "$sourceMode" != "board" ] ; } ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyResumeFrom.exec.include" || return $?
+fi
+resumeContextFile="${MDAT_SPAWN_RESUME_CONTEXT:-}"
+unset MDAT_SPAWN_RESUME_CONTEXT
+if [ -n "$resumeContextFile" ] && { [ -n "$resumeFrom" ] || [ "$waitMode" = "true" ] || [ "$sourceMode" != "board" ] ; } ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyResumeContextFile.exec.include" || return $?
+fi
+if [[ "$spawnConsoleArms" != *' configured '* ]] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunConsoleStale.exec.include"
+	return $?
+fi
+if [ -n "${MDAT_SPAWN_PARTICIPANTS:-}" ] && [[ "$spawnConsoleArms" != *' participants '* ]] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyParticipants.exec.include" || return $?
+fi
+spawnStampUtc="$( date -u +%Y%m%dT%H%M%SZ )" || :
+parentSessionId="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}"
+inheritedSessionId="${MDAT_SESSION_ID:-}"
+spawnerMember=""
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMember.decl.include"
+spawnerMember="$( AgentsToolsActingMember 2> /dev/null )" || :
+[ -n "$spawnerMember" ] || spawnerMember="${MDAT_TEAM_MEMBER:-}"
+spawnStartedBy="${MDAT_SPAWN_STARTED_BY:-}" ; startedRecord="" ; startedRoutine="" ; spawnForMember=""
+if [ -z "$spawnStartedBy" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunStartedBySession.exec.include" || return $?
+elif [ -z "$spawnStartedBy" ] && [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunStartedByHarness.exec.include" || return $?
+fi
+[ -n "$spawnStartedBy" ] || spawnStartedBy="$spawnerMember"
+[ -z "$spawnForMember" ] || spawnStartedBy="$spawnStartedBy, $spawnForMember"
+unset MDAT_SPAWN_STARTED_BY MDAT_SPAWN_START_ITEM
+spawnCallMember="${parentMemberSaid:-${spawnerMember:-$callingMemberSaid}}"
+if [ -z "$requestWords" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "$spawnCallMember" ] && [ -z "$workDutyDispatchFile" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRequestWordsSpawn.exec.include" || return $?
+fi
+spawnRunId="" ; spawnJoinRun=""
+if [ -n "${joinSessionId:-}" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunJoinSession.exec.include"
+else
+	export MDAT_SPAWN_SESSION_ID="$( uuidgen 2> /dev/null | LC_ALL=C tr 'A-F' 'a-f' )"
+fi
+if [ -z "$MDAT_SPAWN_SESSION_ID" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySpawnSessionIdSet.exec.include" || return $?
+fi
+receiptId="spawn-proxy-$spawnStampUtc-$$-${MDAT_SPAWN_SESSION_ID:0:8}"
+export MDAT_SPAWN_AGENT="$callerName"
+export MDAT_SPAWN_CALLER_WAITS="$waitMode"
+sessionId="$MDAT_SPAWN_SESSION_ID" ; sessionOfCaller=""
+sessionOwnId="${spawnRunId:-$MDAT_SPAWN_SESSION_ID}"
+type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
+if [ -n "$joinSessionId" ] ; then
+	sessionId="$joinSessionId"
+elif [ -z "$sessionNew" ] && [ "$sessionThreadMode" != "event-track" ] ; then
+	if [ -n "$inheritedSessionId" ] ; then
+		sessionId="$inheritedSessionId"
+	elif [ -n "$parentSessionId" ] && AgentsToolsBareName "$parentSessionId" "the calling session's id" agent-spawn-proxy 2> /dev/null ; then
+		sessionId="$parentSessionId"
+		sessionOfCaller="true"
+	fi
+fi
+if [ -n "$dutyKeptFile" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyDutyKeptFile.exec.include" || return $?
+fi
+startContext="spawned" ; parentSession="$inheritedSessionId" ; reportsTo=""
+if [ -n "$joinSessionId" ] || { [ -z "$sessionNew" ] && [ "$sessionThreadMode" != "event-track" ] && [ -n "$inheritedSessionId" ] ; } ; then
+	startContext="joined"
+elif [ -n "$sessionOfCaller" ] ; then
+	startContext="inline"
+fi
+if [ -z "$parentSession" ] && [ -n "$parentSessionId" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyParentSessionId.exec.include" || return $?
+fi
+[ -z "$startContextSaid" ] || startContext="$startContextSaid"
+requirementHeld=""
+if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRoutineFilePresent.exec.include" || return $?
+fi
+[ -z "$parentSessionSaid" ] || parentSession="$parentSessionSaid"
+[ -z "$parentNoneSaid" ] || parentSession=""
+AgentsToolsBareName "$parentSession" "the parent session" agent-spawn-proxy 2> /dev/null || parentSession=""
+if [ -n "$reportsToSaid" ] ; then
+	reportsTo="$reportsToSaid"
+elif [ -n "$routineReportsTo" ] ; then
+	reportsTo="$routineReportsTo"
+elif [ -z "$parentSession" ] && [ -z "$parentSessionSaid" ] && [ -z "$parentNoneSaid" ] ; then
+	reportsTo="$spawnCallMember"
+	if [ -z "$reportsTo" ] ; then
+		reportsTo="$( id -un 2> /dev/null )" || :
+		[ -n "$reportsTo" ] || reportsTo="${USER:-${LOGNAME:-}}"
+		[ -z "$reportsTo" ] || reportsTo="user-$reportsTo"
+	fi
+fi
+type AgentsToolsRunRoute > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.RunRoute.decl.include"
+AgentsToolsRunRouteValid "$reportsTo" || reportsTo=""
+type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionSeats.decl.include"
+seatHolder=""
+if seatHolder="$( AgentsToolsSessionSeatHolder "$sessionId" "$callerName" )" && [ "$seatHolder" != "$restartedFromSaid" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySeatHolderMismatch.exec.include" || return $?
+fi
+if [ -n "$seatHolder" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySeatHolder.exec.include" || return $?
+fi
+callerRecordAny=""
+type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include"
+! AgentsToolsSessionStoreSessionRunHeadersInto "$sessionId" || callerRecordAny=yes
+if [ "$sessionOfCaller" = "true" ] && [ "$callerName" = "$spawnCallMember" ] && [ -z "$restartedFromSaid" ] && [ -z "$callerRecordAny" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunCallerRuns.exec.include"
+	return $?
+fi
+sandboxName="$trackingName"
+[ -n "$sandboxName" ] || [ -z "$sessionOfCaller" ] || sandboxName="$MDAT_SPAWN_SESSION_ID"
+[ -n "$sandboxName" ] || [ -z "$spawnJoinRun" ] || sandboxName="$MDAT_SPAWN_SESSION_ID"
+[ -n "$sandboxName" ] || sandboxName="$sessionId"
+sandboxStore="" ; sandboxRoot=""
+type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Paths.decl.include"
+AgentsToolsSessionStorePathsSpawnedStoreDirInto sandboxStore "$MMDAPP" || { set +e ; return 1 ; }
+sandboxRoot="$sandboxStore/$sandboxName"
+spawnHostName=""
+spawnHostName="$( hostname -s 2> /dev/null || echo unknown )"
+spawnStartRecord="$sandboxRoot/$MDAT_SPAWN_SESSION_ID.spawn.md" ; spawnStartLive="" ; spawnStartLiveMine="" ; spawnStartComment="" ; spawnStartLabel=""
+[ ! -d "$spawnStartRecord" ] || spawnStartRecord="$spawnStartRecord/$MDAT_SPAWN_SESSION_ID.spawn.md"
+spawnStartLabel="${routineRecorded##*/}" ; spawnStartLabel="${spawnStartLabel%.routine.md}"
+spawnStartLabel="${spawnStartLabel#"$callerName".}" ; spawnStartLabel="${spawnStartLabel#magic-team.}"
+[ -n "$spawnStartLabel" ] || spawnStartLabel="starting"
+printf -v spawnStartComment '%s, %s (%s)' "$callerName" "$spawnStartLabel" "${sessionId:0:8}"
+spawnStartComment="${spawnStartComment// /_}"
+type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Write.decl.include"
+{
+	printf '%s\n' '---'
+	printf 'session-id: %s\n' "$sessionId"
+	printf 'spawn-id: %s\n' "${spawnRunId:-$MDAT_SPAWN_SESSION_ID}"
+	printf 'parent-spawn-id: %s\n' "${parentSessionId:-none}"
+	printf 'start-context: %s\n' "$startContext"
+	[ -z "$parentSession" ] || printf 'parent-session-id: %s\n' "$parentSession"
+	[ -z "$spawnCallMember" ] || printf 'parent-member: %s\n' "$spawnCallMember"
+	[ -z "$spawnForMember" ] || printf 'for-member: %s\n' "$spawnForMember"
+	printf 'tracking-name: %s\n' "$sandboxName"
+	printf 'host: %s\n' "$spawnHostName"
+	printf 'workspace: %s\n' "${MMDAPP##*/}"
+	printf 'owner: %s\n' "$callerName"
+	[ -z "$routineRecorded" ] || printf 'routine: %s\n' "$routineRecorded"
+	printf 'status: %s\n' "spawn-starting"
+	printf 'start-state: %s\n' "starting"
+	printf 'started-at: %s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
+	printf 'session-comment: %s\n' "$spawnStartComment"
+	printf '%s\n' '---'
+	printf '\n# Spawn session: %s\n' "$MDAT_SPAWN_SESSION_ID"
+} | AgentsSpawnRecordWrite "$spawnStartRecord" || {
+	. "$agentsLib/spawn/AgentsTools.SpawnRunStartRecordError.exec.include"
+	return $?
+}
+type AgentsToolsSessionStores > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStores.decl.include"
+if spawnStartLive="$( AgentsToolsSessionLiveBlockStartWrite "$sessionId" "$sandboxName" "$MDAT_SPAWN_SESSION_ID" )" ; then
+	spawnStartLiveMine=yes
+else
+	spawnStartLive=""
+fi
+type AgentsToolsTempFiles > /dev/null 2>&1 || . "$agentsLib/common/AgentsTools.TempFiles.decl.include"
+AgentsToolsTempFiles "$spawnStartRecord"
+[ -z "$spawnStartLiveMine" ] || AgentsToolsTempFiles "$spawnStartLive"
+AgentsToolsSpawnStartStepsMark prepare
+agentsInputScanGiven=""
+if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRoutineScanWait.exec.include" || return $?
+fi
+AgentsToolsSpawnStartStepsMark scan-wait
+type AgentsToolsSpawnDiskFreeRefused > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnDiskFreeRefused.decl.include"
+if ! AgentsToolsSpawnDiskFreeRefused ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunCleanupSwep.exec.include"
+fi
+routineLockDoc="" ; routineLockTaken="no" ; routineLockShort="" ; routineLockSaid=""
+if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRoutineLock.exec.include" || return $?
+fi
+AgentsToolsSpawnStartStepsMark routine-lock
+if [ -n "$callerName" ] && [ "$teamDataKept" = "yes" ] ; then
+	incomingSyncInclude="$agentsLib/member/AgentsTools.Incoming.decl.include" ; incomingSyncOk="yes"
+	type AgentsToolsIncoming > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.Incoming.decl.include"
+	if ! type AgentsToolsIncomingSync > /dev/null 2>&1 ; then
+		if [ -f "$incomingSyncInclude" ] ; then
+			. "$incomingSyncInclude" || incomingSyncOk="no"
+		else
+			incomingSyncOk="no"
+		fi
+	fi
+	type AgentsToolsIncomingSync > /dev/null 2>&1 || incomingSyncOk="no"
+	type AgentsToolsIncomingSyncBounded > /dev/null 2>&1 || incomingSyncOk="no"
+	if [ "$incomingSyncOk" != "yes" ] ; then
+		. "$agentsLib/spawn/AgentsTools.SpawnRunIncomingUnavailable.exec.include"
+	else
+		. "$agentsLib/spawn/AgentsTools.SpawnRunIncomingFailed.exec.include"
+	fi
+fi
+AgentsToolsSpawnStartStepsMark incoming-sync
+type AgentsToolsSessionTranscriptLife > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionTranscriptLife.decl.include"
+transcriptRel=""
+transcriptRel="$( AgentsToolsSessionTranscriptLife "$callerName" "$MDAT_SPAWN_SESSION_ID" )" || :
+[ "$teamDataKept" = "yes" ] || transcriptRel=""
+sessionStateDir="" ; outputFile="" ; sessionJoinDir=""
+type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include"
+AgentsToolsSessionStoreSessionFolderInto sessionStateDir "$MMDAPP" "$MDAT_SPAWN_SESSION_ID" || :
+[ -d "$sessionStateDir" ] || mkdir -p "$sessionStateDir" || {
+	. "$agentsLib/spawn/AgentsTools.SpawnRunStateDirError.exec.include"
+	return $?
+}
+export MDAT_SPAWN_LAUNCH_MARKER="$sessionStateDir/launch"
+type AgentsToolsSessionTier > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionTier.decl.include"
+[ "$sessionId" = "$sessionOwnId" ] || { AgentsToolsSessionStoreSessionFolderInto sessionJoinDir "$MMDAPP" "$sessionId" && { [ -d "$sessionJoinDir" ] || mkdir -p "$sessionJoinDir" ; } ; } || :
+AgentsToolsSessionTier "$sessionId" "$securityTier" || {
+	. "$agentsLib/spawn/AgentsTools.SpawnRunSessionTierError.exec.include"
+	return $?
+}
+[ -z "$sessionStateDir" ] || export MDAT_SESSION_FOLDER="${sessionJoinDir:-$sessionStateDir}"
+if [ ${#sessionSelectorWords[@]} -gt 0 ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySelector1.exec.include" || return $?
+fi
+[ "$dispatchDocMode" = "none" ] && [ "$waitMode" = "true" ] || outputFile="$sessionStateDir/session.log"
+type AgentsToolsTaskText > /dev/null 2>&1 || . "$agentsLib/core/AgentsTools.TaskText.decl.include"
+spawnDescriptionKept="" ; sessionCommentKept="" ; sessionTitleRoutine="" ; sessionTitleItem=""
+spawnDescriptionKept="$( AgentsToolsTaskTextKept "$spawnDescription" )"
+sessionCommentKept="$( AgentsToolsTaskTextKept "$sessionNameOrComment" )"
+if [ -z "$sessionCommentKept" ] && [ "$sessionId" = "$sessionOwnId" ] ; then
+	if [ -n "$trackedItemName" ] ; then
+		. "$agentsLib/spawn/AgentsTools.SpawnRunItemTitle.exec.include"
+	fi
+	if [ -z "$sessionCommentKept" ] && [ -n "$routineRecorded" ] ; then
+		. "$agentsLib/spawn/AgentsTools.SpawnRunRoutineTitle.exec.include"
+	fi
+	if [ -z "$sessionCommentKept" ] ; then
+		sessionCommentKept="$( AgentsToolsTaskTextKept "${callerName:+$callerName, standalone }$sessionId" )"
+	fi
+fi
+case "$sessionCommentKept" in
+	'') ;;
+	*"("[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]")"*) ;;
+	*) sessionCommentKept="$sessionCommentKept (${sessionId:0:8})" ;;
+esac
+executingWorkspaceName="${MMDAPP%/}" ; payingWorkspaceName="${spawnPayingWorkspace%/}" ; memberWorkspaceName="${spawnMemberWorkspace%/}"
+executingWorkspaceName="${executingWorkspaceName##*/}" ; payingWorkspaceName="${payingWorkspaceName##*/}" ; memberWorkspaceName="${memberWorkspaceName##*/}"
+[ -n "$executingWorkspaceName" ] || executingWorkspaceName="unknown"
+[ -n "$payingWorkspaceName" ] || payingWorkspaceName="unknown"
+[ -n "$memberWorkspaceName" ] || memberWorkspaceName="unknown"
+dispatchItemName="" ; dispatchBriefBody="" ; dispatchMark="" ; dispatchTrackedFile="" ; dispatchLine="" ; dispatchFence=0
+if [ "$dispatchDocMode" = "create" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyDispatchDocCreate.exec.include" || return $?
+fi
+if [ "$dispatchDocMode" = "reuse" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyDispatchDocReuse.exec.include" || return $?
+fi
+if [ ${#sessionSelectorWords[@]} -gt 0 ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySelector2.exec.include" || return $?
+fi
+sandboxInput="$sandboxRoot/input/$MDAT_SPAWN_SESSION_ID"
+if [ -d "$sandboxRoot" ] ; then
+	echo "$MDSC_CMD: agent-spawn-proxy: joining the existing sandbox of $sandboxName" >&2
+fi
+mkdir -p "$sandboxInput" "$sandboxRoot/output" "$sandboxRoot/output/$callerName" "$sandboxRoot/tmp" || {
+	. "$agentsLib/spawn/AgentsTools.SpawnRunSandboxError.exec.include"
+	return $?
+}
+export MDAT_SPAWN_SANDBOX_ROOT="$sandboxRoot"
+MDAT_SPAWN_SANDBOX_ROOT_REAL="$( cd "$sandboxRoot" 2> /dev/null && pwd -P )" || :
+export MDAT_SPAWN_SANDBOX_ROOT_REAL
+AgentsToolsSpawnStartStepsMark records
+sessionThread="" ; sessionThreadLock="" ; sessionThreadRecord=""
+type AgentsToolsSessionStore > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStoreRest.decl.include"
+AgentsToolsSessionStoreSessionPartInto sessionThreadRecord "$MMDAPP" "$sessionId" session.thread || :
+sessionJoined="" ; sessionTrackChannel="" ; sessionPrintback="" ; sessionTrack=""
+[ "$sessionId" = "$sessionOwnId" ] || sessionJoined="true"
+type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$agentsLib/event-track/AgentsTools.EventTrackThread.decl.include"
+sessionTrackChannel="$( AgentsToolsEventTrackChannel )"
+type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsPrintback.decl.include"
+AgentsToolsCommsPrintbackSessionInUse "$sessionId" && sessionPrintback="$( AgentsToolsCommsPrintback "$sessionId" 2> /dev/null )" || :
+type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$agentsLib/chat/AgentsTools.RootHarnessKind.decl.include"
+[ "$( AgentsToolsRootHarnessKindRead "$sessionId" 2> /dev/null )" = "track" ] && sessionTrack="true" || sessionTrack=""
+if [ -n "$joinSessionId" ] ; then
+	sessionThread="$joinSessionThread"
+elif [ "$sessionThreadMode" != "event-track" ] && [ -n "$inheritedSessionId" ] && [ -z "$sessionNew" ] ; then
+	sessionThread="${MDAT_SESSION_THREAD:-}"
+fi
+[ -z "$sessionThread" ] || ! AgentsToolsEventTrackThreadIs "$sessionThread" "$sessionTrackChannel" || sessionThread=""
+[ -z "$sessionTrack" ] || sessionThread=""
+if [ -z "$sessionThread" ] && [ -z "$sessionPrintback" ] && [ -z "$sessionTrack" ] && [ -n "$sessionJoined" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySessionJoined.exec.include" || return $?
+fi
+if [ -z "$sessionThread" ] && [ -z "$sessionPrintback" ] && [ -z "$sessionTrack" ] && { [ -n "$sessionJoined" ] || [ -n "$workDutyDispatchFile" ] || [ -n "$requestThread" ] || [ "$sessionThreadMode" != "event-track" ] ; } ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySessionThreadOpen.exec.include"
+fi
+if [ -n "$requestThread" ] && [ "$sessionThread" != "$requestThread" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRequestThreadMismatch.exec.include" || return $?
+fi
+[ -z "$sessionThreadLock" ] || AgentsToolsLocalLockGive "$sessionThreadLock"
+[ -z "$sessionThread" ] || export MDAT_SESSION_THREAD="$sessionThread"
+export MDAT_SESSION_ID="$sessionId"
+if [ "$sessionId" != "$sessionOwnId" ] && [ -n "$spawnDescriptionKept$sessionCommentKept" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyJoinedDescription.exec.include" || return $?
+fi
+type AgentsToolsSessionMemberHasRecord > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionMemberHasRecord.decl.include"
+if [ "$sessionId" != "$sessionOwnId" ] && [ -z "$sessionTrack" ] && [ -z "$workDutyDispatchFile" ] && ! { type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$agentsLib/routine/AgentsTools.DutyRoutine.decl.include" ; AgentsToolsDutyRoutine "$routineFilePath" && AgentsToolsSessionMemberHasRecord "$sessionId" "$callerName" ; } ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyJoinIdentityText.exec.include" || return $?
+fi
+spawnCliTier=""
+if [ "$spawnSettingsKind" = "harness" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySpawnCliKindHarness.exec.include" || return $?
+fi
+AgentsToolsSpawnStartStepsMark session-thread
+type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$agentsLib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
+eventTrackThread="" ; eventTrackStart="" ; eventTrackRc=0
+if AgentsToolsResolveSlackBotToken "$callerName" > /dev/null 2>&1 ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySlackBotToken.exec.include" || return $?
+fi
+AgentsToolsSpawnStartStepsMark start-post
+sandboxTracking="$sandboxRoot/$MDAT_SPAWN_SESSION_ID.spawn.md"
+[ ! -d "$sandboxTracking" ] || sandboxTracking="$sandboxTracking/$MDAT_SPAWN_SESSION_ID.spawn.md"
+parentThread=""
+type AgentsToolsReviewFlowToolsSpawnParentThread > /dev/null 2>&1 || . "$agentsLib/board/AgentsTools.ReviewFlowToolsSpawnParentThread.decl.include"
+parentThread="$( AgentsToolsReviewFlowToolsSpawnParentThread "${parentSession:-$parentSessionId}" "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || :
+spawnCachePrefix=""
+if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunRoutineCachePrefix.exec.include"
+fi
+prefixRoutine=""
+if [ -z "$spawnCachePrefix" ] && [ -n "$parentSessionId" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyParentCachePrefix.exec.include" || return $?
+fi
+type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.SessionStore.Write.decl.include"
+spawnScopeLines=""
+if [ -n "$trackedItemName" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyTrackedItemNamed.exec.include" || return $?
+fi
+{
+	printf '%s\n' "---"
+	printf 'session-id: %s\n' "$sessionId"
+	printf 'spawn-id: %s\n' "${spawnRunId:-$MDAT_SPAWN_SESSION_ID}"
+	printf 'parent-spawn-id: %s\n' "${parentSessionId:-none}"
+	printf 'start-context: %s\n' "$startContext"
+	[ -z "$routineLockDoc" ] || printf 'routine-lock: %s\n' "$routineLockDoc"
+	[ -z "$spawnCachePrefix" ] || printf 'cache-prefix: %s\n' "$spawnCachePrefix"
+	[ -z "$prefixRoutine" ] || printf 'prefix-routine: %s\n' "$prefixRoutine"
+	[ -z "$startWarnings" ] || printf '%s' "$startWarnings"
+	[ -z "$routineOverrides" ] || printf '%s' "$routineOverrides" | awk 'NF { print "override: " $0 ; }'
+	[ -z "$parentSession" ] || printf 'parent-session-id: %s\n' "$parentSession"
+	[ -z "$reportsTo" ] || printf '%s: %s\n' "reports-to" "$reportsTo"
+	[ -z "$spawnCallMember" ] || printf 'parent-member: %s\n' "$spawnCallMember"
+	[ -z "$spawnForMember" ] || printf 'for-member: %s\n' "$spawnForMember"
+	[ -z "$restartedFromSaid" ] || printf 'restarted-from: %s\n' "$restartedFromSaid"
+	[ -z "$parentThread" ] || printf 'parent-thread: %s\n' "$parentThread"
+	printf 'tracking-name: %s\n' "$sandboxName"
+	printf 'security-tier: %s\n' "$securityTier"
+	printf 'host: %s\n' "$spawnHostName"
+	printf 'workspace: %s\n' "$executingWorkspaceName"
+	printf 'executing-workspace: %s\n' "$executingWorkspaceName"
+	printf 'paying-workspace: %s\n' "$payingWorkspaceName"
+	printf 'member-workspace: %s\n' "$memberWorkspaceName"
+	printf 'cli: %s\n' "$spawnCliResolved"
+	printf 'cli-setting: %s\n' "$( AgentsToolsReviewFlowReviewCliSetting "$spawnCliResolved" )"
+	printf 'cli-session-id: %s\n' "$MDAT_SPAWN_SESSION_ID"
+	spawnCacheRow="" ; spawnCacheRound="" ; spawnCacheLife="" ; spawnCacheTurns=""
+	type AgentsToolsCliService > /dev/null 2>&1 || . "$agentsLib/harness/AgentsTools.CliService.decl.include"
+	spawnCacheRow="$( AgentsToolsCliService "$spawnCliResolved" 2> /dev/null )" || :
+	if [ -n "$spawnCacheRow" ] ; then
+		. "$agentsLib/spawn/AgentsTools.SpawnRunDutyCache.exec.include"
+	fi
+	[ -z "$spawnPresetRecorded" ] || printf 'preset: %s\n' "$spawnPresetRecorded"
+	[ -z "$spawnCredentialRecorded" ] || printf 'credential: %s\n' "$spawnCredentialRecorded"
+	[ -z "$spawnCliService" ] || printf 'cli-asked: %s\n' "$spawnCliService"
+	printf 'owner: %s\n' "$callerName"
+	[ -z "$routineRecorded" ] || printf 'routine: %s\n' "$routineRecorded"
+	if [ -n "$routineStackLines" ] ; then
+		. "$agentsLib/spawn/AgentsTools.SpawnRunRoutineStack.exec.include"
+	fi
+	[ -z "$prefixRoutineRecorded" ] || printf 'prefix-routine: %s\n' "$prefixRoutineRecorded"
+	printf 'status: %s\n' "spawn-started"
+	printf 'start-state: %s\n' "starting"
+	printf 'started-at: %s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
+	[ -z "${MDAT_SPAWN_DAY_FIRST:-}" ] || printf 'day-first: %s\n' "$MDAT_SPAWN_DAY_FIRST"
+	printf 'execution-receipt: %s\n' "$receiptId"
+	[ -z "$outputFile" ] || printf 'output-file: %s\n' "$outputFile"
+	[ -z "$transcriptRel" ] || printf 'transcript: %s\n' "$transcriptRel"
+	[ -z "$eventTrackThread" ] || printf 'agent-log-thread: %s\n' "$eventTrackThread"
+	[ -z "$sessionThread" ] || printf 'session-thread: %s\n' "$sessionThread"
+	[ -z "$spawnDescriptionKept" ] || printf 'description: %s\n' "$spawnDescriptionKept"
+	[ -z "$sessionCommentKept" ] || printf 'session-comment: %s\n' "$sessionCommentKept"
+	[ -z "$conversationThreads" ] || printf 'conversation-threads: %s\n' "$conversationThreads"
+	[ -z "$dispatchItemName" ] || printf 'spawns: %s\n' "${dispatchItemName%.md}"
+	[ -z "$trackedItemName" ] || printf 'spawned-by: %s\n' "${trackedItemName%.md}"
+	[ -z "$spawnScopeLines" ] || printf '%s\n' "$spawnScopeLines"
+	[ ${#sessionSelectorWords[@]} -eq 0 ] || printf 'mdsc-project-selector: %s\n' "${sessionSelectorWords[*]}"
+	[ -z "$sessionProductsSaid" ] || printf 'item-products: %s\n' "$sessionProductsSaid"
+	printf '%s\n' "---"
+	printf '\n# Spawn session: %s\n' "$MDAT_SPAWN_SESSION_ID"
+} | AgentsSpawnRecordWrite "$sandboxTracking" || {
+	. "$agentsLib/spawn/AgentsTools.SpawnRunTrackingError.exec.include"
+	return $?
+}
+if [ -n "$spawnScopeLines" ] || [ ${#sessionSelectorWords[@]} -gt 0 ] || [ -n "$sessionProductsSaid" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySpawnScopeLines.exec.include" || return $?
+fi
+for (( spawnClaimAt = 0 ; spawnClaimAt < ${#agentsTempClaimed[@]} ; spawnClaimAt++ )) ; do
+	[ "${agentsTempClaimed[$spawnClaimAt]}" != "$spawnStartRecord" ] || agentsTempClaimed[$spawnClaimAt]=""
+	[ -z "$spawnStartLiveMine" ] || [ "${agentsTempClaimed[$spawnClaimAt]}" != "$spawnStartLive" ] || agentsTempClaimed[$spawnClaimAt]=""
+done
+AgentsToolsSessionSeatTake "$sessionId" "$callerName" "$sandboxTracking" > /dev/null 2>&1 || :
+case "${parentSessionId:-}" in ''|none|*/*|.|..) ;; *)
+		type AgentsToolsGrants > /dev/null 2>&1 || . "$agentsLib/grants/AgentsTools.Grants.decl.include"
+		AgentsToolsGrantsStoreTouch "$parentSessionId" "$MMDAPP" > /dev/null 2>&1 || :
+		;; esac
+if [ -n "$restartedFromSaid$resumeFrom$resumeContextFile" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRestartedOrResumed.exec.include" || return $?
+fi
+[ -z "$sessionThread" ] || printf '%s\n' "$sessionThread" > "$sandboxRoot/session.thread"
+case "$parentSessionId" in
+	''|*/*|.|..) ;;
+	*)
+		. "$agentsLib/spawn/AgentsTools.SpawnRunChildrenIndex.exec.include"
+		;;
+esac
+if [ -n "$transcriptRel" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyTranscriptRel.exec.include" || return $?
+fi
+[ -z "$startItemBlock" ] || spawnContext+=$'\n\n'"$startItemBlock"
+spawnContext+=$'\n\n## Your sandbox\n\n'"Read-only input: $sandboxInput, this run's own and no other run's"$'\n'"Writable output, for deliverables and working files: $sandboxRoot/output"$'\n'"Your own scratch inside it: $sandboxRoot/output/$callerName"
+[ -n "$routineFilePath" ] || spawnContext+=$'\n\n'"Your session thread, read with no network call: DistroAgentsSession.fn.sh --get-session-thread [--own]"$'\n''- `BatchTools` — several tool calls in one round, much quicker for calls that do not depend on each other.'$'\n'"Contacts, the people you meet and reach, are kept by tooling and not by hand: DistroAgentsContacts.fn.sh --contacted-by <value> when someone writes to you, --reach-contact <id> to write to someone, --collect-contact to record one."
+sandboxItem=""
+type AgentsToolsBoardStates > /dev/null 2>&1 || . "$agentsLib/board/AgentsTools.BoardStatesRest.decl.include"
+if [ -n "$dispatchItemName" ] ; then
+	AgentsToolsBoardStatesItemInto sandboxItem "$dispatchItemName" || :
+elif [ -n "$trackedItemName" ] && [ -n "$trackedItemState" ] ; then
+	AgentsToolsBoardStatesItemInto sandboxItem "$trackedItemName" || :
+fi
+AgentsToolsSpawnStartStepsMark sandbox
+inputScanDef="" ; inputScanFile="" ; scanStepsFile="" ; launchStepMarker="" ; seedRoutineSteps=""
+if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRoutineInputScanDef.exec.include" || return $?
+fi
+AgentsToolsSpawnStartStepsMark input-scan
+[ -z "$launchStepMarker" ] || rm -f -- "$launchStepMarker" 2> /dev/null || :
+if [ -n "$workDutyDispatchFile" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyWorkDutyDispatch.exec.include" || return $?
+fi
+AgentsToolsSpawnSandboxInputSandboxFillInput "$sandboxInput" "$spawnContext" "$sandboxItem" "$callerName" "$conversationThreads" "$inputScanFile"
+if [ -n "$workDutyDispatchFile" ] && [ -f "$sandboxInput/input-scan.md" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyDutyInputScan.exec.include" || return $?
+fi
+type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$agentsLib/session/AgentsTools.CheckListSeed.decl.include"
+if [ -n "$routineFilePath" ] && [ -z "$workDutyDispatchFile" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyRoutineWithoutDuty.exec.include" || return $?
+fi
+{
+	printf '%s\n' "$seedSourceText" | AgentsToolsCheckListSeedSectionItems
+	printf '%s\n' "$seedSourceText" | AgentsToolsCheckListEpicItems "$MMDAPP" || :
+	[ -z "$seedRoutineSteps" ] || printf '%s\n' "$seedRoutineSteps"
+	printf '%s' "$checklistItemsSaid"
+} | AgentsToolsCheckListSeed "$sessionId" "$callerName" "$seedRoutineSteps" > /dev/null \
+|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the CheckList of $callerName could not be seeded, so the session starts with the list it has" >&2
+if [ "$reportsTo" = "none" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnRunStayingNoone.exec.include"
+elif [ "$waitMode" = "true" ] ; then
+	stayingText="Whoever started you is blocked until this run ends, so it cannot dismiss you: when your work is done, hand back with PostHandback and end your run. Until then, never end it to wait: waiting for an answer, a reply, another session or an event is done with the Wait tool (mcp__myx_distro__Wait over MCP); after a TIMEOUT wait again, and keep obeying what arrives between waits."
+else
+	. "$agentsLib/spawn/AgentsTools.SpawnRunStayingOther.exec.include"
+fi
+spawnContext+=$'\n\n## Staying on the task\n\n'"$stayingText"
+presetExtraLine=""
+if [ -n "${MDAT_SPAWN_PRESET:-}" ] ; then
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Preset.decl.include"
+	presetExtraLine="$( AgentsToolsPresetExtraSpawnLine "${MDAT_SPAWN_SETTINGS_WORKSPACE:-${MMDAPP%/}}" "$MDAT_SPAWN_PRESET" )" || :
+fi
+[ -z "$presetExtraLine" ] || spawnContext+=$'\n\n'"$presetExtraLine"
+sessionThreadNone="none -- the opening post failed, so post a new thread in magic-team yourself"
+[ -n "$sessionJoined" ] || [ "$sessionThreadMode" != "event-track" ] \
+|| . "$agentsLib/spawn/AgentsTools.SpawnRunThreadNoneAlone.exec.include"
+[ -z "$sessionPrintback" ] \
+|| . "$agentsLib/spawn/AgentsTools.SpawnRunThreadNonePrintback.exec.include"
+if [ -n "$sessionTrack" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxySessionTrack.exec.include" || return $?
+fi
+spawnContext+=$'\n\n## Your session thread\n\n'"session_thread_ts: ${sessionThread:-$sessionThreadNone}"
+if [ -n "$conversationThreads" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyConversationSources.exec.include" || return $?
+fi
+[ -z "$requestMissed" ] || spawnContext+=$'\n\n'"request_thread_not_used: $requestMissed"
+resumeContext=""
+if [ -n "$resumeFrom" ] || [ -n "$resumeContextFile" ] ; then
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyResumeContext.exec.include" || return $?
+fi
+type AgentsToolsSpawnProxyHelpers > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnProxyHelpers.decl.include"
+type AgentsToolsSpawnProxyHandbackMissing > /dev/null 2>&1 || . "$agentsLib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include"
+if [ "$waitMode" = "true" ] ; then
+	spawnProxyWaitCloseEnded=""
+	. "$agentsLib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include"
+	[ -z "$spawnProxyWaitCloseEnded" ] || { set +e ; return 1 ; }
+	return 0
+fi
+. "$agentsLib/spawn/AgentsTools.SpawnProxyDetached.exec.include"
+}

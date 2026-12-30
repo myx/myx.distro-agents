@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+## A board-source block of a start; loaded only when the source is a board item.
+
+type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+AgentsToolsBareName "$fromBoardName" "<board-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
+type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || { set +e ; return 1 ; }
+readArgs=( "$fromBoardName" --context "$opContext" ) ; boardFolders=()
+AgentsToolsBoardStatesStateFoldersInto boardFolders ${boardStates[@]+"${boardStates[@]}"}
+for boardFolder in ${boardFolders[@]+"${boardFolders[@]}"} ; do
+	readArgs+=( --lookup-folder "$boardFolder" )
+done
+type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include" || { set +e ; return 1 ; }
+spawnContext="$( AgentsToolsDataRead ${readArgs[@]+"${readArgs[@]}"} )" || { set +e ; return 1 ; }
+type AgentsToolsBoardItemRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemRun.decl.include" || { set +e ; return 1 ; }
+AgentsToolsBoardItemRun item "$spawnContext" "${fromBoardName%.md}" || { set +e ; return 1 ; }
+if [ "$itemRoute" = "plain-agent" ] ; then
+	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: ${fromBoardName%.md} names route: plain-agent, which no session runs: it starts through the plain-agent start, with no member loaded -- nothing was started" >&2
+	set +e ; return 1
+fi
+[ -n "$spawnCliService" ] || spawnCliService="$itemPreset"
+MDAT_SPAWN_EFFORT="$itemEffort"
+[ "$itemThinking" != "off" ] || MDAT_SPAWN_EFFORT="none"

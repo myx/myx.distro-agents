@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsCollectKnownFull(){ ## kind, member
+	local knownKind="$1" knownMember="$2" knownFile knownId knownOut="" knownMark="-email-u" knownFiles=()
+	[ "$knownKind" = "trello" ] && knownMark="-trello-"
+	## A collect is one member's: an empty member names no inbox, never every member's.
+	[ -n "$knownMember" ] || { printf '\n' ; return 0 ; }
+	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
+	AgentsToolsInboxPlaceFilesInto knownFiles "$knownMember" yes
+	for knownFile in ${knownFiles[@]+"${knownFiles[@]}"} ; do
+		case "${knownFile##*/}" in note-*"$knownMark"*.md) ;; *) continue ;; esac
+		knownId="${knownFile##*"$knownMark"}" ; knownId="${knownId%.md}"
+		knownOut="$knownOut $knownId"
+	done
+	printf '%s\n' "$knownOut"
+}
+
+AgentsToolsCollectKnown(){ AgentsToolsCollectKnownFull "$@"; }
+AgentsToolsCollectKnown "$@"

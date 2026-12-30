@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+settleName="${MDAT_SPAWN_SETTINGS_WORKSPACE%/}"
+[ -d "$settleName" ] || {
+	echo "$MDSC_CMD: $3: ⛔ ERROR: '$settleName' is the payer this spawn of $1 inherited (MDAT_SPAWN_SETTINGS_WORKSPACE), and it is no directory on this machine -- nothing was started. Name one with --spawn-settings-workspace, or clear it so this workspace pays." >&2
+	return 1
+}
+printf '%s\n' "$settleName" ; return 0

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsRootHarnessKindSettingFull(){
+	local kindSetting=""
+	kindSetting="$( {
+		set -- --agents-config-option magic-team --select ROOT_HARNESS_VERBOSITY
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	} 2> /dev/null )" || kindSetting=""
+	AgentsToolsRootHarnessKind "${kindSetting%%$'\n'*}"
+}
+AgentsToolsRootHarnessKindSetting(){ AgentsToolsRootHarnessKindSettingFull "$@"; }
+AgentsToolsRootHarnessKindSetting "$@"

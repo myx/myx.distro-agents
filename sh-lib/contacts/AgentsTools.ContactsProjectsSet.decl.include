@@ -3,7 +3,7 @@
 
 ## AgentsTools.ContactsProjectsSet.decl.include -- the operations --access-projects, --access-project-read <project>, --access-project-approve <project> <digest> and --access-project-drop <project>. Sourced, never run. Functions only.
 ## The list they read and write, and which project is limited: AgentsTools.ContactsProjects.decl.include. The two that write are for the human-owner, for a rig client that owns the team, and for the person of the rig portal that does.
-## What a project declared at its approval is kept in `access-projects/<project, a dot for each slash>.list` of the contacts store, the rows of AgentsContactsProjectRows.awk without their marks.
+## What a project declared at its approval is kept in `access-projects/<project, a dot for each slash>.list` of the contacts store, the rows of LocalPartsDeclares.awk without their marks.
 
 AgentsToolsContactsProjectsSet(){ ## the operation, its words
 	local setOp="$1" setProject="${2:-}" setRow="" setWho setDigest setRecord="" setKept setStatus=0
@@ -24,7 +24,9 @@ AgentsToolsContactsProjectsSet(){ ## the operation, its words
 			! AgentsToolsContactsTiersGiverMay role:project tier-owner || setWho="contact:$contactsTiersGiver"
 		elif AgentsToolsContactsTiersCallerIsOwner ; then
 			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-			setWho="$( AgentsToolsActingMember )" ; setWho="${setWho:-user-$( AgentsToolsConsoleAccount )}"
+			setWho="$( AgentsToolsActingMember )"
+			## a session that names no member is not the person at the console
+			[ -n "$setWho${MDAT_SESSION_ID:-}${MDAT_SPAWN_SESSION_ID:-}${harnessSessionId:-}${CLAUDE_CODE_SESSION_ID:-}" ] || setWho="user-$( AgentsToolsConsoleAccount )"
 		elif AgentsToolsContactsTiersActorOwns "" ; then
 			setWho="$rssIdentity"
 		fi
@@ -71,24 +73,12 @@ AgentsToolsContactsProjectsSet(){ ## the operation, its words
 	return "$setStatus"
 }
 
-## What a project declares, the rows of AgentsContactsProjectRows.awk, after AgentsToolsContactsProjects and AgentsToolsContactsRecord.
+## What a project declares, the rows of LocalPartsDeclares.awk, after AgentsToolsContactsProjects and AgentsToolsContactsRecord.
 AgentsToolsContactsProjectsDeclares(){ ## project, `new` to mark every row as new, or nothing for the marks against what was approved
-	local declName declRest declParts="" declFiles=() declKept="$contactsRoot/access-projects/${1//\//.}.list"
-	[ -z "${2:-}" ] && [ -f "$declKept" ] || declKept=/dev/null
-	while read -r declName declRest ; do
-		[ "$declName" = "$1" ] || continue
-		case "$declRest" in
-			access:*) declName="" declRest="${declRest#access:}" ;;
-			part:*:*) declName="${declRest#part:}" declRest="${declRest#part:*:}/part.list" ;;
-			*) continue ;;
-		esac
-		case "$declRest" in ''|/*|*..*|*[!A-Za-z0-9._/-]*) continue ;; esac
-		declRest="$MMDAPP/source/$1/$declRest"
-		[ -f "$declRest" ] || continue
-		[ -z "$declName" ] || declParts+="$declRest"$'\t'"${declName%%:*}"$'\n'
-		declFiles+=( "$declRest" )
-	done <<< "$contactsProjectsDeclared"
-	PROJECT_KEPT="$declKept" PROJECT_PARTS="$declParts" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProjectRows.awk" "$declKept" ${declFiles[@]+"${declFiles[@]}"}
+	local declKept="$contactsRoot/access-projects/${1//\//.}.list"
+	[ -z "${2:-}" ] && [ -f "$declKept" ] || declKept=""
+	type LocalToolsPartsDeclares > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/parts/LocalTools.PartsDeclares.include" || return 1
+	LocalToolsPartsDeclares "$1" "$contactsProjectsDeclared" "$declKept"
 }
 
 ## The rows to keep, for the writer of the store: those of setRecord, all new, without their mark.

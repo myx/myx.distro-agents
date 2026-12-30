@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 if [ -n "$runGivenMember" ] ; then
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$runGivenMember" "--team-member" "${runOp#--}" || return 1
 fi
-
 type AgentsToolsActingMember > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMemberCheck.decl.include"
 runActing="$( AgentsToolsActingMember )"
-
 if [ -n "$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] ; then
 	. "$agentsLib/common/AgentsTools.CommonOptionsCommonGivenMore.exec.include" || return $?
 fi

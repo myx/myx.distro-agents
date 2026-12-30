@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+	type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
+	type AgentsToolsSlackDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackDate.decl.include"
+	closeEndedAt="$( AgentsToolsSlackDate "$( date +%s )" date-time 2> /dev/null )" || closeEndedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+	if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -s "$MDAT_SPAWN_SANDBOX_ROOT/${MDAT_SPAWN_SESSION_ID:-none}.armed" ] ; then
+		IFS= read -r closeArmedAt < "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.armed" || :
+		closeArmed="yes, at $( AgentsToolsSlackDate "$closeArmedAt" date-time 2> /dev/null || printf '%s' "$closeArmedAt" )"
+	elif [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -e "$MDAT_SPAWN_SANDBOX_ROOT/${MDAT_SPAWN_SESSION_ID:-none}.harness" ] ; then
+		closeArmed="no"
+	fi
+	[ "$closeExit" != "5" ] || closeSetup="cli-not-configured"
+	[ "$closeExit" != "6" ] || closeSetup="cli-not-authenticated"
+	if [ -n "$closeSetup" ] && [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] \
+		&& [ ! -s "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.refused" ] ; then
+		type AgentsHarnessWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
+		if [ "$closeSetup" = "cli-not-authenticated" ] ; then
+			AgentsHarnessRefusalKeep "the start never got going: the CLI this preset names is not signed in on this machine (exit $closeExit)" || :
+		else
+			AgentsHarnessRefusalKeep "the start never got going: the CLI this preset names is not configured on this machine (exit $closeExit)" || :
+		fi
+	fi
+	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
+	type AgentsToolsSessionTokensSessionTokensLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokensSessionTokensLine.decl.include"
+	closeTokens="$( AgentsToolsSessionTokensSessionTokensLine "" "${MDAT_SPAWN_SESSION_ID:-}" 2> /dev/null )" || :
+	closeTokens="${closeTokens#tokens: }"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$closeMember" "$closeThread" --kind end --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
+		--field outcome="$closeOutcome" --field exit-code="$closeExit" \
+		--field launched="$( AgentsToolsSpawnProxyLaunch "$closeMarker" && echo true || echo false )" \
+		--field cli="$( AgentsToolsSpawnProxyLaunchExecutedCli "$closeMarker" )" --field armed="$closeArmed" --field setup="$closeSetup" \
+		--field timed-out-after="$( [ "$closeTimedOut" = "0" ] || printf '%s' "$closeTimeout" )" --field tokens="$closeTokens" \
+		--field ended-at="$closeEndedAt" < /dev/null 2>&1 > /dev/null \
+		| awk -v warnText="event-track close not posted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk"
+	[ -n "$closeStart" ] || return 0
+	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+	AgentsToolsMemberCommsSlack --intern-op-comms-slack-react "$closeMember" "$closeStart" checkered_flag --identity-bot 2>&1 > /dev/null \
+			| awk -v warnText="event-track finish flag not added" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk" \
+			|| :
+		return 0

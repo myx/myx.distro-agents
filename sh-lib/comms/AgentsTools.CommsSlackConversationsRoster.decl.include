@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsCommsSlackConversationsRoster(){
 	local MDSC_CMD='DistroAgentsTools'
 	local memberName="$1" rosterIdentities="user bot" rosterTypes="im,mpim" memberUserToken="" memberHasUserToken rosterIdentity rosterOkCount=0 rosterFailCount=0 rosterAuthResp rosterAuthRc=0 rosterAuthId rosterAuthName rosterAuthIdRc=0 rosterAuthNameRc=0 rosterConvPages rosterConvRc=0 rosterLines rosterLinesRc=0 rosterCounterpartyIds rosterHandles rosterInfoId rosterInfoResp rosterInfoName rosterEmitted rosterCount
@@ -15,7 +14,6 @@ AgentsToolsCommsSlackConversationsRoster(){
 	fi
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$memberName" "<team-member>" slack-conversations-roster || { set +e ; return 1 ; }
-
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--identity)
@@ -26,10 +24,10 @@ AgentsToolsCommsSlackConversationsRoster(){
 					*)
 						echo "⛔ ERROR: $MDSC_CMD --slack-conversations-roster: --identity must be user, bot or both, got: ${2:-}" >&2
 						set +e ; return 1
-					;;
+						;;
 				esac
 				shift 2
-			;;
+				;;
 			--types)
 				if [ -z "${2:-}" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-conversations-roster: --types requires a value (a conversations.list types= csv, e.g. im,mpim or public_channel,private_channel)" >&2
@@ -37,30 +35,26 @@ AgentsToolsCommsSlackConversationsRoster(){
 				fi
 				rosterTypes="$2"
 				shift 2
-			;;
+				;;
 			*)
 				echo "⛔ ERROR: $MDSC_CMD --slack-conversations-roster: invalid option: $1" >&2
 				set +e ; return 1
-			;;
+				;;
 		esac
 	done
-
 	echo "## op=slack-conversations-roster member=$memberName types=$rosterTypes"
-
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsSide.decl.include"
 	memberUserToken="$( AgentsToolsCommsSide "$memberName" && AgentsToolsConfigOption "$memberName" --select SLACK_USER_TOKEN )" || :
 	memberHasUserToken="false"
 	[ -z "$memberUserToken" ] || memberHasUserToken="true"
 	memberUserToken=""
-
 	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$agentsLib/slack/AgentsTools.CommsSlack.decl.include"
 	for rosterIdentity in $rosterIdentities ; do
 		if [ "$rosterIdentity" = "user" ] && [ "$memberHasUserToken" != "true" ] ; then
 			echo "IDENTITY|identity=user|auth=-|handle=-|status=no-token|conversations=0"
 			continue
 		fi
-
 		rosterAuthRc=0
 		rosterAuthResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api auth.test \
 			--identity "$rosterIdentity" \
@@ -73,7 +67,6 @@ AgentsToolsCommsSlackConversationsRoster(){
 		type AgentsToolsCommsSlackRosterIdentity > /dev/null 2>&1 || . "$agentsLib/comms/AgentsTools.CommsSlackRosterIdentity.decl.include" || return $?
 		AgentsToolsCommsSlackRosterIdentity || return $?
 	done
-
 	if [ "$rosterFailCount" = "0" ] ; then
 		echo "ROSTER_STATUS=complete"
 		return 0

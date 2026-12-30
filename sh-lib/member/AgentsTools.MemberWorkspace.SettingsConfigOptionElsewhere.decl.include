@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-agentsConfigOptionElsewhere=""
-
 AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere(){
 	local elsewhereFound
 	agentsConfigOptionElsewhere=""
-	case "$1" in
-		'') return 0 ;;
-	esac
 	case "$1:$2" in
-		preset-*:*) ;;
-		magic-team:*|*:SPAWN_TIER_LOW|*:SPAWN_TIER_NORMAL|*:SPAWN_TIER_HIGH)
+		magic-team:*)
 			type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
 			[ -n "${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" ] || AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" magic-team SPAWN_SETTINGS_WORKSPACE || return 0
 			type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 			case "$2" in SPAWN_TIER_LOW|SPAWN_TIER_NORMAL|SPAWN_TIER_HIGH) ;; *) AgentsToolsMemberWorkspaceSettings "$2" || return 0 ;; esac
 			agentsConfigOptionElsewhere="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || return 1
 			return 0
-		;;
+			;;
+		:*) return 0 ;;
+		preset-*:*) ;;
+		*:SPAWN_TIER_LOW|*:SPAWN_TIER_NORMAL|*:SPAWN_TIER_HIGH)
+			type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+			[ -n "${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" ] || AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" magic-team SPAWN_SETTINGS_WORKSPACE || return 0
+			type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+			case "$2" in SPAWN_TIER_LOW|SPAWN_TIER_NORMAL|SPAWN_TIER_HIGH) ;; *) AgentsToolsMemberWorkspaceSettings "$2" || return 0 ;; esac
+			agentsConfigOptionElsewhere="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || return 1
+			return 0
+			;;
 	esac
 	case "$2" in SLACK_*|EMAIL_*|JIRA_*|CONFLUENCE_*|TRELLO_*|GOOGLE_*) elsewhereFound="${2%%_*}_" ;; *) return 0 ;; esac
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"

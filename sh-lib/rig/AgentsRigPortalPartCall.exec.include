@@ -7,7 +7,7 @@
 ## A refusal may say why on stdout too, as {"refusal", "fields"}: it goes out without the fields that are cut, and as one line that names each, for the reason (AgentsRigPortalPartRefusal.py).
 ## The log says for whom or for what a write was made, by the value of the field a `subject` row names, or by the text `subject` of the answer once done.
 ## Any other failure is a fault, and its text goes to the log of the service alone: a program that breaks ends with 1 by itself, and its text names paths of the host.
-## One who looks at the person makes no call that writes, for the reason in `person.looker.why` where there is one. A write is logged before it runs and after, with the line of the part (AgentsToolsRigPortalLog).
+## One who looks at the person makes no call that writes, for the reason in `person.looker.why` where there is one. A write is logged before it runs and after, with the line of the part (LocalToolsPartsLog).
 local partWanted partCall partRows partKind partId partFirst partSecond partRest partPath="" partTier="" partMode="" partCut=$'\n' partClosed="" partWho partLooker partRole partName partInput partAnswer partStart partNote="" partState=done partRc=0 partSubjectField="" partSubject="" partNamed
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 partWanted="$( AgentsToolsRigPortalField arguments.part )" partCall="$( AgentsToolsRigPortalField arguments.call )" partWho="$( AgentsToolsRigPortalField person.account )"
@@ -44,9 +44,9 @@ partInput="$( PART_ACCOUNT="$partWho" PART_NAME="$( AgentsToolsRigPortalField pe
 	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartInput.awk" <<< "$partRows"$'\n'"values"$'\t'"$partInput" )" || return 2
 if [ "$partMode" = write ] ; then
 	partStart="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
-	type AgentsToolsRigPortalLog > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalLog.decl.include"
+	type LocalToolsPartsLog > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/parts/LocalTools.PartsLog.include"
 	[ -z "$partSubjectField" ] || partSubject="$( AgentsToolsRigPortalField "arguments.values.$partSubjectField" )"
-	AgentsToolsRigPortalLog asked "$partStart" "$partWanted" "$partCall" "$partSubject" "" || return 2
+	LocalToolsPartsLog asked "$partStart" "$partWho" "$partRole" "$partWanted" "$partCall" "$partSubject" "" || return 2
 fi
 partAnswer="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartRun.py" 20 "$partPath" "$partCall" "$partTier" <<< "$partInput" )" || partRc=$?
 if [ "$partMode" = write ] ; then
@@ -57,7 +57,7 @@ if [ "$partMode" = write ] ; then
 		10) partState=refused ;;
 		*) partState=failed ;;
 	esac
-	AgentsToolsRigPortalLog "$partState" "$partStart" "$partWanted" "$partCall" "$partSubject" "$partNote" || return 2
+	LocalToolsPartsLog "$partState" "$partStart" "$partWho" "$partRole" "$partWanted" "$partCall" "$partSubject" "$partNote" || return 2
 fi
 case "$partRc" in
 	0) ;;

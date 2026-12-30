@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	type AgentsToolsSpawnScopeLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
+	spawnScopeLines="$( AgentsToolsSpawnScopeLines "${trackedItemName%.md}" )"

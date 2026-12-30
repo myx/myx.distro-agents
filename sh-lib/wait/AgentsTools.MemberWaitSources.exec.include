@@ -1,27 +1,26 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-	if [ "$waitListOnly" != "true" ] && [ -z "$waitMode$waitSessionId$waitReplace$waitFilled$waitSince$waitReactions$waitAddressee" ] && [ "$waitIncludeOwn" != "true" ] && [ -n "$waitSources" ] && [ ! -s "$MMDAPP/.local/agents/schedule/holding" ] && [ -z "$waitPoll" ] && [ -z "${MDAT_WAIT_POLL_SECONDS:-}" ] && case " $waitSources " in *" slack:"*) false ;; *) true ;; esac ; then
-		local waitNamedSources="$waitSources"
-		local waitStateDir="" waitStateLine waitStoredSources="" waitStoredAddressee="" waitOwnPost="" waitOwnSecond="" waitSessionStart="" waitStartSources="" waitFilled="" waitHeldSet="" waitStartFilled="" waitHeldAddressee="" waitHeldOwn="" waitFillSources=""
-		waitStartFilled="$waitFilled"
-		local waitBackoff="true" waitActivity="" waitWakeSeen="" waitWakeGraced=""
-		case "$waitTimeout" in
-			'') ;;
-			*[!0-9]*)
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-timeout must be a whole number of seconds, got: $waitTimeout" >&2
-				set +e ; return 1
+if [ "$waitListOnly" != "true" ] && [ -z "$waitMode$waitSessionId$waitReplace$waitFilled$waitSince$waitReactions$waitAddressee" ] && [ "$waitIncludeOwn" != "true" ] && [ -n "$waitSources" ] && [ ! -s "$MMDAPP/.local/agents/schedule/holding" ] && [ -z "$waitPoll" ] && [ -z "${MDAT_WAIT_POLL_SECONDS:-}" ] && case " $waitSources " in *" slack:"*) false ;; *) true ;; esac ; then
+	local waitNamedSources="$waitSources"
+	local waitStateDir="" waitStateLine waitStoredSources="" waitStoredAddressee="" waitOwnPost="" waitOwnSecond="" waitSessionStart="" waitStartSources="" waitFilled="" waitHeldSet="" waitStartFilled="" waitHeldAddressee="" waitHeldOwn="" waitFillSources=""
+	waitStartFilled="$waitFilled"
+	local waitBackoff="true" waitActivity="" waitWakeSeen="" waitWakeGraced=""
+	case "$waitTimeout" in
+		'') ;;
+		*[!0-9]*)
+			echo "WAIT-RESULT: ERROR"
+			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-timeout must be a whole number of seconds, got: $waitTimeout" >&2
+			set +e ; return 1
 			;;
-		esac
-		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWait.decl.include"
-		waitPoll="$agentsWaitTickSeconds"
-		local checkSource checkKind checkTarget checkFn checkNames=""
-		. "$agentsLib/wait/AgentsTools.MemberWaitChecks.exec.include" || return $?
-		local reactSet reactId reactEmoji reactOk reactFailed="" reactSummary="" reactNew="" reactSlack=0 reactChannel=""
-		reactSummary="seen=0 note=0 done=0 wait=0 failed=none"
-		. "$agentsLib/wait/AgentsTools.MemberWaitRun.exec.include"
-		return $?
-	fi
-	. "$agentsLib/wait/AgentsTools.WaitSourcesGeneral.exec.include"
+	esac
+	type AgentsToolsMemberWait > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWait.decl.include"
+	waitPoll="$agentsWaitTickSeconds"
+	local checkSource checkKind checkTarget checkFn checkNames=""
+	. "$agentsLib/wait/AgentsTools.MemberWaitChecks.exec.include" || return $?
+	local reactSet reactId reactEmoji reactOk reactFailed="" reactSummary="" reactNew="" reactSlack=0 reactChannel=""
+	reactSummary="seen=0 note=0 done=0 wait=0 failed=none"
+	. "$agentsLib/wait/AgentsTools.MemberWaitRun.exec.include"
 	return $?
+fi
+. "$agentsLib/wait/AgentsTools.WaitSourcesGeneral.exec.include"
+return $?

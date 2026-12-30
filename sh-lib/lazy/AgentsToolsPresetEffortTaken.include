@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsPresetEffortTakenFull(){
+	AgentsToolsPresetIsOneOf "$1" "$agentsPresetEfforts" && return 0
+	case "$1" in
+		default) AgentsToolsPresetIsOneOf normal "$agentsPresetEfforts" ;;
+		hard) AgentsToolsPresetIsOneOf high "$agentsPresetEfforts" ;;
+		*) return 1 ;;
+	esac
+}
+AgentsToolsPresetEffortTaken(){ AgentsToolsPresetEffortTakenFull "$@"; }
+AgentsToolsPresetEffortTaken "$@"

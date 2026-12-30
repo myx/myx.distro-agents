@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsSessionStoreSessionLogIntoFull(){
+	local logFile
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	printf -v logFile '%s/%s/%s/session.log' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$2"
+	[ -f "$logFile" ] || return 1
+	printf -v "$1" '%s' "$logFile"
+}
+AgentsToolsSessionStoreSessionLogInto(){ AgentsToolsSessionStoreSessionLogIntoFull "$@"; }
+AgentsToolsSessionStoreSessionLogInto "$@"

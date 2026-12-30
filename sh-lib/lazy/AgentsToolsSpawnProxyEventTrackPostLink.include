@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsSpawnProxyEventTrackPostLinkFull(){ ## member whose bot token posted it, <channel>:<ts>
+	local linkDomain="" linkScope="" linkChannel="${2%%:*}" linkTs="${2#*:}"
+	case "$linkChannel" in ''|*[!A-Za-z0-9]*) return 0 ;; esac
+	case "$linkTs" in ''|*[!0-9.]*|*.*.*|.*|*.) return 0 ;; *.*) ;; *) return 0 ;; esac
+	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
+	linkScope="$( AgentsToolsResolveSlackBotToken "$1" 2> /dev/null )" || return 0
+	case "${linkScope%% *}" in
+		member-bot-token) linkScope="$1" ;;
+		*) linkScope="magic-team" ;;
+	esac
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	linkDomain="$( AgentsToolsConfigOption "$linkScope" --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || :
+	case "$linkDomain" in ''|*[!A-Za-z0-9.-]*) return 0 ;; esac
+	printf 'https://%s/archives/%s/p%s\n' "$linkDomain" "$linkChannel" "${linkTs/./}"
+}
+
+AgentsToolsSpawnProxyEventTrackPostLink(){ AgentsToolsSpawnProxyEventTrackPostLinkFull "$@"; }
+AgentsToolsSpawnProxyEventTrackPostLink "$@"

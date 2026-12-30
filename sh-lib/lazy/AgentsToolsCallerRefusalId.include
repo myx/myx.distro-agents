@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+	AgentsToolsCallerRefusalIdFull(){
+		local refusalId="" refusalSession=""
+		refusalSession="$( AgentsToolsActingSession )"
+		refusalId="$( . "$agentsLib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-refusal-log "$1" --session-id "${refusalSession:-no-session-$$}" --tool "$2" --target "$2" --reason "$3" \
+			| sed -n '/^refusal-[0-9a-f-]*$/p' )" || refusalId=""
+		printf ' REFUSAL-ID: %s' "${refusalId:-none}"
+	}
+AgentsToolsCallerRefusalId(){ AgentsToolsCallerRefusalIdFull "$@"; }
+AgentsToolsCallerRefusalId "$@"

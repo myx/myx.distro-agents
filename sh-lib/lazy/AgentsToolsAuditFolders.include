@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+AgentsToolsAuditFoldersFull(){
+	local foldersMonth foldersRoot=""
+	type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.AuditPlace.decl.include"
+	AgentsToolsAuditFolderInto foldersRoot || return 0
+	! foldersMonth="$( AgentsToolsAuditMonth "$1" )" || printf '%s\n' "$foldersRoot/$foldersMonth"
+	printf '%s\n' "$foldersRoot"
+}
+AgentsToolsAuditFolders(){ AgentsToolsAuditFoldersFull "$@"; }
+AgentsToolsAuditFolders "$@"

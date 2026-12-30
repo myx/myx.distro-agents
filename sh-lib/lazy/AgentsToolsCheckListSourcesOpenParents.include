@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsCheckListSourcesOpenParentsFull(){
+	local parentsStore
+	parentsStore="$( AgentsToolsCheckListSources "$1" )"
+	[ -n "$parentsStore" ] && [ -f "$parentsStore" ] || parentsStore="/dev/null"
+	CHECKLIST_STORE="$parentsStore" LC_ALL=C awk -f "$agentsLib/session/AgentsCheckListItemText.awk" -f "$agentsLib/session/AgentsCheckListMarkLoad.awk" -f "$agentsLib/session/AgentsCheckListSourcesOpenParents.awk" "$parentsStore" "$1" 2> /dev/null
+}
+AgentsToolsCheckListSourcesOpenParents(){ AgentsToolsCheckListSourcesOpenParentsFull "$@"; }
+AgentsToolsCheckListSourcesOpenParents "$@"

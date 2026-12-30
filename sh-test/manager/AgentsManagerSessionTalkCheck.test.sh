@@ -100,7 +100,8 @@ for rigName in magic-coordinator keeper-rig keeper-two ; do
 	printf '%s\t%s\tsource-symlink\t%s\t%s\n' "$rigName" "$rigWs" "myx/pkg/skillset/$rigName" "$rigSkills/$rigName" >> "$rigHome/.agents/magic-team/members.registry"
 done
 printf 'ws-here\t%s\n' "$rigWs" > "$rigHome/.agents/magic-team/directories.registry"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records what it was given.' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_SESSION_ID"' \

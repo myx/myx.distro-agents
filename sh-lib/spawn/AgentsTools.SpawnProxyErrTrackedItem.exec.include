@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $agentsSpawnTrackedItemOption ${trackedItemSaid%.md} differs from the item the $sourceMode brief came from, $fromItemName -- nothing was started" >&2
+set +e;return 1

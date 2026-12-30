@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+AgentsToolsSessionTranscriptLifeStart "$MDAT_SPAWN_SESSION_ID" "$MDAT_DATA_ROOT" "$transcriptRel" "$callerName" \
+service "${spawnCliService:-configured}" parent "${parentSessionId:-none}" item "${dispatchItemName:-${trackedItemName:-none}}" \
+coworking "$sessionId" tracking "$sandboxName" wait "$waitMode"||:
+[ -z "${dispatchItemName:-$trackedItemState}" ]||AgentsToolsSessionTranscriptLifeSetItem "$MDAT_SPAWN_SESSION_ID" "${dispatchItemName:-$trackedItemName}"||:

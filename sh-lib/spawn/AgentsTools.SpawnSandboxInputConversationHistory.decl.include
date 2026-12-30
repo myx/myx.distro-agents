@@ -1,17 +1,3 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.SpawnSandboxInputConversationHistory.decl.include -- the conversation history a spawn is given.
-## Sourced, never run. Functions only.
-##
-
-## input/conversation.md: the recent history of each conversation thread this spawn continues,
-## read as the member, newest MDAT_CONVERSATION_HISTORY_MAX messages (default 50), oldest first.
-## A post tagged [sender: <member>] is marked (own); one by another member (team: <name>).
-## A thread that cannot be read says so in the file, never reads as an empty one.
-## The board item behind the spawn, when there is one, has its `## Decisions` shown ahead of
-## the threads: they are binding, and a thread's older messages may be cut.
-AgentsToolsSpawnSandboxInputConversationHistory(){
-	type AgentsToolsSpawnSandboxInputConversationHistoryFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInputConversationHistoryLazy.decl.include"
-	AgentsToolsSpawnSandboxInputConversationHistoryFull "$@"
-}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsSpawnSandboxInputConversationHistory(){ . "$agentsLib/lazy/AgentsToolsSpawnSandboxInputConversationHistory.include"; }

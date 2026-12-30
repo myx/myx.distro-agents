@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+		sessionTitleRoutine="${routineRecorded%.routine.md}" ; sessionTitleRoutine="${sessionTitleRoutine#"$callerName".}" ; sessionTitleRoutine="${sessionTitleRoutine#magic-team.}"
+		sessionCommentKept="$( AgentsToolsTaskTextKept "$callerName, $sessionTitleRoutine" )"

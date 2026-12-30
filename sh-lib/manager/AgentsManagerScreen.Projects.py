@@ -93,6 +93,10 @@ def projectsWaiting(state):
     return int(state.counters["projects"]) if "projects" in state.counters else None
 
 
+def projectNeeds(state):
+    return None if projectsWaiting(state) is None else [{"id": "projects", "label": "Projects To Approve", "count": projectsWaiting(state), "place": "@pending/foreign-projects"}]
+
+
 def projectsWaitHere(state, path):
     return bool(projectsWaiting(state))
 
@@ -159,6 +163,7 @@ registerPlugin({
         "@pending": (("foreign-projects", "Foreign projects", "projects-folder", True, "projectsWaitHere"),),
     },
     "counted": dict((projectLevel, "projectsWaiting") for projectLevel in PROJECT_LEVELS),
+    "integrates": {"dashboard": {"needs": ({"ids": ("projects",), "from": "projectNeeds"},)}},
     "summaries": dict((projectLevel, {"lines": "projectsSummary"}) for projectLevel in PROJECT_LEVELS),
     "focus": dict((projectLevel, "projectFocus") for projectLevel in PROJECT_LEVELS),
     "reads": dict([

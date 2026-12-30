@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+	agentsSpawnProxyHandbackMissing=""
+	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+	[ -z "${3:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$2" "$3" --kind handback --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
+		--field handback="none posted -- no PostHandback call seen in its output" 2>&1 > /dev/null \
+		| awk -v warnText="handback-missing notice not posted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk"
+	AgentsToolsSpawnProxyNotices "$1" "$2" "${4:-}" handback-missing
+	return 0

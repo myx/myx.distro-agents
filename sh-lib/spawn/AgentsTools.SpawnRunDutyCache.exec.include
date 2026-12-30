@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+		read -r spawnCacheRound spawnCacheLife spawnCacheTurns <<< "$spawnCacheRow"
+		printf 'duty-cache-round: %s\n' "$spawnCacheRound"
+		printf 'duty-cache-life: %s\n' "$spawnCacheLife"
+		printf 'duty-cache-turns: %s\n' "$spawnCacheTurns"

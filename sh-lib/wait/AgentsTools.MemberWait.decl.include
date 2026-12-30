@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 agentsWaitSourceKinds="slack file inbox inquiries board ask replies chat checklist scan tagged dms mentions process wake"
 agentsWaitKindEvery="slack:1 file:1 inbox:1 inquiries:1 board:1 ask:1 replies:1 chat:1 checklist:1 scan:1 tagged:1 dms:1 mentions:1 process:1 wake:1"
 agentsWaitProbeOf=" slack:AgentsToolsMemberWaitSlack file:AgentsToolsMemberWaitLocal inbox:AgentsToolsMemberWaitLocalInbox inquiries:AgentsToolsMemberWaitLocalInquiries board:AgentsToolsMemberWaitLocalBoard ask:AgentsToolsMemberWaitAsk replies:AgentsToolsMemberWaitReplies chat:AgentsToolsMemberWaitChat checklist:AgentsToolsMemberWaitLocalChecklist scan:AgentsToolsMemberWaitChatProbeScan tagged:AgentsToolsMemberWaitMentionsProbeTagged dms:AgentsToolsMemberWaitDms mentions:AgentsToolsMemberWaitMentions process:AgentsToolsMemberWaitLocalProcess wake:AgentsToolsMemberWaitLocalWake "
@@ -12,7 +11,6 @@ agentsWaitKindEmptyBaseline="ask replies chat scan tagged dms mentions inbox inq
 agentsWaitKindFloor="replies chat"
 agentsWaitKindArrivalsOnly="inbox inquiries"
 agentsWaitFloorAhead=300
-
 AgentsToolsMemberWait(){
 	[ -z "${waitProbedFile:-}" ] || [ -z "${waitProbedDirty:-}" ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
 	if [ -z "$waitMode" ] || [ "$waitMode" = "once" ] ; then
@@ -22,19 +20,16 @@ AgentsToolsMemberWait(){
 	fi
 	return 0
 }
-
 AgentsToolsMemberWaitSameFile(){
 	local sameA="" sameB=""
 	IFS= read -r -d '' sameA < "$1" 2> /dev/null || :
 	IFS= read -r -d '' sameB < "$2" 2> /dev/null || :
 	[ "$sameA" = "$sameB" ]
 }
-
 AgentsToolsMemberWaitCopy(){
 	[ -f "$2" ] && AgentsToolsMemberWaitSameFile "$1" "$2" && return 0
 	cp "$1" "$2"
 }
-
 AgentsToolsMemberWaitFolderSweep(){
 	local agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 	local sweepDir sweepOwner sweepHere="" sweepSelf="" sweepBegan sweepNow="" sweepAged sweepList="" sweepPids sweepLine
@@ -70,7 +65,6 @@ AgentsToolsMemberWaitFolderSweep(){
 	done <<< "$sweepList"
 	return 0
 }
-
 AgentsToolsMemberWaitFolderEnd(){
 	[ -z "${waitNapPointer:-}" ] || rm -f "$waitNapPointer" 2> /dev/null
 	if [ -n "${waitDirKept:-}" ] ; then
@@ -80,13 +74,11 @@ AgentsToolsMemberWaitFolderEnd(){
 	fi
 	return 0
 }
-
 AgentsToolsMemberWaitFolderOwn(){
 	local ownHere
 	ownHere="$( hostname -s 2> /dev/null )" || ownHere="unknown"
 	printf 'host: %s\nprocess: %s\n' "$ownHere" "${agentsWaitFolderShell:-}" > "$1/owner"
 }
-
 AgentsToolsMemberWaitLost(){
 	[ -d "$1" ] || agentsWaitLost="$1"
 	[ -n "${agentsWaitLost:-}" ]

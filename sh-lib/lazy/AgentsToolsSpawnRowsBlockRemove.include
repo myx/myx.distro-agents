@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+AgentsToolsSpawnRowsBlockRemoveFull(){
+	local rmName="${1:-}" rmDir
+	case "$rmName" in ''|-|.|..|-*|*/*|*[[:space:]]*) return 0 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 0
+	AgentsToolsSpawnRowsDirInto rmDir "$MMDAPP" || return 0
+	[ ! -e "$rmDir/$rmName.rows" ] || rm -f -- "$rmDir/$rmName.rows" 2> /dev/null || :
+	return 0
+}
+AgentsToolsSpawnRowsBlockRemove(){ AgentsToolsSpawnRowsBlockRemoveFull "$@"; }
+AgentsToolsSpawnRowsBlockRemove "$@"

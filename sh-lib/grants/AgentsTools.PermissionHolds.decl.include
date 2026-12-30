@@ -692,7 +692,11 @@ AgentsToolsPermissionDenyRefusal(){ ## member, tool, natural target, session id,
 	else
 		return 1
 	fi
-	printf 'ERROR: %s is denied to this session by %s. The owner of the limit is the human-owner; to ask for it, call RequestPermission naming the tool and why, or hand the work to a session that has it. Nothing was done.\n' "$denyTool" "$denyWhy"
+	## A routine's deny outranks every grant, so its refusal never sends the member to ask for one.
+	case "$denyLayer" in
+		'') printf 'ERROR: %s is denied to this session by %s. The owner of the limit is the human-owner; to ask for it, call RequestPermission naming the tool and why, or hand the work to a session that has it. Nothing was done.\n' "$denyTool" "$denyWhy" ;;
+		*) printf 'ERROR: %s is denied to this session by %s. No grant lifts a routine’s deny, so RequestPermission cannot help: hand the work to a session whose routine allows it. Nothing was done.\n' "$denyTool" "$denyWhy" ;;
+	esac
 	## The id RequestPermission takes: a denial the member sees is a refusal it can escalate.
 	[ "${5:-}" != record ] || {
 		case "${1:-}:${4:-}" in

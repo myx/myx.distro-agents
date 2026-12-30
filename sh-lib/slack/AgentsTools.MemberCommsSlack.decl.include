@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsMemberCommsSlack(){
 	case "$1" in
 		--intern-op-comms-slack-read)
@@ -10,7 +9,7 @@ AgentsToolsMemberCommsSlack(){
 			fi
 			. "$agentsLib/slack/AgentsTools.InternOpCommsSlackRead.exec.include"
 			return $?
-		;;
+			;;
 	esac
 	. "$agentsLib/slack/AgentsTools.MemberCommsSlackRest.decl.include" || return $?
 	AgentsToolsMemberCommsSlack "$@"

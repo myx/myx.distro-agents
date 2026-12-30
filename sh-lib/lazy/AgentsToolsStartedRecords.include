@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsStartedRecordsFull(){ ## member, the kept session id
+	local foldRead="" foldOwn=""
+	case "${1:-}:${2:-}" in :*|*:|*/*) return 0 ;; esac
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	foldRead="$( AgentsToolsSessionChatPointer "$2" "collect:$1:tagged:$1" 2> /dev/null )" || :
+	foldRead="${foldRead%%.*}"
+	case "$foldRead" in ''|*[!0-9]*) return 0 ;; esac
+	[ ! -f "$MMDAPP/.local/agents/schedule/handed/$1" ] || read -r foldOwn < "$MMDAPP/.local/agents/schedule/handed/$1" || :
+	foldOwn="${foldOwn%%.*}"
+	case "$foldOwn" in ''|*[!0-9]*) foldOwn=0 ;; esac
+	[ "$foldRead" -gt "$foldOwn" ] || return 0
+	mkdir -p "$MMDAPP/.local/agents/schedule/handed" 2> /dev/null && printf '%s\n' "$foldRead" > "$MMDAPP/.local/agents/schedule/handed/$1"
+	return 0
+}
+
+AgentsToolsStartedRecords(){ AgentsToolsStartedRecordsFull "$@"; }
+AgentsToolsStartedRecords "$@"

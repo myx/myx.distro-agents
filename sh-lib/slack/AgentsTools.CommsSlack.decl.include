@@ -1,33 +1,28 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsCommsSlack(){
 	. "$agentsLib/slack/AgentsTools.CommsSlackRest.decl.include" || return $?
 	AgentsToolsCommsSlack "$@"
 }
-
 AgentsToolsCommsSlackTsNewerThan(){
 	. "$agentsLib/slack/AgentsTools.CommsSlackRest.decl.include" || return $?
 	AgentsToolsCommsSlackTsNewerThan "$@"
 }
-
 AgentsToolsCommsSlackReadBounded(){
 	. "$agentsLib/slack/AgentsTools.CommsSlackRest.decl.include" || return $?
 	AgentsToolsCommsSlackReadBounded "$@"
 }
-
 AgentsToolsCommsSlackFormatPagedConversation(){
 	. "$agentsLib/slack/AgentsTools.CommsSlackRest.decl.include" || return $?
 	AgentsToolsCommsSlackFormatPagedConversation "$@"
 }
-
 AgentsToolsCommsSlackSideNote(){
 	local noteRun="" noteAudience noteActing=""
 	case "$1" in
 		client-*)
 			type AgentsToolsCommsSlackSideNoteClient > /dev/null 2>&1 || . "$agentsLib/slack/AgentsTools.CommsSlackSideNoteClient.decl.include" || return $?
 			AgentsToolsCommsSlackSideNoteClient "$@"
-		;;
+			;;
 	esac
 }
 AgentsToolsResolveSlackWorkspaceDomain(){
@@ -57,7 +52,7 @@ AgentsToolsEmitRequestDetailHeader(){
 	detailWorkspace="$( AgentsToolsResolveSlackWorkspaceDomain "$detailMember" )" || :
 	[ -n "$detailWorkspace" ] || detailWorkspace="<lookup-failed>"
 	printf 'X-Request-Detail: slack-workspace=%s; client-member=%s; channel-id=%s\n' \
-		"$detailWorkspace" "$detailMember" "$detailChannel" >&2
+	"$detailWorkspace" "$detailMember" "$detailChannel" >&2
 }
 AgentsToolsInternOpSlackCallEmitFields(){
 	local detailChannel="<none>" detailPair
@@ -78,18 +73,17 @@ AgentsToolsCommsSlackMemberPresent(){
 		return 1
 	fi
 }
-
 AgentsToolsCommsSlackRun(){
 	case "$1" in
 		--intern-op-slack-call)
 			. "$agentsLib/slack/AgentsTools.InternOpSlackCall.exec.include"
-		;;
+			;;
 		--intern-op-slack-check-scopes)
 			. "$agentsLib/slack/AgentsTools.InternOpSlackCheckScopes.exec.include"
-		;;
+			;;
 		*)
 			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 			set +e ; return 1
-		;;
+			;;
 	esac
 }

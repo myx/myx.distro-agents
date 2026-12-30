@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+	warnOpenLines="$( printf '%s\n' "$3" | LC_ALL=C grep -E '^(OPEN|UNMATCHED|UNREADABLE) ' || : )"
+	[ -n "$warnOpenLines" ] || return 0
+	[ -z "$warnTrack" ] || printf '%s\n' "$warnOpenLines" \
+		| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$warnMember" "$warnTrack" --kind notice --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
+		--field what="ended with its own question still open, never answered" --from-stdin 2>&1 > /dev/null \
+		| awk -v warnText="open-question notice not posted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk"
+	AgentsToolsSpawnProxyNotices "$warnThread" "$warnMember" "$warnTell" question-open "$( printf '%s\n' "$warnOpenLines" | awk 'END { print NR + 0 ; }' )"
+	return 0

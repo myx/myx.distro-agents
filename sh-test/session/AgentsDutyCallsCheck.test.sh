@@ -108,16 +108,6 @@ rigMentionCache ; rigOneRun tag1
 rigAssert "a person's tag of keeper-rig-12 (the team channel), out of worktime, idle for two hours, no input: its duty stays" "$( rigTold tag1 keeper-rig-12 )" "0"
 rigAssert "an untagged message of the channel keeps nothing: keeper-rig-13 (named only in a tracking post of the tooling) is told to go" "$( rigTold tag1 keeper-rig-13 )" "1"
 rigAssert "the start post of a session its duty launched, naming keeper-rig-14, is the tooling's own: told to go, though the duty was rewound since it launched it" "$( rigTold tag1 keeper-rig-14 )" "1"
-if [ "$( rigTold tag1 keeper-rig-14 )" != "1" ] ; then
-	printf '%s\n' '--- keeper-rig-14 tag1 diagnostics ---' >&2
-	LC_ALL=C grep -E 'work-duty:|keeper-rig-14' "$rigDir/tag1.err" >&2 || :
-	for rigDiagName in tags tags-person handed handed-from duty duty-session dms dm-looked ; do
-		rigDiagFile="$rigWs/.local/agents/schedule/$rigDiagName/keeper-rig-14"
-		[ ! -f "$rigDiagFile" ] || printf '%s: %s\n' "$rigDiagName" "$( sed -n 1p "$rigDiagFile" )" >&2
-	done
-	printf '%s\n' '--- keeper-rig-14 spawn record ---' >&2
-	sed -n '1,30p' "$rigSp/$rigSpawnOf14/$rigSpawnOf14.spawn.md" >&2
-fi
 rigAssert "the hand-back of a run keeper-rig-15's duty launched that reports to nobody, naming it: told to go" "$( rigTold tag1 keeper-rig-15 )" "1"
 rigAssert "a DM to keeper-rig-16 from a person counts as a tag: its duty stays" "$( rigTold tag1 keeper-rig-16 )" "0"
 rigAssert "the hand-back of a run keeper-rig-17 launched that reports to it is news: its duty stays" "$( rigTold tag1 keeper-rig-17 )" "0"

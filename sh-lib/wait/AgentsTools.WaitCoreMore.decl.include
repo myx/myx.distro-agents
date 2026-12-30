@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsWaitCoreMore_Do(){
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$agentsLib/questions/AgentsTools.PendingPaths.decl.include" || return 1
 	AgentsToolsPendingPathsRecordPathInto "$1" "$2" 2> /dev/null || printf -v "$1" '%s' "${MMDAPP:-/nonexistent}/.local/agents/pending/$2.md"
 }
-
-
 AgentsToolsWaitCoreMore_TsNewerDo(){
 	local tsNewerSec="${1%%.*}" tsFloorSec="${2%%.*}" tsNewerFrac="" tsFloorFrac=""
 	case "$1" in *.*) tsNewerFrac="${1#*.}" ;; esac
@@ -19,14 +16,10 @@ AgentsToolsWaitCoreMore_TsNewerDo(){
 	case "$tsFloorFrac" in *[!0-9]*) tsFloorFrac=000000 ;; esac
 	[ $(( 10#$tsNewerSec * 1000000 + 10#$tsNewerFrac )) -gt $(( 10#$tsFloorSec * 1000000 + 10#$tsFloorFrac )) ]
 }
-
-
 AgentsToolsWaitCoreMore_EmptyDo(){
 	[ -f "$1" ] && [ ! -s "$1" ] && return 0
 	: > "$1"
 }
-
-
 AgentsToolsWaitCoreMore_PutDo(){
 	local putOld=""
 	if [ -f "$1" ] ; then
@@ -35,14 +28,10 @@ AgentsToolsWaitCoreMore_PutDo(){
 	fi
 	printf '%s' "$2" > "$1"
 }
-
-
 AgentsToolsWaitCoreMore_BackoffNapIntoDo(){
 	local napSeconds=5
 	[ "$2" -le "$3" ] || napSeconds=$(( 5 + ( $2 - $3 ) / 20 ))
 	[ "$napSeconds" -le 300 ] || napSeconds=300
 	printf -v "$1" '%s' "$napSeconds"
 }
-
-
 AgentsToolsWaitCoreMore(){ : ; }

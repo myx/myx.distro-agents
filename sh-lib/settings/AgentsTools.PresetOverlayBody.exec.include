@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+	case "${MDAT_SPAWN_PRESET:-}" in
+		-*)
+			ovNamed="${MDAT_SPAWN_PRESET#-}"
+			[ -n "$ovNamed" ] || return 1
+			case "$1" in
+				HARNESS_ENDPOINT_URL) ovKey=PRESET_ENDPOINT_URL ;;
+				*)
+					AgentsToolsPresetIsOneOf "$1" "$( AgentsToolsPresetCredentialKeys "$ovNamed" )" || return 1
+					ovKey="$1"
+				;;
+			esac
+			ovRoot="$( AgentsToolsPresetPayRoot )" || return 2
+			if AgentsToolsPresetNamedCredential "$ovRoot" "$ovNamed" "$ovKey" ; then return 0 ; fi
+			if [ "$ovRoot" != "${MMDAPP%/}" ] && AgentsToolsPresetNamedCredential "${MMDAPP%/}" "$ovNamed" "$ovKey" ; then return 0 ; fi
+			return 1
+		;;
+	esac
+	if [ "${agentsPresetOverlayAt:-}" = "${MMDAPP:-}" ] && [ "${agentsPresetOverlayDone:-}" = yes ] ; then
+		ovRoot="$agentsPresetOverlayRoot" ; ovSpec="$agentsPresetOverlaySpec" ; ovName="$agentsPresetOverlayName" ; ovEffort="$agentsPresetOverlayEffort" ; ovCli="$agentsPresetOverlayCli"
+	else
+		agentsPresetOverlayAt="${MMDAPP:-}" ; agentsPresetOverlayDone=""
+		ovRoot="$( AgentsToolsPresetPayRoot )" || return 2
+		ovSpec="${MDAT_SPAWN_PRESET:-}"
+		if [ -z "$ovSpec" ] ; then
+			ovSpec="$( AgentsToolsPresetChosen "" )" || return 2
+			[ -n "$ovSpec" ] || return 1
+		fi
+		ovName="${ovSpec%%:*}"
+		case "$ovSpec" in *:*) ovEffort="${ovSpec#*:}" ;; esac
+		if ! AgentsToolsPresetNameCheck "$ovName" || ! AgentsToolsSettingsScopeHas "$ovRoot" "preset-$ovName" ; then
+			echo "$MDSC_CMD: ⛔ ERROR: a tier setting names preset $ovName, which is no block preset-<name> of ${ovRoot} -- the spawn settings were not read, so nothing runs on the wrong ones" >&2
+			return 2
+		fi
+		ovCli="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_CLI_SERVICE )" || return 2
+		if [ -z "$ovCli" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: preset $ovName has no CLI service, its own or an inherited one -- set PRESET_CLI_SERVICE in it, or PRESET_EXTEND to a preset that has one" >&2
+			return 2
+		fi
+		agentsPresetOverlayRoot="$ovRoot" ; agentsPresetOverlaySpec="$ovSpec" ; agentsPresetOverlayName="$ovName" ; agentsPresetOverlayEffort="$ovEffort" ; agentsPresetOverlayCli="$ovCli"
+		agentsPresetOverlayDone=yes
+	fi
+	case "$1" in
+		SPAWN_CLI_SERVICE) printf '%s\n' "$ovCli" ;;
+		SPAWN_HARNESS_TIER|HARNESS_MODEL_LIGHT|HARNESS_MODEL_MAIN|HARNESS_EFFORT)
+			[ -n "$ovEffort" ] || ovEffort="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_EFFORT 2> /dev/null )"
+			ovMacro="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_MODEL_OR_MACRO 2> /dev/null )"
+			ovAsked="$( AgentsToolsPreset "$ovRoot" magic-team SPAWN_HARNESS_TIER )"
+			ovTier="$( AgentsToolsPresetTier "$ovMacro" "$ovEffort" "$ovAsked" )"
+			case "$1" in
+				SPAWN_HARNESS_TIER) printf '%s\n' "$ovTier" ;;
+				HARNESS_EFFORT)
+					case "$ovEffort" in default) ovEffort="normal" ;; hard) ovEffort="high" ;; esac
+					case "$ovEffort" in none|low|normal|high) printf '%s\n' "$ovEffort" ;; esac
+				;;
+				*)
+					AgentsToolsPresetIsOneOf "$ovMacro" "$agentsPresetMacros" && return 0
+					case "$1:$ovTier" in
+						HARNESS_MODEL_LIGHT:light|HARNESS_MODEL_MAIN:normal|HARNESS_MODEL_MAIN:heavy) [ -z "$ovMacro" ] || printf '%s\n' "$ovMacro" ;;
+					esac
+				;;
+			esac
+		;;
+		HARNESS_ENDPOINT_URL)
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_ENDPOINT_URL 2> /dev/null )" || :
+			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
+		;;
+		HARNESS_INPUT_CACHE_TIME)
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_INPUT_CACHE_TIME 2> /dev/null )" || :
+			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
+		;;
+		HARNESS_MODEL_TAKES_IMAGES)
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_MODEL_TAKES_IMAGES 2> /dev/null )" || :
+			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
+		;;
+		PRESET_CONTEXT_MAX_SIZE)
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
+			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
+		;;
+		*)
+			AgentsToolsPresetIsOneOf "$1" "$( AgentsToolsPresetCredentialKeys "$ovCli" )" || return 0
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" "$1" 2> /dev/null )" || :
+			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
+		;;
+	esac
+	return 0

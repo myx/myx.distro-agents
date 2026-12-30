@@ -45,7 +45,7 @@ else
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDispatchOpen.exec.include" > /dev/null || return $?
 	askBody="Board item: $( AgentsToolsRigPortalField arguments.item )"
 fi
-printf -v askBody '# %s\n\nAsked by: the contact %s, %s.\n%s\nAnswer: with --answer-inbox-inquiry. The person reads the answer in the Hub.\n\nTheir words:\n\n%s\n' "$askTitle" "$askAccount" "$askBy" "$askBody" "$askText"
+printf -v askBody '# %s\n\nAsked by: the contact %s, %s.\n%s\nAnswer: with --answer-inbox-inquiry. The person reads the answer in the Hub or in the console.\n\nTheir words:\n\n%s\n' "$askTitle" "$askAccount" "$askBy" "$askBody" "$askText"
 set -- --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-portal-$askAccount-$$.md" --from-member "user-portal-$askAccount"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include" > /dev/null <<< "$askBody" || return 2
 return 0

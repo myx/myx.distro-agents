@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsConfigOption(){
 	set -- --agents-config-option "$@"
 	case "${3:-}" in
@@ -8,47 +7,42 @@ AgentsToolsConfigOption(){
 			type AgentsToolsConfigOptionWrite > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOptionWrite.decl.include" || return $?
 			AgentsToolsConfigOptionWrite "$@"
 			return $?
-		;;
-	esac
-			case "${3:-}" in
-				--select|--select-default)
-					if [ "$2" = "magic-team" ] && [ "${4:-}" = "REFLECT_MODELS" ] ; then
-						local defaultOut=""
-						defaultOut="$( set -- --agents-config-option magic-team "$3" REFLECT_MODELS ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )" || :
-						if [ -n "$defaultOut" ] ; then printf '%s\n' "$defaultOut" ; elif [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-none}" ; else printf 'none\n' ; fi
+			;;
+		--select|--select-default)
+			if [ "$2" = "magic-team" ] ; then
+				if [ "${4:-}" = "REFLECT_MODELS" ] ; then
+					local defaultOut=""
+					defaultOut="$( set -- --agents-config-option magic-team "$3" REFLECT_MODELS ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )" || :
+					if [ -n "$defaultOut" ] ; then printf '%s\n' "$defaultOut" ; elif [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-none}" ; else printf 'none\n' ; fi
+					return 0
+				fi
+				local overlayOut overlayRc
+				overlayRc=0 ; case "${4:-}" in
+					SLACK_*|EMAIL_*|JIRA_*|CONFLUENCE_*|TRELLO_*|GOOGLE_*|WAIT_*) overlayRc=1 ;;
+					*)
+						type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.PresetOverlay.decl.include"
+						overlayOut="$( AgentsToolsPresetOverlay "${4:-}" )" || overlayRc=$?
+						;;
+				esac
+				case "$overlayRc" in
+					0)
+						if [ -n "$overlayOut" ] ; then printf '%s\n' "$overlayOut" ; elif [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-}" ; fi
 						return 0
-					fi
-					if [ "$2" = "magic-team" ] ; then
-						local overlayOut="" overlayRc=0
-						case "${4:-}" in
-							SLACK_*|EMAIL_*|JIRA_*|CONFLUENCE_*|TRELLO_*|GOOGLE_*|WAIT_*) overlayRc=1 ;;
-							*)
-								type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.PresetOverlay.decl.include"
-								overlayOut="$( AgentsToolsPresetOverlay "${4:-}" )" || overlayRc=$?
-							;;
-						esac
-						case "$overlayRc" in
-							0)
-								if [ -n "$overlayOut" ] ; then printf '%s\n' "$overlayOut" ; elif [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-}" ; fi
-								return 0
-							;;
-							1)
-								if [ "${4:-}" = "SPAWN_CLI_SERVICE" ] ; then
-									if [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-}" ; fi
-									return 0
-								fi
-							;;
-							*) set +e ; return 1 ;;
-						esac
-					fi
-					type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
-					AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$2" "${4:-}" || { set +e ; return 1 ; }
-					if [ -n "$agentsConfigOptionElsewhere" ] ; then
-						( MMDAPP="$agentsConfigOptionElsewhere" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )
-						return $?
-					fi
-				;;
-			esac
-			. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
-			return $?
+						;;
+					1)
+						if [ "${4:-}" = "SPAWN_CLI_SERVICE" ] ; then
+							if [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-}" ; fi
+							return 0
+						fi
+						;;
+					*) set +e ; return 1 ;;
+				esac
+			fi
+			type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
+			AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$2" "${4:-}" || { set +e ; return 1 ; }
+			local MMDAPP="${agentsConfigOptionElsewhere:-${MMDAPP:-}}"
+			;;
+	esac
+	. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	return $?
 }

@@ -20,7 +20,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigPackage/sh-lib/contacts/AgentsContactsKeywordAccess.awk" ] || rigRefuse "the program is not at the origin this workspace resolves"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/parts/LocalPartsAccess.awk" ] || rigRefuse "the program is not at the origin this workspace resolves"
 . "$rigPackage/sh-test/check-fixtures/rig-distro-workspace.include.sh" || exit 1
 rigTmp="$( rigDistroTmp AgentsContactsKeywordAccessCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -34,13 +34,13 @@ rigRows(){ ## layer, source, rows as printf text
 	printf "$3" > "$rigTmp/rows/$1.$2"
 }
 rigPerson(){ ## tier, scope tiers, keywords, role, keyword to explain, kinds of rows wanted, tier of who looks; the rows wanted on one line
-	local askLayer askRows="person"$'\t'"ada"$'\t'"$1"$'\t'"$2"$'\t'"$3" askFiles=()
-	askRows+=$'\n'"projprod"$'\t'"farm/one"$'\t'"alpha"$'\n'"projprod"$'\t'"farm/one"$'\t'"beta"
+	local askLayer askRows="tiers"$'\t'"${rigTiers-tier-moot tier-contact tier-client tier-admin tier-owner}"$'\n'"person"$'\t'"ada"$'\t'"$1"$'\t'"$2"$'\t'"$3" askFiles=()
+	askRows+=$'\n'"groups"$'\t'"${rigGroups-product}"$'\n'"group"$'\t'"farm/one"$'\t'"alpha"$'\n'"group"$'\t'"farm/one"$'\t'"beta"
 	for askLayer in ${rigLayers:-projects.one projects.two directory.org rig.roles} ; do
-		askRows+=$'\n'"layer"$'\t'"${askLayer%.*}"$'\t'"farm/${askLayer#*.}"$'\t'"$rigTmp/rows/$askLayer"
-		askFiles+=( "$rigTmp/rows/$askLayer" )
+		askRows+=$'\n'"layer"$'\t'"${askLayer%.*}"$'\t'"farm/${askLayer#*.}"$'\t'"$rigTmp/${rigFolder:-rows}/$askLayer"
+		askFiles+=( "$rigTmp/${rigFolder:-rows}/$askLayer" )
 	done
-	ACCESS_ROLE="$4" ACCESS_WHY="$5" ACCESS_SEEN_BY="${7:-}" LC_ALL=C awk -f "$rigPackage/sh-lib/contacts/AgentsContactsKeywordAccess.awk" - "${askFiles[@]}" <<< "$askRows" 2> "$rigTmp/err" \
+	ACCESS_ROLE="$4" ACCESS_WHY="$5" ACCESS_SEEN_BY="${7:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/parts/LocalPartsAccess.awk" - "${askFiles[@]}" <<< "$askRows" 2> "$rigTmp/err" \
 		| wantedKinds=" $6 " LC_ALL=C awk -F '\t' 'index( ENVIRON["wantedKinds"], " " $1 " " ) || index( ENVIRON["wantedKinds"], " " $1 ":" $2 " " ) { gsub( /\t/, " " ) ; printf "%s|", $0 ; }'
 }
 rigFeature(){ ## keywords, role, feature id, tier of who looks: the state of the feature for a client
@@ -105,6 +105,30 @@ rigHeldIn(){ ## role, scope tiers: the tiers an admin of the team holds for both
 rigAssert "in the role of a product its projects are held at the tier for that product alone, and every other project at none" "$( rigHeldIn product:alpha "alpha=tier-contact, beta=tier-client" )$( rigHeldIn product:beta "alpha=tier-contact" )$( rigHeldIn product:gamma "farm/one=tier-owner, farm/two=tier-owner" )" \
 	"held farm/one tier-contact|held farm/two -|held farm/one tier-admin|held farm/two -|held farm/one -|held farm/two -|"
 rigAssert "there too the entry for the project itself counts first" "$( rigHeldIn product:alpha "farm/one=tier-moot, alpha=tier-owner" )" "held farm/one tier-moot|held farm/two -|"
+
+mkdir -p "$rigTmp/named" || exit 1
+for rigNamed in "$rigTmp/rows/"* ; do sed -e 's/tier-moot/level-a/g' -e 's/tier-contact/level-b/g' -e 's/tier-client/level-c/g' -e 's/tier-admin/level-d/g' -e 's/tier-owner/level-e/g' "$rigNamed" > "$rigTmp/named/${rigNamed##*/}" ; done
+rigSameNamed(){ ## what is asserted, then the words of rigPerson with its tiers as `level-a` to `level-e`: the same rows under both sets of names
+	local sameText="$1" sameWord sameWords=()
+	shift
+	for sameWord in "$@" ; do
+		sameWord="${sameWord//level-a/tier-moot}" ; sameWord="${sameWord//level-b/tier-contact}" ; sameWord="${sameWord//level-c/tier-client}" ; sameWord="${sameWord//level-d/tier-admin}"
+		sameWords+=( "${sameWord//level-e/tier-owner}" )
+	done
+	rigAssert "$sameText" "$( rigFolder=named rigTiers="level-a level-b level-c level-d level-e" rigPerson "$@" | sed -e 's/level-a/tier-moot/g' -e 's/level-b/tier-contact/g' -e 's/level-c/tier-client/g' -e 's/level-d/tier-admin/g' -e 's/level-e/tier-owner/g' )" "$( rigPerson "${sameWords[@]}" )"
+}
+rigKinds="tier held role keyword feature hides"
+rigSameNamed "tiers of other names give the same rows: a client with a role" level-c "" "role:support, team:east" "" "" "$rigKinds"
+rigSameNamed "and so with entries for products" level-d "alpha=level-b, beta=level-c, farm/two=level-e" "" "" "" "$rigKinds"
+rigSameNamed "and so for the lowest, who has no keyword" level-a "" "role:support" "" "" "$rigKinds"
+rigSameNamed "and so for one that somebody looks at" level-c "" "role:support, feature:power, x:floor:2" "" "" "$rigKinds" level-d
+for rigWord in x:floor: feature:power feature:unknown role:support ; do
+	ACCESS_GIVER="$rigWord" rigSameNamed "and so for who may give $rigWord" level-c "" "" "" "" giver
+done
+rigRows projects odd-giver 'feature\toddly\tnobody\teverybody\tOddly\tOddly\n'
+rigAssert "a feature whose giver is no tier is given by the highest alone" "$( ACCESS_GIVER=feature:oddly rigLayers=projects.odd-giver rigPerson tier-client "" "" "" "" giver )" "giver feature:oddly tier-owner|"
+rm -- "$rigTmp/rows/projects.odd-giver"
+rigAssert "with no row of tiers no feature opens by one" "$( rigTiers="" rigPerson tier-owner "" "" "" "" "feature:list feature:power" )" "feature list hidden farm/one Again Again|"
 
 echo "-- 2. a feature --"
 rigAssert "nothing said: the default by the tier" "$( rigFeature "" "" list ) $( rigFeature "" "" power ) $( rigFeature "" "" reset )" "open hidden hidden"
@@ -266,6 +290,7 @@ rigAssert "it is open to whoever signs in, in the role of a product too, and a w
 	"$( rigPerson tier-moot "" "" "" "" feature:hall )$( rigFeature "" product:alpha hall ) $( rigFeature hide:feature:hall product:alpha hall )" "feature hall open farm/two Hall The hall|open hidden"
 rigAssert "a role that hides it does so in the whole rig and in that role, and not in another one or in that of a product" "$( rigPerson tier-client "" "role:quiet, role:tight" "" "" hides )" "hides - hall|hides role:quiet hall|"
 rigAssert "a word on the person hides it in every role" "$( rigPerson tier-client "" "role:tight, hide:feature:hall" "" "" hides )" "hides - hall|hides role:tight hall|hides product hall|"
+rigAssert "the word for a group is that of the caller, and with none there is no role of a group" "$( rigGroups=crew rigPerson tier-client "" "role:tight, hide:feature:hall" "" "" hides )$( rigGroups="" rigPerson tier-client "" "role:tight, hide:feature:hall" "" "" hides )$( rigGroups=crew rigPerson tier-client "alpha=tier-admin" "" crew:alpha "" held )" "hides - hall|hides role:tight hall|hides crew hall|hides - hall|hides role:tight hall|held farm/one tier-admin|held farm/two -|"
 rigAssert "a star hides all of them" "$( rigPerson tier-client "" role:shut "" "" hides )" "hides - hall|hides - yard|hides role:shut hall|hides role:shut yard|"
 rigAssert "a card says it too, and a read in one role does not" "$( ACCESS_CARD=1 rigPerson tier-client "" role:quiet "" "" hides )$( rigPerson tier-client "" role:quiet role:quiet "" hides )" "hides - hall|hides role:quiet hall|"
 

@@ -1,33 +1,18 @@
 #!/usr/bin/env bash
-
 agentsBoardStates="backlog pending running review blocked parked processed archived retained"
-
 agentsBoardOpenStates="backlog pending running review blocked parked"
 agentsBoardConcludedStates="processed archived retained"
 agentsBoardSettledStates="processed archived"
-
 agentsBoardLiveStates="backlog pending running review blocked parked archived"
-
 agentsBoardActiveStates="pending running review blocked parked"
 agentsBoardUnderwayStates="pending running review blocked"
-
 agentsBoardAwaitingStates="backlog pending running review blocked"
-
 agentsBoardWorkStates="running review"
 agentsBoardWaitingReplyStates="running blocked"
 agentsBoardQueuedStates="pending running"
-
 agentsBoardMovingStates="running review blocked parked processed"
-
 agentsBoardDisplayStates="running review blocked pending backlog parked retained processed archived"
-
 agentsBoardStaleWindowSeconds=3600
-
-
-
-
-
-
 AgentsToolsBoardStatesStateFoldersInto(){
 	local foldersVar="$1" foldersState
 	case "$foldersVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac

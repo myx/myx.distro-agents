@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	spawnProxyDispatchCreateEnded=""
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.exec.include"
+	[ -z "$spawnProxyDispatchCreateEnded" ] || { set +e ; return 1 ; }

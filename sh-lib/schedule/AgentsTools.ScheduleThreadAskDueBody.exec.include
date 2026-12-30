@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+	if [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] ; then
+		printf '%s an ask for the schedule thread is left unanswered: the daemon is disabled on this host (mdci-daemon-disabled.flag), so no thread is started and no start is made here\n' "${2:-$( date +%s )}" >> "$MMDAPP/.local/agents/schedule-thread/thread.log" 2> /dev/null || :
+		return 0
+	fi
+	[ "${1:-}" != view ] || dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-view.stamp"
+	dueNow="${2:-}"
+	case "$dueNow" in ''|*[!0-9]*) dueNow="$( date +%s )" ;; esac
+	{ IFS= read -r dueAsked < "$dueStamp" ; } 2> /dev/null || dueAsked=""
+	case "$dueAsked" in ''|*[!0-9]*) dueAsked=0 ;; esac
+	[ $(( dueNow - dueAsked )) -ge 60 ] || return 0
+	{ printf '%s\n' "$dueNow" > "$dueStamp" ; } 2> /dev/null || :
+	type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
+	for dueKind in children knowledge control sweeps ; do
+		AgentsToolsOnDemandThread "$MMDAPP/.local/agents/service-thread-$dueKind" --intern-service "$dueKind" --run > /dev/null 2>&1 || :
+	done
+	AgentsToolsTeamDataGateOpen || return 0
+	{ IFS= read -r dueLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$dueLock" ] ; } 2> /dev/null || dueLock=""
+	if [ -n "$dueLock" ] ; then
+		type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
+		if AgentsToolsThreadLock "$dueLock" 2> /dev/null ; then
+			{ IFS= read -r dueProbed < "$MMDAPP/.local/agents/schedule-thread/hung.probe" ; } 2> /dev/null || dueProbed=""
+			case "$dueProbed" in ''|*[!0-9]*) dueProbed="" ;; esac
+			if [ -z "$dueProbed" ] || [ "$MMDAPP/.local/agents/schedule-thread/thread.lock" -nt "$MMDAPP/.local/agents/schedule-thread/hung.probe" ] || [ "$MMDAPP/.local/agents/schedule-thread/last-pass.times" -nt "$MMDAPP/.local/agents/schedule-thread/hung.probe" ] ; then
+				{ printf '%s\n' "$dueNow" > "$MMDAPP/.local/agents/schedule-thread/hung.probe" ; } 2> /dev/null || :
+				return 0
+			fi
+			{ IFS= read -r dueIdle < "$MMDAPP/.local/agents/schedule-thread/thread.idle" ; } 2> /dev/null || dueIdle=""
+			case "$dueIdle" in ''|0|*[!0-9]*) return 0 ;; esac
+			[ $(( dueNow - dueProbed )) -gt $(( 2 * dueIdle )) ] || return 0
+			printf '%s the thread, pid %s, lives and made no pass for %ss: its process group is ended, and the next thread is asked for\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "${dueLock%% *}" "$(( dueNow - dueProbed ))" >> "$MMDAPP/.local/agents/schedule-thread/thread.log" 2> /dev/null || :
+			{ kill -TERM -- "-${dueLock%% *}" || kill -TERM "${dueLock%% *}" || : ; } 2> /dev/null
+			for dueWait in 1 2 3 4 5 ; do
+				AgentsToolsThreadLock "$dueLock" 2> /dev/null || break
+				sleep 1
+			done
+			! AgentsToolsThreadLock "$dueLock" 2> /dev/null || { kill -KILL -- "-${dueLock%% *}" || kill -KILL "${dueLock%% *}" || : ; } 2> /dev/null
+			rm -f "$MMDAPP/.local/agents/schedule-thread/hung.probe" 2> /dev/null || :
+		fi
+	fi
+	if [ "${1:-}" != view ] ; then
+		type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
+		AgentsToolsScheduleThread
+		[ "$agentsScheduleThreadKeep" = yes ] || return 0
+	fi
+	type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include"
+	AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || :
+	return 0

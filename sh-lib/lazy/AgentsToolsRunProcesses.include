@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+
+AgentsToolsRunProcessesFull(){ ## spawn id, its record file (found by the id where not given), the asking process (this one where not given; `-` for none)
+	local procList procOwn procRecord="${2:-}" procAsking="${3:-$$}" procOthers="" procId procWord="${1:-}" procLine procFence=""
+	[ -n "${1:-}" ] || return 0
+	## The word on a run line is the cli-session-id its record states; a record that states none is read by the id given.
+	if [ -n "$procRecord" ] ; then
+		while IFS= read -r procLine ; do
+			case "$procLine" in
+				---) [ -z "$procFence" ] || break ; procFence=yes ;;
+				'cli-session-id: '?*) procWord="${procLine#cli-session-id: }" ; break ;;
+			esac
+		done < "$procRecord" 2> /dev/null
+	fi
+	procList="$( ps -A -ww -o pid= -o args= 2> /dev/null )" || :
+	procOwn="$( printf '%s\n' "$procList" | AgentsToolsRunPids "$procWord" )" || :
+	if [ -z "$procOwn" ] ; then
+		type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
+		[ -n "$procRecord" ] || procRecord="$( AgentsToolsRunRecords "$1" )"
+		[ -n "$procRecord" ] && [ -f "$procRecord" ] || return 0
+		procOwn="$( AgentsToolsRunRecorded "$procRecord" )" || return 0
+	fi
+	## The runs of other spawns among the processes of this host, by the same reading.
+	while IFS= read -r procId ; do
+		[ -n "$procId" ] && [ "$procId" != "$1" ] && [ "$procId" != "$procWord" ] || continue
+		procOthers="$procOthers $( printf '%s\n' "$procList" | AgentsToolsRunPids "$procId" | LC_ALL=C tr '\n' ' ' )"
+	done <<< "$( printf '%s\n' "$procList" | AgentsToolsRunProcessesWords | LC_ALL=C sort -u )"
+	[ "$procAsking" != "-" ] || procAsking=""
+	ps -A -o pid= -o ppid= 2> /dev/null | MDAT_REGISTRY_RUN_OWN="$procOwn" MDAT_REGISTRY_RUN_OTHERS="$procOthers" awk -v askingPid="$procAsking" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsRunProcessesTree.awk" || :
+	return 0
+}
+
+AgentsToolsRunProcesses(){ AgentsToolsRunProcessesFull "$@"; }
+AgentsToolsRunProcesses "$@"

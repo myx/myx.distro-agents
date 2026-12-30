@@ -410,6 +410,88 @@ rigAssert "Enter on a block that leads somewhere goes there, with a figure and w
 rigAssert "the line of keys offers Open on such a block alone" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^filled|' | grep -c 'Open' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^plain|' | grep -c 'Open' || : )" "1 0"
 rigAssert "Enter on a block that leads nowhere stays" "$( LC_ALL=C sed -n "/^plain.path=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^plain.selected=/{s///p;q;}" <<< "$rigOut" )" "dashboard plain"
 
+echo "-- what needs attention stands first: a box over the panels, and a row for each need, which leads to it"
+rigNeeds(){ ## name -- a rig of a team with its team data; its stuck list and its asks are the rows given after
+	rigCase "$1"
+	{
+		cat "$rigRowsDir/rows.--manager-dashboard-read"
+		printf '%s\t%s\t%s\t%s\n' block team-data Team_Data 2
+		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' figure team-data present Team_Data_Present yes - ok -
+		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' figure team-data mode Workspace_Mode team-rig - - -
+	} > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
+	: > "$MANAGER_SCREEN_RIG/rows.--manager-stuck-list" ; : > "$MANAGER_SCREEN_RIG/rows.--manager-asked-list"
+	printf '0\n' > "$MANAGER_SCREEN_RIG/rows.--manager-request-list --count"
+	printf '0\n' > "$MANAGER_SCREEN_RIG/rows.--manager-access-projects --count"
+}
+rigNeeds needs
+{
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' question ask-far Shall_a_member_go_on - 1791840000 magic-coordinator 0 - - -
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' question ask-you 'Shall it ship' - 1791851400 human-owner 0 - - -
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' run s-one keeper-rig daily 1791771000 - 0 - s-one run-one
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' run s-two magic-rig sweep 1791855000 - 0 - s-two run-two
+} > "$MANAGER_SCREEN_RIG/rows.--manager-stuck-list"
+{
+	printf 'row\task-new\tquestion\tWhere is it\tWhere is it?\t2026-10-12\tanswered\tHere.\t2026-10-13\tmagic-rig\tno\n'
+	printf 'row\task-old\tquestion\tWhat is it\tWhat is it?\t2026-10-11\tanswered\tThat.\t2026-10-12\tmagic-rig\tyes\n'
+} > "$MANAGER_SCREEN_RIG/rows.--manager-asked-list"
+printf '2\n' > "$MANAGER_SCREEN_RIG/rows.--manager-request-list --count"
+rigOut="$( rigScript <<'EOF'
+turn
+wait list 5
+wait count 60
+wait stuck 60
+wait focus 60
+turn
+show n
+keys ENTER
+turn
+rowids in
+show in
+keys DOWN
+turn
+get you
+show you
+keys DOWN DOWN
+turn
+get runs
+show runs
+keys ENTER
+turn
+wait stuck 60
+get gone
+EOF
+)"
+rigAssert "the box stands over the panels, as wide as the window, with a line for each need that holds something, how many and since when" \
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^n|' | LC_ALL=C grep -n -e '─ Needs Attention ─' -e '─ Alpha Block ─' | cut -d: -f1 | LC_ALL=C tr '\n' ' ' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^n|' | LC_ALL=C grep -c -E -e 'Questions To You +1, since 2h ago │' -e 'Failed Runs +2, since 24h ago │' -e 'Answers Not Read +1 │' -e 'Requests +2 │' || : )" "3 9  4"
+rigAssert "a question to another is no need of yours, and a need that holds nothing has no line" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^n|' | grep -c -e 'To Be Accepted' -e 'Blocked Work' -e 'Stand Still' -e 'Projects To Approve' || : )" "0"
+rigAssert "opened, its rows are the needs in that order, then the panels" "$( LC_ALL=C sed -n '/^in=/{s///p;q;}' <<< "$rigOut" )" ".. need-questions need-requests need-runs need-answers alpha beta gamma team-data"
+rigAssert "a row says how many, and the left window names what stands behind it" "$( LC_ALL=C sed -n '/^you.selected=/{s///p;q;}' <<< "$rigOut" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^you|' | grep -c -E 'Questions To You\.\.\. +1║' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^you|' | grep -c -F 'Shall it ship' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^you|' | grep -c -F 'Shall_a' || : )" "need-questions 1 1 0"
+rigAssert "the failed runs stand there by their members" "$( LC_ALL=C sed -n '/^runs.selected=/{s///p;q;}' <<< "$rigOut" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^runs|' | grep -c -e 'keeper-rig' -e 'magic-rig' || : )" "need-runs 2"
+rigAssert "Enter on a need goes to its list, onto the first of them" "$( LC_ALL=C sed -n '/^gone.path=/{s///p;q;}' <<< "$rigOut" ) $( LC_ALL=C sed -n '/^gone.selected=/{s///p;q;}' <<< "$rigOut" )" "magic-team/activity/stuck s-one"
+rigAssert "the slow list is read once for all of it" "$( grep -c -x -F -- --manager-stuck-list "$MANAGER_SCREEN_RIG/calls" || : )" "1"
+rigNeeds quiet
+rigOut="$( rigScript <<'EOF'
+turn
+wait list 5
+wait count 60
+wait stuck 60
+wait focus 60
+turn
+show q
+EOF
+)"
+rigAssert "where nothing needs attention the box says so" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^q|' | grep -c -F '│ Nothing needs your attention now. ' || : )" "1"
+rigCase unknown
+rigOut="$( rigScript <<'EOF'
+turn
+wait list 5
+wait focus 5
+turn
+show u
+EOF
+)"
+rigAssert "and while that is not known there is no such box" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | grep -c -e 'Needs Attention' -e 'Nothing needs' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | grep -c -F '─ Alpha Block ─' || : )" "0 1"
+
 echo "-- an operation that gives no block, and one that fails"
 rigCase none
 : > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"

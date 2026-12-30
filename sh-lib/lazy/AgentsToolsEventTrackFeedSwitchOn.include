@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+AgentsToolsEventTrackFeedSwitchOnFull(){
+	local switchDir=""
+	AgentsToolsEventTrackThread switchDir "${1:-}" "${2:-}" || return 0
+	mkdir -p "$switchDir" 2> /dev/null && : > "$switchDir/feed.open" 2> /dev/null || :
+	return 0
+}
+AgentsToolsEventTrackFeedSwitchOn(){ AgentsToolsEventTrackFeedSwitchOnFull "$@" ; }
+AgentsToolsEventTrackFeedSwitchOn "$@"

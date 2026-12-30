@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+AgentsToolsSpawnProxyHelpersFull(){
+	echo "# ${MDSC_CMD:-DistroAgentsTools} --intern-op-agent-spawn-proxy: the supervising shell of spawn ${MDAT_SPAWN_SESSION_ID:-} was sent $1 before its close was done -- held: it goes on to close the run, and ends once that is done" >&2 || :
+	return 0
+}
+AgentsToolsSpawnProxyHelpers(){ AgentsToolsSpawnProxyHelpersFull "$@"; }
+AgentsToolsSpawnProxyHelpers "$@"

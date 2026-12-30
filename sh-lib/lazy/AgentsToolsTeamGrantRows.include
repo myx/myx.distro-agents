@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+AgentsToolsTeamGrantRowsFull(){
+	local rowsRoot rowsFiles=()
+	while IFS= read -r rowsRoot ; do
+		[ -n "$rowsRoot" ] || continue
+		[ -r "$rowsRoot/.local/agents/$2" ] || continue
+		rowsFiles+=( "$rowsRoot/.local/agents/$2" )
+	done <<< "$( AgentsToolsTeamGrantWorkspaces "$1" )"
+	[ "${#rowsFiles[@]}" -eq 0 ] || awk -F: 'NF >= 4' "${rowsFiles[@]}"
+}
+AgentsToolsTeamGrantRows(){ AgentsToolsTeamGrantRowsFull "$@"; }
+AgentsToolsTeamGrantRows "$@"

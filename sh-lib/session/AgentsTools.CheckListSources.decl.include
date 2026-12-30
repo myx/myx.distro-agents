@@ -1,52 +1,19 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.CheckListSources.decl.include -- where a CheckList item came from: `step` for a step of the
-## routine in force, `parent` for an item a parent added, and `own` for the member's own. A mark is kept beside
-## the list as `<mark><TAB><item text>`, so it follows its item through a delete and never touches the list's own
-## lines. The marks are written from the list as it stands, so a mark never outlives its item. An item no mark
-## names is `own`, which is every item of a list kept before the marks existed. Function-only.
-##
-
-## The file a list's marks are kept in: the list's ending `.checklist.md` swapped for `.checklist-sources.md`,
-## which is no `*.checklist.md` to any reader of lists. Nothing where the path is no list.
-AgentsToolsCheckListSources(){ ## the list file
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsCheckListSources(){
 	case "$1" in
 		*.checklist.md) printf '%s\n' "${1%.checklist.md}.checklist-sources.md" ;;
 	esac
 }
-
-## A list as a reader of it sees it: its own text, with the source of each item that is not the member's own shown beside
-## it, ` [step]`, ` [parent]`, ` [return]` or ` [handback]`, and nothing for `own`, so an item no mark names reads exactly as it always did.
-AgentsToolsCheckListSourcesTagged(){ ## the list file
-	local taggedStore
-	taggedStore="$( AgentsToolsCheckListSources "$1" )"
-	[ -n "$taggedStore" ] && [ -f "$taggedStore" ] || taggedStore="/dev/null"
-	CHECKLIST_STORE="$taggedStore" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListMarkLoad.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListSourcesTagged.awk" "$taggedStore" "$1" 2> /dev/null
-}
-
-## Every open item a parent set, as the list holds it, one a line: the work a whole-list write keeps and no text-shaped
-## exemption reaches, so an item whose own words happen to name a wait or a handback is still that parent's item.
-AgentsToolsCheckListSourcesOpenParents(){ ## the list file
-	local parentsStore
-	parentsStore="$( AgentsToolsCheckListSources "$1" )"
-	[ -n "$parentsStore" ] && [ -f "$parentsStore" ] || parentsStore="/dev/null"
-	CHECKLIST_STORE="$parentsStore" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListMarkLoad.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListSourcesOpenParents.awk" "$parentsStore" "$1" 2> /dev/null
-}
-
-## Writes the marks of a list as it now stands, and drops a mark whose item has left the list: a member that deletes
-## an item, and a replace that drops a step, both take the mark with them. An item the marks do not name is `step`
-## when it is among the routine's steps, `return` when it is the instruction to return a move added, `handback` when it
-## names the handback, `parent` when it is among the lines a parent just added, and `own` otherwise. The read's own
-## suffixes are stripped from an item's text here too, so a member that writes its read back keeps its items' marks.
-## rc 1 where the path is no list, or the marks could not be written.
-AgentsToolsCheckListSourcesMark(){ ## the list file, the step names (a line each, may be empty), the lines just added (may be empty), the return instruction a move added (may be empty)
+AgentsToolsCheckListSourcesTagged(){ . "$agentsLib/lazy/AgentsToolsCheckListSourcesTagged.include" ; }
+AgentsToolsCheckListSourcesOpenParents(){ . "$agentsLib/lazy/AgentsToolsCheckListSourcesOpenParents.include" ; }
+AgentsToolsCheckListSourcesMark(){
 	local sourcesStore sourcesTemp
 	sourcesStore="$( AgentsToolsCheckListSources "$1" )"
 	[ -n "$sourcesStore" ] && [ -f "$1" ] || return 1
 	: >> "$sourcesStore" 2> /dev/null || return 1
 	sourcesTemp="$( mktemp "$sourcesStore.XXXXXX" 2> /dev/null )" || return 1
-	CHECKLIST_STORE="$sourcesStore" CHECKLIST_STEPS="${2:-}" CHECKLIST_ADDED="${3:-}" CHECKLIST_RETURN="${4:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListSourcesMark.awk" "$sourcesStore" "$1" > "$sourcesTemp" 2> /dev/null || { rm -f "$sourcesTemp" ; return 1 ; }
+	CHECKLIST_STORE="$sourcesStore" CHECKLIST_STEPS="${2:-}" CHECKLIST_ADDED="${3:-}" CHECKLIST_RETURN="${4:-}" LC_ALL=C awk -f "$agentsLib/session/AgentsCheckListItemText.awk" -f "$agentsLib/session/AgentsCheckListSourcesMark.awk" "$sourcesStore" "$1" > "$sourcesTemp" 2> /dev/null || { rm -f "$sourcesTemp" ; return 1 ; }
 	mv -f "$sourcesTemp" "$sourcesStore" 2> /dev/null || { rm -f "$sourcesTemp" ; return 1 ; }
 	return 0
 }

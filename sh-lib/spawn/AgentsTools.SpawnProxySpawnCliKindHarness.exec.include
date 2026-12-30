@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	spawnCliTier="$( AgentsToolsConfigOption magic-team --select SPAWN_HARNESS_TIER 2> /dev/null )" || spawnCliTier=""
+	spawnCliTier="${spawnCliTier:-default}"

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
+	prefixRoutineRecorded="$( AgentsToolsSpawnRoutineResolve "$prefixRoutineSelector" 2> /dev/null )" || prefixRoutineRecorded=""
+	if [ ! -f "$prefixRoutineRecorded" ] ; then
+		echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --prefix-routine $prefixRoutineSelector: matches no routine file" >&2
+		set +e ; return 1
+	fi
+	prefixRoutineRecorded="${prefixRoutineRecorded##*/}"

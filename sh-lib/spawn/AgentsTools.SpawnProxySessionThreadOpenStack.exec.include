@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+				type AgentsToolsRoutineStack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.decl.include"
+				rootStack="$( AgentsToolsSessionRoutineStackLines "$sessionId" )" || :
+				rootStack="${rootStack:-$routineStackLines}"

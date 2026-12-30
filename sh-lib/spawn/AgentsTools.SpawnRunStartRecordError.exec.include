@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: can't write the session's starting record: $spawnStartRecord" >&2
+	set +e ; return 1

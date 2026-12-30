@@ -3,6 +3,7 @@
 ## Held: with no contact named for the login account it says which keyword names one; with nothing asked it says so; it lists what that person asked in the rig portal, and nobody else’s, the newest first;
 ## the left window shows the kind, where it stands, when, who answered, and the words and the answer whole.
 ## An answer is new until this person says it was read, and `v` says so, in the rig portal too.
+## `n` asks the team: an empty question is not sent, one that is sent stands first in the list and in the rig portal, with its words as typed, and nobody asks for whom no contact is named.
 ## Offline: a rig workspace and team-data store of this check’s own, and no session of this machine.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -75,6 +76,8 @@ rigHold "with no contact for the login account it says so, and which keyword nam
 rigAssert "and that is no failed read" "$( rigLiveHolds nobody "A read failed" )" "no"
 rigDrive nobodyrow 'keys DOWN\nturn\nshow PAGE\n'
 rigHold "the row says the same once it is selected, with the place where an owner names one" nobodyrow "No contact is named for the account $( id -un )" "under Contacts"
+rigDrive noasker 'keys n\nturn\nget SAID\nshow PAGE\n'
+rigAssert "and nobody asks: no form opens" "$( rigIds noasker SAID.dialog )/$( rigLiveHolds noasker "no contact is named for this account" )" "/yes"
 rigContact ada "Ada One" --keyword "login:$( id -un )"
 rigDrive none 'rowids IDS\nshow PAGE\n'
 rigAssert "with nothing asked the folder is empty" "$( rigIds none IDS )" ".."
@@ -107,6 +110,24 @@ rigDrive mark 'keys DOWN DOWN\nturn\nkeys v\nwait action 60\nturn\nwait list 60\
 rigAssert "marked, it is new no longer" "$( rigLiveHolds mark "not read" ),$( rigLiveHolds mark "Answered" )" "no,yes"
 rigAssert "the rig portal says the same of it" "$( cd "$rigWs" && "${rigEnv[@]}" bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" asks-read <<< '{"person":{"account":"ada","name":"ada","tier":"tier-contact"},"role":"","arguments":{}}' \
 	| python3 -c 'import json, sys ; print([[itemData["state"], itemData.get("isSeen")] for itemData in json.load(sys.stdin)["arguments"]["items"]])' )" "[['open', False], ['answered', True]]"
+
+echo "-- 5. a question asked here --"
+rigDrive form 'keys n\nturn\nget SAID\nshow PAGE\nkeys TAB ENTER\nturn\nget EMPTY\nshow PAGE\n'
+rigHold "n opens the form, which says who asks and where the answer comes" form "Ask the team" "as the contact named for your account" "What I Asked, here and in the Hub"
+rigAssert "an empty question is not sent: the form stays" "$( rigIds form EMPTY.dialog | cut -d: -f1 )/$( rigLiveHolds form "nothing is asked: no words are typed" )" "asked-ask/yes"
+rigDrive send 'keys n\nturn\nkeys W h y SPACE " $ x " SPACE ? TAB ENTER\nturn\nwait action 60\nturn\nwait list 60\nturn\nrowids IDS\nshow PAGE\n'
+rigAssert "sent, it stands first in the list" "$( rigIds send IDS | awk '{ print NF, $3, $4 ; }' )" "4 $rigSecond $rigFirst"
+rigDrive again 'keys n\nturn\nkeys D o n e TAB ENTER\nturn\nwait action 60\nturn\nkeys n\nturn\nkeys TAB ENTER\nturn\nshow PAGE\n'
+rigHold "after one was sent the form is empty again" again "nothing is asked: no words are typed"
+rigHold "with its words, waiting to be taken up" send 'Why "$x" ?' "Waiting to be taken up"
+rigAssert "the rig portal shows the same words, as typed, to the same person, and the team who asked" "$( cd "$rigWs" && "${rigEnv[@]}" bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" asks-read <<< '{"person":{"account":"ada","name":"ada","tier":"tier-contact"},"role":"","arguments":{}}' \
+	| python3 -c 'import json, sys ; print(json.load(sys.stdin)["arguments"]["items"][1]["text"])' )/$( grep -l -r -F 'Asked by: the contact ada, tier-contact of the team.' "$rigStore/inboxes/magic-coordinator" | wc -l | tr -d ' ' )" 'Why "$x" ?/4'
+
+chmod 500 "$rigStore/inboxes/magic-coordinator/incoming"
+rigDrive refused 'keys n\nturn\nkeys S t a y TAB ENTER\nturn\nwait action 60\nturn\nbox SAID\nkeys ESC\nturn\nkeys n\nturn\nshow PAGE\n'
+chmod 700 "$rigStore/inboxes/magic-coordinator/incoming"
+rigHold "a question that cannot be left with the team is said to have failed" refused "The question failed" "nothing was asked"
+rigHold "and what was typed stands in the form again" refused "Ask the team" "Stay"
 
 echo
 echo "AgentsManagerScreenAskedLiveCheck: $rigPassCount passed, $rigFailCount failed"

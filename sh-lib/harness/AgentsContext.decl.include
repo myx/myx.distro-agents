@@ -1,22 +1,13 @@
 #!/usr/bin/env bash
-agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-agentsContextRestPath="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContextRest.decl.include"
-
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 export PYTHONDONTWRITEBYTECODE=1
-
 if type AgentsContext >/dev/null 2>&1 ; then
 	return 0
 fi
-
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
 export MDLT_ORIGIN
-
-
-
+export agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 AgentsContext(){
 	case "$1" in
 		--init-variables|--run-from-detect|--run-from-*|--init-*)
@@ -26,15 +17,15 @@ AgentsContext(){
 						[ -z "$MDSC_DETAIL" ] || echo "AgentsContext: input spec: $1" >&2
 						. "$agentsLib/harness/AgentsContext.SetInputSpec.exec.include"
 					fi
-				;;
+					;;
 				*)
 					AgentsContext --is-spec-option "$1" || return 0
 					[ -z "$MDSC_DETAIL" ] || echo "AgentsContext: input spec: $1" >&2
 					. "$agentsLib/harness/AgentsContext.SetInputSpec.exec.include"
-				;;
+					;;
 			esac
 			return 0
-		;;
+			;;
 		--distro-path-auto)
 			if [ -n "$MDSC_OPTION" ] && [ -n "$MDSC_INMODE" ] ; then
 				return 0
@@ -42,46 +33,43 @@ AgentsContext(){
 			export MDSC_INMODE=".local"
 			export MDSC_OPTION="--run-from-.local"
 			return 0
-		;;
+			;;
 		--is-spec-option)
 			case "$2" in
 				--run-from-source|--run-from-.local|--run-from-detect|--init-variables|--run-from-path)
 					return 0
-				;;
+					;;
 			esac
 			set +e ; return 1
-		;;
+			;;
 		*)
 			AgentsContextSystem && DistroSystemContext "$@"
-		;;
+			;;
 	esac
 }
-
 AgentsContextSystem(){
-	. "$agentsContextRestPath" || return $?
+	. "$agentsLib/harness/AgentsContextRest.decl.include" || return $?
 	AgentsContextSystem "$@"
 }
-
 Agents(){
-	. "$agentsContextRestPath" || return $?
+	. "$agentsLib/harness/AgentsContextRest.decl.include" || return $?
 	Agents "$@"
 }
-
 while true ; do
 	case "$1" in
 		'')
 			return 0
-		;;
+			;;
 		--verbose)
 			export MDSC_DETAIL=true ; shift
 			continue
-		;;
+			;;
 		--distro-*)
 			AgentsContextSystem || return 1
 			DistroSystemContext --is-spec-option "$1" || break
 			DistroSystemContext "$1" ; shift
 			continue
-		;;
+			;;
 		--run-from-*|--init-*)
 			if AgentsContext --is-spec-option "$1" ; then
 				[ -n "$MDSC_DETAIL" ] && echo "AgentsContext: input spec: $1" >&2
@@ -90,8 +78,7 @@ while true ; do
 				continue
 			fi
 			break
-		;;
+			;;
 	esac
 	return 0
 done
-

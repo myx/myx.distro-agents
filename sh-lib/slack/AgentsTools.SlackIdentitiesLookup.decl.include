@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 agentsSlackIdentitiesFormer=".local/.agents/slack-mention-ids.cache"
 agentsSlackIdentitiesPlace=".local/agents/cache/slack-identities.cache"
 AgentsToolsSlackIdentities(){

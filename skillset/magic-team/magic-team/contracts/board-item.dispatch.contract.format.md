@@ -39,6 +39,7 @@ The brief given to one spawned session, carried exactly as the spawner wrote it,
 | `owner` | required | tooling | `owner-name` | The member the session is run as: the caller named in the spawn request. |
 | `author` | optional | member | `member` | The creating author, where it differs from `from`. |
 | `blocked-by` | optional | member | `item-names` | Items gating this one. |
+| `blocked-on` | optional | member | `text` | What the item waits on, in plain words. The waiting-replies registry includes the item while this key stands. |
 | `spawns` | optional | member | `item-names` | Items spawned from this one. |
 | `spawned-by` | optional | member | `item-names` | The item this one was spawned from. |
 | `supersedes` | optional | member | `item-names` | Items this one replaces. |

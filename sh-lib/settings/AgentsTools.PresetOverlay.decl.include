@@ -1,59 +1,38 @@
 #!/usr/bin/env bash
-
-## What a read of one spawn setting takes from the presets: the chosen tier, the chain of a preset and the overlay itself. Functions only,
-## loaded by AgentsTools.Preset.decl.include and by the setting reader. No value of a credential is ever said.
-
-## The model macros and the one list of efforts, which the wizard and Settings walk; older `default`/`hard` are still taken.
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 agentsPresetMacros="low easy normal default high hard"
-## How long a chain of PRESET_EXTEND may be before it is taken for a loop.
 agentsPresetChainLimit=8
-
-## Whether a word is one of a list: rc 0 when it is.
-AgentsToolsPresetIsOneOf(){ ## word, list (blank separated)
+AgentsToolsPresetIsOneOf(){
 	case " $2 " in *" $1 "*) [ -n "$1" ] ;; *) return 1 ;; esac
 }
-
-## Whether a name is a preset's: a bare name with no upper-case letter in it, rc 0 when it is.
-AgentsToolsPresetNameCheck(){ ## name
-	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+AgentsToolsPresetNameCheck(){
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$1" "a preset name" preset 2> /dev/null || return 1
 	case "$1" in *[A-Z]*) return 1 ;; esac
 	return 0
 }
-
-## The credential names a CLI service's harness leg declares, as words; none for a service with no leg.
-AgentsToolsPresetCredentialKeys(){ ## cli service
-	local legName="${1%-native}" legFile legCase legFound legAssign=""
-	for legFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
-		[ -f "$legFile" ] || continue
-		legCase="${legFile##*/Agents}"
-		legCase="${legCase%Harness.sh}"
-		## a leg is named for its service, in either case and with or without the hyphens
-		legFound=""
-		shopt -s nocasematch
-		[[ "$legCase" != "${legName//-/}" ]] || legFound=1
-		shopt -u nocasematch
-		[ -n "$legFound" ] || continue
-		## The declaration is shell, evaluated alone in an empty environment, so an expansion gives its default; non-names are dropped.
+AgentsToolsPresetCredentialKeys(){
+	local legName="${1%-native}" legFile legAssign=""
+	case "$legName" in *[!A-Za-z0-9_-]*) return 0 ;; esac
+	while IFS= read -r legFile ; do
+		[ -n "$legFile" ] || continue
 		legAssign="$( sed -n '/^HARNESS_CREDENTIAL_NAMES=/{p;q;}' "$legFile" 2> /dev/null )" || :
 		[ -n "$legAssign" ] || { echo ; return 0 ; }
 		env -i "$BASH" -c "$legAssign"' ; printf "%s\n" "$HARNESS_CREDENTIAL_NAMES"' 2> /dev/null | LC_ALL=C tr ' \t' '\n\n' \
-			| LC_ALL=C awk '/^[A-Z][A-Z0-9_]*$/ { printf "%s%s", joinText, $0 ; joinText = " " ; } END { print "" ; }'
+		| LC_ALL=C awk '/^[A-Z][A-Z0-9_]*$/ { printf "%s%s", joinText, $0 ; joinText = " " ; } END { print "" ; }'
 		return 0
-	done
+	done < <( shopt -s nocaseglob ; compgen -G "$agentsLib/harness/Agents${legName//-/}Harness.sh" )
 	return 0
 }
-
-## A preset's key with what it inherits up the extend chain (never PRESET_EXTEND itself); rc 1 on a loop or a missing preset.
-AgentsToolsPresetEffective(){ ## workspace root, preset name, key
+AgentsToolsPresetEffective(){
 	local effName="$2" effKey="$3" effDepth=0 effParent effValue
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
 	while [ "$effDepth" -lt "$agentsPresetChainLimit" ] ; do
 		if ! AgentsToolsSettingsScopeHas "${1%/}" "preset-$effName" ; then
 			echo "$MDSC_CMD: ⛔ ERROR: preset $effName is not configured" >&2
 			return 1
 		fi
-		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+		type AgentsToolsPreset > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Preset.decl.include"
 		effParent="$( AgentsToolsPreset "$1" "preset-$effName" PRESET_EXTEND )"
 		if [ "$effKey" = PRESET_EXTEND ] ; then
 			printf '%s' "$effParent"
@@ -73,34 +52,23 @@ AgentsToolsPresetEffective(){ ## workspace root, preset name, key
 	echo "$MDSC_CMD: ⛔ ERROR: the chain of PRESET_EXTEND from preset $2 is longer than $agentsPresetChainLimit: a preset extends itself, or the chain loops" >&2
 	return 1
 }
-
-## The workspace the team's tiers and presets are read in: the paying one, else this one; rc 1, said, where it names none.
 AgentsToolsPresetPayRoot(){
 	local payRoot
-	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 	payRoot="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || return 1
 	printf '%s' "${payRoot:-${MMDAPP%/}}"
 }
-
-## light, normal or heavy from the macro, else the tier asked; effort high lifts normal to heavy.
-AgentsToolsPresetTier(){
-	type AgentsToolsPresetTierFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.AgentsToolsPresetTier.Lazy.decl.include"
-	AgentsToolsPresetTierFull "$@"
-}
-
-## The preset a spawn is given for a member and tier, nothing where no tier setting applies.
-AgentsToolsPresetChosen(){ ## member (may be empty), tier asked (may be empty)
+AgentsToolsPresetTier(){ . "$agentsLib/lazy/AgentsToolsPresetTier.include" ; }
+AgentsToolsPresetChosen(){
 	local chosenLine
 	chosenLine="$( AgentsToolsPresetChosenLine "$@" )" || return 1
 	printf '%s' "${chosenLine%%$'\t'*}"
 }
-
-## The choice and how it was made, TAB-separated: the one implementation of the fallback, which the console reads too.
-AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empty)
+AgentsToolsPresetChosenLine(){
 	local chosenRoot chosenTier chosenSuffix chosenOne chosenValue chosenHow="nothing is set" chosenOwner="${1:-}"
 	chosenRoot="$( AgentsToolsPresetPayRoot )" || return 1
 	chosenTier="${2:-}"
-	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Preset.decl.include"
 	[ -n "$chosenTier" ] || chosenTier="$( AgentsToolsPreset "$chosenRoot" magic-team SPAWN_HARNESS_TIER )"
 	case "$chosenTier" in
 		light|low) chosenSuffix="LOW" ;;
@@ -114,11 +82,11 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 				if [ "$1" = "magic-team" ] ; then
 					chosenValue="$( AgentsToolsPreset "$chosenRoot" magic-team "SPAWN_TIER_${chosenOne#*:}" )"
 				else
-					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+					type AgentsToolsBareName > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.BareName.decl.include"
 					AgentsToolsBareName "$1" "the member" preset 2> /dev/null || continue
 					chosenValue="$( AgentsToolsPreset "$chosenRoot" "$1" "SPAWN_TIER_${chosenOne#*:}" )"
 				fi
-			;;
+				;;
 			*) chosenValue="$( AgentsToolsPreset "$chosenRoot" magic-team "SPAWN_TIER_${chosenOne#*:}" )" ;;
 		esac
 		[ -z "$chosenValue" ] || {
@@ -127,14 +95,14 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 					if [ "${chosenOne#*:}" = "$chosenSuffix" ] ; then chosenHow="set"
 					elif [ "$chosenOwner" = "magic-team" ] ; then chosenHow="uses the normal tier, used for all tiers"
 					else chosenHow="uses its normal tier" ; fi
-				;;
+					;;
 				team:*)
 					if [ "${chosenOne#*:}" = "$chosenSuffix" ] ; then
 						[ -n "$chosenOwner" ] && [ "$chosenOwner" != "magic-team" ] && chosenHow="inherits the team's" || chosenHow="set"
 					elif [ "$chosenOwner" = "magic-team" ] ; then chosenHow="uses the normal tier, used for all tiers"
 					elif [ -n "$chosenOwner" ] ; then chosenHow="uses the team's normal tier"
 					else chosenHow="uses the normal tier, used for all tiers" ; fi
-				;;
+					;;
 			esac
 			printf '%s\t%s\n' "$chosenValue" "$chosenHow"
 			return 0
@@ -143,110 +111,12 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 	printf '\t%s\n' "$chosenHow"
 	return 0
 }
-
-## A service's credential from the first preset block, by name, holding that service and key; rc 1 where none does.
-AgentsToolsPresetNamedCredential(){
-	type AgentsToolsPresetNamedCredentialFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.AgentsToolsPresetNamedCredential.Lazy.decl.include"
-	AgentsToolsPresetNamedCredentialFull "$@"
-}
-
-## The overlay of magic-team's spawn settings from the spawn's preset: rc 0 answered, rc 1 not its matter, rc 2 unreadable, said.
-AgentsToolsPresetOverlay(){ ## spawn setting key
+AgentsToolsPresetNamedCredential(){ . "$agentsLib/lazy/AgentsToolsPresetNamedCredential.include" ; }
+AgentsToolsPresetOverlay(){
 	local ovRoot ovSpec ovName ovEffort="" ovCli ovMacro ovAsked ovTier ovValue ovNamed ovKey
-	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
-	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Preset.decl.include"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 	AgentsToolsMemberWorkspaceSettings "$1" || return 1
-	case "${MDAT_SPAWN_PRESET:-}" in
-		-*)
-			## A caller-named service: its endpoint and credentials are answered, from the paying workspace first, then this one.
-			ovNamed="${MDAT_SPAWN_PRESET#-}"
-			[ -n "$ovNamed" ] || return 1
-			case "$1" in
-				HARNESS_ENDPOINT_URL) ovKey=PRESET_ENDPOINT_URL ;;
-				*)
-					AgentsToolsPresetIsOneOf "$1" "$( AgentsToolsPresetCredentialKeys "$ovNamed" )" || return 1
-					ovKey="$1"
-				;;
-			esac
-			ovRoot="$( AgentsToolsPresetPayRoot )" || return 2
-			if AgentsToolsPresetNamedCredential "$ovRoot" "$ovNamed" "$ovKey" ; then return 0 ; fi
-			if [ "$ovRoot" != "${MMDAPP%/}" ] && AgentsToolsPresetNamedCredential "${MMDAPP%/}" "$ovNamed" "$ovKey" ; then return 0 ; fi
-			return 1
-		;;
-	esac
-	## The preset choice and its pay root are constant for the process: resolved once and reused, never re-read per setting.
-	if [ "${agentsPresetOverlayAt:-}" = "${MMDAPP:-}" ] && [ "${agentsPresetOverlayDone:-}" = yes ] ; then
-		ovRoot="$agentsPresetOverlayRoot" ; ovSpec="$agentsPresetOverlaySpec" ; ovName="$agentsPresetOverlayName" ; ovEffort="$agentsPresetOverlayEffort" ; ovCli="$agentsPresetOverlayCli"
-	else
-		agentsPresetOverlayAt="${MMDAPP:-}" ; agentsPresetOverlayDone=""
-		ovRoot="$( AgentsToolsPresetPayRoot )" || return 2
-		ovSpec="${MDAT_SPAWN_PRESET:-}"
-		if [ -z "$ovSpec" ] ; then
-			ovSpec="$( AgentsToolsPresetChosen "" )" || return 2
-			[ -n "$ovSpec" ] || return 1
-		fi
-		ovName="${ovSpec%%:*}"
-		case "$ovSpec" in *:*) ovEffort="${ovSpec#*:}" ;; esac
-		if ! AgentsToolsPresetNameCheck "$ovName" || ! AgentsToolsSettingsScopeHas "$ovRoot" "preset-$ovName" ; then
-			echo "$MDSC_CMD: ⛔ ERROR: a tier setting names preset $ovName, which is no block preset-<name> of ${ovRoot} -- the spawn settings were not read, so nothing runs on the wrong ones" >&2
-			return 2
-		fi
-		ovCli="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_CLI_SERVICE )" || return 2
-		if [ -z "$ovCli" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: preset $ovName has no CLI service, its own or an inherited one -- set PRESET_CLI_SERVICE in it, or PRESET_EXTEND to a preset that has one" >&2
-			return 2
-		fi
-		agentsPresetOverlayRoot="$ovRoot" ; agentsPresetOverlaySpec="$ovSpec" ; agentsPresetOverlayName="$ovName" ; agentsPresetOverlayEffort="$ovEffort" ; agentsPresetOverlayCli="$ovCli"
-		agentsPresetOverlayDone=yes
-	fi
-	case "$1" in
-		SPAWN_CLI_SERVICE) printf '%s\n' "$ovCli" ;;
-		SPAWN_HARNESS_TIER|HARNESS_MODEL_LIGHT|HARNESS_MODEL_MAIN|HARNESS_EFFORT)
-			[ -n "$ovEffort" ] || ovEffort="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_EFFORT 2> /dev/null )"
-			ovMacro="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_MODEL_OR_MACRO 2> /dev/null )"
-			ovAsked="$( AgentsToolsPreset "$ovRoot" magic-team SPAWN_HARNESS_TIER )"
-			ovTier="$( AgentsToolsPresetTier "$ovMacro" "$ovEffort" "$ovAsked" )"
-			case "$1" in
-				SPAWN_HARNESS_TIER) printf '%s\n' "$ovTier" ;;
-				## The effort the preset asks, in the list's words; nothing for unset, which sends none (an older name is read as its list word).
-				HARNESS_EFFORT)
-					case "$ovEffort" in default) ovEffort="normal" ;; hard) ovEffort="high" ;; esac
-					case "$ovEffort" in none|low|normal|high) printf '%s\n' "$ovEffort" ;; esac
-				;;
-				*)
-					AgentsToolsPresetIsOneOf "$ovMacro" "$agentsPresetMacros" && return 0
-					case "$1:$ovTier" in
-						HARNESS_MODEL_LIGHT:light|HARNESS_MODEL_MAIN:normal|HARNESS_MODEL_MAIN:heavy) [ -z "$ovMacro" ] || printf '%s\n' "$ovMacro" ;;
-					esac
-				;;
-			esac
-		;;
-		HARNESS_ENDPOINT_URL)
-			## Nothing printed is the endpoint the leg states.
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_ENDPOINT_URL 2> /dev/null )" || :
-			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
-		;;
-		HARNESS_INPUT_CACHE_TIME)
-			## The lifetime the cache markers of the run ask for, the preset's own or the one it inherits: nothing printed is the provider's.
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_INPUT_CACHE_TIME 2> /dev/null )" || :
-			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
-		;;
-		HARNESS_MODEL_TAKES_IMAGES)
-			## Whether the model of the preset takes image parts, on or off: nothing printed is off (Read keeps its text answer).
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_MODEL_TAKES_IMAGES 2> /dev/null )" || :
-			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
-		;;
-		PRESET_CONTEXT_MAX_SIZE)
-			## The restart threshold; nothing printed leaves the harness to budget from its window.
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
-			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
-		;;
-		*)
-			AgentsToolsPresetIsOneOf "$1" "$( AgentsToolsPresetCredentialKeys "$ovCli" )" || return 0
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" "$1" 2> /dev/null )" || :
-			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
-		;;
-	esac
-	return 0
+	. "$agentsLib/settings/AgentsTools.PresetOverlayBody.exec.include"
 }

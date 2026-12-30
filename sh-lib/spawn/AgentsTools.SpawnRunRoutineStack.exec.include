@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+		routineStackHeld=""
+		if [ "$sessionId" != "$sessionOwnId" ] ; then
+			type AgentsToolsRoutineStack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.decl.include"
+			routineStackHeld="$( AgentsToolsSessionRoutineStackLines "$sessionId" )"
+		fi
+		printf '%s\n' "${routineStackHeld:-$routineStackLines}"

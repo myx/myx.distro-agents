@@ -123,7 +123,12 @@ rigWait --wait-default --wait-timeout 0 --wait-source ask:rig-read-one --wait-so
 rigBin="$rigTmp/bin"
 rigAssert "the ask states are read" "$( grep -c 'AgentsWaitAskState' "$rigTmp/awk.log" | sed 's/^[1-9].*/read/' )" "read"
 rigAssert "all of them by one process" "$( grep 'AgentsWaitAskState' "$rigTmp/awk.log" | grep -v -c 'rig-read-one.md.*rig-read-two.md' )" "0"
-rigAssert "and so are the newest of the renderings" "$( grep 'AgentsWaitNewestTs' "$rigTmp/awk.log" | grep -v -c 'now\..*now\.' )" "0"
+rigDmsIdx="" rigMentionIdx="" rigSrcIdx=0
+for rigSrc in $( sed -n 's/^sources: //p' "$rigState" ) ; do
+	rigSrcIdx=$(( rigSrcIdx + 1 ))
+	case "$rigSrc" in dms:*) rigDmsIdx="$rigSrcIdx" ;; mentions:*) rigMentionIdx="$rigSrcIdx" ;; esac
+done
+rigAssert "and the newest of the complete rendering is read once, without the partial one" "$( grep -c 'AgentsWaitNewestTs' "$rigTmp/awk.log" ):$( grep 'AgentsWaitNewestTs' "$rigTmp/awk.log" | grep -c "now\.$rigMentionIdx" ):$( grep 'AgentsWaitNewestTs' "$rigTmp/awk.log" | grep -c "now\.$rigDmsIdx" )" "1:1:0"
 rigAssert "both asks stay in the set" "$( sed -n 's/^sources: //p' "$rigState" | tr ' ' '\n' | grep -c '^ask:' )" "2"
 
 echo "-- a session name keeps the TTL it was given --"

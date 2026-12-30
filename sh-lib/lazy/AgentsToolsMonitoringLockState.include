@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsMonitoringLockStateFull(){ ## lock file
+	local lockLine="" lockRc
+	agentsMonitoringHolder="" agentsMonitoringState="none"
+	[ -f "$1" ] || return 0
+	{ IFS= read -r lockLine < "$1" || [ -n "$lockLine" ] ; } 2> /dev/null || lockLine=""
+	agentsMonitoringHolder="${lockLine%% *}"
+	[ -n "$lockLine" ] || { agentsMonitoringState="dead" ; return 0 ; }
+	type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
+	lockRc=0 ; AgentsToolsThreadLock "$lockLine" || lockRc=$?
+	case "$lockRc" in 0) agentsMonitoringState="alive" ;; 1) agentsMonitoringState="dead" ;; *) agentsMonitoringState="unknown" ;; esac
+	return 0
+}
+
+AgentsToolsMonitoringLockState(){ AgentsToolsMonitoringLockStateFull "$@"; }
+AgentsToolsMonitoringLockState "$@"

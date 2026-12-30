@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+## Duty-kept session pickup for a start; loaded only when a kept duty file exists.
+
+	dutyLockHeld="" ; dutyRecordedId="" ; dutyKeptTemp=""
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+	AgentsToolsLocalLockTakeInto dutyLockHeld "work-duty-session-$callerName" 60 || :
+	[ -n "$dutyLockHeld" ] || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the lock on the work-duty session of $callerName could not be taken, so two starts at once may each open a session" >&2
+	[ ! -s "$dutyKeptFile" ] || IFS= read -r dutyRecordedId < "$dutyKeptFile" || dutyRecordedId=""
+	if [ -n "$dutyRecordedId" ] && [ "$dutyRecordedId" != "$sessionId" ] ; then
+		[ -z "$dutyLockHeld" ] || AgentsToolsLocalLockGive "$dutyLockHeld"
+		echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the work-duty of $callerName is in session $dutyRecordedId already, and one instance is all a member has -- nothing was started" >&2
+		set +e ; return 1
+	fi
+	## A duty started for one Slack message (a request thread) is a call: it does not set the kept-duty pointer.
+	if [ -z "$requestThread" ] ; then
+		{ { [ -d "${dutyKeptFile%/*}" ] || mkdir -p "${dutyKeptFile%/*}" ; } && dutyKeptTemp="$( mktemp "$dutyKeptFile.XXXXXX" )" && printf '%s\n' "$sessionId" > "$dutyKeptTemp" && mv -f "$dutyKeptTemp" "$dutyKeptFile" ; } 2> /dev/null \
+			|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the work-duty session $sessionId of $callerName could not be recorded" >&2
+	fi
+	[ -z "$dutyLockHeld" ] || AgentsToolsLocalLockGive "$dutyLockHeld"

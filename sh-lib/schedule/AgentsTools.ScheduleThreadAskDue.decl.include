@@ -1,70 +1,9 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.ScheduleThreadAskDue.decl.include -- whether a schedule look is due, asked from the session's own paths.
-## Sourced, never run. Functions only.
-##
-
-## The ask from a live thread of the host (the comms reader's pass): where the thread is wanted now, ask for it. A live thread answers at the price of one file's test, a dead one is started; at most once a minute for the caller.
-## A view of the sessions passes `view`: the list of the sessions is the schedule's own place, so it starts a dead thread whether or not the flags want it now.
-AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (optional: where it is given, no date is run)
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsScheduleThreadAskDue(){
 	local dueNow dueAsked dueKind dueLock="" dueProbed="" dueIdle="" dueWait dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || return 0
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$agentsLib/team-data/AgentsTools.TeamDataGate.decl.include"
 	AgentsToolsTeamDataGateActive || return 0
-	## A disabled daemon starts no thread here, and the thread's log says so.
-	if [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] ; then
-		printf '%s an ask for the schedule thread is left unanswered: the daemon is disabled on this host (mdci-daemon-disabled.flag), so no thread is started and no start is made here\n' "${2:-$( date +%s )}" >> "$MMDAPP/.local/agents/schedule-thread/thread.log" 2> /dev/null || :
-		return 0
-	fi
-	## The throttle is the store's, not this process's: every look is a process of its own, so the moment of the last one is kept beside the thread.
-	## A view keeps a stamp of its own, so a reader's pass that comes every minute never spends the look a view is owed.
-	[ "${1:-}" != view ] || dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-view.stamp"
-	dueNow="${2:-}"
-	case "$dueNow" in ''|*[!0-9]*) dueNow="$( date +%s )" ;; esac
-	{ IFS= read -r dueAsked < "$dueStamp" ; } 2> /dev/null || dueAsked=""
-	case "$dueAsked" in ''|*[!0-9]*) dueAsked=0 ;; esac
-	[ $(( dueNow - dueAsked )) -ge 60 ] || return 0
-	{ printf '%s\n' "$dueNow" > "$dueStamp" ; } 2> /dev/null || :
-	## The general steps are service threads of their own, asked in every mode: a live one is left as it is.
-	type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
-	for dueKind in children knowledge control sweeps ; do
-		AgentsToolsOnDemandThread "$MMDAPP/.local/agents/service-thread-$dueKind" --intern-service "$dueKind" --run > /dev/null 2>&1 || :
-	done
-	AgentsToolsTeamDataGateOpen || return 0
-	## A live thread needs no ask: only a dead one is looked into. The lock is written with no newline, so read answers 1 with the holder in the variable.
-	{ IFS= read -r dueLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$dueLock" ] ; } 2> /dev/null || dueLock=""
-	if [ -n "$dueLock" ] ; then
-		type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
-		if AgentsToolsThreadLock "$dueLock" 2> /dev/null ; then
-			## A holder that lives and makes no pass is hung inside one. The probe keeps the second of a look, written again while the lock or the last pass is newer.
-			{ IFS= read -r dueProbed < "$MMDAPP/.local/agents/schedule-thread/hung.probe" ; } 2> /dev/null || dueProbed=""
-			case "$dueProbed" in ''|*[!0-9]*) dueProbed="" ;; esac
-			if [ -z "$dueProbed" ] || [ "$MMDAPP/.local/agents/schedule-thread/thread.lock" -nt "$MMDAPP/.local/agents/schedule-thread/hung.probe" ] || [ "$MMDAPP/.local/agents/schedule-thread/last-pass.times" -nt "$MMDAPP/.local/agents/schedule-thread/hung.probe" ] ; then
-				{ printf '%s\n' "$dueNow" > "$MMDAPP/.local/agents/schedule-thread/hung.probe" ; } 2> /dev/null || :
-				return 0
-			fi
-			## The bound is twice the thread's own idle bound, read from its folder: a looping thread passes or ends well inside it.
-			{ IFS= read -r dueIdle < "$MMDAPP/.local/agents/schedule-thread/thread.idle" ; } 2> /dev/null || dueIdle=""
-			case "$dueIdle" in ''|0|*[!0-9]*) return 0 ;; esac
-			[ $(( dueNow - dueProbed )) -gt $(( 2 * dueIdle )) ] || return 0
-			printf '%s the thread, pid %s, lives and made no pass for %ss: its process group is ended, and the next thread is asked for\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "${dueLock%% *}" "$(( dueNow - dueProbed ))" >> "$MMDAPP/.local/agents/schedule-thread/thread.log" 2> /dev/null || :
-			## The whole group, while its leader is still that process: the hung pass is a child of the thread, and a run it started has a group of its own.
-			{ kill -TERM -- "-${dueLock%% *}" || kill -TERM "${dueLock%% *}" || : ; } 2> /dev/null
-			for dueWait in 1 2 3 4 5 ; do
-				AgentsToolsThreadLock "$dueLock" 2> /dev/null || break
-				sleep 1
-			done
-			! AgentsToolsThreadLock "$dueLock" 2> /dev/null || { kill -KILL -- "-${dueLock%% *}" || kill -KILL "${dueLock%% *}" || : ; } 2> /dev/null
-			rm -f "$MMDAPP/.local/agents/schedule-thread/hung.probe" 2> /dev/null || :
-		fi
-	fi
-	if [ "${1:-}" != view ] ; then
-		type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
-		AgentsToolsScheduleThread
-		[ "$agentsScheduleThreadKeep" = yes ] || return 0
-	fi
-	type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include"
-	AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || :
-	return 0
+	. "$agentsLib/schedule/AgentsTools.ScheduleThreadAskDueBody.exec.include"
 }

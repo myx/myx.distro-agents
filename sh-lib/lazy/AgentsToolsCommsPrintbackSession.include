@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+AgentsToolsCommsPrintbackSessionFull(){
+	local printbackSession=""
+	case "${1:-}" in
+		printback:*) printbackSession="${1#*:}" ;;
+		*) return 1 ;;
+	esac
+	AgentsToolsCommsPrintback "$printbackSession" > /dev/null 2>&1 || return 1
+	printf '%s' "$printbackSession"
+}
+AgentsToolsCommsPrintbackSession(){ AgentsToolsCommsPrintbackSessionFull "$@"; }
+AgentsToolsCommsPrintbackSession "$@"

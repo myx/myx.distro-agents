@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.PartsCaller.decl.include -- who calls the parts of projects at this console, or through a rig client on the rig. Sourced, never run.
+## That is the contact of the rig client, else the one contact with the keyword `login:<login account>`. Anyone else only reads, a member of the team and a session that names none included.
+## All that the console asks of the team about its caller is asked here, so that a package with people of its own can answer in this place.
+
+## Fills the four variables: the contact, or nothing for one who only reads; the name; the tier; and why they only read, or nothing. rc 1, with the reason, for a connection that is not signed in and for people who cannot be read.
+AgentsToolsPartsCaller(){ ## operation, then the names of the variables for the contact, the name, the tier and the reason
+	local callerContact="" callerName="" callerTier=tier-owner callerWhy=""
+	if [ -n "${MDAT_SESSION_ID:-}" ] ; then
+		type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include" || return 1
+		if AgentsToolsRigSessionRead "$MDAT_SESSION_ID" ; then
+			[ "$rssState" = authenticated ] || { echo "⛔ ERROR: $MDSC_CMD $1: this connection of a rig client is not signed in" >&2 ; return 1 ; }
+			callerContact="$rssContact"
+		fi
+	fi
+	if [ -z "$callerContact" ] ; then
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
+		AgentsToolsActingMemberInto callerName || return 1
+		if [ -n "$callerName" ] ; then
+			callerWhy="a member of the team only reads the parts of projects"
+		elif [ -n "${MDAT_SESSION_ID:-}${MDAT_SPAWN_SESSION_ID:-}${harnessSessionId:-}${CLAUDE_CODE_SESSION_ID:-}" ] ; then
+			callerName="$( AgentsToolsConsoleAccount )" || :
+			callerWhy="this session names no member of the team, so the parts of projects only read here"
+		else
+			callerName="$( AgentsToolsConsoleAccount )" || :
+			callerWhy="this workspace keeps no contacts, so the parts of projects only read here"
+			type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include" || return 1
+			if AgentsToolsTeamDataGateOpen ; then
+				callerWhy="no contact, or more than one, is named for the account $callerName: the keyword login:$callerName names it"
+				type AgentsToolsConsoleContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ConsoleContact.decl.include" || return 1
+				callerContact="$( AgentsToolsConsoleContact "$callerName" )" || return 1
+			fi
+		fi
+	fi
+	if [ -n "$callerContact" ] ; then
+		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || return 1
+		AgentsToolsContactsRecord "$1" || return 1
+		AgentsToolsContactsRecordPersonRead "$contactsPersons/$callerContact.md" || { echo "⛔ ERROR: $MDSC_CMD $1: the contact $callerContact cannot be read" >&2 ; return 1 ; }
+		type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include" || return 1
+		callerTier="$( AgentsToolsContactsTiersTierFor "" )" callerName="$crName" callerWhy=""
+	fi
+	printf -v "$2" '%s' "$callerContact"
+	printf -v "$3" '%s' "$callerName"
+	printf -v "$4" '%s' "${callerTier:-tier-moot}"
+	printf -v "$5" '%s' "$callerWhy"
+}

@@ -3,7 +3,7 @@
 
 ## AgentsTools.ContactsProjects.decl.include -- the projects that declare access rows or parts, and whether each limited one is approved by the owner of the rig for its declarations and files as they are. Sourced, never run. Functions only.
 ## A project of `myx/myx.`, or one the setting MDAT_ACCESS_PROJECTS names, is trusted and needs no approval. Every other one is limited, and counts only while approved.
-## The approvals stand in `access-projects.list` of the contacts store, a row `<project> <digest> <who> <date-time>` with a TAB between each (AgentsTools.ContactsProjectsSet.decl.include writes them). The digest: AgentsContactsProjectDigest.py.
+## The approvals stand in `access-projects.list` of the contacts store, a row `<project> <digest> <who> <date-time>` with a TAB between each (AgentsTools.ContactsProjectsSet.decl.include writes them). What is limited and approved is worked out by LocalTools.PartsProjects.include of `myx.distro-.local`.
 
 ## One operation works it out once: it declares the three names local and calls this, and what it calls takes them over.
 ## contactsProjectsDeclared: `<project> <rest>` a declaration. contactsProjectsRows, TAB between: `<project> <approved|waiting|changed> <digest now> <who> <date-time>` a limited project.
@@ -14,43 +14,22 @@ contactsProjectsKnown="" contactsProjectsDeclared="" contactsProjectsRows=""
 ## rc 1 where the declarations or the files cannot be read.
 AgentsToolsContactsProjects(){ ## `say` for a reader, who says each project that is passed over, or nothing
 	[ -z "$contactsProjectsKnown" ] || return 0
-	local projName projRest projTrusted="" projWanted="" projRecord="" projDigest projApproved projWho projWhen projState
-	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
+	local projName projRest projTrusted="" projRecord=""
+	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include" || return 1
 	contactsProjectsDeclared="$( AgentsToolsDistroDoor "$MMDAPP" magic-team: )" || return 1
-	contactsProjectsRows=""
+	## read once, and only where a project needs it
 	while read -r projName projRest ; do
-		case "$projRest" in access:*|part:*:*) ;; *) continue ;; esac
-		case "$projName" in myx/myx.*) continue ;; esac
-		## read once, and only where a project needs it
-		if [ -z "$projTrusted" ] ; then
-			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-			projTrusted="$( AgentsToolsConfigOption magic-team --select MDAT_ACCESS_PROJECTS 2> /dev/null )" || :
-			projTrusted=" ${projTrusted//,/ } "
-		fi
-		case "$projTrusted" in *" $projName "*) continue ;; esac
-		case "$projRest" in
-			access:*) projWanted+="$projName"$'\t'"$projRest"$'\t'"${projRest#access:}"$'\n' ;;
-			*) projWanted+="$projName"$'\t'"$projRest"$'\t'"${projRest#part:*:}"$'\n' ;;
+		case "$projName:$projRest" in
+			myx/myx.*) ;;
+			*:access:*|*:part:*:*)
+				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
+				projTrusted="$( AgentsToolsConfigOption magic-team --select MDAT_ACCESS_PROJECTS 2> /dev/null )" || :
+				[ ! -f "${MDAT_DATA_ROOT:-/nonexistent}/contacts/access-projects.list" ] || projRecord="$( < "$MDAT_DATA_ROOT/contacts/access-projects.list" )" || return 1
+				break
+			;;
 		esac
 	done <<< "$contactsProjectsDeclared"
-	if [ -n "$projWanted" ] ; then
-		if [ -f "${MDAT_DATA_ROOT:-/nonexistent}/contacts/access-projects.list" ] ; then
-			projRecord="$( < "$MDAT_DATA_ROOT/contacts/access-projects.list" )" || return 1
-		fi
-		projWanted="$( python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProjectDigest.py" "$MMDAPP/source" <<< "$projWanted" )" || return 1
-		while IFS=$'\t' read -r projName projDigest ; do
-			projState=waiting projWho="" projWhen=""
-			case $'\n'"$projRecord" in
-				*$'\n'"$projName"$'\t'*)
-					projApproved=$'\n'"$projRecord" ; projApproved="${projApproved##*$'\n'"$projName"$'\t'}"
-					IFS=$'\t' read -r projApproved projWho projWhen <<< "${projApproved%%$'\n'*}"
-					projState=changed
-					[ "$projApproved" != "$projDigest" ] || projState=approved
-				;;
-			esac
-			contactsProjectsRows+="$projName"$'\t'"$projState"$'\t'"$projDigest"$'\t'"$projWho"$'\t'"$projWhen"$'\n'
-			[ -z "${1:-}" ] || [ "$projState" = approved ] || echo "access: $projName: waits for the approval of the owner: passed over" >&2
-		done <<< "$projWanted"
-	fi
+	type LocalToolsPartsProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/parts/LocalTools.PartsProjects.include" || return 1
+	LocalToolsPartsProjects contactsProjectsRows "$contactsProjectsDeclared" " ${projTrusted//,/ } " "$projRecord" "${1:-}" || return 1
 	contactsProjectsKnown=1
 }

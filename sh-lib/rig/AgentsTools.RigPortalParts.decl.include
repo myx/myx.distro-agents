@@ -8,7 +8,7 @@
 ##                      `trait <call> <field> <trait> <value>`, below the row of the field, each once: `hint` (any kind); `value`, the start value (text, long, number, flag as `true` or `false`, choice as one of its options, day, clock, mail, phone); `min` (number); `max` (a number for number, a whole count for text, long, mail and phone); `step` (above 0), `digits` (0 to 9) and `unit` (number); `shows` as `menu`, `tabs` or `radio` (choice); `open` as `true` (flag). A number is written as in JSON, without an exponent
 ##                      `when <call> <field> <other field> <values, with a comma between>`, below both fields, shows the field only while the other, a choice or a flag declared earlier, has one of these values. One a field. Where it is not right the field is left out, and where the other field is cut for the person so is this one
 ##                      A row that is not right is passed over and named in the log
-##                      `feature <id> <tier, everyone or nobody> <giver> <title> <purpose>`, above the calls, can be shown, hidden and asked for by itself (AgentsContactsKeywordAccess.awk). `needs <call> <field> <feature>`, below the call, cuts the field out for whoever has not that feature open
+##                      `feature <id> <tier, everyone or nobody> <giver> <title> <purpose>`, above the calls, can be shown, hidden and asked for by itself (LocalPartsAccess.awk). `needs <call> <field> <feature>`, below the call, cuts the field out for whoever has not that feature open
 ##                      `subject <call> <field>`, below a call that writes, names the field whose value the log takes for whom or for what the call was made
 ##                      `syntax <id> <help file in the project> <Command.fn.sh> <--operation>` takes the fields from the syntax line of an operation instead
 ##                      `inbox <id>` names the reading call that answers {"entries": [{id, name, note, text, since, call, values}]}, what waits for the person: `since` in seconds, `call` with its `values` what opens the entry. `dashboard <id>` names the one whose blocks stand on the dashboard
@@ -42,5 +42,6 @@ AgentsToolsRigPortalParts(){ ## contact id, role, part id or empty, tier of one 
 	[ "${#partsLists[@]}" -gt 0 ] || return 0
 	type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
 	partsRest="$( AgentsToolsContactsKeywordAccess --access-read "$1" ${2:+--role "$2"} ${4:+--seen-by "$4"} )" || return 1
-	PARTS_SOURCE="$MMDAPP/source" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigSyntaxFields.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.awk" - "${partsLists[@]}" <<< "$partsRest$partsRows" || return 1
+	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	PARTS_SOURCE="$MMDAPP/source" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigSyntaxFields.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.awk" - "${partsLists[@]}" <<< "tiers"$'\t'"$agentsContactTiers"$'\n'"$partsRest$partsRows" || return 1
 }

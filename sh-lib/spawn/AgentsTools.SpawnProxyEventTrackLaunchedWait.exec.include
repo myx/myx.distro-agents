@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+	type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
+	launchedSelf="$( exec sh -c 'echo "$PPID"' )"
+	launchedStarter="$( ps -o ppid= -p "$launchedSelf" 2> /dev/null )"
+	launchedStarter="${launchedStarter// /}"
+	while ! AgentsToolsSpawnProxyLaunch "$3" ; do
+		launchedNow="$( ps -o ppid= -p "$launchedSelf" 2> /dev/null )"
+		[ "${launchedStarter:-1}" != 1 ] && [ "${launchedNow// /}" = "$launchedStarter" ] || return 0
+		sleep 1 < /dev/null > /dev/null 2>&1 &
+		wait $! 2> /dev/null || :
+	done
+	trap '' TERM INT HUP
+	AgentsToolsSpawnProxyEventTrackLaunchedPost "$@"

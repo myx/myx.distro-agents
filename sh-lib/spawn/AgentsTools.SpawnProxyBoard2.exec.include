@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+## A board-source block of a start; loaded only when the source is a board item.
+
+type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+decisionsPath="$( AgentsToolsItemDecisions "$fromBoardName" )" && decisionsBlock="$( AgentsToolsItemDecisionsBlock "$decisionsPath" 30 )" || :
+[ -z "$decisionsBlock" ] || spawnContext="$decisionsBlock"$'\n\n'"$spawnContext"

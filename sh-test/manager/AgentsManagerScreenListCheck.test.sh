@@ -347,7 +347,7 @@ get handledLeft
 RIGSCRIPT
 rigAssert "each key of an action is a key in its view alone, and at the root none is; in its view it says in the status line why it does nothing: that it is not built, until its handler is; k, which is, that this row is nothing it acts on; l, the key of a mode of the Transcript, and n, the key of another view, say nothing: the status line keeps what it said" \
 	"[$( rigVal k.notice )] [$( rigVal p.notice )][$( rigVal r.notice )][$( rigVal s.notice )][$( rigVal R.notice )][$( rigVal kIn.notice )][$( rigVal l.notice )][$( rigVal n.notice )] [$( rigVal n.dialog )]" \
-	"[] [pause asked of the tooling: the session one session][resume asked of the tooling: the session one session][stop asked of the tooling: the session one session][restart asked of the tooling: the session one session][Kill: this session is finished][Kill: this session is finished][Kill: this session is finished] []"
+	"[] [Pause: this session is finished][Resume: this session is not paused][stop asked of the tooling: the session one session][restart asked of the tooling: the session one session][Kill: this session is finished][Kill: this session is finished][Kill: this session is finished] []"
 rigAssert "none of them moved or quit anything"                      "$( rigVal l.selected ) $( rigVal l.quit ) $( rigVal l.focus )" "s1 no list"
 rigAssert "with a handler, the key goes to it with the row that is selected" "[$( rigVal handled.notice )]" "[handled kill on s1]"
 rigAssert "also while the left pane has the focus"                   "$( rigVal handledLeft.focus ) [$( rigVal handledLeft.notice )]" "view [handled kill on s1]"

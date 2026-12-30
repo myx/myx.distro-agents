@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: a resume from $resumeContextFile applies to an async board spawn only -- starting a new process" >&2
+	resumeContextFile=""

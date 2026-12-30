@@ -27,6 +27,8 @@ AgentsToolsContactsTiersCallerIsOwner(){
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	ownerBy="$( AgentsToolsActingMember )"
 	if [ -z "$ownerBy" ] ; then
+		## a session that names no member is not the person at the console
+		[ -z "${MDAT_SESSION_ID:-}${MDAT_SPAWN_SESSION_ID:-}${harnessSessionId:-}${CLAUDE_CODE_SESSION_ID:-}" ] || return 1
 		ownerBy="user-$( AgentsToolsConsoleAccount )"
 	fi
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"

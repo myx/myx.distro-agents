@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	while IFS= read -r endPart ; do
+		[ -n "$endPart" ] && [ -f "$endPart" ] || continue
+		endEvents="$endEvents$( LC_ALL=C grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z (ENDING|HANDBACK)( |$)' "$endPart" 2> /dev/null )"$'\n'
+	done <<< "$( AgentsToolsSessionTranscriptParts "$endRun" 2> /dev/null )"
+	endAt="$( AgentsToolsFrontmatterKey "$endRecord" killed-at )"
+	endStop="$( printf '%s' "$endEvents" | LC_ALL=C awk '
+		$2 == "ENDING" && index( $0, " text=\"taskstop: " ) > 0 { stopBy = "" ; if ( match( $0, / by=[^ ]+/ ) ) { stopBy = substr( $0, RSTART + 4, RLENGTH - 4 ) ; } stopLine = $1 " " stopBy ; }
+		END { if ( stopLine != "" ) { print stopLine ; } ; }
+	' )" || endStop=""
+	if [ -n "$endLimit" ] ; then
+		endLine="run-usage-limited" ; endAt="" ; endBy=""
+	elif [ "$endSeen" = "died" ] ; then
+		endAt=""
+	elif [ -n "$endStop" ] ; then
+		endLine="run-stopped"
+		endAt="${endStop%% *}" ; endBy="${endStop#* }"
+	elif [ -n "$endAt" ] ; then
+		endLine="run-killed"
+		[ "$endSeen" != "closed" ] || endLine="run-closed"
+		endBy="$( AgentsToolsFrontmatterKey "$endRecord" killed-by )"
+	else
+		case "$endBound" in ''|0|*[!0-9]*) endBound="" ;; *) endLine="run-bound" ;; esac
+	fi
+	if [ -z "$endLine" ] ; then
+		type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+		endGave="$( AgentsToolsSpawnProxyNoticesHandbacks "$endRun" "$( AgentsToolsFrontmatterKey "$endRecord" output-file )" )" || :
+		while IFS= read -r endWent ; do
+			case "$endWent" in to:*) endWent="${endWent#to:}" ;; *) continue ;; esac
+			case "$endWent" in
+				''|session-parent) endWent="$endRouted" ;;
+				session-current) endWent="$endOwn" ;;
+				human-owner) ;;
+				*) [ "$endWent" = "$endRouted" ] || AgentsToolsSpawnSandboxInputConversationThreadValid "$endWent" || endWent="" ;;
+			esac
+			[ "$endWent" != "$endTo" ] || { endHeld="there" ; break ; }
+			endHeld="elsewhere"
+		done <<< "$endGave"
+		if [ -z "$endSeen" ] ; then
+			endSeen="missing"
+			[ -z "$endGave" ] || endSeen="seen"
+		fi
+		case "$endHeld:$endSeen" in
+			there:*) return 0 ;;
+			*:died) endLine="run-died" ;;
+			elsewhere:*) endLine="run-ended" ;;
+			:missing) endLine="handback-missing" ;;
+			*) return 0 ;;
+		esac
+	fi
+	if [ -n "$endAt" ] ; then
+		type AgentsToolsSlackDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackDate.decl.include"
+		endAt="$( AgentsToolsSlackDate "$endAt" date-time 2> /dev/null || printf '%s' "$endAt" )"
+	fi
+	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+	AgentsToolsSpawnProxyNotices "$endTo" "$endMember" "$endTell" "$endLine" "" "$endRun" by "$endBy" at "$endAt" seconds "$endBound" unrequested "$endUnrequested" usage_limit "$endLimit"
+	agentsSpawnProxyEndNoticeSaid="failed" ; [ -z "$agentsSpawnProxyNoticePosted" ] || agentsSpawnProxyEndNoticeSaid="posted"
+	[ "$agentsSpawnProxyEndNoticeSaid" != "posted" ] || {
+		type AgentsToolsSessionControlDeathRecordMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.decl.include"
+		AgentsToolsSessionControlDeathRecordMark "$endRecord" end-told "$( date +"%Y-%m-%d %H:%M %z" )" || :
+	}
+	return 0

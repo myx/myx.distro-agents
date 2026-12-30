@@ -1,28 +1,27 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsWaitRoundAfterProbe(){
-		if [ "$roundRc" = "4" ] ; then
-			if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
-			case "$waitPermissionErrors" in
-				*"[$roundSource]"*) ;;
-				*)
-					roundDenial="" ; { IFS= read -r roundDenial < "$waitDir/now.$roundIndex.permission" ; } 2> /dev/null || :
-					waitPermissionErrors="$waitPermissionErrors[$roundSource] $roundDenial"$'\n'
+	if [ "$roundRc" = "4" ] ; then
+		if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
+		case "$waitPermissionErrors" in
+			*"[$roundSource]"*) ;;
+			*)
+				roundDenial="" ; { IFS= read -r roundDenial < "$waitDir/now.$roundIndex.permission" ; } 2> /dev/null || :
+				waitPermissionErrors="$waitPermissionErrors[$roundSource] $roundDenial"$'\n'
 				;;
-			esac
-			[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
-			: > "$waitDir/now.$roundIndex"
-			continue
-		fi
-		[ "$roundRc" != "5" ] || { waitProbedAt[$roundIndex]=0 ; continue ; }
-		[ -z "${waitProbedDirty:-}" ] || [ $(( SECONDS - ${waitProbedFlushedAt:--100} )) -lt 30 ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
-		if [ "$roundRc" != "0" ] ; then
-			if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
-			case "$waitProbeFailures" in
-				*"[$roundSource]"*) ;;
-				*) waitProbeFailures="$waitProbeFailures[$roundSource] " ;;
-			esac
-			continue
-		fi
+		esac
+		[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
+		: > "$waitDir/now.$roundIndex"
+		continue
+	fi
+	[ "$roundRc" != "5" ] || { waitProbedAt[$roundIndex]=0 ; continue ; }
+	[ -z "${waitProbedDirty:-}" ] || [ $(( SECONDS - ${waitProbedFlushedAt:--100} )) -lt 30 ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$agentsLib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
+	if [ "$roundRc" != "0" ] ; then
+		if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
+		case "$waitProbeFailures" in
+			*"[$roundSource]"*) ;;
+			*) waitProbeFailures="$waitProbeFailures[$roundSource] " ;;
+		esac
+		continue
+	fi
 }

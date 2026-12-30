@@ -208,7 +208,7 @@ def logOf(*actWords, **commandArguments):
             rowsBefore = len(rowsAfter)
             act(*actWords, **commandArguments)
         rowsAfter = []
-        for logFile in sorted(glob.glob(os.path.join(os.environ["MMDAPP"], ".local/agents/portal-writes.*.log"))):
+        for logFile in sorted(glob.glob(os.path.join(os.environ["MMDAPP"], ".local/parts/writes.*.log"))):
             with open(logFile, encoding="utf-8") as logStream:
                 rowsAfter += [logLine.rstrip("\n").split("\t")[2:] for logLine in logStream]
     return rowsAfter[rowsBefore:]

@@ -67,12 +67,24 @@ def stuckShown(state, path):
     return teamDataHere(state)
 
 
-## The screen goes to a place, onto the row of that id.
-def stuckGo(state, stuckPlace, stuckLeaf):
-    stuckRefused = goLink(state, {"link": stuckPlace})
-    if not stuckRefused:
-        state.cursors.setdefault(levelKey(state.goTo), {"key": None, "index": 0, "top": 0})["want"] = stuckLeaf
-    return stuckRefused
+## What of it needs attention, by its kind: the id, the label and the level of the need. A question counts where it is put to the person at this console.
+STUCK_NEEDS = {"question": ("questions", "Questions To You", "warn"), "review": ("reviews", "To Be Accepted", "warn"), "item": ("items", "Blocked Work", "warn"),
+               "session": ("sessions", "Sessions That Stand Still", "warn"), "run": ("runs", "Failed Runs", "bad")}
+
+
+def stuckNeeds(state):
+    if not stuckShown(state, None):
+        return False
+    stuckRows = state.rows.get(pluginLevel("activity", "stuck"))
+    if stuckRows is None:
+        return None
+    stuckGiven = []
+    for stuckKind, (needId, needLabel, needLevel) in STUCK_NEEDS.items():
+        needRows = [held for held in stuckRows if held["stuck"]["kind"] == stuckKind and (stuckKind != "question" or held["stuck"]["waits"] == "human-owner")]
+        stuckGiven.append({"id": needId, "label": needLabel, "level": needLevel, "count": len(needRows), "rows": needRows, "table": "stuckTable",
+                           "since": min([held["stuck"]["sinceAt"] for held in needRows if held["stuck"]["sinceAt"]] or [0]),
+                           "place": "@pending" if stuckKind == "question" else "@activity/stuck", "leaf": needRows[0]["id"] if needRows else None})
+    return stuckGiven
 
 
 ## Enter on a cause: the screen goes to the thing itself, in the place that holds it.
@@ -93,7 +105,7 @@ def stuckOpen(state, row):
             state.rows[WANTED_OF] = stuckLeaf
             state.plans.pop(WANTED_READ, None)
             state.forced.add(WANTED_READ)
-    return stuckGo(state, stuckPlace, stuckLeaf)
+    return goLink(state, {"link": stuckPlace, "leaf": stuckLeaf})
 
 
 ## `R` on a failed run: that run alone is started again, by the operation of the sessions.
@@ -107,7 +119,7 @@ def stuckRestart(state, row):
 
 ACTION_HANDLERS["stuck-open"] = stuckOpen
 ACTION_HANDLERS["stuck-restart"] = stuckRestart
-ACTION_HANDLERS["stuck-member"] = lambda state, row: stuckGo(state, "@team", row["stuck"]["name"])
+ACTION_HANDLERS["stuck-member"] = lambda state, row: goLink(state, {"link": "@team", "leaf": row["stuck"]["name"]})
 ACTION_FITS["stuck-open"] = lambda state, row: bool(row and row.get("stuck"))
 ACTION_FITS["stuck-restart"] = ACTION_FITS["stuck-member"] = lambda state, row: bool(row and row.get("stuck") and row["stuck"]["run"])
 ACTION_REFUSALS["stuck-restart"] = ACTION_REFUSALS["stuck-member"] = lambda state, row: "it is for a failed run"
@@ -121,8 +133,9 @@ registerPlugin({
     "rows": {"@activity": (("stuck", "What Is Stuck", "stuck-folder", True, "stuckShown"),)},
     "summaries": {"@activity/stuck": {"lines": "stuckSummary"}},
     "focus": {"@activity/stuck": "stuckFocus"},
-    ## the read goes over the whole board, so it has a long period of its own, and it is due only while the folder is shown
-    "reads": {"list:@activity/stuck": {"operation": ["--manager-stuck-list"], "rows": "stuck", "kind": "stuck", "period": 300}},
+    ## the read goes over the whole board, so it has a long period of its own, and it is due only while the folder or the Dashboard is shown
+    "reads": {"list:@activity/stuck": {"operation": ["--manager-stuck-list"], "rows": "stuck", "kind": "stuck", "period": 300, "beside": "list:@dashboard", "shown": "stuckShown"}},
+    "integrates": {"dashboard": {"needs": ({"ids": tuple(needForm[0] for needForm in STUCK_NEEDS.values()), "from": "stuckNeeds"},)}},
     "commands": (
         {"name": "stuckopen", "keys": ("ENTER",), "menu": ("view", 3), "label": "~O~pen it", "status": "Open", "views": ("@activity/stuck",),
          "for": "what is stuck", "on": ("@activity/stuck:stuck",), "only": True, "enters": True, "says": "open", "does": ("action", "stuck-open")},

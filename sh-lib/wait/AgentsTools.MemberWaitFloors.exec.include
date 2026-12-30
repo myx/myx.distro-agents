@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 local convFloorCandidate
 for checkSource in $waitSources ; do
 	floorIndex=$(( floorIndex + 1 ))
@@ -10,7 +9,7 @@ for checkSource in $waitSources ; do
 		*" $checkSource="*)
 			floorStored="${waitFloors#*"$checkSource="}"
 			floorStored="${floorStored%% *}"
-		;;
+			;;
 	esac
 	if [ -n "$floorStored" ] ; then
 		if [ -z "$waitSince" ] ; then
@@ -37,17 +36,17 @@ for checkSource in $waitSources ; do
 				if [ -n "$convFloorCandidate" ] && ! AgentsToolsMemberWaitCoreTsNewer "$convFloorCandidate" "$waitStart" ; then
 					waitFloorOf[$floorIndex]="$convFloorCandidate"
 				fi
-			;;
+				;;
 		esac
 	fi
 	case "$checkSource" in
 		slack:*)
 			waitFloorsUsed="$waitFloorsUsed$checkSource=${waitFloorOf[$floorIndex]} "
 			AgentsToolsMemberWaitCoreEmpty "$waitDir/base.$floorIndex"
-		;;
+			;;
 		*)
 			[ -z "$waitMode" ] || . "$agentsLib/wait/AgentsTools.MemberWaitBaseline.exec.include" || return $?
-		;;
+			;;
 	esac
 done
 return 0

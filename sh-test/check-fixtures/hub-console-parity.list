@@ -1,0 +1,200 @@
+## hub-console-parity.list -- what the manager console can do, and what the Hub has for it: a row an entry, four fields with a TAB between them. Read by AgentsHubConsoleParityCheck.
+##   kind    as manager-registry.py prints it: read, act, command or level
+##   name    the operation with its plain words, the command, or the level
+##   state   hub: the Hub does it. missing: it does not yet. terminal: it has no sense in a browser
+##   text    for hub the lists of rig-portal-lists.list and the commands of rig-portal-commands.list that do it, for terminal the reason
+## A row that turns from missing to hub lowers the limit in the same change. The limit never goes up.
+limit	missing	131
+act	--agents-config-option	missing
+act	--manager-access-project-approve	hub	project-approve
+act	--manager-access-project-drop	hub	project-drop
+act	--manager-asked-ask	hub	question-ask
+act	--manager-asked-seen	hub	ask-seen
+act	--manager-config-set	missing
+act	--manager-contact-keyword	hub	person-keyword
+act	--manager-contact-tier	hub	person-save
+act	--manager-feature-ask	missing
+act	--manager-feature-preset	missing
+act	--manager-feature-stt-test	missing
+act	--manager-pending-reply-answer	hub	question-answer
+act	--manager-pending-reply-dismiss	missing
+act	--manager-request-answer no	hub	person-request-answer
+act	--manager-request-answer yes	hub	person-request-answer
+act	--manager-request-drop	hub	access-request-drop feature-request-drop person-request-drop
+act	--manager-schedule-override-flag	missing
+act	--manager-schedule-set-weekend	missing
+act	--manager-schedule-set-worktime	missing
+act	--manager-scope-clear	missing
+act	--manager-scope-delete	missing
+act	--manager-scope-new	missing
+act	--manager-scope-reset	missing
+act	--manager-scope-set	missing
+act	--manager-scope-unset	missing
+act	--manager-session-control-start	missing
+act	--manager-session-join	terminal	it gives the terminal to the program of the session
+act	--manager-session-kill	missing
+act	--manager-session-message	hub	execute-action:message
+act	--manager-session-pause	hub	execute-action:pause
+act	--manager-session-restart	hub	execute-action:restart
+act	--manager-session-resume	hub	execute-action:resume
+act	--manager-session-stop	hub	execute-action:stop
+act	--manager-spawn-agent	missing
+act	--manager-spawn-member	hub	execute-action:launch
+act	--spawn-session	missing
+command	askfilter	missing
+command	checkoutrun	missing
+command	checkrow	missing
+command	cleanup	missing
+command	cliauto	missing
+command	clinew	missing
+command	configure	missing
+command	credential	missing
+command	feature	missing
+command	featureset	missing
+command	featureuse	missing
+command	grants	missing
+command	help	terminal	it lists the keys of the terminal
+command	keydelete	missing
+command	keygenerate	missing
+command	keyline	missing
+command	keyregenerate	missing
+command	keytrustadd	missing
+command	keytrustdelete	missing
+command	link	missing
+command	older	hub	closed-read
+command	outsideask	hub	outside-search
+command	panellead	missing
+command	pause	hub	execute-action:pause
+command	placecommand	missing
+command	placelink	missing
+command	presetconfigure	missing
+command	presetnew	missing
+command	restart	hub	execute-action:restart
+command	resume	hub	execute-action:resume
+command	routine-history	missing
+command	routine-text	missing
+command	run	terminal	it gives the terminal to another console
+command	schedule-flag	missing
+command	stop	hub	execute-action:stop
+command	stuckmember	hub	stuck-read people
+command	stuckopen	hub	stuck-read
+command	subsystem	missing
+command	tokenschart	missing
+command	tokensmode	missing
+command	tokensstack	missing
+command	toolform	hub	part-call
+command	tooloffers	hub	part-call
+command	unstarted	missing
+command	workspacecommand	missing
+command	workspacelink	missing
+level	configuration	missing
+level	configuration/*	missing
+level	magic-team	hub	home
+level	magic-team/activity/active-agents	hub	runs-read
+level	magic-team/activity/active-sessions	hub	sessions
+level	magic-team/activity/active-sessions/*	hub	try-manage
+level	magic-team/activity/closed-agents	hub	runs-read
+level	magic-team/activity/failed-agents	hub	runs-read
+level	magic-team/activity/top-tokens	missing
+level	magic-team/activity/top-tokens/*	missing
+level	magic-team/activity/waiting-agents	hub	sessions runs-read
+level	magic-team/planning/archive	missing
+level	magic-team/team/*/sessions/*	hub	try-manage
+level	magic-team/team/*/settings	missing
+level	magic-team/teamdata/operations	missing
+level	magic-team/tools/*	hub	parts-read
+level	manuals	missing
+level	settings/*	missing
+read	--agents-config-option	missing
+read	--epic-list	missing
+read	--epic-read	missing
+read	--get-vault-item	missing
+read	--intern-context-show	missing
+read	--list-inbox-items magic-coordinator note state-and-lock	missing
+read	--list-permissions	missing
+read	--manager-access-project-read	hub	project-read
+read	--manager-access-projects	hub	project-read
+read	--manager-asked-list	hub	asks-read
+read	--manager-check-run	missing
+read	--manager-command-list	missing
+read	--manager-config-digest	missing
+read	--manager-console-list	terminal	it lists what is started in a terminal
+read	--manager-contact-keyword	hub	keyword-plan
+read	--manager-contact-tier	missing
+read	--manager-dashboard-read	missing
+read	--manager-dashboard-read machine disk	missing
+read	--manager-dashboard-read team-data	missing
+read	--manager-dashboard-read team-data team-data-git loop	missing
+read	--manager-deploy-target-list	missing
+read	--manager-feature-list	missing
+read	--manager-feature-models	missing
+read	--manager-feature-part	missing
+read	--manager-grants-read contact	missing
+read	--manager-grants-read session	missing
+read	--manager-grants-read workspace	missing
+read	--manager-harness-read	missing
+read	--manager-help-read	missing
+read	--manager-keys-list	missing
+read	--manager-keys-read	missing
+read	--manager-manual-read maintainer	missing
+read	--manager-manual-read user	missing
+read	--manager-outside-read	hub	outside-read
+read	--manager-outside-search	hub	outside-search
+read	--manager-pending-reply-read	hub	question-read
+read	--manager-place-command-list	missing
+read	--manager-place-list	missing
+read	--manager-place-read	missing
+read	--manager-preset-list	missing
+read	--manager-preset-tiers	missing
+read	--manager-product-list	missing
+read	--manager-product-read	hub	product-read
+read	--manager-project-list	missing
+read	--manager-project-read	missing
+read	--manager-request-list	hub	questions
+read	--manager-routine-frontmatter	missing
+read	--manager-routine-list	missing
+read	--manager-routine-slots	missing
+read	--manager-routine-text	missing
+read	--manager-schedule-read	missing
+read	--manager-scope-list	missing
+read	--manager-scope-read	missing
+read	--manager-scope-reveal	missing
+read	--manager-session-active-list	hub	sessions
+read	--manager-session-checklist-read	hub	try-manage
+read	--manager-session-closed-list	hub	closed-read
+read	--manager-session-kill	hub	stop-plan
+read	--manager-session-read	hub	try-manage session-open
+read	--manager-session-transcript-read	hub	try-manage
+read	--manager-stats-routines	missing
+read	--manager-stats-tokens credential	missing
+read	--manager-stats-tokens day	missing
+read	--manager-stats-tokens hour	missing
+read	--manager-stats-tokens member	missing
+read	--manager-stats-tokens preset	missing
+read	--manager-stats-tokens routine	missing
+read	--manager-stats-tokens weekday	missing
+read	--manager-stuck-list	hub	stuck-read
+read	--manager-subsystem-list	missing
+read	--manager-subsystem-read	missing
+read	--manager-team-data-contacts	hub	people person-read
+read	--manager-team-data-holders	missing
+read	--manager-team-data-products	hub	groups
+read	--manager-team-data-read audit	missing
+read	--manager-team-data-read board	hub	dispatch-read dispatch-open
+read	--manager-team-data-read inboxes magic-coordinator	missing
+read	--manager-team-data-read vault	missing
+read	--manager-team-data-rig-clients	missing
+read	--manager-team-member-files	missing
+read	--manager-team-member-list	hub	people
+read	--manager-team-member-read	missing
+read	--manager-wizard-read	missing
+read	--manager-wizard-read git-settings	missing
+read	--manager-workspace-read	missing
+read	--member-help	missing
+read	--part-call	hub	part-call
+read	--part-list	hub	parts-read
+read	--planning-read	missing
+read	--read-pending-reply magic-coordinator	hub	questions
+read	--repair-team-data-checkout magic-coordinator	missing
+read	--vault-item-list epic-blueprint	missing
+read	--vault-item-list planning	missing

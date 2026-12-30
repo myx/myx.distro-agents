@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+	case " $conversationThreads " in *" $derivedThread "*) ;; *) conversationThreads="$conversationThreads${conversationThreads:+ }$derivedThread" ;; esac
+	case $'\n'"$spawnContext"$'\n' in
+		*$'\n# arrived on: slack:'"$derivedThread"$'\n'*|*$'\n# arrived on: slack:'"$derivedThread":*)
+			case " $requestWords " in *" $derivedThread "*) ;; *) requestWords="$requestWords${requestWords:+ }$derivedThread" ;; esac
+		;;
+	esac

@@ -226,7 +226,7 @@ Before invoking any `sh-scripts/*.fn.sh` command you haven't run this session, g
 Every non-Eclipse multi-root workspace is itself built and operated by this same `myx.distro-*` tooling — see the owning `partner-*` for any namespace-map side. A workspace root can carry a set of thin launcher scripts, each dropping into an interactive `Distro <verb>` shell or accepting a piped command via `--non-interactive`:
 
 - `DistroSourceConsole.sh` — source sync/prepare/ingest (`Distro DistroImageSync --all-tasks --execute-source-prepare-pull`, `Distro DistroSourcePrepare --ingest-distro-index-from-source`, `BuildCachedFromSource.fn.sh`)
-- `DistroLocalConsole.sh` — local tool management (`.local/myx/myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh --upgrade-installed-tools`)
+- `DistroLocalConsole.sh` — local tool management (`DistroLocalTools.fn.sh --upgrade-installed-tools`)
 - `DistroDeployConsole.sh` — deploy-side operations (`BuildDistroFromSource.fn.sh`, etc.)
 - `DistroRemoteConsole.sh` — remote operations
 
@@ -246,6 +246,7 @@ Which subset exists tracks the workspace's purpose. A personal/refactor-only wor
 - **Practical upshot**: each console's rc hardcodes its own list of package `sh-scripts/` directories, one per installed family. Each is of the shape `$MDLT_ORIGIN/myx/myx.distro-<family>/sh-scripts`. `$MDLT_ORIGIN` resolves to the source tree when the console runs from source, and to the installed tree otherwise. The Source and Deploy consoles then append the project-declared command directories, through `Distro --shell-path-append`, at start and again on every prompt. A family on that console's list is reachable there as a bare `<Name>.fn.sh`, regardless of wrapper functions. So the `Source`/`Deploy` wrapper is same-shell convenience, which avoids a subprocess spawn, not a required indirection. But the lists differ console to console, so console choice genuinely can put a family out of reach. Which families the open console carries is read from its own `PATH`. The check itself, and what a missing name means, are this member's own Domain-knowledge rules.
 - **The verb wrappers differ only in reach.** `Distro` resolves a name across the whole console `PATH`. `Source`/`Deploy`/`Agents` are the same wrapper shape, pinned to their own package's `sh-scripts/`. Each sources the resolved `.fn.sh` into the session only when a function of that name is not already defined, then calls that function. That is why a name stays bound to the session's first-loaded copy until the console is replaced.
 - **The actual "Update Local Tools" invocation**: `DistroLocalTools.fn.sh --upgrade-installed-tools`, run bare inside `DistroLocalConsole.sh`, or any other console carrying that family, per the PATH point above. Its help pair is `Help.DistroLocalTools.help.md`/`.include` under `myx.distro-.local/sh-lib/help/`. The upgrade replaces the installed files with the published version. A fix copied into an install by hand is lost unless it is pushed first.
+- **A rig's tools are updated with `mdci-update`**: level the local workspace, then `ShellTo.fn.sh <rig project> --execute-command mdci-update` in that workspace's deploy console. A change that reaches a rig only by deploy still needs its deploy.
 
 ### Console `PATH` is hand-authored — the templating layer stops one layer short of it
 

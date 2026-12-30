@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+	waitedSeconds=0
+	while [ "$waitedSeconds" -lt "$waitTimeoutSeconds" ] ; do
+		kill -0 "$spawnPid" 2> /dev/null || exit 0
+		sleep 1
+		waitedSeconds=$(( waitedSeconds + 1 ))
+	done
+	kill -TERM "$spawnPid" 2> /dev/null
+	sleep 5
+	kill -KILL "$spawnPid" 2> /dev/null
+	exit 1

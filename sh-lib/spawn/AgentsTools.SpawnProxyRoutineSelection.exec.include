@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+## Optional start block, loaded only when its feature is selected.
+
+	type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
+	routinePresetFile="$( AgentsToolsSpawnRoutineResolve "${routineSelector:-$( AgentsToolsSpawnRoutineDefaultName )}" 2> /dev/null )" || routinePresetFile=""
+	if [ -f "$routinePresetFile" ] ; then
+		routinePresetWant="$( AgentsToolsSpawnRoutineKeys "$routinePresetFile" | sed -n 's/^preset: //p' )"
+		type AgentsToolsPresetDeclaredSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.PresetDeclaredSpec.decl.include"
+		AgentsToolsPresetDeclaredSpec routineDeclTier routineDeclEffort "$( AgentsToolsSpawnRoutineKeys "$routinePresetFile" | sed -n 's/^executors: //p' )" "$callerName"
+	fi

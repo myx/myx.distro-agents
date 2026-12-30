@@ -105,11 +105,11 @@ case "$1" in
 		return $?
 	;;
 
-	## What the person at this console asked the team in the rig portal, as the rows the portal shows that person, and that the answer to one was read.
-	--manager-asked-list|--manager-asked-seen)
+	## What the person at this console asked the team, as the rows the rig portal shows that person, that the answer to one was read, and a new question, its text on stdin.
+	--manager-asked-list|--manager-asked-seen|--manager-asked-ask)
 		case "$1:$#" in
-			--manager-asked-list:1|--manager-asked-seen:2) ;;
-			--manager-asked-list:*) echo "$MDSC_CMD: ⛔ ERROR: $1: it takes no words" >&2 ; set +e ; return 1 ;;
+			--manager-asked-list:1|--manager-asked-seen:2|--manager-asked-ask:1) ;;
+			--manager-asked-list:*|--manager-asked-ask:*) echo "$MDSC_CMD: ⛔ ERROR: $1: it takes no words" >&2 ; set +e ; return 1 ;;
 			*) echo "$MDSC_CMD: ⛔ ERROR: $1: it takes the id of one ask" >&2 ; set +e ; return 1 ;;
 		esac
 		local managerAskedAccount="" managerAskedContact="" managerAskedRows=""
@@ -124,10 +124,40 @@ case "$1" in
 			printf 'seen\t%s\n' "$2"
 			return 0
 		fi
+		if [ "$1" = --manager-asked-ask ] ; then
+			[ -n "$managerAskedContact" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: no contact is named for the account $managerAskedAccount" >&2 ; set +e ; return 1 ; }
+			type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || return 1
+			AgentsToolsContactsRecord "$1" || { set +e ; return 1 ; }
+			AgentsToolsContactsRecordPersonRead "$contactsPersons/$managerAskedContact.md" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the contact $managerAskedContact cannot be read" >&2 ; set +e ; return 1 ; }
+			type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include" || return 1
+			type AgentsToolsRigAskWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskWrite.decl.include" || return 1
+			managerAskedRows="$( AgentsToolsRigAskWrite "$managerAskedContact" "$( AgentsToolsContactsTiersTierFor "" )" "" "$( < /dev/stdin )" 2>&1 )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: nothing was asked: $managerAskedRows" >&2 ; set +e ; return 1 ; }
+			printf 'asked\t%s\n' "$managerAskedContact"
+			return 0
+		fi
 		[ -n "$managerAskedContact" ] || { printf 'nobody\t%s\n' "$managerAskedAccount" ; return 0 ; }
 		type AgentsToolsRigAskRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskRows.decl.include" || return 1
 		managerAskedRows="$( AgentsToolsRigAskRows "$managerAskedContact" )" || { set +e ; return 1 ; }
 		[ -z "$managerAskedRows" ] || printf '%s\n' "$managerAskedRows"
+		return 0
+	;;
+
+	## [--count] | <request> yes|no | <request>: the requests that wait in the Hub of this host, for the person at this console, as AgentsRigPortalConsole.py asks its service. `--count` prints how many there are: none where no Hub runs, or for a person who does not decide on them.
+	--manager-request-list|--manager-request-answer|--manager-request-drop)
+		case "$#:$1:${@: -1}" in
+			1:--manager-request-list:*|2:--manager-request-list:--count|3:--manager-request-answer:yes|3:--manager-request-answer:no|2:--manager-request-drop:*) ;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is --manager-request-list [--count], --manager-request-answer <request> yes|no, or --manager-request-drop <request>" >&2 ; set +e ; return 1 ;;
+		esac
+		local managerRequestAccount="" managerRequestRows=""
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
+		managerRequestAccount="$( AgentsToolsConsoleAccount )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the system names no account" >&2 ; set +e ; return 1 ; }
+		if [ "${2:-}" = --count ] ; then
+			managerRequestRows="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalConsole.py" "$MMDAPP/.local/agents/rig-portal/state" "$managerRequestAccount" list 2> /dev/null )" || managerRequestRows=""
+			awk '/^row/ { rowCount++ ; } END { print rowCount + 0 ; }' <<< "$managerRequestRows"
+			return 0
+		fi
+		managerRequestRows="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalConsole.py" "$MMDAPP/.local/agents/rig-portal/state" "$managerRequestAccount" "${1#--manager-request-}" "${@:2}" 2>&1 )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: $managerRequestRows" >&2 ; set +e ; return 1 ; }
+		[ -z "$managerRequestRows" ] || printf '%s\n' "$managerRequestRows"
 		return 0
 	;;
 

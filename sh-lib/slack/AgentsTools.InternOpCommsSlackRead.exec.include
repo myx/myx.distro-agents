@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 case "$1" in
-
 	--intern-op-comms-slack-read)
 		local memberName
 		memberName="$2"
@@ -15,13 +13,13 @@ case "$1" in
 		AgentsToolsBareName "$memberName" "<team-member>" slack-read || { set +e ; return 1 ; }
 		case "$memberName" in
 			routine-*)
-			;;
+				;;
 			*)
 				type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$agentsLib/slack/AgentsTools.CommsSlack.decl.include"
 				AgentsToolsCommsSlackMemberPresent "$memberName" --slack-read || { set +e ; return 1 ; }
-			;;
+				;;
 		esac
 		. "$agentsLib/slack/AgentsTools.InternOpCommsSlackReadBody.exec.include"
 		return $?
-	;;
+		;;
 esac

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsEventTrackFeedPostFull(){ ## member, thread, lines, session id, all, workspace (optional)
+	local planLine planBody="" planInPost="" planOpen=""
+	[ -n "$3" ] || return 0
+	while IFS= read -r planLine ; do
+		if [ -n "$planOpen" ] ; then printf '%s\n' "$planLine" ; continue ; fi
+		case "$planLine" in
+			$'\001'*)
+				[ -z "$planInPost" ] || printf '%s\n' "$planBody" | AgentsToolsEventTrackFeedSend "$1" "$2" "${4:-}" "${6:-}"
+				planBody="" ; planInPost="yes"
+				[ "$planLine" != $'\001OPEN' ] || planOpen="yes"
+			;;
+			*) planBody="${planBody:+$planBody$'\n'}$planLine" ;;
+		esac
+	done < <( printf '%s\n' "$3" | ETF_ALL="${5:-0}" LC_ALL=C awk -f "$agentsEventTrackFeedLib/event-track/AgentsEventTrackFeedPlan.awk" )
+	return 0
+}
+
+AgentsToolsEventTrackFeedPost(){ AgentsToolsEventTrackFeedPostFull "$@"; }
+AgentsToolsEventTrackFeedPost "$@"

@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 agentsCommonOptions=" --team-member --session-id --spawn-id --select-workspace --tooling-origin "
-
 AgentsToolsCommonOptions(){
 	local teamActing teamAccount
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.ActingMember.decl.include"
@@ -13,14 +11,12 @@ AgentsToolsCommonOptions(){
 	case "$teamAccount" in ''|*[!A-Za-z0-9._-]*) return 0 ;; esac
 	printf 'user-%s' "$teamAccount"
 }
-
 AgentsToolsCommonOptionsCommonRun(){
 	local runFn="$1" runScript="$2" runOp="$3" runActing runMember="" runSession="" runSpawn="" runWs="" runOrigin="" runName runFirst runHere runRootSession runSelectTarget
 	local runGivenMember="" runGivenSession="" runGivenSpawn="" runGivenWs="" runGivenOrigin="" runRest=() runIsFirst=no agentsCommonPlaced=no runBrought="" runWsAbs="" runOriginAbs="" agentsCommonFronted=1 agentsCommonNeeds agentsCommonFirst
 	shift 3
 	[ $# -eq 0 ] || case "$agentsCommonOptions" in *" $1 "*) . "$agentsLib/common/AgentsTools.CommonOptionsCommonParse.exec.include" || return 1 ;; esac
 	runRest=( "$@" )
-
 	type AgentsCommonSyntax > /dev/null 2>&1 || . "$agentsLib/common/AgentsCommonSyntax.decl.include"
 	AgentsCommonSyntax "$runScript" "$runOp"
 	for runName in --team-member --session-id --spawn-id ; do
@@ -32,9 +28,7 @@ AgentsToolsCommonOptionsCommonRun(){
 		esac
 		[ -n "$runFirst" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: needs $runName: no $runHere -- nothing was done" >&2 ; return 1 ; }
 	done
-
 	[ -z "$runGivenMember$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] || . "$agentsLib/common/AgentsTools.CommonOptionsCommonGiven.exec.include" || return 1
-
 	if [ "$agentsCommonFirst" = yes ] ; then
 		runIsFirst=yes
 		runFirst="${runRest[0]:-}"
@@ -62,7 +56,6 @@ AgentsToolsCommonOptionsCommonRun(){
 			fi
 		fi
 	fi
-
 	[ -n "$runGivenMember$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] || [ "$agentsCommonPlaced" = yes ] || return 9
 	if [ -z "$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] ; then
 		"$runFn" "$runOp" ${runRest[@]+"${runRest[@]}"}

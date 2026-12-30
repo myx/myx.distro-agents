@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalHelpSearch.exec.include -- the command `help-search` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"query"} answers the frame `help-found` (AgentsRigPortalHelpSearch.awk), the tooling commands whose name or help holds every word of it.
+local helpText helpCommands
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+helpText="$( AgentsToolsRigPortalField arguments.query )"
+case "$helpText" in *$'\n'*) echo "the search is one line" >&2 ; return 1 ;; esac
+if [ -z "${helpText//[[:space:]]/}" ] || [ "${#helpText}" -lt 2 ] || [ "${#helpText}" -gt 200 ] ; then echo "the search takes 2 to 200 characters" >&2 ; return 1 ; fi
+## the source tooling reads names that may be unset
+set +u
+helpCommands="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerManual.include" --manager-command-list )" || return 2
+HELP_QUERY="$helpText" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHelpSearch.awk" <<< "$helpCommands"

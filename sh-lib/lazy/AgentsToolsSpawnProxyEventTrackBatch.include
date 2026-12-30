@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+## Lazy function body for the start path; loaded only when called.
+
+AgentsToolsSpawnProxyEventTrackBatchFull(){ ## thread, member, output file
+	local batchThread="$1" batchMember="$2" batchLog="$3" batchLineCount=0 batchRead batchNew batchLines
+	## The comms service thread posts a run's new log lines each minute (AgentsToolsSessionComms), so a run keeps a poller of its own only where MDAT_SPAWN_PROXY_OWN_ACTIVITY is set.
+	[ -n "${MDAT_SPAWN_PROXY_OWN_ACTIVITY:-}" ] || return 0
+	[ -n "$batchThread" ] || return 0
+	while : ; do
+		sleep 60
+		[ -f "$batchLog" ] || continue
+		## Only the lines after the last one seen go through awk, whose last line is the count of lines read, after \037.
+		batchRead="$( tail -n +"$(( batchLineCount + 1 ))" "$batchLog" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
+		batchNew="${batchRead##*$'\037'}"
+		case "$batchNew" in ''|*[!0-9]*) continue ;; esac
+		[ "$batchNew" -gt 0 ] || continue
+		batchLines="${batchRead%$'\037'*}"
+		batchLines="${batchLines%$'\n'}"
+		batchLineCount=$(( batchLineCount + batchNew ))
+		[ -n "$batchLines" ] || continue
+		printf '%s\n' "$batchLines" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$batchMember" "$batchThread" --kind activity --session-id "${MDAT_SPAWN_SESSION_ID:-}" --from-stdin > /dev/null
+	done
+}
+
+AgentsToolsSpawnProxyEventTrackBatch(){ AgentsToolsSpawnProxyEventTrackBatchFull "$@"; }
+AgentsToolsSpawnProxyEventTrackBatch "$@"

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+		type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
+		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		if ! AgentsToolsTeamDataGateOpen 2> /dev/null ; then
+			echo "⛔ ERROR: $MDSC_CMD: --text-group $styleGroup declares this text as not message group, and every such declaration is recorded in the team's audit store. This workspace keeps no team data (its mode is not team-rig), so the declaration cannot be recorded and NOTHING WAS SENT: send it from a team rig, or as the message group." >&2
+			return 1
+		fi
+		AgentsToolsAuditFolderInto auditRoot || :
+		if [ ! -d "$auditRoot" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD: --text-group $styleGroup declares this text as not message group, and every such declaration is recorded. The audit store is not present at the resolved location, so the record could not be written and NOTHING WAS SENT. A declaration that leaves no trace is the silent off switch this design refuses. Report this rather than dropping the flag." >&2
+			return 1
+		fi
+		declarationLog="$( AgentsToolsAuditPlace "declaration-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyle )-output-style.md" )"
+		if [ "$( cat "$( AgentsToolsAuditPlace "declaration-$( date -u +%Y%m%dT0000Z )-" )"*output-style.md 2> /dev/null | awk 'END { print NR ; }' )" -ge 1000 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD: THE DECLARATION QUEUE IS FULL at 1000 entries, so this declared send was refused and NOTHING WAS SENT. This is NOT a style refusal and the text passed the floor. magic-librarian drains the queue; until it does, a --text-group send cannot be recorded, and recording it is what makes the declaration real. An ordinary message-group send is unaffected." >&2
+			return 1
+		fi
+		[ -f "$declarationLog" ] || { type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include" ; AgentsToolsToolingTemplateFill "audit-item.declaration.document.format.md" vault/AgentsVaultAuditDocumentFill.awk >> "$declarationLog" ; }
+		printf '%s' "$styleText" | LC_ALL=C awk -v stampText="$( date -u +%Y-%m-%dT%H:%M:%SZ )" \
+			-v memberName="$styleMember" -v declaredGroup="$styleGroup" -v destText="$styleTarget" '
+			{ heldText = heldText sepText $0 ; sepText = " " ; }
+			END {
+				gsub( /\t/, " ", heldText ) ;
+				printf "%s\tdeclaration\t%s\t%s\t%s\t%s\n", stampText, memberName, declaredGroup, destText, heldText ;
+			}
+		' >> "$declarationLog" || {
+			echo "⛔ ERROR: $MDSC_CMD: the --text-group $styleGroup declaration could not be appended to the audit store, so NOTHING WAS SENT. A declaration that leaves no trace is the silent off switch this design refuses." >&2
+			return 1
+		}
+		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+		AgentsToolsTeamDataCommitPaths "output-style declaration, $styleMember" "$declarationLog"

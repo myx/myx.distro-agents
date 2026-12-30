@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
 AgentsToolsPendingPathsKeys(){
 	local keysMode="${1:-}" keysList="" keysMark="" keysRc=0 keysHead="stamp:- fields:status,session-id,item,address-to,collect"
 	shift
@@ -9,29 +8,23 @@ AgentsToolsPendingPathsKeys(){
 	type AgentsToolsPendingPathsKeysTail > /dev/null 2>&1 || . "$agentsLib/questions/AgentsTools.PendingPathsKeysTail.decl.include" || return $?
 	AgentsToolsPendingPathsKeysTail "$@"
 }
-
 AgentsToolsPendingPaths(){
 	. "$agentsLib/questions/AgentsTools.PendingPathsRest.decl.include" || return $?
 	AgentsToolsPendingPaths "$@"
 }
-
 AgentsToolsPendingPathsRecordPathInto(){
 	. "$agentsLib/questions/AgentsTools.PendingPathsRest.decl.include" || return $?
 	AgentsToolsPendingPathsRecordPathInto "$@"
 }
-
 AgentsToolsPendingPathsRecordRows(){
 	. "$agentsLib/questions/AgentsTools.PendingPathsRest.decl.include" || return $?
 	AgentsToolsPendingPathsRecordRows "$@"
 }
-
 AgentsToolsPendingPathsKeysMatch(){
 	. "$agentsLib/questions/AgentsTools.PendingPathsRest.decl.include" || return $?
 	AgentsToolsPendingPathsKeysMatch "$@"
 }
-
 AgentsToolsPendingPathsThreadOwn(){
 	. "$agentsLib/questions/AgentsTools.PendingPathsRest.decl.include" || return $?
 	AgentsToolsPendingPathsThreadOwn "$@"
 }
-

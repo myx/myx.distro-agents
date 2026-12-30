@@ -1,15 +1,3 @@
 #!/usr/bin/env bash
-
-##
-## AgentsTools.RunRouteAvailable.decl.include -- whether a run route is available.
-## Sourced, never run. Functions only.
-##
-
-## Whether a member is there to take a matter in a session: a live run of it there, by the one
-## rule a run is alive by, that is not the asking run itself. In a native session, which has no
-## founding record here, the asking run's initiator is that session itself: only its client can
-## tell whether it lives, so it is taken as there.
-AgentsToolsRunRouteAvailable(){
-	type AgentsToolsRunRouteAvailableFull > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRouteAvailableLazy.decl.include"
-	AgentsToolsRunRouteAvailableFull "$@"
-}
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+AgentsToolsRunRouteAvailable(){ . "$agentsLib/lazy/AgentsToolsRunRouteAvailable.include"; }

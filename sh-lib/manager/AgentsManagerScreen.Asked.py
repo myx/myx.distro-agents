@@ -1,5 +1,5 @@
 ##
-## AgentsManagerScreen.Asked.py -- the folder What I Asked of Activity: what the person at this console asked the team in the rig portal, and what came of it.
+## AgentsManagerScreen.Asked.py -- the folder What I Asked of Activity: what the person at this console asked the team, here or in the rig portal, what came of it, and a new question.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself.
 ##
@@ -91,6 +91,50 @@ ACTION_REFUSALS["asked-seen"] = lambda state, row: "it has no answer yet" if row
 ACTION_ANSWERS["asked-seen"] = lambda text, about, width: ("the mark", [], "marked as read")
 
 
+## `n`: the form of a new question. What is typed goes on the standard input of the operation, and it stays for the next form until the question was left with the team.
+DIALOGS["asked-ask"] = {"title": "Ask the team", "feeds": "askedask", "first": "words",
+                        "controls": ({"name": "about", "kind": "text"},
+                                     {"name": "words", "kind": "area", "label": "Your question", "required": "nothing is asked: no words are typed"}),
+                        "buttons": (("ok", "Ask"), ("cancel", "Cancel"))}
+
+
+def askedForm(state, row):
+    if any(askedRow["kind"] == "nobody" for askedRow in listedRows(state, pluginPath("activity", "asked")) or ()):
+        return "nothing can be asked: no contact is named for this account"
+    openDialog(state, "asked-ask", {"about": {"lines": ["The question is from you, as the contact named for your account. The answer comes in What I Asked, here and in the Hub."]},
+                                    "words": {"value": state.rows.get("asked:words", "")}}, {"viewKey": viewKeyOf(state)})
+    return ""
+
+
+def submitAsked(state, dialog, button):
+    state.rows["asked:words"] = dialogValue(dialog, "words").rstrip("\n")
+    askCall(state, "asked-ask", "", callWords("asked-ask", ""), state.rows["asked:words"] + "\n", {"viewKey": dialog["about"]["viewKey"], "kept": state.rows})
+    return None
+
+
+def askedAnswered(text, about, width):
+    if text.startswith("asked\t"):
+        about["kept"].pop("asked:words", None)
+    return ("the question", [], "asked: the team answers in What I Asked")
+
+
+CALLS["asked-ask"] = ["--manager-asked-ask"]
+ACTION_HANDLERS["asked-ask"] = askedForm
+ACTION_ANSWERS["asked-ask"] = askedAnswered
+DIALOG_HANDLERS["asked-ask"] = submitAsked
+
+
+## The answers that this person has not read, for the box of what needs attention.
+def askedNeeds(state):
+    if not stuckShown(state, None):
+        return False
+    askedRows = state.rows.get(pluginLevel("activity", "asked"))
+    if askedRows is None:
+        return None
+    needRows = [held for held in askedRows if held.get("asked") and askedUnread(held["asked"])]
+    return [{"id": "answers", "label": "Answers Not Read", "count": len(needRows), "rows": needRows, "place": "@activity/asked", "leaf": needRows[0]["id"] if needRows else None}]
+
+
 ## ---- the plugin: `What I Asked` ----
 
 registerPlugin({
@@ -99,8 +143,11 @@ registerPlugin({
     "rows": {"@activity": (("asked", "What I Asked", "asked-folder", True, "stuckShown"),)},
     "summaries": {"@activity/asked": {"lines": "askedSummary"}},
     "focus": {"@activity/asked": "askedFocus"},
-    "reads": {"list:@activity/asked": {"operation": ["--manager-asked-list"], "rows": "asked"}},
+    "reads": {"list:@activity/asked": {"operation": ["--manager-asked-list"], "rows": "asked", "beside": "list:@dashboard", "shown": "stuckShown"}},
+    "integrates": {"dashboard": {"needs": ({"ids": ("answers",), "from": "askedNeeds"},)}},
     "commands": (
+        {"name": "askedask", "keys": ("n",), "menu": ("view", 3), "label": "~N~ew question", "status": "Ask", "window": "list", "views": ("@activity/asked",),
+         "for": "the team", "does": ("action", "asked-ask"), "calls": ("asked-ask",)},
         {"name": "askedseen", "keys": ("v",), "menu": ("view", 3), "label": "~M~ark as read", "status": "Read", "window": "list", "views": ("@activity/asked",),
          "for": "a new answer", "on": ("@activity/asked:asked",), "does": ("action", "asked-seen"), "calls": ("asked-seen",)},
     ),

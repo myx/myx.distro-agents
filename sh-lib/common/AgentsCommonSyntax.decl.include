@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-
 AgentsCommonSyntax(){
 	local needsHelp="$agentsLib/help/Help.DistroAgentsTools.help.md"
 	local needsIndex="${MMDAPP:-}/.local/agents/common-options/index" needsStamp="" needsSaid="" needsTemp="" needsRow

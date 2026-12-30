@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+					while IFS= read -r writeLine || [ -n "$writeLine" ] ; do
+						case "$writeLine" in "seq: "*) writeBlockSeq="${writeLine#seq: }" ; break ;; esac
+					done < "${MMDAPP:-}/.local/agents/sessions/$writeSession/control/state" 2> /dev/null
+					type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+					[ -z "$writeBlockSeq" ] || { type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionLiveBlockText.decl.include" ; AgentsToolsSessionLiveBlockWrite "$writeSession" "$writeBlockSeq" ; } || :

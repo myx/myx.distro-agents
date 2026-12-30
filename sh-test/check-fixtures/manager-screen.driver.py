@@ -218,7 +218,7 @@ class TextSurface:
 ##   mode <name>                   the left window is in that mode of its VIEW_MODES, as if its key had been pressed
 ##                                 earlier in the run of the screen
 ##   plaintext <tag> <text>        that text as such a terminal is given it, as `<tag>=<text>`
-## What `get` says of the reads, the failed ones and the forced ones leaves out the read that decides whether Team Data stands in the list (TEAM_DATA_HERE) and the count of the foreign projects that wait:
+## What `get` says of the reads, the failed ones and the forced ones leaves out the read that decides whether Team Data stands in the list (TEAM_DATA_HERE) and the counts of the foreign projects and of the requests that wait:
 ## each is made at every start and at every refresh whatever a test is about, as the list of the locations is, and no test is about it but its own.
 def scriptRun(module):
     state = module.ManagerState("")
@@ -249,7 +249,7 @@ def scriptRun(module):
                     state.reading = dict((kind, key) for kind, key in state.reading.items() if kind != own)
 
     def testedReads(readKeys):
-        return ",".join(sorted(key for key in readKeys if key != "count:projects" and not key.endswith("/" + module.TEAM_DATA_HERE)))
+        return ",".join(sorted(key for key in readKeys if key not in ("count:projects", "count:requests") and not key.endswith("/" + module.TEAM_DATA_HERE)))
 
     def setRows(level, rows):
         state.rows[level] = rows

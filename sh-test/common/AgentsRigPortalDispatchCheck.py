@@ -109,7 +109,7 @@ cutItem = json.loads(subprocess.run(["awk", "-v", "textLimit=14", "-f", os.path.
 check("a long text is cut at a line, nothing after the cut, and it says so", (cutItem["text"], cutItem["more"]), ("a" * 9 + "\n---\n", True))
 
 def answerLine():
-    return "Answer: with --answer-inbox-inquiry. The person reads the answer in the Hub.\n\nTheir words:\n\n"
+    return "Answer: with --answer-inbox-inquiry. The person reads the answer in the Hub or in the console.\n\nTheir words:\n\n"
 
 
 WORK_TEXT = "Light the \"hall\" $(id) `id`\n---\nand the office, 100% \\n"
