@@ -2,12 +2,14 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpPart.exec.include -- the operations `--part-list` and `--part-call <part> <call> [--from-stdin]`: the parts of projects for who is at this console, as the frames the Hub gets. `--from-stdin` takes the values, one JSON object.
+## `--part-gather inbox|dashboard|directory` gives the same parts, each with what it brings to that place (AgentsRigPortalPartGather.py).
 ## Who that is says AgentsTools.PartsCaller.decl.include. A write goes under that name.
 ## A refused call prints nothing on stdout, and its error line names each field that was refused.
 ## For one who only reads, a part reads as for an owner. Sourced from an arm of DistroAgentsTools.fn.sh.
 local consoleContact="" consoleName="" consoleTier="" consoleWhy="" consoleValues="{}" consoleAnswer consoleRc=0 toolInput
 case "$1:$#:${4:-}" in
 	--part-list:1:|--part-call:3:) ;;
+	--part-gather:*) case "$#:${2:-}" in 2:inbox|2:dashboard|2:directory) ;; *) echo "⛔ ERROR: $MDSC_CMD $1: syntax is inbox|dashboard|directory" >&2 ; set +e ; return 1 ;; esac ;;
 	--part-call:4:--from-stdin)
 		consoleValues="$( < /dev/stdin )"
 		## 3 is a whole object without the field that is asked for. Text after the object would be read as fields of the frame
@@ -32,6 +34,10 @@ fi
 printf -v toolInput '{"person":{"account":"%s","name":"%s","tier":"%s"%s},"role":"","keywordRole":"","arguments":{"part":"%s","call":"%s","values":%s}}' "${consoleContact:-tier:tier-owner}" "$consoleName" "$consoleTier" "$consoleWhy" "${2:-}" "${3:-}" "$consoleValues"
 case "$1" in
 	--part-list) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.exec.include" || consoleRc=$? ;;
+	--part-gather)
+		consoleAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.exec.include" )" \
+			&& python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartGather.py" "$2" <<< "$toolInput"$'\n'"$consoleAnswer" || consoleRc=$?
+	;;
 	*)
 		## a refused call has the object of its reasons on stdout, which is for the service alone
 		consoleAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartCall.exec.include" )" || consoleRc=$?

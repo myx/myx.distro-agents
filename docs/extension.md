@@ -35,6 +35,6 @@ A tool of a project appears in the Manager Console and in the Hub after one line
 
 "Tools of a project" in the documentation of `myx.distro-.local` (`docs/project-tools.md`) explains the two files of that folder.
 
-`--part-list` prints the tools you may open, and `--part-call <part> <call>` makes one call.
+`--part-list` prints the tools you may open, and `--part-call <part> <call>` makes one call. `--part-gather inbox|dashboard|directory` asks every tool what it brings to that place.
 
 A project that is not trusted waits for the owner. `DistroAgentsContacts.fn.sh --access-projects` lists what waits, `--access-project-read` shows what it declares, and `--access-project-approve <project> <digest>` approves exactly that state.

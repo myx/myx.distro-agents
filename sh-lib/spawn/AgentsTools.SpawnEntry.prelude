@@ -179,7 +179,7 @@ AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){
 	if [ -z "$settleName" ] ; then
 		settleBy="SPAWN_SETTINGS_WORKSPACE in the $1 scope"
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
-		settleName="$( AgentsToolsConfigOption "$1" --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
+		settleName="$( AgentsToolsConfigOptionSelect "$1" --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
 	fi
 	if [ -z "$settleName" ] ; then
 		settlePath="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || {
@@ -203,7 +203,24 @@ AgentsToolsConfigOption(){
 			return $?
 			;;
 		--select|--select-default)
-			if [ "$2" = "magic-team" ] ; then
+			AgentsToolsConfigOptionSelect "${@:2}"
+			return $?
+			;;
+	esac
+	. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	return $?
+}
+
+AgentsToolsConfigOptionSelect(){
+	set -- --agents-config-option "$@"
+	if [ "$2" = "magic-team" ] ; then
+		AgentsToolsConfigOptionSelectMagic "${@:2}"
+		return $?
+	fi
+	AgentsToolsConfigOptionSelectTail "$@"
+}
+AgentsToolsConfigOptionSelectMagic(){
+	set -- --agents-config-option "$@"
 				if [ "${4:-}" = "REFLECT_MODELS" ] ; then
 					local defaultOut=""
 					defaultOut="$( set -- --agents-config-option magic-team "$3" REFLECT_MODELS ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )" || :
@@ -231,12 +248,12 @@ AgentsToolsConfigOption(){
 						;;
 					*) set +e ; return 1 ;;
 				esac
-			fi
+	AgentsToolsConfigOptionSelectTail "$@"
+}
+AgentsToolsConfigOptionSelectTail(){
 			type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 			AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$2" "${4:-}" || { set +e ; return 1 ; }
 			local MMDAPP="${agentsConfigOptionElsewhere:-${MMDAPP:-}}"
-			;;
-	esac
 	. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
 	return $?
 }
@@ -1091,7 +1108,7 @@ AgentsToolsIncomingSync(){
 AgentsToolsIncomingSyncBounded(){
 	local syncMember="${1:-}" syncScope="${2:-all}" syncBound syncPid syncTurns=0 syncRc=0 syncMonitor
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
-	syncBound="$( AgentsToolsConfigOption magic-team --select-default SPAWN_INCOMING_SYNC_SECONDS 20 2> /dev/null )" || :
+	syncBound="$( AgentsToolsConfigOptionSelectMagic magic-team --select-default SPAWN_INCOMING_SYNC_SECONDS 20 2> /dev/null )" || :
 	case "$syncBound" in ''|*[!0-9]*) syncBound=20 ;; esac
 	if [ "$syncBound" = "0" ] ; then
 		AgentsToolsIncomingSync "$syncMember" "$syncScope"
@@ -1128,9 +1145,9 @@ AgentsToolsCollectConfigured(){
 	case "$confKind" in
 		mail)
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
-			confA="$( AgentsToolsConfigOption "$confMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || :
-			confB="$( AgentsToolsConfigOption "$confMember" --select EMAIL_USER 2> /dev/null )" || :
-			confC="$( AgentsToolsConfigOption "$confMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || :
+			confA="$( AgentsToolsConfigOptionSelect "$confMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || :
+			confB="$( AgentsToolsConfigOptionSelect "$confMember" --select EMAIL_USER 2> /dev/null )" || :
+			confC="$( AgentsToolsConfigOptionSelect "$confMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || :
 			[ -n "$confA" ] && [ -n "$confB" ] && [ -n "$confC" ] || return 4
 			;;
 		trello)
@@ -1392,7 +1409,7 @@ fi
 if ! type AgentsToolsEventTrackThreadIs > /dev/null 2>&1 ; then
 	AgentsToolsEventTrackChannel(){
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
-		AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null || :
+		AgentsToolsConfigOptionSelectMagic magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null || :
 	}
 	AgentsToolsEventTrackThreadIs(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadIs.include" ; }
 fi
@@ -1948,7 +1965,7 @@ if [ -z "$securityTier" ] && [ -n "$routineFilePath" ] && [ -f "$routineFilePath
 fi
 if [ -z "$securityTier" ] ; then
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
-	securityTier="$( AgentsToolsConfigOption magic-team --select-default SECURITY_TIER_DEFAULT system 2> /dev/null )" || :
+	securityTier="$( AgentsToolsConfigOptionSelectMagic magic-team --select-default SECURITY_TIER_DEFAULT system 2> /dev/null )" || :
 	case "$securityTier" in
 		private|system|shared|public) ;;
 		*) securityTier="system" ;;

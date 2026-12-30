@@ -342,7 +342,8 @@ turn
 get closed
 show u
 RIGSCRIPT
-	printf '%s\n' "$rigOut"
+	## keyWait says only whether a read was under way at that moment
+	printf '%s\n' "$rigOut" | grep -v '^[a-z]*[.]keyWait='
 }
 rigDrawnEight="$( rigWideDrawn five.rows )"
 rigDrawnEleven="$( rigWideDrawn wide.rows )"

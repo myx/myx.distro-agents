@@ -4,7 +4,7 @@
 ##   state   hub: the Hub does it. missing: it does not yet. terminal: it has no sense in a browser
 ##   text    for hub the lists of rig-portal-lists.list and the commands of rig-portal-commands.list that do it, for terminal the reason
 ## A row that turns from missing to hub lowers the limit in the same change. The limit never goes up.
-limit	missing	131
+limit	missing	123
 act	--agents-config-option	missing
 act	--manager-access-project-approve	hub	project-approve
 act	--manager-access-project-drop	hub	project-drop
@@ -13,6 +13,7 @@ act	--manager-asked-ask give	hub	dispatch-ask
 act	--manager-asked-ask order	hub	dispatch-ask
 act	--manager-asked-ask withdraw	hub	dispatch-ask
 act	--manager-asked-seen	hub	ask-seen
+act	--manager-build-start	hub	build-start
 act	--manager-config-set	missing
 act	--manager-contact-add	hub	person-save
 act	--manager-contact-admit	hub	person-suspend
@@ -21,6 +22,7 @@ act	--manager-contact-keyword	hub	person-keyword
 act	--manager-contact-save	hub	person-save
 act	--manager-contact-suspend	hub	person-suspend
 act	--manager-contact-tier	hub	person-save
+act	--manager-deploy-start	hub	deploy-start
 act	--manager-feature-ask	missing
 act	--manager-feature-preset	missing
 act	--manager-feature-stt-test	missing
@@ -95,8 +97,10 @@ command	subsystem	missing
 command	tokenschart	missing
 command	tokensmode	missing
 command	tokensstack	missing
+command	toolentry	hub	part-call
 command	toolform	hub	part-call
 command	tooloffers	hub	part-call
+command	toolpanels	hub	parts-read part-call
 command	unstarted	missing
 command	workspacecommand	missing
 command	workspacelink	missing
@@ -117,7 +121,7 @@ level	magic-team/team/*/sessions/*	hub	try-manage
 level	magic-team/team/*/settings	missing
 level	magic-team/teamdata/operations	missing
 level	magic-team/tools/*	hub	parts-read
-level	manuals	missing
+level	manuals	hub	manual-list
 level	settings/*	missing
 read	--agents-config-option	missing
 read	--epic-list	missing
@@ -142,7 +146,7 @@ read	--manager-dashboard-read	missing
 read	--manager-dashboard-read machine disk	missing
 read	--manager-dashboard-read team-data	missing
 read	--manager-dashboard-read team-data team-data-git loop	missing
-read	--manager-deploy-target-list	missing
+read	--manager-deploy-target-list	hub	deploy-list deploy-read
 read	--manager-feature-list	missing
 read	--manager-feature-models	missing
 read	--manager-feature-part	missing
@@ -150,11 +154,12 @@ read	--manager-grants-read contact	missing
 read	--manager-grants-read session	missing
 read	--manager-grants-read workspace	missing
 read	--manager-harness-read	missing
-read	--manager-help-read	missing
+read	--manager-deploy-project-read	hub	deploy-read
+read	--manager-help-read	hub	help-read
 read	--manager-keys-list	missing
 read	--manager-keys-read	missing
-read	--manager-manual-read maintainer	missing
-read	--manager-manual-read user	missing
+read	--manager-manual-read maintainer	hub	manual-list manual-read
+read	--manager-manual-read user	hub	manual-list manual-read
 read	--manager-outside-read	hub	outside-read
 read	--manager-outside-search	hub	outside-search
 read	--manager-search documents	hub	knowledge-search
@@ -162,9 +167,9 @@ read	--manager-search help	hub	help-search
 read	--manager-search names	hub	people sessions
 read	--manager-search talk	hub	talk-search
 read	--manager-pending-reply-read	hub	question-read
-read	--manager-place-command-list	missing
-read	--manager-place-list	missing
-read	--manager-place-read	missing
+read	--manager-place-command-list	hub	place-read
+read	--manager-place-list	hub	place-list
+read	--manager-place-read	hub	place-read
 read	--manager-preset-list	missing
 read	--manager-preset-tiers	missing
 read	--manager-product-list	missing
@@ -215,6 +220,9 @@ read	--manager-wizard-read git-settings	missing
 read	--manager-workspace-read	missing
 read	--member-help	missing
 read	--part-call	hub	part-call
+read	--part-gather dashboard	hub	parts-read part-call
+read	--part-gather directory	hub	parts-read part-call
+read	--part-gather inbox	hub	parts-read part-call
 read	--part-list	hub	parts-read
 read	--planning-read	missing
 read	--read-pending-reply magic-coordinator	hub	questions

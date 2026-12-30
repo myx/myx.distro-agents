@@ -195,6 +195,9 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-product-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list
+📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-project-read <project>
+📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-start <project> files|steps|full <plan>
+📘 syntax: DistroAgentsTools.fn.sh --manager-build-start ingest|index|distro
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-read <place>
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-command-list <place>
@@ -4324,8 +4327,72 @@
 			ssh deploy targets the workspace's projects declare, as
 			`ListSshTargets --all-targets` names them, in its order:
 			one row a target, TAB-separated on stdout,
-			`deploy-target <project> <target> <ssh options>`. It reads,
-			and writes nothing. Exit 1, nothing printed, for an argument.
+			`deploy-target <project> <target> <ssh options>`; then
+			`deploy-last <project> <way> <state> <moment> <by>`, the last
+			deploy of each project that `--manager-deploy-start` started
+			here. `<moment>` is in epoch seconds: when it ended, else
+			when it began, else when it was asked for. No host is asked.
+			Exit 1, nothing printed, for an argument.
+		--manager-deploy-project-read <project>
+			One of the console's own operations (see Notes). Gives what a
+			deploy of one project stands on, the project by its full name
+			as `--manager-project-list` gives it. TAB-separated rows on
+			stdout, the first one `deploy-project <project>`, then:
+			`deploy-host <target>` for each host the project names;
+			`deploy-key <target> found|missing <key file or ssh home>`
+			for each host, from the ssh home its settings name;
+			`deploy-folder <folder> <place on the host> <declared by>`;
+			`deploy-step <script> <declared by>`, in the order in which
+			the steps run;
+			`deploy-setting <name> <what is done to it> <declared by>`,
+			never its value, since some values are secret;
+			`deploy-require <name>` for each thing the project requires,
+			without the project itself;
+			`deploy-script sync|exec|full <epoch seconds>`, when a script
+			of that kind was last made for the project in this workspace;
+			`deploy-run <task> <way> <state> <moment> <by>` for each of
+			the last ten deploys started here, the newest first, its
+			fields as `--manager-deploy-target-list` gives them;
+			`deploy-plan <digest>`, where the project names a host: it
+			stands for all rows but those of the scripts and the deploys.
+			Then `deploy-compare changed|same|none`: whether the plan
+			or a source file differs from the last deploy started here;
+			`none` says no deploy was started from here. After
+			`changed`, `deploy-change added|removed <kind> <what>` names
+			each plan row that differs, and
+			`deploy-file changed|added|removed <path>` names each source
+			file that differs.
+			No host is asked. Exit 1, nothing printed, for a name that is
+			no project and for a wrong count of words.
+		--manager-deploy-start <project> files|steps|full <plan>
+			One of the console's own operations (see Notes). Deploys one
+			project to every host it names: its files, its install steps,
+			or both. `<plan>` is the digest `--manager-deploy-project-read`
+			gave, and the start is refused where the project stands
+			otherwise by now. The deploy is a task on the line `deploy`,
+			which this makes where it is missing, so one deploy follows
+			another, and goes on when the console ends. On stdout
+			`deploy-task <task>`, TAB-separated, to follow with
+			`--manager-task-read`. The task fails where one host failed.
+			Exit 1, and nothing is started, for a name that is no
+			project, for one that names no host, for a host whose ssh
+			key is not found, and for another plan.
+
+		--manager-build-start ingest|index|distro
+			One of the console's own operations (see Notes). Starts one
+			step that takes a change of the source further: `ingest`
+			takes in what changed, `index` makes the index of the source
+			anew, and `distro` builds everything, which writes the
+			folders `distro` and `export` of the workspace anew. It is a
+			task on the line `build`, which this makes where it is
+			missing, and goes on when the console ends. On stdout
+			`build-task <task>`, TAB-separated, to follow with
+			`--manager-task-read`. A build goes on after a builder that
+			failed. The task of `index` and of `distro` then fails, and
+			ends with each problem that stands, by its project and file.
+			Exit 1, and nothing is started, for another word, and while
+			a deploy runs or waits. `--manager-deploy-start` is refused
+			in the same way while a build does.
 
 		--manager-place-list
 			One of the console's own operations (see Notes). Lists the
@@ -6088,11 +6155,16 @@
 
 		--part-list
 		--part-call <part> <call> [--from-stdin]
+		--part-gather inbox|dashboard|directory
 			The parts that projects declare with `Declares: magic-team:part:<id>:<folder>`,
 			for who is at this console. `--part-list` prints the parts this person may open,
 			each with its calls and their fields. `--part-call` makes one call of a part and
 			prints its answer, a list of blocks; `--from-stdin` takes the values of its fields,
 			one JSON object. Both print what the Hub gets, one line of JSON.
+			`--part-gather` prints the parts of `--part-list`, each that brings something to the
+			place named with its `answer`: what waits, the panels, or what it knows. The parts
+			are asked side by side. One that refuses or fails has `fault` with the reason in
+			place of `answer`, and the others stand.
 			The person is the one contact with the keyword `login:<account>`, `<account>` being
 			the login account of this console, and a write goes under that name. A rig client’s
 			call is that of its contact. Where no contact, or more than one, is named, and for

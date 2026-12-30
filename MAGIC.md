@@ -36,6 +36,8 @@ Maintainer notes for this package: what matters when you change the code, and th
 23. Knowledge and contacts
 24. Supervision
 25. Apply gate
+26. Modes outside a team rig
+27. The service of the Hub
 
 ## 1. Dispatcher and code layout
 
@@ -244,6 +246,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 - `console-rig-clients-products`: The Team-Rig Clients root, after Contacts, lists the rig clients of the Contacts store from `--manager-team-data-rig-clients`: id, contact, workspace label, state (`revoked` for a revoked one), key fingerprint, and the contact’s tier and scope tiers; a selected client shows its record whole. The Products root lists the products from `--manager-team-data-products`: name, id, summary, the access of the contacts that hold a tier for it, the projects that name it, and its Confluence and Jira keys. A product is listed where a record holds it, where a project names it (`Declares: magic-team:product:<id>`) or where a contact holds a tier for it (`--scope-tier <id>=<tier>`), and one no record holds reads not recorded; the page also says how many projects name no product. The reads only read: no file of the team data is made, and the kept index of the rig clients is not. Each page says in one sentence where none is recorded (`AgentsManagerTeamDataRigClientsCheck`, `AgentsManagerScreenRigClientsLiveCheck`). The cards of Confluence are a source of the product map (`product-cards`).
 - `console-tools-parts`: The Tools root, after Products, holds a row for each part that a project of the workspace brings (`Declares: magic-team:part:<id>:<folder>`), read by `--part-list`, and inside it a row for each call the part describes. The left window draws the blocks a call answers, read by `--part-call`; a block written wrong says so in its place. Enter on a call that writes or takes values opens a dialog of its fields, and `o` lists the forms and menu entries of the answer shown. A plan is read and shown before its call can run, and the values go as one JSON object on the standard input. A write needs the contact of the account at the console, the one that holds the keyword `login:<account>`; without one the parts only read. Below its calls stands a row for each place the part declares: `inbox`, `dashboard` and `directory`, each with the answer of its call. What waits and what it knows come as `entries` and `nodes`, and are drawn as a table whose rows open by the call they name. No line of the screen names a part (`AgentsManagerScreenToolsLiveCheck`).
+- `console-tool-places`: `--part-gather <place>` asks every part that names a call for that place, side by side, and gives each its `answer` or its `fault`. `AgentsManagerScreen.ToolPlaces.py` draws the three answers as folders `From Tools` in Pending Questions, on the Dashboard and in Contacts, and `toolKnownLines` puts what leads to a contact or a product on its page. Each read runs a program of every tool, so its period is five minutes, and it is due only while something that shows it is shown. An entry with no `id` or no `name` costs itself alone: the rest of its tool stands, and the tool says that an entry is written wrong (`AgentsManagerScreenToolPlacesLiveCheck`).
 - `product-cards`: The setting `MDAT_PRODUCT_CARDS_CQL` is the Confluence search that finds the product cards. `--product-cards-refresh` runs it ONCE through `DistroAgentsAtlassian.fn.sh`, in the workspace whose Atlassian identity can read the space, and keeps one row a page (id from the title, title, page id, modified, url) in `.local/agents/products-cards.tsv`. `--product-cards` reads that cache and calls no network. `--product-card-read <product id>` reads one card whole, once, through `DistroAgentsAtlassian.fn.sh`. It checks the page against the contract `confluence-item.product-card` first (`AgentsPageContractCheck.awk`, the sections table of `contracts/confluence-item.product-card.contract.format.md`, `AgentsProductCardContractCheck`), and prints a row for each body row of each table the contract names as data: `CARD-REPOSITORY:` and `CARD-ASK:`. `--intern-doc-validate confluence-item.product-card` checks a page before it is saved. With `--projects`, a row `CARD-PROJECT:` names each source project of the workspace whose last name segment is a repository of the card, or `-` for none (`AgentsProductCardReadCheck`). `--product-card-declares` reads each card of the cache once and prints a row `PROPOSAL-DECLARE: <project> <product id> <repository>` for each source project that a card lists by repository and that does not declare that product. It writes nothing, since the line belongs in a `project.inf` (`AgentsProductCardDeclaresCheck`). The Products page and the product map read the cache (`AgentsProductCardsCheck`).
 - `product-map`: `--product-map` prints the map built for the call from the product records, the persons, the projects of the workspace and the cache of cards: the `product` rows of the Products page, `projprod <project> <product>` and `prodcontact <product> <contact> <tier>`. The Products page is one reading of it (`AgentsContactsProductMap.awk`, `AgentsToolsContactsProductMap`). `--product-backfill [--apply]` proposes, and the human-owner records, the products that a project, a contact or a card names and no record holds, with their name and nothing more (`AgentsProductBackfillCheck`).
 - `contact-holders`: `--contact-holders <tier> [--item <file>] [<scope word>...]` prints each contact whose tier for the team, or for a project, product, service or namespace word, is at least the tier. Any number of contacts hold at any scope. The one rule, the same as the tier reader: a contact stands, for a scope word, at its own entry for that word, even where that is lower than its team tier, else at its team tier, else at tier-contact as a member of an organisation with no tier of its own. `AgentsToolsContactsProductItemScopes` gives an item’s scope words (its projects, the products they declare and the old `projects:` and `products:` lines), and the decision gate reads them (`AgentsContactsHoldersCheck`, `AgentsItemScopesCheck`).
@@ -1002,3 +1005,70 @@ Maintainer notes for this package: what matters when you change the code, and th
 - The Hub is served by `DistroAgentsTools.fn.sh --intern-rig-portal` (`AgentsRigPortalStartCheck`), which keeps its state in `.local/agents/rig-portal`. Its model list `notices` holds what is true of the whole rig, one id a row, and goes to every confirmed person: `team-disabled` stands while `mdci-daemon-disabled.flag` does. A new notice is one row of `AgentsRigPortalModel.sh` and one word of the page (`AgentsRigPortalModelCheck`). It is described for the owner of a host in `docs/rig-carriers.md`.
 - A console of the host asks the running service of the Hub over the socket `console.sock` in its state folder, and never touches the files there: the service keeps them in memory and would write over a second writer. The console sends the login account, and `AgentsRigPortalConsolePerson.sh` says who that is and what tier, so the rights stand in one place. Only the account of the service opens the socket (`AgentsRigPortalCheck`, section 14).
 - A tier is written by the human-owner, or by a contact that owns the scope: any number of contacts, each inside its own. The contact is the one the call’s rig-client session names after the key proof (`AgentsToolsContactsTiersActorOwns`), read from the record the rig wrote and never from a name or label the caller supplies. It owns a scope where it holds tier-owner there by the one rule of holds: its own entry for the scope decides, else its team tier (`AgentsContactsHolders.awk`, `AgentsContactsScopeOwnersCheck`, `AgentsContactsHoldersCheck`). A retired tier word (`ingest`, `basic`, `partner`, `recorded`) is refused. A confirmation holds for one session only.
+
+## The service of the Hub
+
+Audience: whoever adds a list or a command to the Hub, or changes who sees what. The page is `web.magic-hub` of `setup.machine-mdci`, and the rules of its design stand in the `MAGIC.md` of that package.
+
+**The parts, all in `sh-lib/rig`**
+
+- `AgentsRigPortalService.py` carries the frames: the sockets, the long poll, the sign-in and the console socket.
+- `AgentsRigPortalApi.py` decides who may ask what, keeps the windows and their roles, and writes the store of requests. Its header is the contract of the frames.
+- `AgentsRigPortalModel.sh` gives what the rig holds now, and `AgentsRigPortalTool.sh` carries out one command. Both are programs run once for a call.
+- `rig-portal-lists.list`, `rig-portal-commands.list` and `rig-portal-features.list` declare the lists, the commands and the features. The header of each explains its fields. A command with no row is refused, and one of the kind `later` is not built.
+
+**How a command is added**
+
+- a row in `rig-portal-commands.list`, with its lowest tier, whose tier counts, and its feature.
+- its line in the header and in the dispatch of `AgentsRigPortalTool.sh`.
+- one `AgentsRigPortal<Name>.exec.include` for the work, and an awk program for its frame, on `AgentsRigJsonEmit.awk`.
+- a check `AgentsRigPortal<Name>Check` on a made-up workspace, with a person who may and one who may not.
+- the same act in the Manager Console. `AgentsHubConsoleParityCheck` compares the two, and its list `hub-console-parity.list` names what the Hub still lacks. Its limit only goes down.
+
+**Who sees what**
+
+- Three things decide in this order: the tier of the person for the role they act in, the feature, and the products the person stands in. The filter runs in the service, before anything is sent.
+- In the role of a product no list or command from tier-admin up is there, unless it concerns that product.
+- A keyword gives or hides a feature, for a person or for a role. The answer of `person-access` names each way an entry came.
+- An act on an admin waits until more than half of the admins and owners agree, or one owner does. The tool decides that, not the page.
+- A window in which an admin looks as another person sends no command of the kind `own`.
+- Every write goes through the tool, which logs it under the name of the person.
+
+**One writer**
+
+- The service keeps the requests in memory and is the only writer of its store. A console asks it over `console.sock`, and only for a command in `CONSOLE_COMMANDS`.
+- The console sends its login account. `AgentsRigPortalConsolePerson.sh` says who that is, by the keyword `login:<account>` of one contact.
+
+**What a call costs**
+
+- A refusal is exit 1, with its reason as the last line on the error output. Any other exit is a fault, which the person is told of without its text.
+- An include that calls the source tooling runs after `set +u`.
+- What is stuck costs seconds on a rig with a long history. Such a read is asked for rarely, and never on every change.
+- The service runs the code it started with. After a change it is started again.
+
+**What a search and a list may find**
+
+- Documents: `tier-owner` and `tier-admin` find in every document, the board and the vault. Anyone else finds in `README.md` and `docs/` of the projects of their products, and never in a `MAGIC.md`.
+- Talk: `talk-search` is for `tier-owner` alone. It looks in the sessions the rig lists, not in closed ones, and gives the newest 30 finds.
+- A question in plain words is looked up by its words without the common ones. A section answers when it holds at least half of them. No text is composed.
+- `question-words` asks the local model for at most eight words to search by. The model gets the question alone and writes no answer.
+- Jira and Confluence are read by the account of the rig, which sees more than a person may. So only `tier-owner` and `tier-admin` of the team search them, and never in the role of one product.
+- The board: who sees the whole of it is told what an item waits for and who accepts it. Anyone else gets the items of their products without that. Who may not open an item is not told whether it exists.
+- Runs: a run shows its measured state, never the status word of its record, which is the same for a clean end and for a death. With no state named, the failed ones of the last 7 days come.
+- Closed sessions come 40 lines of the index a page. A person of one product may get an empty page that still says there is more.
+- The map of products is read anew in each call, because it decides who sees what. One call reads it once and hands its rows on.
+
+**What a person asks for**
+
+- `question-ask` and `dispatch-ask` file an inquiry in the inbox of `magic-coordinator`, from `user-portal-<contact>`. No inbox is made for a person.
+- `AgentsToolsInquiryCloseAnswerWrite` writes every answer, as a document of its own beside the ask. The ask keeps the words of the person.
+- The rig keeps which answers a person has read, by the id of each ask. The Hub and the console use the same marks.
+- A code by mail goes only to a contact that `magic-coordinator` holds. An address nobody holds gets the same answer and no mail.
+- There is no operation that removes a contact. A removal in the Hub sets every tier to `tier-moot`, drops the addresses and the keywords, and revokes the keys. The record and its log stay.
+- A suspended person stands at no tier and has no keyword, and keeps the record for the return.
+
+**Planned**
+
+- The service, its sign-in and its sessions move to `setup.machine-mdci`, and each installed subsystem declares its own lists and commands. Until then a host needs this package for a Hub.
+- The list and the calls of project tools move to the base package `myx.distro-.local`.
+- Commands for the subsystems, the schedule, the settings, the spending and the planning documents.

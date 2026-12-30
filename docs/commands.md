@@ -32,6 +32,7 @@ A secret goes through `--values-from-stdin --apply`, so it never reaches a comma
 
 - `--part-list` — the tools that projects declare, their calls and who may use them.
 - `--part-call <part> <call>` — make one call of a tool. With `--from-stdin`, its fields come as one JSON object.
+- `--part-gather inbox|dashboard|directory` — what every tool brings to that place, in one answer. The tools are asked side by side, and one that fails says why.
 
 [Adding your own tools](extension.md#adding-your-own-tools) says how a project declares one.
 

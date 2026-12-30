@@ -96,6 +96,7 @@ def productFocus(state, row):
     lines += headingLines("Its work") + factLines([(stateName, counts.get(stateName, "")) for stateName in PLANNING_BOARD_STATES] + [("sessions", str(card["counts"]["sessions"])), ("stuck", str(card["counts"]["stuck"]))], state.viewWidth)
     if card["people"]:
         lines += headingLines("Its people") + tableSummaryLines(state, ("NAME", "ID", "TIER"), [[one["name"], one["account"], " ".join((one["tier"], one["note"])).strip()] for one in card["people"]], ("key", "text", "enum"))
+    lines += toolKnownLines(state, "group", row["id"])
     if info["stuck"]:
         lines += headingLines("What is stuck") + stuckTable(state, info["stuck"])
     if info["record"]:

@@ -41,6 +41,7 @@ rigRows="$rigTmp/fixture" ; mkdir -p "$rigRows"
 rigCli(){ ## the rows the CLI wizard's read prints, the tiers given as arguments: low normal high
 	for rigOne in claude copilot grok gemini scaleway universal deepseek claude-native copilot-native grok-native ; do rigRow option cli-service "$rigOne" "$rigOne" ; done
 	for rigOne in low default normal high hard ; do rigRow option effort "$rigOne" "$rigOne" ; done
+	for rigOne in local-one local-two ; do rigRow option local-model "$rigOne" "$rigOne" ; done
 	rigRow credential claude ANTHROPIC_API_KEY ; rigRow credential claude CLAUDE_CODE_OAUTH_TOKEN ; rigRow credential grok XAI_API_KEY
 	rigRow option preset base base ; rigRow option preset ext ext
 	rigRow preset base PRESET_CLI_SERVICE set claude
@@ -180,7 +181,7 @@ keys TAB
 turn
 get endpoint
 RIGSCRIPT
-rigAssert "n offers the three forms apart; choosing the universal one opens its form, the name field first" "$( printf '%s\n' "$rigOut" | sed -n "s/^chooser.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^chooser.dialogHolds=//p" | sed -n 1p | grep -c -F 'universal preset' ) / $( printf '%s\n' "$rigOut" | sed -n "s/^uni.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^uni.dialog=//p" | sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "New preset / 1 / Configure CLI Service: a new preset / wizard:cli-service-universal:0:name"
+rigAssert "n offers the forms apart; choosing the universal one opens its form, the name field first" "$( printf '%s\n' "$rigOut" | sed -n "s/^chooser.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^chooser.dialogHolds=//p" | sed -n 1p | grep -c -F 'universal preset' ) / $( printf '%s\n' "$rigOut" | sed -n "s/^uni.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^uni.dialog=//p" | sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "New preset / 1 / Configure CLI Service: a new preset / wizard:cli-service-universal:0:name"
 rigAssert "the next field of the universal form is the endpoint URL: the service URL the preset is reached at" "$( printf '%s\n' "$rigOut" | sed -n "s/^endpoint.dialog=//p" | sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "wizard:cli-service-universal:0:endpoint"
 rigAssert "the universal page lists every universal harness setting" "$( printf '%s\n' "$rigOut" | sed -n "s/^uni.dialogControls=//p" | sed -n 1p )" "about,name,endpoint,model,effort,cache,images,context"
 rigCase cli4
@@ -202,6 +203,30 @@ RIGSCRIPT
 rigAssert "choosing the extending form opens it: a name and the preset it extends, and no service and no credential" "$( printf '%s\n' "$rigOut" | sed -n "s/^ext.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^ext.dialog=//p" | sed -n 1p | LC_ALL=C cut -d: -f1-2 )" "Configure CLI Service: a new preset / wizard:cli-service-extend"
 rigAssert "the extending page has no a new one choice" "$( printf '%s\n' "$rigOut" | sed -n "s/^ext.dialogOptionWords=//p" | sed -n 1p | LC_ALL=C grep -c -i -F 'a new one' || : )" "0"
 rigAssert "Esc leaves the wizard: no dialog is left, nothing is applied" "[$( printf '%s\n' "$rigOut" | sed -n "s/^esc.dialog=//p" | sed -n 1p )] $( grep -c -E '^--manager-(wizard-apply|keys-(generate|regenerate|delete)) ' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
+rigCase cli6
+{
+	rigRow part setup.feature-local-ai local-one installed 2497280256 2913493632 yes - - - part=chat
+	rigRow part setup.feature-local-ai local-two installed 2497280256 2913493632 yes - - - part=chat
+} > "$MANAGER_SCREEN_RIG/rows.--manager-feature-list"
+rigScript <<RIGSCRIPT
+$rigToCli
+keys n
+turn
+get chooser
+keys DOWN DOWN DOWN SPACE
+turn
+keys ENTER
+turn
+wait plan 30
+turn
+get loc
+keys TAB
+turn
+get locname
+RIGSCRIPT
+rigAssert "the local form is offered among the preset forms" "$( printf '%s\n' "$rigOut" | sed -n "s/^chooser.dialogOptionWords=//p" | sed -n 1p | LC_ALL=C grep -c -F 'a local preset' )" "1"
+rigAssert "choosing the local form opens its own form, the installed models first" "$( printf '%s\n' "$rigOut" | sed -n "s/^loc.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^loc.dialog=//p" | sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "New local preset / preset-local:model"
+rigAssert "the local model choice lists the installed chat models, and its next field names the preset" "$( printf '%s\n' "$rigOut" | sed -n "s/^loc.dialogOptionWords=//p" | sed -n 1p | LC_ALL=C grep -c -F 'local-one,local-two' ) / $( printf '%s\n' "$rigOut" | sed -n "s/^locname.dialog=//p" | sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "1 / preset-local:name"
 rigCase cli5
 rigScript <<RIGSCRIPT
 at @clipresets presets

@@ -10,6 +10,7 @@ feature	hub-runs	everyone	tier-admin	Runs	What the team ran, how it ended, and w
 feature	hub-tasks	everyone	tier-admin	Tasks and lines	What runs and what waits in line, with its output
 feature	hub-actions	everyone	tier-admin	Actions	The lists of all operations that may be run
 feature	hub-places	everyone	tier-admin	Places	The workspaces and folders of the machine, with what stands in each
+feature	hub-deploy	everyone	tier-admin	Deploys	The projects that go to a host, and what a deploy of each stands on
 feature	hub-knowledge	everyone	tier-admin	Knowledge	What a search finds in the documents of the team
 feature	hub-talk	everyone	tier-admin	Conversations	What a search finds in what was said
 feature	hub-outside	everyone	tier-admin	Jira and Confluence	What a search finds in Jira and Confluence

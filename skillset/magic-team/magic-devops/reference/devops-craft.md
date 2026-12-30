@@ -14,6 +14,7 @@ Read this before choosing a host OS or changing state on a host.
 - Verify the actual result
 - Stay inside your task
 - A helper's success is not a step's result
+- Content on a CDN: a URL is permanent, its cache is long
 
 ## Host OS choice
 
@@ -49,3 +50,13 @@ Read this before choosing a host OS or changing state on a host.
 ## A helper's success is not a step's result
 
 - **A retry wrapper can print `SUCCESS` after every attempt failed.** Read the step's own exit status and first error, not the helper's last line.
+
+## Content on a CDN: a URL is permanent, its cache is long
+
+Read this before publishing files to a CDN, or before changing a cache time.
+
+- **The long cache time of a CDN is intended.** One year is the normal value. Never shorten it to make a change arrive.
+- **For public users, a URL is persistent between releases, and a release with new content gets a new URL.** A browser or a proxy that holds the old file does not ask for it again within the cache time.
+- **Each official version has its own URL.** Versions stand side by side, usually in a folder for each version. A released version is not changed in place.
+- **A client that must pass by existing caches adds a query parameter with the current time.** The client does this for its own request. The server keeps its cache time.
+- **While a version is in development, its files may change under the same URL.** Developers clear the cache of their own client, and an application brings its own update command. An old file in one browser is no fault of the CDN.

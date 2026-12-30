@@ -142,7 +142,7 @@ wait list 30
 RIGSCRIPT
 ## The waiting word stands in the pane alone, so what is read here is that nothing of the asks was read yet.
 rigAssert "at the root, before the selection has rested on the section, nothing of the asks is read" "$( rigVal first.selected ) [$( rigReading first )]" "pending []"
-rigAssert "entering the section starts the read"                     "$( rigVal asked.path ) $( rigReading asked )" "pending list:pending"
+rigAssert "entering the section starts the read"                     "$( rigVal asked.path ) $( rigReading asked | tr ',' '\n' | grep -xF list:pending )" "pending list:pending"
 rigAssert "it is the read of every owner's asks, named for magic-coordinator" "[$( LC_ALL=C grep -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" | sed -n '1p' )]" "[$rigRead]"
 rigAssert "back on the section itself the left pane is the table of the asks, nothing above it" "$( rigVal on.selected ) [$( rigVal title )] [$( rigVal line1 | LC_ALL=C tr -s ' ' )]" \
 	"pending [Pending Questions [wrap]] [ AGE KIND FROM TO QUESTION]"

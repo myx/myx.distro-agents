@@ -143,7 +143,7 @@ if [ -z "$securityTier" ] && [ -n "$routineFilePath" ] && [ -f "$routineFilePath
 fi
 if [ -z "$securityTier" ] ; then
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
-	securityTier="$( AgentsToolsConfigOption magic-team --select-default SECURITY_TIER_DEFAULT system 2> /dev/null )" || :
+	securityTier="$( AgentsToolsConfigOptionSelectMagic magic-team --select-default SECURITY_TIER_DEFAULT system 2> /dev/null )" || :
 	case "$securityTier" in
 		private|system|shared|public) ;;
 		*) securityTier="system" ;;

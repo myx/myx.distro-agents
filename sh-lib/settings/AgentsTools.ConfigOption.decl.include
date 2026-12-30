@@ -9,7 +9,24 @@ AgentsToolsConfigOption(){
 			return $?
 			;;
 		--select|--select-default)
-			if [ "$2" = "magic-team" ] ; then
+			AgentsToolsConfigOptionSelect "${@:2}"
+			return $?
+			;;
+	esac
+	. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	return $?
+}
+
+AgentsToolsConfigOptionSelect(){
+	set -- --agents-config-option "$@"
+	if [ "$2" = "magic-team" ] ; then
+		AgentsToolsConfigOptionSelectMagic "${@:2}"
+		return $?
+	fi
+	AgentsToolsConfigOptionSelectTail "$@"
+}
+AgentsToolsConfigOptionSelectMagic(){
+	set -- --agents-config-option "$@"
 				if [ "${4:-}" = "REFLECT_MODELS" ] ; then
 					local defaultOut=""
 					defaultOut="$( set -- --agents-config-option magic-team "$3" REFLECT_MODELS ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )" || :
@@ -37,12 +54,12 @@ AgentsToolsConfigOption(){
 						;;
 					*) set +e ; return 1 ;;
 				esac
-			fi
+	AgentsToolsConfigOptionSelectTail "$@"
+}
+AgentsToolsConfigOptionSelectTail(){
 			type AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere > /dev/null 2>&1 || . "$agentsLib/member/AgentsTools.MemberWorkspace.SettingsConfigOptionElsewhere.decl.include"
 			AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$2" "${4:-}" || { set +e ; return 1 ; }
 			local MMDAPP="${agentsConfigOptionElsewhere:-${MMDAPP:-}}"
-			;;
-	esac
 	. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
 	return $?
 }

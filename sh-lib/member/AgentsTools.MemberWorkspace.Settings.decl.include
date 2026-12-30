@@ -41,7 +41,7 @@ AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){
 	if [ -z "$settleName" ] ; then
 		settleBy="SPAWN_SETTINGS_WORKSPACE in the $1 scope"
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
-		settleName="$( AgentsToolsConfigOption "$1" --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
+		settleName="$( AgentsToolsConfigOptionSelect "$1" --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
 	fi
 	if [ -z "$settleName" ] ; then
 		settlePath="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || {

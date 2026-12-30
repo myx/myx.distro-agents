@@ -248,7 +248,7 @@ show came
 RIGSCRIPT
 rigAssert "on the row at once: it waits by its name, and nothing of it is asked yet" "[$( rigLeft at )] [$( rigVal at.reading | tr ',' '\n' | grep -c -F pending )] $( rigVal at.restLeft )" "[] [0] 0.25"
 rigAssert "not before the selection has rested there" "[$( rigVal soon.reading | tr ',' '\n' | grep -c -F pending )]" "[0]"
-rigAssert "rested: its list is asked for, and the window still waits" "[$( rigLeft rested )] [$( rigVal rested.reading | tr ',' '\n' | LC_ALL=C grep -F pending )]" "[] [list:pending]"
+rigAssert "rested: its list is asked for, and the window still waits" "[$( rigLeft rested )] [$( rigVal rested.reading | tr ',' '\n' | grep -xF list:pending )]" "[] [list:pending]"
 rigAssert "the rows have come: the summary stands there" "$( rigHolds came 'Which of the two layouts stays?' ) $( rigHolds came 'Populating' )" "1 0"
 
 echo "-- a selection that runs over the folders starts the read of the one it stops on alone --"
@@ -301,7 +301,7 @@ keys UP UP UP
 turn
 show back
 RIGSCRIPT
-rigAssert "the asks are being read, as a read of the focus" "[$( rigVal asks.selected )] [$( rigVal asks.reading | tr ',' '\n' | LC_ALL=C grep -F pending )]" "[pending] [list:pending]"
+rigAssert "the asks are being read, as a read of the focus" "[$( rigVal asks.selected )] [$( rigVal asks.reading | tr ',' '\n' | grep -xF list:pending )]" "[pending] [list:pending]"
 rigAssert "three folders on, while that read runs: the folder there waits by its own name, its read held back, and nothing of the asks shows" "[$( rigVal other.selected )] [$( rigLeft other )] [$( rigVal other.reading | tr ',' '\n' | grep -c -F consoles )]" "[consoles] [] [0]"
 rigAssert "when it has ended the folder there is read and shown, and still nothing of the asks" "$( rigHolds later 'DistroAgentsConsole.sh' ) $( rigHolds later 'Which of the two layouts stays?' ) $( rigCalls --manager-console-list )" "1 0 1"
 rigAssert "back on the asks: what that read gave stands there at once, and it was made once" "$( rigHolds back 'Which of the two layouts stays?' ) $( rigCalls --read-pending-reply )" "1 1"

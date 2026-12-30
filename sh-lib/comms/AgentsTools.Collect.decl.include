@@ -13,9 +13,9 @@ AgentsToolsCollectConfigured(){
 	case "$confKind" in
 		mail)
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
-			confA="$( AgentsToolsConfigOption "$confMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || :
-			confB="$( AgentsToolsConfigOption "$confMember" --select EMAIL_USER 2> /dev/null )" || :
-			confC="$( AgentsToolsConfigOption "$confMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || :
+			confA="$( AgentsToolsConfigOptionSelect "$confMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || :
+			confB="$( AgentsToolsConfigOptionSelect "$confMember" --select EMAIL_USER 2> /dev/null )" || :
+			confC="$( AgentsToolsConfigOptionSelect "$confMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || :
 			[ -n "$confA" ] && [ -n "$confB" ] && [ -n "$confC" ] || return 4
 			;;
 		trello)

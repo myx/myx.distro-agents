@@ -70,7 +70,7 @@ def contactFocus(state, row):
         return None
     return [looked(person["name"], BOLD)] + factLines([("organisation", absent(person["org"])), ("e-mail", absent(person["email"])), ("team tier", absent(person["tier"]) or "none")]
                                                       + [("tier at " + scope, tier) for scope, tier in contactScopeTiers(person["scopes"])]
-                                                      + [("" if wordAt else "keywords", wordText) for wordAt, wordText in enumerate(person["keywords"])], state.viewWidth)
+                                                      + [("" if wordAt else "keywords", wordText) for wordAt, wordText in enumerate(person["keywords"])], state.viewWidth) + toolKnownLines(state, "person", row["id"])
 
 
 ## ---- the holders of a scope ----

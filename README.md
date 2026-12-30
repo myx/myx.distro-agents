@@ -26,6 +26,9 @@ wires both into a workspace.
   runs one prompt through an agent CLI, so every line goes through a model; run
   `DistroAgentsTools.fn.sh` directly for read-only calls.
   See [Use](docs/use.md#running-the-agents-console).
+- **The service of the Hub** — the Hub is the web page of a team rig. This package holds the service
+  behind it, which decides what each person sees and may do. The page itself, its set-up and its guide
+  stand in the package `setup.machine-mdci`. See [The team rig behind a web server](docs/rig-carriers.md#the-hub).
 
 ## Getting started
 

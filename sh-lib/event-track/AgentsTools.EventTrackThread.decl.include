@@ -27,7 +27,7 @@ fi
 if ! type AgentsToolsEventTrackThreadIs > /dev/null 2>&1 ; then
 	AgentsToolsEventTrackChannel(){
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.ConfigOption.decl.include"
-		AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null || :
+		AgentsToolsConfigOptionSelectMagic magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null || :
 	}
 	AgentsToolsEventTrackThreadIs(){ . "$agentsLib/lazy/AgentsToolsEventTrackThreadIs.include" ; }
 fi

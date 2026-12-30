@@ -19,4 +19,4 @@ productHeld="$( LC_ALL=C awk -v contactId="$( AgentsToolsRigPortalField person.a
 type AgentsToolsRigProductCard > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProductCard.decl.include" || return 2
 productRows="$( AgentsToolsRigProductCard "${productGroup#product:}" "$productMap" "${productHeld:+yes}" "$productContacts" )" || productRc=$?
 case "$productRc" in 0) ;; 1) echo "no such product" >&2 ; return 1 ;; *) return 2 ;; esac
-LC_ALL=C awk -v hasCounts="${productHeld:+yes}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalProductFrame.awk" <<< "$productRows" || return 2
+PRODUCT_COUNTS="${productHeld:+yes}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalProductFrame.awk" <<< "$productRows" || return 2

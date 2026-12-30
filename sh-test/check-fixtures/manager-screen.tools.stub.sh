@@ -40,8 +40,8 @@ if [ "$*" = "--manager-access-projects --count" ] || [ "$*" = "--manager-request
 	[ ! -f "$MANAGER_SCREEN_RIG/rows.$*" ] || cat "$MANAGER_SCREEN_RIG/rows.$*"
 	exit 0
 fi
-## And the two lists the Dashboard counts what needs attention by, where the rig gives them no rows.
-case "$*" in --manager-stuck-list|--manager-asked-list) [ -f "$MANAGER_SCREEN_RIG/rows.$*" ] || exit 0 ;; esac
+## And the lists the Dashboard counts what needs attention by, where the rig gives them no rows.
+case "$*" in --manager-stuck-list|--manager-asked-list) [ -f "$MANAGER_SCREEN_RIG/rows.$*" ] || exit 0 ;; "--part-gather "*) [ -f "$MANAGER_SCREEN_RIG/rows.$*" ] || { echo '{"arguments":{"parts":[]}}' ; exit 0 ; } ;; esac
 printf '%s\n' "$*" >> "$MANAGER_SCREEN_RIG/calls"
 rigOwn=""
 case "${1:-}" in --manager-place-list|--manager-dashboard-read) rigOwn="yes" ;; esac

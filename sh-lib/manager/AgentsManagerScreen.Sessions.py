@@ -1023,8 +1023,9 @@ CLOSED_PAGE_LINES = 40
 
 ## Whether that page came back full. Each line of the index stands in its session's row as a run of no member and no workspace.
 def closedPageFull(rows):
-    return sum(run["member"] == "-" and run["workspace"] == "-" and run["spawn"] == run["session"]
-               for one in rows for run in one["session"]["runs"]) >= CLOSED_PAGE_LINES
+    pageLines = (run for one in rows for run in one["session"]["runs"] if run["member"] == "-" and run["workspace"] == "-" and run["spawn"] == run["session"])
+    ## the rest is not counted once the page is full
+    return len(list(zip(range(CLOSED_PAGE_LINES), pageLines))) == CLOSED_PAGE_LINES
 
 
 ## The words the read of the older pages adds: the number of the next page, the newest one being 0.

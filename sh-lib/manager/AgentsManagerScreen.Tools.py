@@ -542,7 +542,7 @@ registerPlugin({
     "commands": (
         {"name": "toolform", "keys": ("ENTER",), "menu": ("view", 3), "label": "~F~ill in and run...", "status": "Fill in", "views": ("tools/*",), "for": "a call that writes or takes values",
          "on": ("tools/*:tool-call",), "only": True, "enters": True, "says": "fill in", "does": ("action", "toolform")},
-        {"name": "tooloffers", "keys": ("o",), "menu": ("view", 3), "label": "What the answer ~o~ffers...", "status": "Offers", "views": ("tools", "tools/*"), "for": "an answer with a menu or a form",
-         "on": ("tools:tool", "tools/*:tool-call", "tools/*:tool-place"), "does": ("action", "tooloffers")},
+        {"name": "tooloffers", "keys": ("o",), "menu": ("view", 3), "label": "What the answer ~o~ffers...", "status": "Offers", "views": ("tools", "tools/*", "@pending/from-tools", "@contacts/from-tools"), "for": "an answer with a menu or a form",
+         "on": ("tools:tool", "tools/*:tool-call", "tools/*:tool-place", "@pending/from-tools:tool-entry", "@contacts/from-tools:tool-node"), "does": ("action", "tooloffers")},
     ),
 })

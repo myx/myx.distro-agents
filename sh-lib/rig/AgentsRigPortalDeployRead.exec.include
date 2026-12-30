@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalDeployRead.exec.include -- the command `deploy-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name"} answers the frame `deploy-facts` (AgentsRigPortalDeploys.awk), what a deploy of one project stands on. No host is asked, and a setting comes by its name alone.
+local deployName deployRows
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+deployName="$( AgentsToolsRigPortalField arguments.name )"
+## the tooling reads names that may be unset
+set +u
+deployRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-project-read "$deployName" )" || {
+	## the reader ends with 1 for a name it does not know and for an index it cannot read: only the first is a refusal
+	deployRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-target-list )" || return 2
+	case $'\n'"$deployRows" in *$'\n'"deploy-target"$'\t'"$deployName"$'\t'*) return 2 ;; esac
+	echo "no such project" >&2
+	return 1
+}
+DEPLOY_NAME="$deployName" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDeploys.awk" <<< "$deployRows"

@@ -19,6 +19,7 @@ AgentsManagerScreen.Outside.py
 AgentsManagerScreen.Search.py
 AgentsManagerScreen.Grants.py
 AgentsManagerScreen.Tools.py
+AgentsManagerScreen.ToolPlaces.py
 AgentsManagerScreen.Routines.py
 AgentsManagerScreen.Planning.py
 AgentsManagerScreen.Schedule.py

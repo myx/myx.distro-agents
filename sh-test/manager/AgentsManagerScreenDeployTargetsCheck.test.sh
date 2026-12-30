@@ -80,6 +80,7 @@ rigCase projects
 printf 'deploy-target\trigrepo/aa-app\trig.example:2222\t--ssh-name rig.example\n' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
 printf 'deploy-target\trigrepo/aa-app\taa2.example:23\t--ssh-name aa2.example\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
 printf 'deploy-target\trigrepo/bb-app\tother.example:22\t--ssh-name other.example\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
+printf 'deploy-last\trigrepo/aa-app\tfull\tfailed\t1790000000\tivy\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
 rigScript deploy <<'RIGSCRIPT'
 at @deploy-projects
 wait list 30
@@ -91,6 +92,7 @@ show screen
 RIGSCRIPT
 rigAssert "one row a project that declares a target, in the operation's order" "$( rigVal ids )" ".. rigrepo/aa-app rigrepo/bb-app"
 rigAssert "the table heads the project and its target count, and counts the projects" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'TARGETS' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '2 deploy projects.' )" "1:1"
+rigAssert "a project deployed from here says how its last deploy ended and when, and the other says none" "$( printf '%s\n' "$rigOut" | grep -c 'rigrepo/aa-app .*failed 2026-09-21 14:13' ):$( printf '%s\n' "$rigOut" | grep -c 'rigrepo/bb-app  *1  *- ' )" "1:1"
 rigAssert "the selected project's focus names its target count" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'targets' )" 1
 
 echo "-- 5. a selected target shows its ssh options in the left pane --"
@@ -103,6 +105,190 @@ wait focus 30
 show screen
 RIGSCRIPT
 rigAssert "the selected target's focus names its project and ssh options" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'ssh options' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '1.2.3.4' )" "1:1"
+
+echo "-- 6. a selected project shows what a deploy of it stands on, from a read of its own --"
+rigCase project
+printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-folder	data/web	/usr/local/www	rigrepo/aa-app' \
+	'deploy-setting	RIG_PASS	define	rigrepo/aa-base' 'deploy-step	host/install/zz-first.txt	rigrepo/aa-base' 'deploy-step	host/install/aa-second.txt	rigrepo/aa-app' \
+	'deploy-require	aa-base' 'deploy-key	rig.example:2222	found	/tmp/rig/client.key' 'deploy-key	two.example:22	missing	/tmp/rig/ssh' \
+	'deploy-script	full	1790000000' 'deploy-run	action-8	files	running	1790003600	ivy' 'deploy-run	action-7	full	failed	1790000000	bob' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+rigScript deploy <<'RIGSCRIPT'
+size 120 60
+at @deploy-projects
+wait list 30
+keys DOWN
+wait view 30
+turn
+show one
+keys DOWN
+wait view 30
+turn
+show two
+RIGSCRIPT
+rigShown(){ printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1[|]" ; } ## the tag of a frame
+rigAssert "the read asks for the project by its full name" "$( grep -c -x -F -- '--manager-deploy-project-read rigrepo/aa-app' "$MANAGER_SCREEN_RIG/calls" )" 1
+rigAssert "its host and the time of its last script stand at the top" "$( rigShown one | LC_ALL=C grep -c 'hosts .*rig.example:2222' ):$( rigShown one | LC_ALL=C grep -c 'last script .*full, made here 2026-09-21 14:13' )" "1:1"
+rigAssert "a folder stands with its place on the host" "$( rigShown one | LC_ALL=C grep -c 'data/web  *.*/usr/local/www' )" 1
+rigAssert "the steps are numbered in the order they run" "$( rigShown one | LC_ALL=C sed -n 's/.* \([12]\) *host\/install\/\([a-z-]*\).*/\1 \2/p' | LC_ALL=C tr '\n' ',' )" "1 zz-first,2 aa-second,"
+rigAssert "a setting stands by its name, and its value is said to be left out" "$( rigShown one | LC_ALL=C grep -c 'RIG_PASS  *.*define' ):$( rigShown one | LC_ALL=C grep -c 'The value of a setting is never shown here.' )" "1:1"
+rigAssert "what the project requires stands by its name" "$( rigShown one | LC_ALL=C grep -c -E 'requires +aa-base' )" 1
+rigAssert "each host's ssh key is shown found or missing with where it looked" \
+	"$( rigShown one | LC_ALL=C grep -c -F 'Its ssh keys' ):$( rigShown one | LC_ALL=C grep -c -E 'rig.example:2222 +found' ):$( rigShown one | LC_ALL=C grep -c -E 'two.example:22 +missing' )" "1:1:1"
+rigAssert "its last deploys stand with their moment, way, end and person, the newest first" "$( rigShown one | grep -c 'Its last deploys' ):$( rigShown one | sed -n -E 's/.*(2026-09-21 [0-9:]+) +([a-z]+) +([a-z]+) +([a-z]+).*/\1 \2 \3 \4/p' | tr '\n' ',' )" "1:2026-09-21 15:13 files running ivy,2026-09-21 14:13 full failed bob,"
+rigAssert "an answer that names another project is not shown as its own" "$( rigShown two | LC_ALL=C grep -c 'data/web' )" 0
+
+echo "-- 6b. what changed since its last deploy stands on the page --"
+rigCase changes
+printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' \
+	'deploy-compare	changed' 'deploy-change	added	step	host/install/app.2.txt (from rigrepo/aa-app)' 'deploy-file	changed	src/app.txt' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+rigScript deploy <<'RIGSCRIPT'
+size 120 60
+at @deploy-projects
+wait list 30
+keys DOWN
+wait view 30
+turn
+show one
+RIGSCRIPT
+rigAssert "a changed plan heads what changed and names the added step" \
+	"$( rigShown one | LC_ALL=C grep -c -F 'What changed since its last deploy from here' ):$( rigShown one | LC_ALL=C grep -c -F 'host/install/app.2.txt (from rigrepo/aa-app)' )" "1:1"
+rigAssert "a changed source file stands beside the changed plan" \
+	"$( rigShown one | LC_ALL=C grep -c -E 'changed +file +src/app\.txt' )" 1
+
+echo "-- 6c. no change, and no deploy from here to compare with, are said --"
+rigCase unchanged
+printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-compare	same' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+rigScript deploy <<'RIGSCRIPT'
+at @deploy-projects
+wait list 30
+keys DOWN
+wait view 30
+turn
+show one
+RIGSCRIPT
+rigAssert "an unchanged plan says that nothing has changed since its last deploy from here" \
+	"$( rigShown one | LC_ALL=C grep -c -F 'Nothing has changed in what it deploys since its last deploy from here.' )" 1
+rigCase never
+printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-compare	none' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+rigScript deploy <<'RIGSCRIPT'
+at @deploy-projects
+wait list 30
+keys DOWN
+wait view 30
+turn
+show one
+RIGSCRIPT
+rigAssert "a project never deployed from here says there is nothing to compare" \
+	"$( rigShown one | LC_ALL=C grep -c -F 'No deploy has been started from here, so there is nothing to compare.' )" 1
+
+echo "-- 6d. a failed deploy of the last set stands in Needs Attention --"
+rigCase deployneed
+printf 'block alpha Alpha_Block 1\n' > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
+printf 'deploy-last\trigrepo/aa-app\tfull\tfailed\t1790000000\tivy\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
+printf 'deploy-last\trigrepo/bb-app\tsteps\tdone\t1790001000\tbob\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
+rigScript deploy <<'RIGSCRIPT'
+at @dashboard
+turn
+wait list 30
+wait also 30
+show d
+RIGSCRIPT
+rigAssert "the Dashboard names a failed last deploy" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^d|' | LC_ALL=C grep -c -F 'Failed Deploys' )" 1
+rigAssert "it counts one project, not the one whose last deploy ended well" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^d|' | LC_ALL=C grep -c -E 'Failed Deploys\.\.\. +1' )" 1
+rigCase nodeployneed
+printf 'block alpha Alpha_Block 1\n' > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
+printf 'deploy-last\trigrepo/aa-app\tfull\tdone\t1790000000\tivy\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
+printf 'deploy-last\trigrepo/bb-app\tsteps\tdone\t1790001000\tbob\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
+rigScript deploy <<'RIGSCRIPT'
+at @dashboard
+turn
+wait list 30
+wait also 30
+show d
+RIGSCRIPT
+rigAssert "with no failed last deploy the Dashboard names none" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^d|' | LC_ALL=C grep -c -F 'Failed Deploys' )" 0
+
+echo "-- 7. a read that fails is said on the page --"
+rigCase fails
+echo fail > "$MANAGER_SCREEN_RIG/mode.--manager-deploy-project-read"
+rigScript deploy <<'RIGSCRIPT'
+at @deploy-projects
+wait list 30
+keys DOWN
+wait view 30
+turn
+show one
+RIGSCRIPT
+rigAssert "the page says that the project could not be read, and keeps its hosts" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'could not be read' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'targets ' )" "1:1"
+
+echo "-- 8. a deploy is started from the page: what of it, and the name of the project typed --"
+rigCase starts
+printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-host	two.example:22' 'deploy-plan	11-22' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+printf 'deploy-task\taction-7\n' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-start"
+rigScript deploy <<'RIGSCRIPT'
+at @deploy-projects
+wait list 30
+keys DOWN
+wait view 30
+turn
+keys p
+turn
+get ASKED
+box ASKED
+keys TAB r i g ENTER
+turn
+box SHORT
+keys r e p o / a a - a p p BACKTAB DOWN SPACE TAB ENTER
+turn
+wait action 30
+turn
+get SAID
+RIGSCRIPT
+rigAssert "it names the project and every host before anything starts" "$( rigVal ASKED.dialogTitle ):$( rigShown ASKED | grep -c 'rig.example:2222, two.example:22' )" "Deploy rigrepo/aa-app:1"
+rigAssert "a name typed in part starts nothing, and says so" "$( rigShown SHORT | grep -c 'nothing is deployed: the name typed is not' )" 1
+rigAssert "the start names the project, what was picked and the plan that was shown, once" "$( grep -- '--manager-deploy-start' "$MANAGER_SCREEN_RIG/calls" )" "--manager-deploy-start rigrepo/aa-app files 11-22"
+rigAssert "the answer names the task and where it stands" "$( rigVal SAID.notice )" "the deploy is asked: Tasks and Lines, line deploy, task action-7"
+
+echo "-- 9. a project with no host is offered no deploy --"
+rigCase hostless
+echo 'deploy-project	rigrepo/aa-app' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+rigScript deploy <<'RIGSCRIPT'
+at @deploy-projects
+wait list 30
+keys DOWN
+wait view 30
+turn
+keys p
+turn
+get SAID
+RIGSCRIPT
+rigAssert "the key says why, and no start is asked" "$( rigVal SAID.notice ):$( grep -c -- '--manager-deploy-start' "$MANAGER_SCREEN_RIG/calls" )" "Deploy...: it names no host to deploy to:0"
+
+echo "-- 10. a project deployed from here can be started again in the way its last deploy used --"
+rigCase again
+printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-plan	11-22' \
+	'deploy-run	action-8	files	done	1790000000	ivy' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+printf 'deploy-task\taction-7\n' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-start"
+rigScript deploy <<'RIGSCRIPT'
+at @deploy-projects
+wait list 30
+keys DOWN
+wait view 30
+turn
+keys g
+turn
+get AGAIN
+box AGAIN
+keys TAB r i g r e p o / a a - a p p ENTER
+turn
+wait action 30
+turn
+get SAID
+RIGSCRIPT
+rigAssert "g opens the deploy dialog with the last deploy's way picked" \
+	"$( rigVal AGAIN.dialogTitle ):$( rigVal AGAIN.dialog )" "Deploy rigrepo/aa-app:deploy-start:part|files"
+rigAssert "and the typed name starts that same way on the shown plan" \
+	"$( grep -- '--manager-deploy-start' "$MANAGER_SCREEN_RIG/calls" )" "--manager-deploy-start rigrepo/aa-app files 11-22"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN DEPLOY TARGETS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2

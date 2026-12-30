@@ -11,6 +11,10 @@
 ##   manual-read        one such manual, as it is (AgentsRigPortalManualRead.exec.include)
 ##   place-list         the workspaces and the folders of the machine that the tooling knows by name (AgentsRigPortalPlaceList.exec.include)
 ##   place-read         one such place, with what stands in it, its members and its commands (AgentsRigPortalPlaceRead.exec.include)
+##   deploy-list        the projects of the workspace that name a host to deploy to (AgentsRigPortalDeployList.exec.include)
+##   deploy-read        what a deploy of one such project stands on, its settings by name alone (AgentsRigPortalDeployRead.exec.include)
+##   deploy-start       one deploy of such a project after the plan that was read, as a task under the name of the person (AgentsRigPortalDeployStart.exec.include)
+##   build-start        the ingest, the index or the whole build, as a task under the name of the person (AgentsRigPortalBuildStart.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
 ##   dispatch-open      the text of one board item, from tier-admin of the team or of its product (AgentsRigPortalDispatchOpen.exec.include)
 ##   dispatch-ask       planned work asked for, its order or its end, left with the coordinator (AgentsRigPortalDispatchAsk.exec.include)
@@ -109,6 +113,10 @@ case "${1:-}" in
 	manual-read) ToolInclude --manual-read AgentsRigPortalManualRead.exec.include ;;
 	place-list) ToolInclude --place-list AgentsRigPortalPlaceList.exec.include ;;
 	place-read) ToolInclude --place-read AgentsRigPortalPlaceRead.exec.include ;;
+	deploy-list) ToolInclude --deploy-list AgentsRigPortalDeployList.exec.include ;;
+	deploy-read) ToolInclude --deploy-read AgentsRigPortalDeployRead.exec.include ;;
+	deploy-start) ToolWrite AgentsRigPortalDeployStart.exec.include "$1" name way ;;
+	build-start) ToolWrite AgentsRigPortalBuildStart.exec.include "$1" - way ;;
 	question-words) ToolInclude --question-words AgentsRigPortalQuestionWords.exec.include ;;
 	outside-search) ToolInclude --outside-search AgentsRigPortalOutside.exec.include ;;
 	outside-read) ToolInclude --outside-read AgentsRigPortalOutsideRead.exec.include ;;

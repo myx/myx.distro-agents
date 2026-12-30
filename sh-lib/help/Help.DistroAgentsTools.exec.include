@@ -212,6 +212,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-digest [--full] [<subject>...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --part-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --part-call <part> <call> [--from-stdin]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --part-gather inbox|dashboard|directory" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-client-mail [<message-id>|--ack <message-id>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-link start|stop|status" >&2
@@ -250,6 +251,9 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-task-stop <task>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-product-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-project-read <project>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-start <project> files|steps|full <plan>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-build-start ingest|index|distro" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-read <place>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-command-list <place>" >&2

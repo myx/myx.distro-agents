@@ -23,7 +23,7 @@ case "$managerProductStatus" in
 	1) echo "⛔ ERROR: $MDSC_CMD $1: no product $2 in this team data" >&2 ; set +e ; return 1 ;;
 	*) set +e ; return 1 ;;
 esac
-LC_ALL=C awk -v hasCounts=yes -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalProductFrame.awk" <<< "$managerProductRows"
+PRODUCT_COUNTS=yes LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalProductFrame.awk" <<< "$managerProductRows"
 LC_ALL=C awk -F '\t' -v OFS='\t' '$1 == "row" { print $5, $4, $6, $7, $8, $9, $2, $10, $11, $12 ; }' <<< "$managerProductRows"
 ## a product that only a project or a contact names has no record
 [ ! -f "$MDAT_DATA_ROOT/contacts/products/$2.md" ] || { echo record ; cat "$MDAT_DATA_ROOT/contacts/products/$2.md" ; }
