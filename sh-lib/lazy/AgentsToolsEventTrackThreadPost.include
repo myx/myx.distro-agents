@@ -36,4 +36,4 @@ AgentsToolsEventTrackThreadPostFull(){ ## member, session id, [workspace,] --int
 }
 
 AgentsToolsEventTrackThreadPost(){ AgentsToolsEventTrackThreadPostFull "$@" ; }
-AgentsToolsEventTrackThreadPost "$@"
+AgentsToolsEventTrackThreadPost "$@" || return

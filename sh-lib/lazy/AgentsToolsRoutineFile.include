@@ -17,4 +17,4 @@ AgentsToolsRoutineFileFull(){
 	printf '%s\n' "$routineFound"
 }
 AgentsToolsRoutineFile(){ AgentsToolsRoutineFileFull "$@"; }
-AgentsToolsRoutineFile "$@"
+AgentsToolsRoutineFile "$@" || return

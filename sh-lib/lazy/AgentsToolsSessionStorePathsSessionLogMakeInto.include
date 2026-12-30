@@ -6,4 +6,4 @@ AgentsToolsSessionStorePathsSessionLogMakeIntoFull(){
 	printf -v "$1" '%s/%s/%s/session.log' "$MMDAPP" "$agentsSessionStoreLeaf" "$2"
 }
 AgentsToolsSessionStorePathsSessionLogMakeInto(){ AgentsToolsSessionStorePathsSessionLogMakeIntoFull "$@"; }
-AgentsToolsSessionStorePathsSessionLogMakeInto "$@"
+AgentsToolsSessionStorePathsSessionLogMakeInto "$@" || return

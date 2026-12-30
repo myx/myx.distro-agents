@@ -7,4 +7,4 @@ AgentsToolsBoardStatesStateDirIntoFull(){
 	return 0
 }
 AgentsToolsBoardStatesStateDirInto(){ AgentsToolsBoardStatesStateDirIntoFull "$@"; }
-AgentsToolsBoardStatesStateDirInto "$@"
+AgentsToolsBoardStatesStateDirInto "$@" || return

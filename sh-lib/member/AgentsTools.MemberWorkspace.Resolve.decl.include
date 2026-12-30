@@ -13,8 +13,8 @@ AgentsToolsMemberWorkspaceSkillsetBring(){
 }
 AgentsToolsMemberWorkspaceResolve(){
 	local resolveMember="$1" resolveOp="$2"
-	local resolveIndex="${HOME:-}/.agents/magic-team/members.registry" resolveTracked resolveHome=""
-	local resolveHere resolveRows resolveWanted resolveRoot resolveKind resolvePath=""
+	local resolveIndex="${HOME:-}/.agents/magic-team/members.registry" resolveTracked resolveHome
+	local resolveHere resolveRows resolveWanted resolveRoot resolveKind resolvePath
 	case "$resolveMember" in
 		''|magic-team|human-owner) return 0 ;;
 	esac

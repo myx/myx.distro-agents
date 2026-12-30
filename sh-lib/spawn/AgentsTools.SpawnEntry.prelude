@@ -246,6 +246,7 @@ agentsPresetCliServices="claude copilot grok gemini scaleway standard-v1 deepsee
 agentsPresetEfforts="unset none low normal high"
 agentsPresetTierWords="low light normal high heavy"
 agentsPresetCacheTimes="5m 1h"
+type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.PresetOverlay.decl.include"
 AgentsToolsPresetRefuse(){
 	echo "$MDSC_CMD: ⛔ ERROR: --agents-config-option: $1 -- nothing was written" >&2
 	return 1
@@ -294,7 +295,6 @@ AgentsToolsPresetSpawnCli(){
 	esac
 	spawnCliRoot="$( AgentsToolsPresetPayRoot )" || return 2
 	if [ -z "$spawnCliSpec" ] ; then
-		type AgentsToolsPresetOverlay > /dev/null 2>&1 || . "$agentsLib/settings/AgentsTools.PresetOverlay.decl.include"
 		spawnCliSpec="$( AgentsToolsPresetChosen "" )" || return 2
 		if [ -z "$spawnCliSpec" ] ; then
 			. "$agentsLib/settings/AgentsTools.PresetErrTier.exec.include"

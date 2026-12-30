@@ -38,4 +38,4 @@ AgentsToolsLivenessOfFull(){ ## spawn id, its record file (may be empty)
 }
 
 AgentsToolsLivenessOf(){ AgentsToolsLivenessOfFull "$@"; }
-AgentsToolsLivenessOf "$@"
+AgentsToolsLivenessOf "$@" || return

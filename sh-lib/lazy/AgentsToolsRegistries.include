@@ -18,4 +18,4 @@ AgentsToolsRegistriesFull(){ ## registry name, rows function
 }
 
 AgentsToolsRegistries(){ AgentsToolsRegistriesFull "$@"; }
-AgentsToolsRegistries "$@"
+AgentsToolsRegistries "$@" || return

@@ -2,9 +2,9 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalProduct.exec.include -- the command `product-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"group"} answers the frame `product-card` (AgentsRigPortalProductFrame.awk).
-## Its counts are for who holds the product at tier-client or higher, as its lists are. The API takes out each count whose list the role does not have.
+## Its counts and its people are for who holds the product at tier-client or higher, as its lists are. The API takes out each whose list the role does not have.
 ## It is asked when the card opens, never polled: it reads the whole board.
-local productGroup productMap productHeld productRows productRc=0
+local productGroup productMap productContacts productHeld productRows productRc=0
 ## the source tooling reads names that may be unset, and the product map would lose its projects without a word
 set +u
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
@@ -14,10 +14,9 @@ case "$productGroup" in product:[a-z0-9]*) ;; *) echo "no such product" >&2 ; re
 type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
 type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
 productMap="$( AgentsToolsContactsProductMapRead --product-map )" || return 2
-productHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
-productHeld+=$'\n'"$productMap"
-productHeld="$( LC_ALL=C awk -v contactId="$( AgentsToolsRigPortalField person.account )" -v roleGroup="$productGroup" -v listKind=products -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$productHeld" )" || return 2
+productContacts="$( AgentsToolsContactsQuery --all-contacts )" || return 2
+productHeld="$( LC_ALL=C awk -v contactId="$( AgentsToolsRigPortalField person.account )" -v roleGroup="$productGroup" -v listKind=products -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$productContacts"$'\n'"$productMap" )" || return 2
 type AgentsToolsRigProductCard > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProductCard.decl.include" || return 2
-productRows="$( AgentsToolsRigProductCard "${productGroup#product:}" "$productMap" "${productHeld:+yes}" )" || productRc=$?
+productRows="$( AgentsToolsRigProductCard "${productGroup#product:}" "$productMap" "${productHeld:+yes}" "$productContacts" )" || productRc=$?
 case "$productRc" in 0) ;; 1) echo "no such product" >&2 ; return 1 ;; *) return 2 ;; esac
 LC_ALL=C awk -v hasCounts="${productHeld:+yes}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalProductFrame.awk" <<< "$productRows" || return 2

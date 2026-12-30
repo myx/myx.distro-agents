@@ -11,4 +11,4 @@ AgentsToolsBoardStatesItemInStatesFull(){
 	return 1
 }
 AgentsToolsBoardStatesItemInStates(){ AgentsToolsBoardStatesItemInStatesFull "$@"; }
-AgentsToolsBoardStatesItemInStates "$@"
+AgentsToolsBoardStatesItemInStates "$@" || return

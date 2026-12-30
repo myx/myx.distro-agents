@@ -23,9 +23,9 @@ AgentsToolsMemberWorkspaceResolveRest(){
 				*$'\n'"$resolveRoot"$'\n'*) resolvePath="$resolveRoot" ; break ;;
 			esac
 		done <<< "$resolveRows"
-		[ -z "$resolvePath" ] || break
+		[ -z "${resolvePath:-}" ] || break
 	done
-	if [ -z "$resolvePath" ] ; then
+	if [ -z "${resolvePath:-}" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD $resolveOp: member '$resolveMember' is in the team members index but is present in no tracked workspace -- nothing was done. It was asked for from ${MMDAPP%/}, where it is not set up, and its own workspace was looked for among the tracked workspaces of this machine (${HOME:-}/.agents/magic-team), which hold none of: $( printf '%s\n' "$resolveRows" | awk -F'\t' 'NF { printf "%s%s", sepText, $1 ; sepText = ", " ; }' )" >&2
 		return 1
 	fi

@@ -20,4 +20,4 @@ AgentsToolsRunRecordedSupervisorFull(){ ## spawn record file
 }
 
 AgentsToolsRunRecordedSupervisor(){ AgentsToolsRunRecordedSupervisorFull "$@"; }
-AgentsToolsRunRecordedSupervisor "$@"
+AgentsToolsRunRecordedSupervisor "$@" || return

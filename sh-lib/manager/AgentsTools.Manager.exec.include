@@ -105,11 +105,12 @@ case "$1" in
 		return $?
 	;;
 
-	## What the person at this console asked the team, as the rows the rig portal shows that person, that the answer to one was read, and a new question, its text on stdin.
+	## What the person at this console asked the team, as the rows the rig portal shows that person, that the answer to one was read, and a new question or planned work asked for, its text on stdin.
 	--manager-asked-list|--manager-asked-seen|--manager-asked-ask)
-		case "$1:$#" in
-			--manager-asked-list:1|--manager-asked-seen:2|--manager-asked-ask:1) ;;
-			--manager-asked-list:*|--manager-asked-ask:*) echo "$MDSC_CMD: ⛔ ERROR: $1: it takes no words" >&2 ; set +e ; return 1 ;;
+		case "$1:$#:${2:-}" in
+			--manager-asked-list:1:|--manager-asked-seen:2:*|--manager-asked-ask:1:|--manager-asked-ask:[23]:give|--manager-asked-ask:3:order|--manager-asked-ask:3:withdraw) ;;
+			--manager-asked-list:*) echo "$MDSC_CMD: ⛔ ERROR: $1: it takes no words" >&2 ; set +e ; return 1 ;;
+			--manager-asked-ask:*) echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is --manager-asked-ask [give [<member>]|order <item>|withdraw <item>]" >&2 ; set +e ; return 1 ;;
 			*) echo "$MDSC_CMD: ⛔ ERROR: $1: it takes the id of one ask" >&2 ; set +e ; return 1 ;;
 		esac
 		local managerAskedAccount="" managerAskedContact="" managerAskedRows=""
@@ -130,6 +131,10 @@ case "$1" in
 			AgentsToolsContactsRecord "$1" || { set +e ; return 1 ; }
 			AgentsToolsContactsRecordPersonRead "$contactsPersons/$managerAskedContact.md" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the contact $managerAskedContact cannot be read" >&2 ; set +e ; return 1 ; }
 			type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include" || return 1
+			if [ $# -gt 1 ] ; then
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerAskedWork.exec.include"
+				return $?
+			fi
 			type AgentsToolsRigAskWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskWrite.decl.include" || return 1
 			managerAskedRows="$( AgentsToolsRigAskWrite "$managerAskedContact" "$( AgentsToolsContactsTiersTierFor "" )" "" "$( < /dev/stdin )" 2>&1 )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: nothing was asked: $managerAskedRows" >&2 ; set +e ; return 1 ; }
 			printf 'asked\t%s\n' "$managerAskedContact"
@@ -159,6 +164,12 @@ case "$1" in
 		managerRequestRows="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalConsole.py" "$MMDAPP/.local/agents/rig-portal/state" "$managerRequestAccount" "${1#--manager-request-}" "${@:2}" 2>&1 )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: $managerRequestRows" >&2 ; set +e ; return 1 ; }
 		[ -z "$managerRequestRows" ] || printf '%s\n' "$managerRequestRows"
 		return 0
+	;;
+
+	## What the names, the documents, the talk or the commands of the rig hold on some words.
+	--manager-search)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSearch.exec.include"
+		return $?
 	;;
 
 	## What Jira and Confluence hold on some words, and one task or page of them.
@@ -230,6 +241,12 @@ case "$1" in
 		return $?
 	;;
 
+	## The lines of tasks of this workspace, one task with its output, and the stop of one: the local tools' own, which every console of the family offers.
+	--manager-task-*)
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerTask.include"
+		return $?
+	;;
+
 	## The presets and the tiers: the list of the presets, a preset made, the tiers of the team and of every member.
 	--manager-preset-*)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPreset.decl.include"
@@ -295,6 +312,12 @@ case "$1" in
 	## One contact's tiers written from the console, under the collect's own tier gate: the rows of the plan, and the write.
 	--manager-contact-tier)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerContactTier.exec.include"
+		return $?
+	;;
+
+	## The details and the access of a contact, who holds a keyword, and the acts on a person. The service of the Hub does each, with the rights of the person at this console.
+	--manager-contact-read|--manager-contact-access|--manager-contact-holders|--manager-contact-add|--manager-contact-save|--manager-contact-suspend|--manager-contact-admit|--manager-contact-drop)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerContactPerson.exec.include"
 		return $?
 	;;
 

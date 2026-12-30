@@ -31,7 +31,7 @@ def askId(fileName):
         return idFile.readline().strip()
 
 
-portalApi = AgentsRigPortalApi.PortalApi(os.path.join(rigFolder, "rig-portal-commands.list"), os.path.join(scratchFolder, "state"), os.path.join(rigFolder, "AgentsRigPortalModel.sh"), os.path.join(rigFolder, "AgentsRigPortalTool.sh"), {})
+portalApi = AgentsRigPortalApi.PortalApi(os.path.join(rigFolder, "rig-portal-commands.list"), os.path.join(scratchFolder, "state"), os.path.join(rigFolder, "AgentsRigPortalModel.sh"), os.path.join(rigFolder, "AgentsRigPortalTool.sh"), {}, "")
 portalApi.readModel()
 check("the rig is read", portalApi.modelFault, "")
 if portalApi.modelFault:

@@ -9,4 +9,4 @@ AgentsToolsCommsPrintbackSessionFull(){
 	printf '%s' "$printbackSession"
 }
 AgentsToolsCommsPrintbackSession(){ AgentsToolsCommsPrintbackSessionFull "$@"; }
-AgentsToolsCommsPrintbackSession "$@"
+AgentsToolsCommsPrintbackSession "$@" || return

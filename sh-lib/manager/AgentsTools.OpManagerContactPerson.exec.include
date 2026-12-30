@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpManagerContactPerson.exec.include -- `--manager-contact-read|access|save|suspend|admit|drop <contact>`, `--manager-contact-holders <keyword>` and `--manager-contact-add`, sourced by AgentsTools.Manager.exec.include inside its function.
+## Each is a command of the Hub, asked of its running service (AgentsRigPortalConsole.py says what is printed). `add` and `save` read the values from stdin, a line `<name>=<value>` each, so none of them stands in a list of processes.
+local personAct="${1#--manager-contact-}" personAccount personRows personCommand personInput
+case "$personAct:$#:${2:-}" in
+	add:1:*|holders:2:?*|read:2:[a-z0-9]*|access:2:[a-z0-9]*|save:2:[a-z0-9]*|suspend:2:[a-z0-9]*|admit:2:[a-z0-9]*|drop:2:[a-z0-9]*) ;;
+	*) echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is --manager-contact-read|access|save|suspend|admit|drop <contact>, --manager-contact-holders <keyword>, or --manager-contact-add" >&2 ; set +e ; return 1 ;;
+esac
+case "$personAct" in
+	read|access|drop) personCommand="person-$personAct" personInput="id=$2" ;;
+	suspend|admit) personCommand=person-suspend personInput="id=$2"$'\n'"act=$personAct" ;;
+	holders) personCommand=access-holders personInput="keyword=$2" ;;
+	add|save) personCommand=person-save personInput="$( < /dev/stdin )"$'\n'"id=${2:-}" ;;
+esac
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
+personAccount="$( AgentsToolsConsoleAccount )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the system names no account" >&2 ; set +e ; return 1 ; }
+personRows="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalConsole.py" "$MMDAPP/.local/agents/rig-portal/state" "$personAccount" person "$personCommand" <<< "$personInput" 2>&1 )" \
+	|| { echo "$MDSC_CMD: ⛔ ERROR: $1: $personRows" >&2 ; set +e ; return 1 ; }
+printf '%s\n' "$personRows"

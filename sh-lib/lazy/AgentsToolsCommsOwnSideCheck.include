@@ -6,4 +6,4 @@ AgentsToolsCommsOwnSideCheckFull(){
 	return 1
 }
 AgentsToolsCommsOwnSideCheck(){ AgentsToolsCommsOwnSideCheckFull "$@"; }
-AgentsToolsCommsOwnSideCheck "$@"
+AgentsToolsCommsOwnSideCheck "$@" || return

@@ -53,7 +53,7 @@ MAX_ACCESS_REQUESTS = 200
 MAX_ACCESS_NOTE = 500
 ACCESS_DROPPED_SECONDS = 30 * 24 * 3600
 REQUEST_KINDS = ("access", "person-request", "feature-request")
-CONSOLE_COMMANDS = ("access-request-drop", "feature-request-drop", "person-request-answer", "person-request-drop")
+CONSOLE_COMMANDS = ("access-request-drop", "feature-request-drop", "person-request-answer", "person-request-drop", "person-read", "person-access", "access-holders", "person-save", "person-suspend", "person-drop")
 
 
 class ApiRefusal(Exception):
@@ -841,8 +841,10 @@ class PortalApi:
                 if askedAs is not None and (apiPeer.sentUser is None or askedAs != (apiPeer.sentUser["account"], apiPeer.sentUser["role"])):
                     raise ApiRefusal("the role was changed")
                 if commandName == "product-read":
-                    ## the tool does not know the lists of the role, so the number of any other goes here
+                    ## the tool does not know the lists of the role, so what any other holds goes here
                     answerData["arguments"]["counts"] = {listName: countData for listName, countData in answerData["arguments"]["counts"].items() if listName in apiPeer.sentUser["lists"]}
+                    if "people" not in apiPeer.sentUser["lists"]:
+                        answerData["arguments"]["people"] = []
                 if commandName == "part-call":
                     ## these are for the log of the rig alone
                     for logKey in ("log", "subject"):

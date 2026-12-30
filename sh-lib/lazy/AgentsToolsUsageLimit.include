@@ -27,4 +27,4 @@ AgentsToolsUsageLimitFull(){ ## the reason, one line
 }
 
 AgentsToolsUsageLimit(){ AgentsToolsUsageLimitFull "$@"; }
-AgentsToolsUsageLimit "$@"
+AgentsToolsUsageLimit "$@" || return

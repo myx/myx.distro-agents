@@ -9,4 +9,4 @@ AgentsToolsSessionStoreSpawnRecordIntoFull(){
 	printf -v "$1" '%s/%s/%s.spawn.md' "$recordStore" "$3" "$4"
 }
 AgentsToolsSessionStoreSpawnRecordInto(){ AgentsToolsSessionStoreSpawnRecordIntoFull "$@"; }
-AgentsToolsSessionStoreSpawnRecordInto "$@"
+AgentsToolsSessionStoreSpawnRecordInto "$@" || return

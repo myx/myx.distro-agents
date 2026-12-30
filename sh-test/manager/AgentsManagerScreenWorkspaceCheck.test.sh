@@ -71,7 +71,7 @@ wait list 10
 rowids rows
 show r
 RIGSCRIPT
-rigAssert "the root holds a row for the workspace, and a row for each block with an indented row for each of its items" "$( rigVal rows )" ".. workspace packages packages:.local packages:system packages:agents agents team team:keeper-rig team:odd-one"
+rigAssert "the root holds a row for the workspace, and a row for each block with an indented row for each of its items" "$( rigVal rows )" ".. tasks workspace packages packages:.local packages:system packages:agents agents team team:keeper-rig team:odd-one"
 rigAssert "the rows: the workspace by its name; a block by its label, the number of its items at the end; an item indented, its state at the end" "$( rigHolds r '║ ws-here ' ) $( rigHolds r ' Installed Subsystems                  3' ) $( rigHolds r '   .local                      installed' ) $( rigHolds r ' Team Members                          2' ) $( rigHolds r '   odd-one               not-in-registry' )" "1 1 1 1 1"
 rigAssert "the section shows the facts of the workspace, then each block under its label: its facts, and its items as a table" "$( rigHolds r ' tooling from  source' ) $( rigHolds r ' runs as       keeper' ) $( rigHolds r '│Installed Subsystems  ' ) $( rigHolds r '  NAME    KIND       STATE      WHERE' ) $( rigHolds r ' mode       team-rig' ) $( rigHolds r ' team data  yes' ) $( rigHolds r '  keeper-rig  keeper  source-symlink   /rig/ws-here/.local/agents/members/keeper-rig' )" "1 1 1 1 1 1 1"
 rigAssert "the operation was read once, by its name, whole" "$( rigCalled '--manager-workspace-read' )" "1"
@@ -82,7 +82,7 @@ turn
 at @workspace
 turn
 wait list 10
-keys DOWN
+keys DOWN DOWN
 wait focus 10
 turn
 show a
@@ -120,7 +120,7 @@ wait list 10
 rowids rows
 show o
 RIGSCRIPT
-rigAssert "a block of a name it was never told is drawn like every other: its label, its fact by its name with the dashes read as blanks and its value as it was written, its item" "$( rigVal rows ) | $( rigHolds o '│Zed Things' ) $( rigHolds o ' some fact  looks_so' ) $( rigHolds o '  one   thing  ok     ' )" ".. workspace zed zed:one | 1 1 1"
+rigAssert "a block of a name it was never told is drawn like every other: its label, its fact by its name with the dashes read as blanks and its value as it was written, its item" "$( rigVal rows ) | $( rigHolds o '│Zed Things' ) $( rigHolds o ' some fact  looks_so' ) $( rigHolds o '  one   thing  ok     ' )" ".. tasks workspace zed zed:one | 1 1 1"
 rigAssert "a path stands as it is, whole, though it lies in a location the screen knows by a name; the path of the item too" "$( rigHolds o ' path  /rig/ws-here' ) $( rigHolds o '/rig/ws-here/zed/one' ) $( rigHolds o 'ws-here:' )" "1 1 0"
 
 if [ -n "${RIG_DUMP:-}" ] ; then printf '%s\n' "$rigOut" | cut -c1-110 | grep -E '^(c|d|o)\|' | grep -v -E '│ *│║ *║' ; fi

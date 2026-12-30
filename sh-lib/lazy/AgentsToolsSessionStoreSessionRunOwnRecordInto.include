@@ -6,4 +6,4 @@ AgentsToolsSessionStoreSessionRunOwnRecordIntoFull(){
 	[ -f "${!1}" ]
 }
 AgentsToolsSessionStoreSessionRunOwnRecordInto(){ AgentsToolsSessionStoreSessionRunOwnRecordIntoFull "$@"; }
-AgentsToolsSessionStoreSessionRunOwnRecordInto "$@"
+AgentsToolsSessionStoreSessionRunOwnRecordInto "$@" || return

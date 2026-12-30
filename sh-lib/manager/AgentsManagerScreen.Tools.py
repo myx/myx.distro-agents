@@ -1,5 +1,5 @@
 ##
-## AgentsManagerScreen.Tools.py -- the root Tools: the parts that the projects of the workspace bring, each with the answer of its first call, and inside it its described calls. The screen knows no part by its name, and draws what its program answers.
+## AgentsManagerScreen.Tools.py -- the root Tools: the parts that the projects of the workspace bring, each with the answer of its first call, and inside it its described calls and what it brings to the inbox, the dashboard and the directory. The screen knows no part by its name, and draws what its program answers.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself.
 ##
@@ -9,7 +9,11 @@ import json
 
 ## ---- the parts, and the calls of each ----
 
-## The frame of `--part-list` as the rows of the root and, under each part, of its described calls. `toolAsks` is what the left window asks for a row: the part and its call, for the call that opens the part and for a read with nothing to fill in.
+## What a part brings by itself: the word of the frame that holds its call, and the name of its row.
+TOOL_PLACES = (("inbox", "What waits"), ("dashboard", "Its dashboard"), ("directory", "What it knows"))
+
+
+## The frame of `--part-list` as the rows of the root and, under each part, of its described calls and of what it brings. `toolAsks` is what the left window asks for a row: the part and its call, for the call that opens the part and for a read with nothing to fill in.
 def toolsLevels(readKey, level, text):
     toolRows = []
     toolLevels = {level: toolRows}
@@ -25,6 +29,12 @@ def toolsLevels(readKey, level, text):
             callRow["toolCall"] = toolCall
             callRow["toolAsks"] = [toolPart["id"], toolCall["call"]] if toolCall["mode"] == "read" and not any(callField["required"] for callField in toolCall["fields"]) else []
             callRows.append(callRow)
+        for placeWord, placeLabel in TOOL_PLACES:
+            if toolPart.get(placeWord):
+                placeRow = newRow(placeWord + ":" + toolPart[placeWord], placeLabel, "tool-place")
+                placeRow["tool"] = toolPart
+                placeRow["toolAsks"] = [toolPart["id"], toolPart[placeWord]]
+                callRows.append(placeRow)
     return toolLevels
 
 
@@ -70,10 +80,20 @@ def toolOffersOf(offerBlock):
     return offerList
 
 
+## What waits, or what a part knows, as one table: a column no row fills stays out, and a row that names a call opens by it.
+def toolPlaceTable(placeItems):
+    placeRows = [{"cells": [placeItem["name"], placeItem.get("note"), placeItem.get("since"), placeItem.get("text"),
+                            ["%s: %s" % (placeEdge["name"], placeEdge[endKind]) for placeEdge in placeItem.get("edges") or () for endKind in ("person", "session", "group", "node") if endKind in placeEdge]],
+                  "menu": [{"name": "Open", "call": placeItem["call"], "values": placeItem.get("values") or {}}] if placeItem.get("call") else []} for placeItem in placeItems]
+    return {"kind": "table", "rows": placeRows, "columns": [dict(placeColumn, hidden=not any(placeRow["cells"][columnNumber] for placeRow in placeRows)) for columnNumber, placeColumn in enumerate(
+        ({"name": "Name"}, {"name": "Note"}, {"name": "Since", "kind": "moment"}, {"name": "Words"}, {"name": "Leads to"}))]}
+
+
 ## The blocks of the frame of `--part-call`, none where the program brought none, and what they offer to do; a program that answered something else is a message in their place.
 def parseToolAnswer(text):
     try:
-        answerBlocks = json.loads(text)["arguments"].get("blocks", [])
+        answerFrame = json.loads(text)["arguments"]
+        answerBlocks = [toolPlaceTable(answerFrame[placeList]) for placeList in ("entries", "nodes") if answerFrame.get(placeList)] or answerFrame.get("blocks", [])
     except TOOL_WRONG:
         answerBlocks = None
     if not isinstance(answerBlocks, list):
@@ -224,7 +244,7 @@ def toolWhenWords(whenByName, whenField):
                              " or ".join(("set" if ruleValue else "not set") if isinstance(ruleValue, bool) else str(whenNames.get(str(ruleValue), ruleValue)) for ruleValue in whenRule["is"]))
 
 
-## What the left window shows of a part and of a call of one: the answer of what it asks, else why none came, else what the call is for and what it takes.
+## What the left window shows of a part, of a call of one and of what it brings: the answer of what it asks, else why none came, else what the call is for and what it takes.
 def toolFocus(state, row):
     if row["kind"] == "up":
         return None
@@ -517,11 +537,12 @@ registerPlugin({
         ## The answer of one call, read once its row is selected.
         "view:tools:tool": TOOL_ANSWER_READ,
         "view:tools/*:tool-call": TOOL_ANSWER_READ,
+        "view:tools/*:tool-place": TOOL_ANSWER_READ,
     },
     "commands": (
         {"name": "toolform", "keys": ("ENTER",), "menu": ("view", 3), "label": "~F~ill in and run...", "status": "Fill in", "views": ("tools/*",), "for": "a call that writes or takes values",
          "on": ("tools/*:tool-call",), "only": True, "enters": True, "says": "fill in", "does": ("action", "toolform")},
         {"name": "tooloffers", "keys": ("o",), "menu": ("view", 3), "label": "What the answer ~o~ffers...", "status": "Offers", "views": ("tools", "tools/*"), "for": "an answer with a menu or a form",
-         "on": ("tools:tool", "tools/*:tool-call"), "does": ("action", "tooloffers")},
+         "on": ("tools:tool", "tools/*:tool-call", "tools/*:tool-place"), "does": ("action", "tooloffers")},
     ),
 })

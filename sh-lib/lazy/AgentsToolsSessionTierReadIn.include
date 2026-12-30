@@ -17,4 +17,4 @@ AgentsToolsSessionTierReadInFull(){ ## workspace, session
 }
 
 AgentsToolsSessionTierReadIn(){ AgentsToolsSessionTierReadInFull "$@"; }
-AgentsToolsSessionTierReadIn "$@"
+AgentsToolsSessionTierReadIn "$@" || return

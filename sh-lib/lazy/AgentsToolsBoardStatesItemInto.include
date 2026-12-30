@@ -19,4 +19,4 @@ AgentsToolsBoardStatesItemIntoFull(){
 	return 1
 }
 AgentsToolsBoardStatesItemInto(){ AgentsToolsBoardStatesItemIntoFull "$@"; }
-AgentsToolsBoardStatesItemInto "$@"
+AgentsToolsBoardStatesItemInto "$@" || return

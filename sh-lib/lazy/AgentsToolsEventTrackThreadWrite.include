@@ -13,4 +13,4 @@ AgentsToolsEventTrackThreadWriteFull(){ ## session folder, thread
 }
 
 AgentsToolsEventTrackThreadWrite(){ AgentsToolsEventTrackThreadWriteFull "$@" ; }
-AgentsToolsEventTrackThreadWrite "$@"
+AgentsToolsEventTrackThreadWrite "$@" || return

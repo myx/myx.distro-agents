@@ -30,4 +30,4 @@ AgentsSessionChecklistFileIntoFull(){ ## variable, run, member
 }
 
 AgentsSessionChecklistFileInto(){ AgentsSessionChecklistFileIntoFull "$@"; }
-AgentsSessionChecklistFileInto "$@"
+AgentsSessionChecklistFileInto "$@" || return

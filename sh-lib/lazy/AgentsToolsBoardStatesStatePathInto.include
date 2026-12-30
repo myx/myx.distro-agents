@@ -8,4 +8,4 @@ AgentsToolsBoardStatesStatePathIntoFull(){
 	return 0
 }
 AgentsToolsBoardStatesStatePathInto(){ AgentsToolsBoardStatesStatePathIntoFull "$@"; }
-AgentsToolsBoardStatesStatePathInto "$@"
+AgentsToolsBoardStatesStatePathInto "$@" || return

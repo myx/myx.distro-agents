@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the Tools root of the console’s Magic Team block, run rather than read: the parts that the projects of the workspace bring, with a made-up one (manager-screen.tools-part.sh).
-## Held: Tools stands after Products; with no part it says so in one sentence; a part has a row by its id, and the left window draws the answer of its first call; inside it stands a row for each described call, a read with nothing to fill in showing its answer and any other what it asks for;
+## Held: Tools stands after Products; with no part it says so in one sentence; a part has a row by its id, and the left window draws the answer of its first call; inside it stands a row for each described call, a read with nothing to fill in showing its answer and any other what it asks for, then a row for what the part brings to the inbox, the dashboard and the directory;
 ## each kind of block is drawn, what is hidden stays out, and a block or an answer written wrong says so while the screen goes on; the screen names no part. Each read is the real `--part-list` and `--part-call` of the real dispatcher.
 ## Enter on a call that writes or takes values opens a dialog of its fields, and what the answer shown offers opens from a list; a value written wrong stays in the dialog, a plan is read and shown before its call can run, a word has to be typed, and the reason of a refusal is shown.
 ## Held too: options as records, the kinds day, clock, mail, phone and map, a field with a condition, the fields an option brings, and each refusal at the press of the button.
@@ -51,7 +51,7 @@ printf 'Name: myx/web-gauge\nKeywords: nothing\n' > "$rigWs/source/myx/web-gauge
 
 echo "-- 1. no project brings a part --"
 rigDrive none 'show PAGE\n'
-rigAssert "Tools stands after Products and before Routines" "$( rigIds none KIDS )" ".. activity launch team teamdata contacts rigclients products outside tools routines planning schedule"
+rigAssert "Tools stands after Products and before Routines" "$( rigIds none KIDS )" ".. activity launch team teamdata contacts rigclients products outside search tools routines planning schedule"
 rigHold "with no part it says so, in one sentence" none "No project of this workspace brings a tool."
 
 echo "-- 2. a part, its first answer and its calls --"
@@ -60,6 +60,7 @@ printf 'part\tHall gauges\tline\ttier-client\ncall\thome\tread\ttier-client\ncal
 ## the calls with the newer kinds, options as records and conditions, after the others
 {
 	printf 'call\tbook\twrite\ttier-client\nabout\tbook\tBooks a hall\ncall\tmore\tread\ttier-client\nabout\tmore\tMore of a hall\n'
+	printf 'call\twaits\tread\ttier-client\ninbox\twaits\ncall\tday\tread\ttier-client\ndashboard\tday\ncall\tknown\tread\ttier-client\ndirectory\tknown\n'
 	printf 'call\toff\twrite\ttier-client\ncall\ton\twrite\ttier-client\ncall\tbare\tread\ttier-client\nabout\tbare\tA bare read\n'
 	printf 'field\tbook\troom\tchoice\trequired\t\tRoom\n'
 	printf 'option\tbook\troom\t%s\t%s\t%s\t\t%s\n' hall 'Great hall' 'seats forty' '' yard Yard '' '' shed Shed '' 'it is shut' tent Tent '' ''
@@ -84,7 +85,7 @@ rigHold "the row and the table name the part as its project does" rows "Hall gau
 rigHold "the answer of the first call is drawn: its title, the names of its columns, its cells" rows "Gauges of the hall" "Read at" "Size" "north" "south" "2.0K" "512B"
 rigHold "a moment is written in the time of the machine" rows "$( env -u TZ "$rigPython" -c 'import time ; print(time.strftime("%Y-%m-%d %H:%M", time.localtime(1790000000)))' )"
 rigAssert "a hidden column stays out" "$( rigLiveHolds rows 'unseen-cell' )" "no"
-rigAssert "inside the part a row for each described call, in the order of its list" "$( rigIds rows CALLS )" ".. facts views late odd set fill book more bare"
+rigAssert "inside the part a row for each described call, in the order of its list, then what it brings to the lists" "$( rigIds rows CALLS )" ".. facts views late odd set fill book more bare inbox:waits dashboard:day directory:known"
 rigAssert "the parts and the first answer were each asked once" "$( rigLiveCalls '^--part-list$' rows ) $( rigLiveCalls '^--part-call gauge home$' rows )" "1 1"
 
 echo "-- 3. the calls inside a part --"
@@ -212,7 +213,19 @@ rigAssert "so does an act that answers an empty list of blocks" "$( rigLiveVal D
 rigCall bare 9
 rigHold "a read with nothing to show says so" bare "There is nothing here."
 
-echo "-- 9. the screen names no part --"
+echo "-- 9. what the part brings to the inbox, the dashboard and the directory --"
+rigCall waits 10
+rigHold "what waits stands with its moment, its note and its words" waits "What waits" "North is broken" "two halls" "It reads nothing." "South is late" "$( env -u TZ "$rigPython" -c 'import time ; print(time.strftime("%Y-%m-%d %H:%M", time.localtime(1790000000)))' )"
+rigCall day 11
+rigHold "its blocks for the dashboard are drawn" day "Its dashboard" "Gauges open"
+rigCall known 12
+rigHold "what it knows stands with what each leads to" known "What it knows" "Gauge north" "Kept by: kay, Fed by: mains"
+rigAssert "each was asked once" "$( rigLiveCalls '^--part-call gauge waits$' waits ) $( rigLiveCalls '^--part-call gauge day$' day ) $( rigLiveCalls '^--part-call gauge known$' known )" "1 1 1"
+rigBig waitopen 10 'keys o\nget OFFER\nkeys ENTER\nwait action 30\nturn\nshow PAGE\n'
+rigHold "an entry that names a call is opened by it, with its values" waitopen "set {level:zero}"
+rigAssert "and one that names none offers nothing" "$( rigLiveVal OFFER dialogOptions waitopen )" "offer=0"
+
+echo "-- 10. the screen names no part --"
 rigNamed=""
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerScreen.Tools.py" ] || rigRefuse "the part of the screen that draws Tools is not at the origin"
 for rigPart in $( LC_ALL=C sed -n 's/.*magic-team:part:\([a-z0-9-]*\):.*/\1/p' "$MDLT_ORIGIN"/myx/*/project.inf "$MDLT_ORIGIN"/myx/*/*/project.inf ) gauge ; do

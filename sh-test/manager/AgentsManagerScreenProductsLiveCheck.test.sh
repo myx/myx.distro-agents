@@ -40,7 +40,7 @@ rigIds(){ ## tag -- the ids the driver printed on its `<tag>=` line
 }
 
 rigAssert "Products stands beside Planning and Progress, after Team-Rig Clients and before Routines" \
-	"$( rigIds KIDS )" ".. activity launch team teamdata contacts rigclients products outside tools routines planning schedule"
+	"$( rigIds KIDS )" ".. activity launch team teamdata contacts rigclients products outside search tools routines planning schedule"
 rigAssert "the Products page is the root magic-team/products, carrying the label Products" \
 	"$( rigLiveVal PRODUCTS path products ) $( rigLiveVal PRODUCTS title products )" "magic-team/products Products [wrap]"
 rigAssert "the Products root says that no product is recorded, with the way to record one in a hint, and has no document rows" \
@@ -67,6 +67,9 @@ rigContacts(){ ## the operation, its words...
 }
 rigContacts --collect-product --id rmm2 --name "Remote manager" --summary "Looks after routers" --jira RMM --confluence RMMDOC
 rigContacts --collect-product --id zeta --name "Zeta"
+rigContacts --collect-organisation --id acme --name "Acme Works"
+rigContacts --collect-contact --id ada --name "Ada Scoped" --organisation acme --scope-tier rmm2=tier-client --reached-by magic-tester
+rigContacts --collect-contact --id zed --name "Zed Elsewhere" --organisation acme --scope-tier zeta=tier-client --reached-by magic-tester
 rigLiveOp --agents-config-option magic-team --upsert JIRA_SITE acme.example.invalid > "$rigTmp/option.out" || rigRefuse "the site of the tracker was not written: $( < "$rigTmp/option.out" )"
 rigOwnerBoardReady || rigRefuse "the board could not be made"
 rigItem(){ ## state, name, header lines, title
@@ -101,7 +104,8 @@ done
 rigAssert "the page of a product says what it is, its keys with their addresses, how its work stands, what is stuck in it, and its record" "$rigMissing" ""
 rigAssert "each count stands by its name, and a state with no item has no line" \
 	"$( LC_ALL=C sed -n -E 's/^PAGE\|│ (running|review|blocked|pending|backlog|parked|sessions|stuck) +([0-9]+) .*$/\1 \2/p' "$rigTmp/screen-card.out" | tr '\n' ',' )" "blocked 1,backlog 2,sessions 1,stuck 2,"
-rigAssert "nothing of another product stands there" "$( rigLiveHolds card 'Zebra own wait' )" "no"
+rigAssert "its people stand with the id and the tier each holds for it" "$( LC_ALL=C grep -c -E '^PAGE[|]│ +Ada Scoped +ada +tier-client' "$rigTmp/screen-card.out" ) $( rigLiveHolds card 'Its people' )" "1 yes"
+rigAssert "nothing of another product stands there" "$( rigLiveHolds card 'Zebra own wait' ) $( rigLiveHolds card 'Zed Elsewhere' )" "no no"
 rigAssert "the board was read once, for the product looked at" "$( rigLiveCalls '^--manager-product-read ' card )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then

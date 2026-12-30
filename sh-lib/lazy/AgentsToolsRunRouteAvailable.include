@@ -38,4 +38,4 @@ AgentsToolsRunRouteAvailableFull(){ ## session, member, the asking run's spawn r
 }
 
 AgentsToolsRunRouteAvailable(){ AgentsToolsRunRouteAvailableFull "$@"; }
-AgentsToolsRunRouteAvailable "$@"
+AgentsToolsRunRouteAvailable "$@" || return

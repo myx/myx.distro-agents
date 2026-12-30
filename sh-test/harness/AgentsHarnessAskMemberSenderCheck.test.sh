@@ -225,12 +225,13 @@ rigStart not-his-alone
 rigThread "$rigNotHis"
 rigCall 12 EscalateDecision "{\"to\":\"magic-developer\",\"question\":\"Which check first?\",$rigOptions}"
 rigAssert "those three alone answer nothing: the question stays open" \
-	"$rigKilled:$( grep -c '^VERDICT: ' "$rigScenarioDir/out" ):$( rigRecordField status )" "yes:0:reply-pending"
+	"$rigKilled:$( grep -c '^VERDICT: ' "$rigScenarioDir/out" ):$( grep -c '^ASK-RESULT: ARRIVED-OTHER$' "$rigScenarioDir/out" ):$( rigRecordField status )" "no:0:1:reply-pending"
 rigStart question
 rigThread "$rigNotHis$( rigMessage 000300 URIGBOT1 "$( rigHeaderOf magic-developer ) the second sample, it is the smaller one" magic-developer )"
 rigCall 60 AskQuestion '{"to":"magic-developer","question":"Which sample goes first?"}'
+rigAnswerBlock="$( awk '/^ALSO-ARRIVED: / { exit ; } { print ; }' "$rigScenarioDir/out" )"
 rigAssert "a question: its reply is the answer, and nobody else's is" \
-	"$rigKilled:$( LC_ALL=C grep -m1 '^ASK-RESULT: ' "$rigScenarioDir/out" ):$( grep -c -F 'the second sample, it is the smaller one' "$rigScenarioDir/out" ):$( grep -c -F ' alpha' "$rigScenarioDir/out" ):$( rigRecordField status )" \
+	"$rigKilled:$( LC_ALL=C grep -m1 '^ASK-RESULT: ' "$rigScenarioDir/out" ):$( printf '%s\n' "$rigAnswerBlock" | grep -c -F 'the second sample, it is the smaller one' ):$( printf '%s\n' "$rigAnswerBlock" | grep -c -F ' alpha' ):$( rigRecordField status )" \
 	"no:ASK-RESULT: RECEIVED:1:0:reply-received"
 rigStart readback
 rigThread "$( rigMessage 000300 URIGBOT1 "$( rigHeaderOf magic-developer ) yes, go on" magic-developer )"

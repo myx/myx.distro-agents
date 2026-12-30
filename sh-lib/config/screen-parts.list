@@ -16,6 +16,7 @@ AgentsManagerScreen.Asked.py
 AgentsManagerScreen.RigClients.py
 AgentsManagerScreen.Products.py
 AgentsManagerScreen.Outside.py
+AgentsManagerScreen.Search.py
 AgentsManagerScreen.Grants.py
 AgentsManagerScreen.Tools.py
 AgentsManagerScreen.Routines.py

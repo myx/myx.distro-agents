@@ -19,4 +19,4 @@ AgentsToolsCliServiceWaitRoundFull(){ ## cli service (empty: not known)
 }
 
 AgentsToolsCliServiceWaitRound(){ AgentsToolsCliServiceWaitRoundFull "$@"; }
-AgentsToolsCliServiceWaitRound "$@"
+AgentsToolsCliServiceWaitRound "$@" || return

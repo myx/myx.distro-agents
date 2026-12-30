@@ -17,4 +17,4 @@ AgentsToolsSessionTierReadFull(){ ## session
 }
 
 AgentsToolsSessionTierRead(){ AgentsToolsSessionTierReadFull "$@"; }
-AgentsToolsSessionTierRead "$@"
+AgentsToolsSessionTierRead "$@" || return

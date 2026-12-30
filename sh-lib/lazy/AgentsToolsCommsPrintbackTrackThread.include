@@ -15,4 +15,4 @@ AgentsToolsCommsPrintbackTrackThreadFull(){ ## session
 }
 
 AgentsToolsCommsPrintbackTrackThread(){ AgentsToolsCommsPrintbackTrackThreadFull "$@"; }
-AgentsToolsCommsPrintbackTrackThread "$@"
+AgentsToolsCommsPrintbackTrackThread "$@" || return

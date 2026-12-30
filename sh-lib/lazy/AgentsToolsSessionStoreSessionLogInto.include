@@ -8,4 +8,4 @@ AgentsToolsSessionStoreSessionLogIntoFull(){
 	printf -v "$1" '%s' "$logFile"
 }
 AgentsToolsSessionStoreSessionLogInto(){ AgentsToolsSessionStoreSessionLogIntoFull "$@"; }
-AgentsToolsSessionStoreSessionLogInto "$@"
+AgentsToolsSessionStoreSessionLogInto "$@" || return

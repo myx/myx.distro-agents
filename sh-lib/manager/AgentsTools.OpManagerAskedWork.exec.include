@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerAskedWork.exec.include -- `--manager-asked-ask give [<member>]|order <item>|withdraw <item>`, the words on stdin: planned work asked for by the person at this console,
+## by the step of the rig portal’s command `dispatch-ask`, which decides who may ask and leaves it with the coordinator.
+## The arm of `--manager-asked-ask` gives the contact in managerAskedContact, its record already read.
+##
+
+## the request as the portal sends it, for AgentsToolsRigPortalField
+local toolInput managerWorkText managerWorkSubject="${3:-}" managerWorkTier managerWorkAnswer
+managerWorkTier="$( AgentsToolsContactsTiersTierFor "" )"
+## the console has no role to choose, so new work is asked for by who has a part in the whole plan
+case "$2:$managerWorkTier" in
+	give:tier-owner|give:tier-admin|order:*|withdraw:*) ;;
+	*) echo "$MDSC_CMD: ⛔ ERROR: $1: nothing was asked: new work is asked for here by an owner or an admin of the team" >&2 ; set +e ; return 1 ;;
+esac
+managerWorkText="$( < /dev/stdin )"
+managerWorkText="${managerWorkText//\\/\\\\}" managerWorkSubject="${managerWorkSubject//\\/\\\\}"
+managerWorkText="${managerWorkText//\"/\\\"}" managerWorkSubject="${managerWorkSubject//\"/\\\"}"
+managerWorkText="${managerWorkText//$'\n'/\\n}"
+managerWorkText="${managerWorkText//$'\t'/\\t}"
+managerWorkText="${managerWorkText//$'\r'/\\r}"
+toolInput='{"person":{"account":"'"$managerAskedContact"'","tier":"'"$managerWorkTier"'"},"role":"","arguments":{"ask":"'"$2"'","member":"'"$managerWorkSubject"'","item":"'"$managerWorkSubject"'","text":"'"$managerWorkText"'"}}'
+managerWorkAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDispatchAsk.exec.include" 2>&1 )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: nothing was asked: ${managerWorkAnswer##*$'\n'}" >&2 ; set +e ; return 1 ; }
+printf 'asked\t%s\n' "$managerAskedContact"
+return 0

@@ -16,4 +16,4 @@ AgentsToolsCommsPrintbackNoticeRecordFull(){ ## channel-id, from, whom it is tol
 }
 
 AgentsToolsCommsPrintbackNoticeRecord(){ AgentsToolsCommsPrintbackNoticeRecordFull "$@"; }
-AgentsToolsCommsPrintbackNoticeRecord "$@"
+AgentsToolsCommsPrintbackNoticeRecord "$@" || return

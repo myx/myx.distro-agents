@@ -15,4 +15,4 @@ AgentsToolsUsageLimitMarkFull(){ ## spawn id, the reason
 }
 
 AgentsToolsUsageLimitMark(){ AgentsToolsUsageLimitMarkFull "$@"; }
-AgentsToolsUsageLimitMark "$@"
+AgentsToolsUsageLimitMark "$@" || return

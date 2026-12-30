@@ -44,6 +44,7 @@ printf 'CRIG:1700000099.000100 1700000099.000100 U0RIGONE - - 0 - -\n' > "$MMDAP
 
 rigLog="$rigTmp/looks.log"
 . "$rigPackage/sh-lib/wait/AgentsTools.MemberWaitReplies.decl.include" || { echo "⛔ ERROR: the replies probe did not load -- refusing to report a result" >&2 ; exit 1 ; }
+type AgentsToolsWaitRepliesHelpers > /dev/null 2>&1 || . "$rigPackage/sh-lib/wait/AgentsTools.WaitRepliesHelpers.decl.include" || { echo "⛔ ERROR: the replies helpers did not load -- refusing to report a result" >&2 ; exit 1 ; }
 ## THE LOOK is a stand-in that notes the thread of the post it was given and moves its check time to the round's moment, as the real look
 ## does; the probe's own walk is what is measured.
 AgentsToolsMemberWaitRepliesLook(){ ## member, now, the post's line, the rendering file, a number

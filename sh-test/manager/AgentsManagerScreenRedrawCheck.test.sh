@@ -302,21 +302,24 @@ rigAssert "a failure of the drawing, without another screen: what it says stands
 	"$( rigVal end.rc ) $( rigVal failed.first | grep -c -F 'the screen failed, and the terminal was given back first: RuntimeError' )" "1 1"
 
 echo "-- every dialog: the button that has the keys is the only one in its look, and the one default keeps its marks --"
-rigDialogs="$( "$rigPython" -I -B - "$rigScreen" <<'RIGDIALOGS'
+## how often Tab is pressed in each dialog: as often as it has fields, so the keys come to a button
+rigDialogTabs="$( "$rigPython" -I -B - "$rigScreen" <<'RIGDIALOGS'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
 screen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(screen)
-print(len(screen.DIALOGS))
+print(*(max(4, sum(bool(screen.CONTROL_KINDS[control["kind"]]["focus"]) for control in declared["controls"])) for declared in screen.DIALOGS.values()))
 RIGDIALOGS
 )"
 rigSteps="await Dialog message"
-for rigDialog in $( seq 1 "$rigDialogs" ) ; do
+rigDialogs=0
+for rigTabs in $rigDialogTabs ; do
+	rigDialogs=$(( rigDialogs + 1 ))
 	rigSteps="$rigSteps
-buttons d$rigDialog.0"
-	for rigTab in 1 2 3 4 ; do rigSteps="$rigSteps
+buttons d$rigDialogs.0"
+	for rigTab in $( seq 1 "$rigTabs" ) ; do rigSteps="$rigSteps
 keys \\t
-buttons d$rigDialog.$rigTab" ; done
+buttons d$rigDialogs.$rigTab" ; done
 	rigSteps="$rigSteps
 keys \\e"
 done

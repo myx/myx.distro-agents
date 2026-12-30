@@ -20,14 +20,14 @@ sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include|1|kill -TERM "$mcpBeatPid"|
 sh-lib/mcp/AgentsTools.InternMcpRequestExecute.decl.include|1|= "$mcpJobKept" ] && kill -TERM -- "-$mcpJobPid"|the kill action of a job: the group of the pid its file names, only while that pid is still the process that began when the file says, kept there with the pid by one rename as the job started (AgentsToolsRunProcessesBegan); the line of the list holds that comparison with the signal, and a file that holds no start is not signalled by the number alone
 sh-lib/harness/AgentsTools.BatchTools.decl.include|1|kill -TERM $cancelTree|a call of a batch and what it started, read from the process list at that very moment from its leader down, the leader an uncollected child of this shell, and signalled at once
 sh-lib/harness/AgentsTools.BatchTools.decl.include|1|kill -KILL $cancelStill|two seconds on, only to those of that call that are still the processes they were when read, by the one reading a process is kept by (AgentsToolsRunProcessesBegan)
-sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include|1|= "$warnRetryBegan" ] && kill -TERM "$warnRetryPid"|@still-itself
-sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include|1|= "$warnRetryBegan" ] && kill -KILL "$warnRetryPid"|@still-itself
-sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include|1|kill "$warnWatchSleep"|@live-sleep
-sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include|1|kill "$warnWatchPid"|@own-watch
+sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissingHandbackWarnBody.exec.include|1|= "$warnRetryBegan" ] && kill -TERM "$warnRetryPid"|@still-itself
+sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissingHandbackWarnBody.exec.include|1|= "$warnRetryBegan" ] && kill -KILL "$warnRetryPid"|@still-itself
+sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissingHandbackWarnBody.exec.include|1|kill "$warnWatchSleep"|@live-sleep
+sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissingHandbackWarnBody.exec.include|1|kill "$warnWatchPid"|@own-watch
 sh-lib/spawn/AgentsTools.SpawnProxyHelpers.decl.include|1|= "$1" ] && kill "-${2:-TERM}" "${1%% *}"|a helper of a run, the reader of its log, the poster of its feed or the poller of its launch, kept with when it began as it was started and signalled only while its pid is still that process, by the one reading a process is kept by (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal
 sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include|1|kill -TERM "$spawnPid" 2> /dev/null ; AgentsToolsSpawnProxyHelpersEnd "$tailBegan"|@waited-on
-sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include|1|kill -TERM "$spawnPid"|@probed
-sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include|1|kill -KILL "$spawnPid"|@probed
+sh-lib/spawn/AgentsTools.SpawnProxyWaitCloseTimeoutLoop.exec.include|1|kill -TERM "$spawnPid"|@probed
+sh-lib/spawn/AgentsTools.SpawnProxyWaitCloseTimeoutLoop.exec.include|1|kill -KILL "$spawnPid"|@probed
 sh-lib/manager/AgentsTools.ManagerCheck.decl.include|1|kill -TERM $endFound|the polite end of a check past its bound, at once, to what AgentsToolsRunGroupLeft gave at that moment: the check while it is still the process that began when it was started, and every process it started that stayed in its group, each by its own pid, never the group by its number
 sh-lib/manager/AgentsTools.ManagerCheck.decl.include|1|kill -KILL $endLeft|the hard end of a check past its bound, two seconds after the polite one, at once, to what AgentsToolsRunGroupLeft gave at that moment: of the processes signalled, those that are still the processes they were, each kept with when it began, and what those started since, each by its own pid
 sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include|1|kill -TERM "$hostPid"|@probed
@@ -36,10 +36,10 @@ sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|1|kill -KILL "$killPid"|@
 sh-lib/slack/AgentsTools.MemberCommsSlackPresence.exec.include|1|pkill -TERM -f "$presenceMatch"|a sweep by the command line of the tooling's own presence holder for one key, its script and that key: no pid is kept, and whatever else carries both on its command line is reached too
 sh-lib/slack/AgentsTools.MemberCommsSlackPresence.exec.include|1|pkill -USR1 -f "$presenceMatch"|a sweep by the command line of the tooling's own presence holder for one key, its script and that key: no pid is kept, and whatever else carries both on its command line is reached too
 sh-lib/slack/AgentsTools.SlackSocketLog.decl.include|1|pkill -TERM -f "$socketMatch"|a sweep by the command line of the tooling's own socket receiver for one app: no pid is kept, and whatever else carries that on its command line is reached too
-sh-lib/slack/AgentsTools.CommsSlack.decl.include|1|kill -KILL "$boundSleep"|@uncollected
-sh-lib/slack/AgentsTools.CommsSlack.decl.include|1|kill -TERM "$boundPid"|the read the caller started and still waits on: the probe at the head of this turn of the watch found it, and the caller collects it only once it has ended
-sh-lib/slack/AgentsTools.CommsSlack.decl.include|1|kill -KILL "$boundPid"|the hard end of the same read, a second after the polite one, only while the caller has not ended this watch, which it does only after collecting the read
-sh-lib/slack/AgentsTools.CommsSlack.decl.include|1|kill -TERM "$boundWatch"|@own-watch
+sh-lib/slack/AgentsTools.CommsSlackRest.decl.include|1|kill -KILL "$boundSleep"|@uncollected
+sh-lib/slack/AgentsTools.CommsSlackRest.decl.include|1|kill -TERM "$boundPid"|the read the caller started and still waits on: the probe at the head of this turn of the watch found it, and the caller collects it only once it has ended
+sh-lib/slack/AgentsTools.CommsSlackRest.decl.include|1|kill -KILL "$boundPid"|the hard end of the same read, a second after the polite one, only while the caller has not ended this watch, which it does only after collecting the read
+sh-lib/slack/AgentsTools.CommsSlackRest.decl.include|1|kill -TERM "$boundWatch"|@own-watch
 sh-lib/session/AgentsTools.SessionControlDeath.decl.include|1|kill -TERM -- "-$postPid"|@probed
 sh-lib/session/AgentsTools.SessionControlDeath.decl.include|1|kill -KILL -- "-$postPid"|@probed
 sh-lib/session/AgentsTools.SessionControlRequest.decl.include|1|= "$3" ] && kill -USR1 "$wakePid"|the wake of a control thread, which holds USR1 and ends nothing on it: the pid its pid file names, kept there with when it began by one rename, and signalled only while that pid is still the process that began then (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal; before it the command line of that process is read as the thread of that session, never a call of one tick, and its file of what it takes names the kind, which a thread empties before its shell is replaced
@@ -106,18 +106,22 @@ sh-lib/rig/AgentsTools.RigLink.decl.include|1|{ kill "$agentsRigLinkCarrierPid" 
 sh-lib/rig/AgentsTools.RigLink.decl.include|1|kill "$stopPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
 sh-lib/schedule/AgentsTools.ApplyTool.decl.include|1|trap 'kill -TERM -- "-$applyReviewPid" 2> /dev/null' INT|the process this tooling path started and holds, signalled only as part of that own start
 sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include|1|kill "$staleSupervisor" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
-sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include|1|{ kill -TERM -- "-${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
-sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include|1|kill -TERM "${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
-sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include|1|{ kill -KILL -- "-${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
-sh-lib/schedule/AgentsTools.ScheduleThreadAskDue.decl.include|1|kill -KILL "${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.ScheduleThreadAskDueBody.exec.include|1|{ kill -TERM -- "-${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.ScheduleThreadAskDueBody.exec.include|1|kill -TERM "${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.ScheduleThreadAskDueBody.exec.include|1|{ kill -KILL -- "-${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/schedule/AgentsTools.ScheduleThreadAskDueBody.exec.include|1|kill -KILL "${dueLock%% *}"|the process this tooling path started and holds, signalled only as part of that own start
 sh-lib/session/AgentsTools.InternSessionComms.exec.include|1|while read -r commsOne commsThread ; do kill -KILL "$commsOne" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
 sh-lib/session/AgentsTools.InternSessionComms.exec.include|1|{ pkill -P "$commsWatch" ; kill "$commsWatch" ; } 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
-sh-lib/team-data/AgentsTools.TeamDataBound.decl.include|1|trap 'kill -TERM "${boundNapPid:-}" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
-sh-lib/team-data/AgentsTools.TeamDataBound.decl.include|1|kill -TERM "$boundPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
-sh-lib/team-data/AgentsTools.TeamDataBound.decl.include|1|kill -KILL "$boundPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
-sh-lib/team-data/AgentsTools.TeamDataBound.decl.include|1|kill -TERM "$boundWatchPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/team-data/AgentsTools.TeamDataBoundLazy.decl.include|1|trap 'kill -TERM "${boundNapPid:-}" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/team-data/AgentsTools.TeamDataBoundLazy.decl.include|1|kill -TERM "$boundPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/team-data/AgentsTools.TeamDataBoundLazy.decl.include|1|kill -KILL "$boundPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
+sh-lib/team-data/AgentsTools.TeamDataBoundLazy.decl.include|1|kill -TERM "$boundWatchPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
 sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|kill -TERM "$$" 2> /dev/null|@self
 sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|kill -KILL "$$" 2> /dev/null|@self
 sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|{ kill -TERM "$passWatchPid" 2> /dev/null|the process this tooling path started and holds, signalled only as part of that own start
 sh-lib/harness/AgentsHarnessToolsBash.decl.include|2|trap 'kill $( jobs -p ) 2> /dev/null ; exit 0' TERM|@running-job
 sh-lib/config/AgentsTools.Make.exec.include|1|kill -TERM "${makeThreadHolder%% *}" 2> /dev/null|the thread lock records its pid and start; AgentsToolsThreadLock verifies both before this signal
+sh-lib/rig/AgentsRigPortalApi.py|1|os.killpg(runProcess.pid, signal.SIGTERM)|the child process this code started itself, held in its own Popen object; no pid is read from another process's record
+sh-lib/rig/AgentsRigPortalPartRun.py|1|os.killpg(partRun.pid, signal.SIGKILL)|the child process this code started itself, held in its own Popen object; no pid is read from another process's record
+sh-lib/spawn/AgentsTools.SpawnEntry.prelude|1|kill -TERM -- "-$syncPid"|@probed
+sh-lib/spawn/AgentsTools.SpawnEntry.prelude|1|kill -TERM "$syncPid"|@probed

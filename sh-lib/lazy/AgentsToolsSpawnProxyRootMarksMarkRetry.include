@@ -8,4 +8,4 @@ AgentsToolsSpawnProxyRootMarksMarkRetryFull(){
 	return 0
 }
 AgentsToolsSpawnProxyRootMarksMarkRetry(){ AgentsToolsSpawnProxyRootMarksMarkRetryFull "$@"; }
-AgentsToolsSpawnProxyRootMarksMarkRetry "$@"
+AgentsToolsSpawnProxyRootMarksMarkRetry "$@" || return

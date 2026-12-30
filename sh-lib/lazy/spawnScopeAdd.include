@@ -15,4 +15,4 @@ spawnScopeAddFull(){ ## one resolved id: refused when no project id, appended on
 }
 
 spawnScopeAdd(){ spawnScopeAddFull "$@"; }
-spawnScopeAdd "$@"
+spawnScopeAdd "$@" || return

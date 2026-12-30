@@ -1,5 +1,5 @@
 ##
-## AgentsManagerScreen.Asked.py -- the folder What I Asked of Activity: what the person at this console asked the team, here or in the rig portal, what came of it, and a new question.
+## AgentsManagerScreen.Asked.py -- the folder What I Asked of Activity: what the person at this console asked the team, here or in the rig portal, what came of it, and a new question; and on the Board of Team Data the asks for planned work.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself.
 ##
@@ -108,13 +108,15 @@ def askedForm(state, row):
 
 def submitAsked(state, dialog, button):
     state.rows["asked:words"] = dialogValue(dialog, "words").rstrip("\n")
-    askCall(state, "asked-ask", "", callWords("asked-ask", ""), state.rows["asked:words"] + "\n", {"viewKey": dialog["about"]["viewKey"], "kept": state.rows})
+    askCall(state, "asked-ask", "", callWords("asked-ask", ""), state.rows["asked:words"] + "\n", {"viewKey": dialog["about"]["viewKey"], "screen": state})
     return None
 
 
+## Left with the team: the form forgets its words, and a box says where the question stands.
 def askedAnswered(text, about, width):
     if text.startswith("asked\t"):
-        about["kept"].pop("asked:words", None)
+        about["screen"].rows.pop("asked:words", None)
+        tell(about["screen"], "Your question", ["The team has your question. The answer comes in What I Asked, here and in the Hub."])
     return ("the question", [], "asked: the team answers in What I Asked")
 
 
@@ -122,6 +124,77 @@ CALLS["asked-ask"] = ["--manager-asked-ask"]
 ACTION_HANDLERS["asked-ask"] = askedForm
 ACTION_ANSWERS["asked-ask"] = askedAnswered
 DIALOG_HANDLERS["asked-ask"] = submitAsked
+
+
+## The asks for planned work on the board, in the words of the rig portal: the title of the form, and what its words are. The coordinator writes the board, never the screen.
+WORK_ASKS = {
+    "give": ("Ask for work", "What is to be done"),
+    "order": ("Ask for another order", "When or before what it should be done"),
+    "withdraw": ("Ask to take it back", "Why it is not needed"),
+}
+## The states of the board whose items are open, which alone may be asked about.
+WORK_OPEN = ("running", "review", "blocked", "pending", "backlog", "parked")
+WORK_NO_MEMBER = ("", "Whoever the team chooses")
+
+
+## The form of one ask. What was typed for the same ask of the same item stands in it again until it was left with the team.
+def workForm(workKind):
+    def openWork(state, row):
+        workItem = "" if workKind == "give" else row["id"][:-3] if row["id"].endswith(".md") else row["id"]
+        workKept = "asked:%s:%s" % (workKind, workItem)
+        workFill = {"about": {"lines": ([("item", workItem)] if workItem else []) + ["The coordinator of the team decides on it. It stands in What I Asked, here and in the Hub."]},
+                    "words": {"value": state.rows.get(workKept, "")}}
+        workMembers = memberOptions(state) if workKind == "give" else []
+        if workKind == "give":
+            workFill["who"] = {"options": [WORK_NO_MEMBER] + (workMembers or [])}
+        openDialog(state, "asked-" + workKind, workFill, {"viewKey": viewKeyOf(state), "item": workItem, "keptAt": workKept, "filled": workMembers is not None})
+        return ""
+    return openWork
+
+
+## The members into the form of new work, once the list of the team was read.
+def fillWork(state, dialog):
+    workMembers = memberOptions(state)
+    if not dialog["about"]["filled"] and workMembers is not None:
+        dialog["about"]["filled"] = True
+        dialogControl(dialog, "who")["options"] = [WORK_NO_MEMBER] + workMembers
+
+
+def submitWork(workKind):
+    def sendWork(state, dialog, button):
+        workKept = dialog["about"]["keptAt"]
+        state.rows[workKept] = dialogValue(dialog, "words").rstrip("\n")
+        workSubject = dialogValue(dialog, "who") if workKind == "give" else dialog["about"]["item"]
+        askCall(state, "asked-" + workKind, dialog["about"]["item"], callWords("asked-" + workKind) + ([workSubject] if workSubject else []), state.rows[workKept] + "\n",
+                {"viewKey": dialog["about"]["viewKey"], "screen": state, "keptAt": workKept})
+        return None
+    return sendWork
+
+
+## Left with the coordinator: the form forgets its words, and a box says where the request stands, as in the rig portal.
+def workAnswered(workKind):
+    def tellWork(text, about, width):
+        if text.startswith("asked\t"):
+            about["screen"].rows.pop(about["keptAt"], None)
+            tell(about["screen"], ASKED_KINDS[workKind], ["The coordinator of the team has your request and decides on it. It is not in the plan yet. You find it in What I Asked."])
+        return ("the request", [], "asked: the coordinator decides on it")
+    return tellWork
+
+
+for workKind, (workTitle, workLabel) in WORK_ASKS.items():
+    DIALOGS["asked-" + workKind] = {"title": workTitle, "feeds": "asked" + workKind, "first": "words",
+                                    "controls": ({"name": "about", "kind": "text"},) + (({"name": "who", "kind": "list", "label": "Member wished"},) if workKind == "give" else ())
+                                                + ({"name": "words", "kind": "area", "label": workLabel, "required": "nothing is asked: no words are typed"},),
+                                    "buttons": (("ok", "Ask"), ("cancel", "Cancel"))}
+    CALLS["asked-" + workKind] = ["--manager-asked-ask", workKind]
+    ACTION_HANDLERS["asked-" + workKind] = workForm(workKind)
+    ACTION_ANSWERS["asked-" + workKind] = workAnswered(workKind)
+    DIALOG_HANDLERS["asked-" + workKind] = submitWork(workKind)
+    if workKind != "give":
+        ACTION_FITS["asked-" + workKind] = lambda state, row: bool(row and row.get("item") and state.path[-1] in WORK_OPEN)
+        ACTION_REFUSALS["asked-" + workKind] = lambda state, row: "only open work can be asked about" if row and row.get("item") else "it is for an item of the board"
+DIALOGS["asked-give"]["reads"] = ("list:team",)
+DIALOG_FILLS["asked-give"] = fillWork
 
 
 ## The answers that this person has not read, for the box of what needs attention.
@@ -150,5 +223,11 @@ registerPlugin({
          "for": "the team", "does": ("action", "asked-ask"), "calls": ("asked-ask",)},
         {"name": "askedseen", "keys": ("v",), "menu": ("view", 3), "label": "~M~ark as read", "status": "Read", "window": "list", "views": ("@activity/asked",),
          "for": "a new answer", "on": ("@activity/asked:asked",), "does": ("action", "asked-seen"), "calls": ("asked-seen",)},
+        {"name": "askedgive", "keys": ("n",), "menu": ("view", 3), "label": "Ask for ~n~ew work", "status": "Ask", "window": "list", "views": ("@teamdata/board", "@teamdata/board/*"),
+         "for": "the plan of the team", "does": ("action", "asked-give"), "calls": ("asked-give",)},
+        {"name": "askedorder", "keys": ("o",), "menu": ("view", 3), "label": "Ask for another ~o~rder", "status": "Order", "window": "list", "views": ("@teamdata/board/*",),
+         "for": "an open item of the board", "on": ("@teamdata/board/*:item",), "does": ("action", "asked-order"), "calls": ("asked-order",)},
+        {"name": "askedwithdraw", "keys": ("d",), "menu": ("view", 3), "label": "Ask to take it ~b~ack", "status": "Take back", "window": "list", "views": ("@teamdata/board/*",),
+         "for": "an open item of the board", "on": ("@teamdata/board/*:item",), "does": ("action", "asked-withdraw"), "calls": ("asked-withdraw",)},
     ),
 })

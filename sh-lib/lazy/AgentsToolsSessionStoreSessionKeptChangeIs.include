@@ -6,4 +6,4 @@ AgentsToolsSessionStoreSessionKeptChangeIsFull(){
 	[ "${2:-}" = "$keptWant" ]
 }
 AgentsToolsSessionStoreSessionKeptChangeIs(){ AgentsToolsSessionStoreSessionKeptChangeIsFull "$@"; }
-AgentsToolsSessionStoreSessionKeptChangeIs "$@"
+AgentsToolsSessionStoreSessionKeptChangeIs "$@" || return

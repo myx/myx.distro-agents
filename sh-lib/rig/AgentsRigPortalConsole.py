@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-## AgentsRigPortalConsole.py <state folder> <login account> list | answer <request> yes|no | drop <request> -- the waiting requests of the Hub for a console of this host. It asks the running service (AgentsRigPortalService.py),
+## AgentsRigPortalConsole.py <state folder> <login account> list | answer <request> yes|no | drop <request> | person <command> -- the waiting requests of the Hub and the acts on a person, for a console of this host. It asks the running service (AgentsRigPortalService.py),
 ## which knows the person by the login account and decides what that person may see and do. It writes nothing itself.
 ##   list     a line for each request: `row`, then the fields of ROW_FIELDS, `mine` (yes for one the person asked for) and `arguments`, the values of the act as JSON, for a feature the ones that give it. Each field is the inside of a JSON string
 ##            what a terminal would obey is left out of every text: a stranger wrote some of them
 ##   answer   agrees with a request about a person or refuses it: `done` where the act was done, `waits<TAB><state>` where others have to answer too, or where it was refused
 ##   drop     dismisses a request for access or for a feature, and takes an own one about a person back: `done`
+##   person   a command of the Hub on a person, its arguments on stdin, a line `<name>=<value>` each; of a contact that is saved, what is not given stays. It gives `done`, `waits<TAB><state>` where the admins decide together, or what a read answers:
+##            a line for each value, `<name><TAB><value>`, for a list one for each entry with the values of that entry, and after an entry a line `way<TAB><its first value><TAB><values>` for each way it came
 ## Exit 1 with the reason. Standard library only.
 
 import json
@@ -48,6 +50,10 @@ def plainText(fieldValue):
     return "".join(oneChar for oneChar in fieldValue if oneChar.isprintable() or oneChar in "\n\t") if isinstance(fieldValue, str) else fieldValue
 
 
+def printRow(*rowValues):
+    print("\t".join(("yes" if rowValue else "no") if isinstance(rowValue, bool) else " ".join(plainText(" ".join(rowValue) if isinstance(rowValue, list) else rowValue).split()) for rowValue in rowValues))
+
+
 stateFolder, accountName, consoleAct = sys.argv[1:4]
 try:
     ## the socket is named inside its folder, as the service does
@@ -61,6 +67,23 @@ except PermissionError:
     except KeyError:
         pass
     refuse("the Hub of this host runs under the account %s, and its requests are answered from a console of that account" % folderOwner)
+if consoleAct == "person":
+    personValues = dict(inputLine.rstrip("\n").partition("=")[::2] for inputLine in sys.stdin if inputLine.strip())
+    if sys.argv[4] == "person-save" and personValues.get("id"):
+        knownValues = askService("person-read", {"id": personValues["id"]})["arguments"]
+        personValues = {**{valueName: valueText for valueName, valueText in knownValues.items() if isinstance(valueText, str)}, **personValues}
+    answerData = askService(sys.argv[4], personValues)
+    if answerData["command"] in ("command-done", "person-request"):
+        printRow(*(("done",) if answerData["command"] == "command-done" else ("waits", answerData["arguments"]["state"])))
+        sys.exit(0)
+    for valueName, valueHeld in answerData["arguments"].items():
+        for entryHeld in valueHeld if isinstance(valueHeld, list) else [valueHeld]:
+            entryValues = list(entryHeld.values()) if isinstance(entryHeld, dict) else [entryHeld]
+            entryWays = entryHeld["ways"] if isinstance(entryHeld, dict) and "ways" in entryHeld else []
+            printRow(valueName, *(entryValue for entryValue in entryValues if entryValue is not entryWays))
+            for wayHeld in entryWays:
+                printRow("way", entryValues[0], *wayHeld.values())
+    sys.exit(0)
 requestRows = askService("requests-read", {})["arguments"]["requests"]
 if consoleAct == "list":
     for rowData in requestRows:

@@ -39,12 +39,18 @@ with open(countPath, encoding="utf-8") as countStream:
 ownerCounts = countsOf(ownerCard)
 if isinstance(ownerCounts, dict):
     ownerCounts["dispatch"].sort(key=lambda stateData: stateData["state"])
+    ownerCard["people"] = sorted(ownerCard.get("people", []), key=lambda personData: personData["account"])
 check("the card of a product: its facts, the addresses of a site that is set, a key alone where none is, and its counts", ownerCard,
       {"command": "product-card", "id": "product:rmm2", "name": "Remote \"manager\"", "summary": "Looks after routers", "projects": ["myx/proj.one"],
        "tracker": [{"key": "RMM", "address": "https://acme.example.invalid/browse/RMM"}, {"key": "OPS", "address": "https://acme.example.invalid/browse/OPS"}],
-       "wiki": [{"key": "RMMDOC", "address": ""}], "counts": WORK_COUNTS})
+       "wiki": [{"key": "RMMDOC", "address": ""}], "counts": WORK_COUNTS,
+       "people": [{"account": "ada", "name": "Ada Scoped", "tier": "tier-client", "note": ""}, {"account": "boss", "name": "The Owner", "tier": "tier-owner", "note": ""},
+                  {"account": "sue", "name": "Sue Pended", "tier": "tier-admin", "note": "suspended"}]})
 adaBoard, adaStuck = [askTool(commandName, "ada", "tier-client", "product:rmm2") for commandName in ("dispatch-read", "stuck-read")]
-modelLinks = json.loads(subprocess.run(["bash", os.path.join(packageRoot, "sh-lib/rig/AgentsRigPortalModel.sh")], capture_output=True, text=True).stdout)["links"]
+rigModel = json.loads(subprocess.run(["bash", os.path.join(packageRoot, "sh-lib/rig/AgentsRigPortalModel.sh")], capture_output=True, text=True).stdout)
+modelLinks = rigModel["links"]
+check("the people of a product are those the page has of it, by the same rule", sorted((personData["account"], personData["tier"], personData["note"]) for personData in ownerCard.get("people", [])),
+      sorted((memberData["account"], memberData["tier"], memberData["note"]) for memberData in rigModel["members"] if memberData["group"] == "product:rmm2" and memberData["kind"] == "contact"))
 listedCounts = [len(adaBoard["items"]), sorted(linkData["device"] for linkData in modelLinks if linkData["group"] == "product:rmm2"), len(adaStuck["items"])]
 check("the lists in the role of the product, and the sessions the page has of it", listedCounts, [4, ["s-one", "s-two"], WORK_COUNTS["stuck"]])
 adaCounts = countsOf(askTool("product-read", "ada", "tier-client", "product:rmm2", group="product:rmm2"))
@@ -52,11 +58,12 @@ if isinstance(adaCounts, dict):
     adaCounts["dispatch"].sort(key=lambda stateData: stateData["state"])
 check("a client of the product has the same counts", adaCounts, WORK_COUNTS)
 conCard = askTool("product-read", "con", "tier-contact", group="product:rmm2")
-check("who holds less than a client of it has its facts and no count", (conCard["summary"], conCard["counts"]) if isinstance(conCard, dict) else conCard, ("Looks after routers", {}))
+check("who holds less than a client of it has its facts, and neither a count nor a name", (conCard["summary"], conCard["counts"], conCard.get("people")) if isinstance(conCard, dict) else conCard, ("Looks after routers", {}, []))
 zetaCard = askTool("product-read", "boss", "tier-owner", group="product:zeta")
 check("a product with nothing recorded has empty fields, and only its own work is counted", zetaCard,
       {"command": "product-card", "id": "product:zeta", "name": "Zeta", "summary": "", "projects": [], "tracker": [], "wiki": [],
-       "counts": {"dispatch": [{"state": "blocked", "count": 1}], "sessions": 1, "stuck": 2}})
+       "counts": {"dispatch": [{"state": "blocked", "count": 1}], "sessions": 1, "stuck": 2},
+       "people": [{"account": "boss", "name": "The Owner", "tier": "tier-owner", "note": ""}]})
 check("what is no product is refused, with one reason", [askTool("product-read", "boss", "tier-owner", group=groupName) for groupName in ("", "workspace", "organisation:acme", "product:", "product:none", "product:rmm", "product:-x", "product:../x")],
       [(1, "no such product")] * 8)
 

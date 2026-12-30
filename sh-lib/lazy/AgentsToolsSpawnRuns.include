@@ -20,4 +20,4 @@ AgentsToolsSpawnRunsFull(){ ## spawn id, its record file (may be empty)
 }
 
 AgentsToolsSpawnRuns(){ AgentsToolsSpawnRunsFull "$@"; }
-AgentsToolsSpawnRuns "$@"
+AgentsToolsSpawnRuns "$@" || return

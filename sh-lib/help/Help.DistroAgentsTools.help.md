@@ -189,6 +189,9 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-manual-read <user|maintainer> [<project>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-project-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-project-read <project>
+📘 syntax: DistroAgentsTools.fn.sh --manager-task-list
+📘 syntax: DistroAgentsTools.fn.sh --manager-task-read <task>
+📘 syntax: DistroAgentsTools.fn.sh --manager-task-stop <task>
 📘 syntax: DistroAgentsTools.fn.sh --manager-product-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list
@@ -251,10 +254,11 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-stuck-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-asked-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-asked-seen <ask-id>
-📘 syntax: DistroAgentsTools.fn.sh --manager-asked-ask
+📘 syntax: DistroAgentsTools.fn.sh --manager-asked-ask [give [<member>]|order <item>|withdraw <item>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-request-list [--count]
 📘 syntax: DistroAgentsTools.fn.sh --manager-request-answer <request> yes|no
 📘 syntax: DistroAgentsTools.fn.sh --manager-request-drop <request>
+📘 syntax: DistroAgentsTools.fn.sh --manager-search (names|documents|talk|help) <text>
 📘 syntax: DistroAgentsTools.fn.sh --manager-outside-search <text>
 📘 syntax: DistroAgentsTools.fn.sh --manager-outside-read (jira|confluence)/<id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read
@@ -268,6 +272,14 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-drop <project>
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-keyword <id> give|take <keyword> [--plan]
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-read <contact>
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-access <contact>
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-holders <keyword>
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-add
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-save <contact>
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-suspend <contact>
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-admit <contact>
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-drop <contact>
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>
@@ -4250,6 +4262,24 @@
 			Exit 1, nothing printed, for an argument that is no such
 			project or a project that has no project.inf. It only reads.
 
+		--manager-task-list
+			One of the console's own operations (see Notes). Prints as JSON
+			the lines of tasks of this workspace, its newest tasks and every
+			task that has not ended: {"lines", "tasks", "next"}, each as
+			`DistroSourceRunner.fn.sh` gives it. "next" is null where no
+			older task is left out. It needs myx.distro-source installed.
+
+		--manager-task-read <task>
+			One of the console's own operations (see Notes). Prints as JSON
+			the record of one task and the end of its output, at most 65536
+			bytes: {"task", "output"}. Exit 1 for a name that is no task.
+
+		--manager-task-stop <task>
+			One of the console's own operations (see Notes). Stops a task
+			and prints its record, whose reason names the account of this
+			console. One that waits never starts. Of one at work the script
+			and all it started are ended. Exit 1 for one that has ended.
+
 		--manager-product-list
 			One of the console's own operations (see Notes). The products
 			of the team data and the tiers held for each, for the console's
@@ -4278,9 +4308,10 @@
 			product selected. On stdout, in this order:
 			one line of JSON, the card of the product as the rig portal
 			gets it: its name, summary, projects, the keys of its tracker
-			and its wiki with their addresses, and its counts, by the
-			state of the board, of its active sessions and of what is
-			stuck in it;
+			and its wiki with their addresses, its people with the tier
+			each holds for it, from tier-client up, and its counts, by
+			the state of the board, of its active sessions and of what
+			is stuck in it;
 			a row for each thing stuck in it, as `--manager-stuck-list`
 			gives them;
 			the line `record` and the text of its record, where it has
@@ -5691,13 +5722,20 @@
 			with no answer yet, is refused. Prints `seen <ask-id>`, with a
 			TAB between the fields.
 
-		--manager-asked-ask
+		--manager-asked-ask [give [<member>]|order <item>|withdraw <item>]
 			One of the console's own operations (see Notes): the person at
 			this console asks the team the question on stdin, as `question-ask`
 			of the rig portal does. It is left with `magic-coordinator`, and
 			the answer comes in `--manager-asked-list` and in the rig portal.
 			An empty text is refused, and so is an account that names no
 			contact. Prints `asked <contact-id>`, with a TAB between the fields.
+			With a word it asks for planned work, as `dispatch-ask` of the
+			rig portal does: `give` for new work, with the member wished,
+			`order` for another order of an open item of the board, and
+			`withdraw` to take one back. The text on stdin says what, when or
+			why. The coordinator decides, and nothing on the board changes
+			before. New work is asked for by an owner or an admin of the team.
+			An item is asked about by who may open it in the rig portal.
 
 		--manager-request-list [--count]
 			One of the console's own operations (see Notes): the requests that
@@ -5725,6 +5763,19 @@
 			One of the console's own operations (see Notes): dismisses a
 			request for access or for a feature, which cannot come again for
 			30 days, and takes an own `person-request` back. Prints `done`.
+
+		--manager-search (names|documents|talk|help) <text>
+			One of the console's own operations (see Notes): what one kind
+			of this rig holds on the words of <text>, one line of 3 to 200
+			characters. `names` are people, products, organisations and
+			sessions, `talk` is what was said in sessions, `help` is the
+			commands of the tooling. It asks no service, and prints the
+			frame that the rig portal gets: `names-found`,
+			`knowledge-found`, `talk-found` or `help-found`. It searches as
+			the person at this console: the owner, else the contact named
+			for the account. Prints nothing where that person may not search
+			the kind: `talk` takes tier-owner, `names` and `help`
+			tier-admin, `documents` tier-contact.
 
 		--manager-outside-search <text>
 			One of the console's own operations (see Notes): what Jira and
@@ -5860,6 +5911,56 @@
 			`--manager-` does, `--access-projects` for the first.
 			`--count` prints one number instead: how many projects wait
 			for an approval, the ones that changed since theirs included.
+
+		--manager-contact-read <contact>
+			One of the console's own operations (see Notes): the details of a
+			contact, a line each, `<name> <value>` with a TAB between:
+			`name`, `organisation`, `position`, `language`, `email`, `tier`,
+			`scopes`, `mayChange` (`yes` where the person at this console may
+			change it) and `asksOthers` (`yes` where the admins decide
+			together). As every operation on a person here it asks the
+			running service of the rig portal, so it fails where none runs.
+			The person at this console is the one contact with the keyword
+			`login:<login account>`, and needs `tier-admin`.
+
+		--manager-contact-access <contact>
+			One of the console's own operations (see Notes): what a contact
+			has, a line for each entry, with a TAB between the fields:
+			`tiers <scope> <tier>`, `roles <keyword> <title>`,
+			`features <id> <title> <purpose> <project> <state> <decided>
+			<by>`, and `words <keyword> <title> <recorded>`, with a line
+			`way <keyword> <layer> <source> <holders> <taken>` after it for
+			each way it came. `offers` names what may be given.
+
+		--manager-contact-holders <keyword>
+			One of the console's own operations (see Notes): who has a
+			keyword, a role or a feature, as `people <id> <name>`, each with
+			a line `way <id> <keyword> <layer> <source> <holders>` for each
+			way it came. A keyword that ends in a colon stands for all that
+			begin so.
+
+		--manager-contact-add
+		--manager-contact-save <contact>
+			One of the console's own operations (see Notes): records a new
+			contact, or changes the details of one. The values come on stdin,
+			a line `<name>=<value>` each: `name`, `organisation`, `position`,
+			`language`, `email` (several by commas), and for a new one `tier`.
+			A new one needs a name, an organisation that is recorded and an
+			address. What is not given of a recorded one stays. Prints `done`,
+			or `waits <state>` where the admins decide together, with a TAB
+			between the fields.
+
+		--manager-contact-suspend <contact>
+		--manager-contact-admit <contact>
+		--manager-contact-drop <contact>
+			One of the console's own operations (see Notes). `suspend` signs
+			a person out of the rig portal and lets nobody in as that person;
+			the tiers, the access and the keys stay on the record. `admit`
+			lets the person in again. `drop` removes the addresses and tiers
+			and revokes the keys; the record stays. Prints `done`, or
+			`waits <state>` for an act on an admin, which the admins decide
+			together (see `--manager-request-answer`). It asks for no
+			confirmation: that is its caller's.
 
 		--manager-contact-keyword <id> give|take <keyword> [--plan]
 			One of the console's own operations (see Notes). Gives one

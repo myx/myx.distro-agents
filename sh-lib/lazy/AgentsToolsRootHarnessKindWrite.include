@@ -18,4 +18,4 @@ AgentsToolsRootHarnessKindWriteFull(){ ## session dir, kind
 }
 
 AgentsToolsRootHarnessKindWrite(){ AgentsToolsRootHarnessKindWriteFull "$@"; }
-AgentsToolsRootHarnessKindWrite "$@"
+AgentsToolsRootHarnessKindWrite "$@" || return

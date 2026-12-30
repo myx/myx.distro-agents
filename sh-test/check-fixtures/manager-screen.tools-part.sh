@@ -10,5 +10,8 @@ case "$1" in
 	off) printf '%s' '{"log":"switched off"}' ;;
 	on) printf '%s' '{"blocks":[]}' ;;
 	bare) printf '%s' '{}' ;;
+	waits) printf '%s' '{"entries":[{"id":"n","name":"North is broken","note":"two halls","since":1790000000,"text":"It reads nothing.","call":"set","values":{"level":"zero"}},{"id":"s","name":"South is late"}]}' ;;
+	known) printf '%s' '{"nodes":[{"id":"n","name":"Gauge north","note":"open","call":"set","values":{"level":"one"},"edges":[{"name":"Kept by","person":"kay"},{"name":"Fed by","node":"mains"}]}]}' ;;
+	day) printf '%s' '{"blocks":[{"kind":"figures","items":[{"name":"Gauges open","value":2}]}]}' ;;
 	*) partInput="${partInput##*\"values\":}" ; partInput="${partInput%\}\}*}" ; printf '{"blocks":[{"kind":"text","text":"%s %s"}]}' "$1" "${partInput//[\" ]/}" ;;
 esac

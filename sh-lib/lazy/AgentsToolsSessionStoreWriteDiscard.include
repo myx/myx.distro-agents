@@ -6,4 +6,4 @@ AgentsToolsSessionStoreWriteDiscardFull(){
 	return 0
 }
 AgentsToolsSessionStoreWriteDiscard(){ AgentsToolsSessionStoreWriteDiscardFull "$@"; }
-AgentsToolsSessionStoreWriteDiscard "$@"
+AgentsToolsSessionStoreWriteDiscard "$@" || return

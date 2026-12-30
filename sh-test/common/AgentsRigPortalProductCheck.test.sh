@@ -39,6 +39,9 @@ rigContacts --collect-product --id rmm2 --name "Remote \"manager\"" --summary "L
 rigContacts --collect-product --id zeta --name "Zeta"
 rigContacts --collect-contact --id boss --name "The Owner" --organisation acme --tier tier-owner --reached-by keeper-x
 rigContacts --collect-contact --id ada --name "Ada Scoped" --organisation acme --scope-tier rmm2=tier-client --reached-by keeper-x
+## one is suspended, and one stands higher for the team than for the products
+rigContacts --collect-contact --id sue --name "Sue Pended" --organisation acme --scope-tier rmm2=tier-admin --suspended yes --reached-by keeper-x
+rigContacts --collect-contact --id low --name "Low Here" --organisation acme --tier tier-admin --scope-tier rmm2=tier-contact --scope-tier zeta=tier-contact --reached-by keeper-x
 rigContacts --collect-contact --id con --name "Con Tact" --organisation acme --tier tier-contact --reached-by keeper-x
 ## the wiki has no site here
 "${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --upsert JIRA_SITE acme.example.invalid > "$rigTmp/option.out" 2>&1 || rigRefuse "the site of the tracker was not written: $( < "$rigTmp/option.out" )"

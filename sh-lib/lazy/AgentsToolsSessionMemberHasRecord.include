@@ -15,4 +15,4 @@ AgentsToolsSessionMemberHasRecordFull(){ ## session, member
 }
 
 AgentsToolsSessionMemberHasRecord(){ AgentsToolsSessionMemberHasRecordFull "$@"; }
-AgentsToolsSessionMemberHasRecord "$@"
+AgentsToolsSessionMemberHasRecord "$@" || return

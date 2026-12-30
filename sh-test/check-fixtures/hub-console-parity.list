@@ -9,9 +9,17 @@ act	--agents-config-option	missing
 act	--manager-access-project-approve	hub	project-approve
 act	--manager-access-project-drop	hub	project-drop
 act	--manager-asked-ask	hub	question-ask
+act	--manager-asked-ask give	hub	dispatch-ask
+act	--manager-asked-ask order	hub	dispatch-ask
+act	--manager-asked-ask withdraw	hub	dispatch-ask
 act	--manager-asked-seen	hub	ask-seen
 act	--manager-config-set	missing
+act	--manager-contact-add	hub	person-save
+act	--manager-contact-admit	hub	person-suspend
+act	--manager-contact-drop	hub	person-drop
 act	--manager-contact-keyword	hub	person-keyword
+act	--manager-contact-save	hub	person-save
+act	--manager-contact-suspend	hub	person-suspend
 act	--manager-contact-tier	hub	person-save
 act	--manager-feature-ask	missing
 act	--manager-feature-preset	missing
@@ -40,6 +48,7 @@ act	--manager-session-resume	hub	execute-action:resume
 act	--manager-session-stop	hub	execute-action:stop
 act	--manager-spawn-agent	missing
 act	--manager-spawn-member	hub	execute-action:launch
+act	--manager-task-stop	hub	task-stop
 act	--spawn-session	missing
 command	askfilter	missing
 command	checkoutrun	missing
@@ -48,6 +57,8 @@ command	cleanup	missing
 command	cliauto	missing
 command	clinew	missing
 command	configure	missing
+command	contact-access	hub	person-access
+command	contact-holders	hub	access-holders
 command	credential	missing
 command	feature	missing
 command	featureset	missing
@@ -63,6 +74,8 @@ command	keytrustdelete	missing
 command	link	missing
 command	older	hub	closed-read
 command	outsideask	hub	outside-search
+command	searchask	hub	knowledge-search
+command	search-open	hub	knowledge-search
 command	panellead	missing
 command	pause	hub	execute-action:pause
 command	placecommand	missing
@@ -98,6 +111,7 @@ level	magic-team/activity/failed-agents	hub	runs-read
 level	magic-team/activity/top-tokens	missing
 level	magic-team/activity/top-tokens/*	missing
 level	magic-team/activity/waiting-agents	hub	sessions runs-read
+level	magic-team/search	hub	people sessions
 level	magic-team/planning/archive	missing
 level	magic-team/team/*/sessions/*	hub	try-manage
 level	magic-team/team/*/settings	missing
@@ -119,7 +133,10 @@ read	--manager-check-run	missing
 read	--manager-command-list	missing
 read	--manager-config-digest	missing
 read	--manager-console-list	terminal	it lists what is started in a terminal
+read	--manager-contact-access	hub	person-access
+read	--manager-contact-holders	hub	access-holders
 read	--manager-contact-keyword	hub	keyword-plan
+read	--manager-contact-read	hub	person-read
 read	--manager-contact-tier	missing
 read	--manager-dashboard-read	missing
 read	--manager-dashboard-read machine disk	missing
@@ -140,6 +157,10 @@ read	--manager-manual-read maintainer	missing
 read	--manager-manual-read user	missing
 read	--manager-outside-read	hub	outside-read
 read	--manager-outside-search	hub	outside-search
+read	--manager-search documents	hub	knowledge-search
+read	--manager-search help	hub	help-search
+read	--manager-search names	hub	people sessions
+read	--manager-search talk	hub	talk-search
 read	--manager-pending-reply-read	hub	question-read
 read	--manager-place-command-list	missing
 read	--manager-place-list	missing
@@ -176,6 +197,8 @@ read	--manager-stats-tokens weekday	missing
 read	--manager-stuck-list	hub	stuck-read
 read	--manager-subsystem-list	missing
 read	--manager-subsystem-read	missing
+read	--manager-task-list	hub	tasks-read
+read	--manager-task-read	hub	task-output
 read	--manager-team-data-contacts	hub	people person-read
 read	--manager-team-data-holders	missing
 read	--manager-team-data-products	hub	groups

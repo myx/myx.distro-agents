@@ -81,7 +81,7 @@ def parseProductRead(text):
 VIEW_FORMS["product-read"] = dict(formRow("product-read", parseProductRead, "always"), fills="info")
 
 
-## The left window of a product: what it is and its keys with their addresses, how its work stands, what is stuck in it, and its record. Until its read has come, what the list knows of it.
+## The left window of a product: what it is and its keys with their addresses, how its work stands, who holds it, what is stuck in it, and its record. Until its read has come, what the list knows of it.
 def productFocus(state, row):
     if not row.get("product"):
         return None
@@ -94,6 +94,8 @@ def productFocus(state, row):
     siteKeys = lambda keyList: ", ".join(one["address"] or one["key"] for one in keyList)
     lines = [looked(card["name"], BOLD)] + factLines([("summary", held["summary"]), ("projects", ", ".join(card["projects"])), ("tracker", siteKeys(card["tracker"])), ("wiki", siteKeys(card["wiki"]))], state.viewWidth)
     lines += headingLines("Its work") + factLines([(stateName, counts.get(stateName, "")) for stateName in PLANNING_BOARD_STATES] + [("sessions", str(card["counts"]["sessions"])), ("stuck", str(card["counts"]["stuck"]))], state.viewWidth)
+    if card["people"]:
+        lines += headingLines("Its people") + tableSummaryLines(state, ("NAME", "ID", "TIER"), [[one["name"], one["account"], " ".join((one["tier"], one["note"])).strip()] for one in card["people"]], ("key", "text", "enum"))
     if info["stuck"]:
         lines += headingLines("What is stuck") + stuckTable(state, info["stuck"])
     if info["record"]:

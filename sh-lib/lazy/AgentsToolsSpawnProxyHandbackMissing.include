@@ -30,4 +30,4 @@ AgentsToolsSpawnProxyHandbackMissingFull(){ ## record file (may be empty), spawn
 }
 
 AgentsToolsSpawnProxyHandbackMissing(){ AgentsToolsSpawnProxyHandbackMissingFull "$@"; }
-AgentsToolsSpawnProxyHandbackMissing "$@"
+AgentsToolsSpawnProxyHandbackMissing "$@" || return

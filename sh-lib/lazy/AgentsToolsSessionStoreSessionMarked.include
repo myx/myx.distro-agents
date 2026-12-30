@@ -6,4 +6,4 @@ AgentsToolsSessionStoreSessionMarkedFull(){
 	[ -e "$markedFile" ]
 }
 AgentsToolsSessionStoreSessionMarked(){ AgentsToolsSessionStoreSessionMarkedFull "$@"; }
-AgentsToolsSessionStoreSessionMarked "$@"
+AgentsToolsSessionStoreSessionMarked "$@" || return

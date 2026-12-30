@@ -18,4 +18,4 @@ AgentsToolsBoardStatesStateFoldersIntoFull(){ ## array variable, state...
 }
 
 AgentsToolsBoardStatesStateFoldersInto(){ AgentsToolsBoardStatesStateFoldersIntoFull "$@"; }
-AgentsToolsBoardStatesStateFoldersInto "$@"
+AgentsToolsBoardStatesStateFoldersInto "$@" || return

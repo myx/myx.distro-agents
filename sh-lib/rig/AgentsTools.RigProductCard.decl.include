@@ -2,10 +2,10 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.RigProductCard.decl.include -- what one product is and how its work stands, for the rig portal and the console: its row of `--product-map`, a row `site <jira|confluence> <host>` for each site set where the product has keys,
-## then, where its work is asked for, its rows of `--product-items` and `--product-sessions`, the active sessions of the rig as `--manager-session-list` gives them, and its rows of AgentsRigPortalStuckRows.awk. rc 1, and no row, where the map has no such product.
+## then, where its work is asked for, a row for each contact that holds it (AgentsRigPortalHeld.awk), its rows of `--product-items` and `--product-sessions`, the active sessions of the rig as `--manager-session-list` gives them, and its rows of AgentsRigPortalStuckRows.awk. rc 1, and no row, where the map has no such product.
 ## It reads the whole board, so it is called only while a person looks. The caller has loaded AgentsContext.UseAgentsTools.exec.include and has `set +u`.
 if ! type AgentsToolsRigProductCard > /dev/null 2>&1 ; then
-	AgentsToolsRigProductCard(){ ## product id, the product map, yes to have its work too or empty
+	AgentsToolsRigProductCard(){ ## product id, the product map, yes to have its work and its people too or empty, with yes the rows of `--all-contacts`
 		local cardRows cardPart cardSite cardFields=()
 		cardRows="$( LC_ALL=C awk -F '\t' -v productId="$1" '$1 == "product" && $2 == productId' <<< "$2" )" || return 2
 		[ -n "$cardRows" ] || return 1
@@ -22,6 +22,8 @@ if ! type AgentsToolsRigProductCard > /dev/null 2>&1 ; then
 			[ -z "$cardPart" ] || cardRows+=$'\nsite\t'"${cardSite%% *}"$'\t'"$cardPart"
 		done
 		if [ "$3" = yes ] ; then
+			cardPart="$( LC_ALL=C awk -v roleGroup="product:$1" -v listKind=people -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$4" )" || return 2
+			cardRows+=$'\n'"$cardPart"
 			type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2
 			cardPart="$( AgentsToolsContactsProductItems --product-items --product "$1" --map-from-stdin <<< "$2" )" || return 2
 			cardRows+=$'\n'"$cardPart"

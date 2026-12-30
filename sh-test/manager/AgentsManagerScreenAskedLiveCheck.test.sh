@@ -104,8 +104,8 @@ rigHold "an answered one gives the words and the answer whole, who answered and 
 
 echo "-- 4. an answer is new until it is read --"
 rigHold "the table and the ask selected both say that it is not read" done "Answered, not read"
-rigDrive wait 'keys DOWN\nturn\nkeys v\nturn\nget SAID\nbox BOX\nshow PAGE\n'
-rigHold "one that waits has no answer to mark, and the key says so" wait "it has no answer yet"
+rigDrive wait 'keys DOWN\nturn\nkeys v\nturn\nshow PAGE\nkeys DOWN\nturn\nshow NEXT\n'
+rigAssert "one that waits has no answer to mark, and the key says so on the screen, until the next key" "$( grep -c '^PAGE.*it has no answer yet' "$rigOut" ),$( grep -c '^NEXT.*it has no answer yet' "$rigOut" )" "1,0"
 rigDrive mark 'keys DOWN DOWN\nturn\nkeys v\nwait action 60\nturn\nwait list 60\nturn\nshow PAGE\n'
 rigAssert "marked, it is new no longer" "$( rigLiveHolds mark "not read" ),$( rigLiveHolds mark "Answered" )" "no,yes"
 rigAssert "the rig portal says the same of it" "$( cd "$rigWs" && "${rigEnv[@]}" bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" asks-read <<< '{"person":{"account":"ada","name":"ada","tier":"tier-contact"},"role":"","arguments":{}}' \
@@ -117,7 +117,8 @@ rigHold "n opens the form, which says who asks and where the answer comes" form 
 rigAssert "an empty question is not sent: the form stays" "$( rigIds form EMPTY.dialog | cut -d: -f1 )/$( rigLiveHolds form "nothing is asked: no words are typed" )" "asked-ask/yes"
 rigDrive send 'keys n\nturn\nkeys W h y SPACE " $ x " SPACE ? TAB ENTER\nturn\nwait action 60\nturn\nwait list 60\nturn\nrowids IDS\nshow PAGE\n'
 rigAssert "sent, it stands first in the list" "$( rigIds send IDS | awk '{ print NF, $3, $4 ; }' )" "4 $rigSecond $rigFirst"
-rigDrive again 'keys n\nturn\nkeys D o n e TAB ENTER\nturn\nwait action 60\nturn\nkeys n\nturn\nkeys TAB ENTER\nturn\nshow PAGE\n'
+rigDrive again 'keys n\nturn\nkeys D o n e TAB ENTER\nturn\nwait action 60\nturn\nshow TOLD\nkeys ESC\nturn\nkeys n\nturn\nkeys TAB ENTER\nturn\nshow PAGE\n'
+rigHold "a box says that the team has it, and where the answer comes" again "Your question" "The team has your question."
 rigHold "after one was sent the form is empty again" again "nothing is asked: no words are typed"
 rigHold "with its words, waiting to be taken up" send 'Why "$x" ?' "Waiting to be taken up"
 rigAssert "the rig portal shows the same words, as typed, to the same person, and the team who asked" "$( cd "$rigWs" && "${rigEnv[@]}" bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" asks-read <<< '{"person":{"account":"ada","name":"ada","tier":"tier-contact"},"role":"","arguments":{}}' \

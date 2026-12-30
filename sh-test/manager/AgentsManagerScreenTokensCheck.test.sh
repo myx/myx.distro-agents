@@ -181,7 +181,7 @@ at dashboard tokens day
 turn
 show c
 RIGSCRIPT
-rigAssert "with s the table, its title shows the average of a run: the tooling's average is 777 where 3000 over 6 runs would be 500: the screen shows the tooling's, it divides nothing" "$( rigHolds a 'the average of a run' ) $( rigHolds a '2026-10-19  6     777  1.0M' ) $( rigHolds a '2026-10-18  4     333  500K' )" "1 1 1"
+rigAssert "with s the table, its title shows the average of a run: the tooling's average is 777 where 3000 over 6 runs would be 500: the screen shows the tooling's, it divides nothing; the line of what was said names the table too" "$( rigHolds a 'the average of a run' ) $( rigHolds a '2026-10-19  6     777  1.0M' ) $( rigHolds a '2026-10-18  4     333  500K' )" "2 1 1"
 rigAssert "and s again, the sums" "$( rigHolds b 'summed over its runs' ) $( rigHolds b '2026-10-19  6     3K  6.0M' )" "1 1"
 rigAssert "s asked the Dispatcher for the averages (--average) and the screen divided nothing: the average rows came from the stand-in's fixture" "$( rigCalled '--manager-stats-tokens --by day --share --average' )" "1"
 rigAssert "s does nothing where no tokens view is shown: the group, then the view, is still summed" "$( rigHolds c 'summed over its runs' )" "1"

@@ -24,4 +24,4 @@ AgentsToolsCliServiceWorksFull(){ ## cli service
 }
 
 AgentsToolsCliServiceWorks(){ AgentsToolsCliServiceWorksFull "$@"; }
-AgentsToolsCliServiceWorks "$@"
+AgentsToolsCliServiceWorks "$@" || return

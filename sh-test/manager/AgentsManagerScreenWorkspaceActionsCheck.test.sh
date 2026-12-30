@@ -70,7 +70,7 @@ at @workspace
 turn
 wait list 10
 rowids rows
-keys DOWN DOWN DOWN
+keys DOWN DOWN DOWN DOWN
 wait focus 10
 turn
 get first
@@ -91,7 +91,7 @@ keys ENTER
 wait follow 5
 get ran
 RIGSCRIPT
-rigAssert "the block of the commands holds an indented row for each command, by its name with its emoji, how it runs at the end" "$( rigVal rows )" ".. workspace commands 🖥️_Rig_Console ⬇️_Rig_Pull agents agents:mode agents:sessions agents:nothing team team:keeper-rig"
+rigAssert "the block of the commands holds an indented row for each command, by its name with its emoji, how it runs at the end" "$( rigVal rows )" ".. tasks workspace commands 🖥️_Rig_Console ⬇️_Rig_Pull agents agents:mode agents:sessions agents:nothing team team:keeper-rig"
 rigAssert "a command selected: the left window says which package declares it and how it runs" "$( rigVal first.selectedLabel ) $( rigHolds a ' myx.distro-source' ) $( rigHolds a ' with the whole terminal, as a console' )" "🖥️ Rig Console 1 1"
 rigAssert "Enter asks first, naming the workspace by its name and how it will run; Esc runs nothing" "$( rigVal ask.dialog ) [$( rigVal ask.dialogTitle )] $( rigHolds ask 'workspace ws-here' ) [$( rigVal cancelled.dialog )]" "placecommand:run| [Run: 🖥️ Rig Console] 1 []"
 rigAssert "one that runs unattended runs in the big output dialog by --manager-workspace-command-run, the command's name as the list gives it, and no location" "$( rigVal ran.dialog | sed 's/:.*//' ) $( LC_ALL=C grep -c -F -e '[--manager-workspace-command-run][⬇️_Rig_Pull]' "$MANAGER_SCREEN_RIG/words" || : ) $( grep -c -F -e 'place-command-run' "$MANAGER_SCREEN_RIG/words" || : )" "output 1 0"
@@ -103,7 +103,7 @@ turn
 at @workspace
 turn
 wait list 10
-keys DOWN DOWN DOWN
+keys DOWN DOWN DOWN DOWN
 wait focus 10
 turn
 keys ENTER
@@ -116,14 +116,14 @@ RIGSCRIPT
 rigAssert "the screen gives the terminal to the command, by the dispatcher and the same operation, from this workspace" "$( rigVal started.children ) $( rigVal started.childWords )" "1 [bash][$rigTools][--manager-workspace-command-run][🖥️_Rig_Console]"
 
 echo "-- an item that leads on goes there --"
-rigLead(){ ## name, how many rows down from the workspace row -- the path after Enter, and after Back
+rigLead(){ ## name, how many rows down from the folder of the tasks -- the path after Enter, and after Back
 	rigScript <<RIGSCRIPT
 workspace /rig/Workspaces/ws-here
 turn
 at @workspace
 turn
 wait list 10
-keys $2
+keys DOWN $2
 wait focus 10
 turn
 keys ENTER

@@ -283,7 +283,7 @@ rigAssert "a thread that lives already: the operation is asked all the same, and
 	"1 [control: alive already, pid 4242] [ the control start, answered 02:30:00:][   alive already, pid 4242]"
 rigAssert "a session that needs none: not needed, with the reason the row gives" "$( rigCalled "$rigStart $rigSessionThree" ) [$( rigVal needless.notice )]" \
 	"1 [control: not needed: every run of it has closed its record, and a finished session needs no thread]"
-rigAssert "the reason is broken to the pane, and nothing of it is lost" "[$( rigPane nn 3 | sed -e 's/[▲▼▒■].*$//' -e 's/  *$//' )] $( rigPaneHolds nn '   not needed: every run of it has closed its record, and a finished session' ) $( rigPaneHolds nn 'no thread' )" "[ the control start, answered 02:30:00:] 1 1"
+rigAssert "the reason is broken to the pane, and nothing of it is lost; its end stands on the line of what was said too" "[$( rigPane nn 3 | sed -e 's/[▲▼▒■].*$//' -e 's/  *$//' )] $( rigPaneHolds nn '   not needed: every run of it has closed its record, and a finished session' ) $( rigPaneHolds nn 'no thread' )" "[ the control start, answered 02:30:00:] 1 2"
 rigAssert "each was called once, no line was opened, and each answer was followed by a read of the list" "$( rigStarts ) [$( rigVal end.dialog )] $( rigCalled --manager-session-active-list ) $( rigElse )" "2 [] 3 0"
 rigCase slow
 cp "$MANAGER_SCREEN_RIG/slow.rows" "$MANAGER_SCREEN_RIG/rows.$rigStart $rigSessionOne"

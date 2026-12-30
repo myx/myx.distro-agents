@@ -5,4 +5,4 @@ AgentsToolsCommsPrintbackFull(){
 	printf 'printback:%s' "$1"
 }
 AgentsToolsCommsPrintback(){ AgentsToolsCommsPrintbackFull "$@"; }
-AgentsToolsCommsPrintback "$@"
+AgentsToolsCommsPrintback "$@" || return

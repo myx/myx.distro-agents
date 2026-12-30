@@ -87,7 +87,7 @@ rigTyped(){ ## the keys of the words
 echo "-- 1. a rig with no account there --"
 rigLiveWhere home
 printf 'turn\nwait list 20\nat magic-team\nturn\nrowids IDS\n' | rigLiveDrive
-rigAssert "Jira and Confluence stands after Products and before Tools" "$( rigIds home IDS )" ".. activity launch team teamdata contacts rigclients products outside tools routines planning schedule"
+rigAssert "Jira and Confluence stands after Products and before Tools" "$( rigIds home IDS )" ".. activity launch team teamdata contacts rigclients products outside search tools routines planning schedule"
 rigDrive before 'rowids IDS\nshow PAGE\n'
 rigAssert "before a search the page holds the line that starts one" "$( rigIds before IDS )" ".. ask"
 rigHold "and says that nothing was searched yet, and what to press" before "Nothing was searched yet" "Enter"

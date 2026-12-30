@@ -7,4 +7,4 @@ AgentsToolsEventTrackFeedFull(){
 	printf -v "$1" '%s/event-track.wait-on' "$waitFolder"
 }
 AgentsToolsEventTrackFeed(){ AgentsToolsEventTrackFeedFull "$@"; }
-AgentsToolsEventTrackFeed "$@"
+AgentsToolsEventTrackFeed "$@" || return

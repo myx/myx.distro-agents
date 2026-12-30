@@ -8,4 +8,4 @@ AgentsToolsPresetEffortTakenFull(){
 	esac
 }
 AgentsToolsPresetEffortTaken(){ AgentsToolsPresetEffortTakenFull "$@"; }
-AgentsToolsPresetEffortTaken "$@"
+AgentsToolsPresetEffortTaken "$@" || return

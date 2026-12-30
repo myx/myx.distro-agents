@@ -16,4 +16,4 @@ AgentsToolsTeamGrantPointerUpsertFull(){
 	return "$upsertRc"
 }
 AgentsToolsTeamGrantPointerUpsert(){ AgentsToolsTeamGrantPointerUpsertFull "$@"; }
-AgentsToolsTeamGrantPointerUpsert "$@"
+AgentsToolsTeamGrantPointerUpsert "$@" || return

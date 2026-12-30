@@ -7,4 +7,4 @@ AgentsToolsActingMemberCheckFull(){
 	AgentsToolsActingMemberCheckRest "$@"
 }
 AgentsToolsActingMemberCheck(){ AgentsToolsActingMemberCheckFull "$@" ; }
-AgentsToolsActingMemberCheck "$@"
+AgentsToolsActingMemberCheck "$@" || return

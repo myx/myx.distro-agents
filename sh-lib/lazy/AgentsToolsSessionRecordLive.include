@@ -4,4 +4,4 @@ AgentsToolsSessionRecordLiveFull(){
 	AgentsToolsReviewFlowReviewChildLive "$1" > /dev/null 2>&1
 }
 AgentsToolsSessionRecordLive(){ AgentsToolsSessionRecordLiveFull "$@"; }
-AgentsToolsSessionRecordLive "$@"
+AgentsToolsSessionRecordLive "$@" || return

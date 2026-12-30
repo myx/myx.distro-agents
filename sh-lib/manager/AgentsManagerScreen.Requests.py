@@ -130,10 +130,10 @@ def submitRequestAct(state, dialog, button):
     return None
 
 
-## An answer that decides nothing yet says for what it waits.
+## An answer that decides nothing yet says for what it waits. One that was refused printed nothing, and the screen shows its reason.
 def requestAnswered(text, about, width):
     answerFields = text.strip().split("\t")
-    answerSaid = REQUEST_STATES["agreed" if answerFields[0] == "done" else answerFields[-1]]
+    answerSaid = REQUEST_STATES.get("agreed" if answerFields[0] == "done" else answerFields[-1], "")
     return ("the answer", wrapToCells(answerSaid, max(10, width - 1)), answerSaid)
 
 

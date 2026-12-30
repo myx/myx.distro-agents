@@ -284,6 +284,7 @@ try:
           [["kay", "s8", "product:p1", "mains"], []])
     check("the card of a product has the numbers of the lists of the role, and no other", [roleWindows[windowKey][0].ask("product-read", {"group": "product:p1"})["arguments"].get("counts") for windowKey in (("cal", "product:p1"), ("mia", "product:p1"), ("mia", "role:night"))],
           [{"dispatch": [], "sessions": 2, "stuck": 1}, {"sessions": 2, "stuck": 1}, {"dispatch": [], "stuck": 1}])
+    check("and its people where the role has the list of the people", [roleWindows[windowKey][0].ask("product-read", {"group": "product:p1"})["arguments"].get("people") for windowKey in (("cal", "product:p1"), ("kay", "product:p1"))], [[{"account": "cal"}], []])
     callCount = len(toolCalls())
     check("a product the role does not show is none there", errorOf(calWindow.ask("product-read", {"group": "product:p2"}))[2], "no such group")
     check("a question of another product is no question there", [errorOf(calWindow.ask(commandName, {"question": "q4"}))[2] for commandName in ("question-read", "question-answer")], ["no such question"] * 2)
@@ -826,8 +827,17 @@ try:
             return json.loads(consoleSocket.makefile().readline())
 
     callCount = len(toolCalls())
-    check("nothing else is served there, and what is no frame is refused", [sendLine(lineText)["arguments"].get("detail") for lineText in ('{"account":"boss","sequence":1,"command":"person-save","arguments":{"id":"","name":"boss=yes"}}', "[]", "no frame")] + [len(toolCalls()) - callCount],
+    check("nothing else is served there, and what is no frame is refused", [sendLine(lineText)["arguments"].get("detail") for lineText in ('{"account":"boss","sequence":1,"command":"person-keyword","arguments":{"id":"p5","keyword":"feature:oil","act":"give"}}', "[]", "no frame")] + [len(toolCalls()) - callCount],
           ["the command is not served"] + ["a frame of a console names its account and a command"] * 2 + [0])
+    def personAsk(accountName, commandName, **personValues):
+        personRun = subprocess.run([sys.executable, os.path.join(codeFolder, "AgentsRigPortalConsole.py"), scratchPath("state"), accountName, "person", commandName], input="".join("%s=%s\n" % personValue for personValue in personValues.items()), capture_output=True, text=True, timeout=60)
+        return personRun.returncode, personRun.stdout, personRun.stderr.strip()
+
+    check("an act on a person is done with the rights and under the name of who asks", (personAsk("kay", "person-suspend", id="p5", act="suspend")[:2], toolCalls()[-1].split(" ", 1)[0], lastInput()["person"]["account"], lastInput()["arguments"]), ((0, "done\n"), "person-suspend", "kay", {"id": "p5", "act": "suspend"}))
+    check("one on an admin waits for the others, and stands with them", (personAsk("kay", "person-drop", id="p9")[:2], [rowData["mine"] for rowData in consoleRows("kay", "person-request") if rowData["name"] == "p9"], [rowData["mine"] for rowData in consoleRows("ivy", "person-request") if rowData["name"] == "p9"]), ((0, "waits\topen\n"), ["yes"], [""]))
+    check("what cannot be done is refused with the reason", personAsk("kay", "person-save", id="", name="broken-one", position="boss=yes"), (1, "", "the address is taken"))
+    check("what is read comes as the service gives it", (personAsk("kay", "person-read", id="p5")[0], toolCalls()[-1].split(" ", 1)[0]), (0, "person-read"))
+    check("below tier-admin nobody is read or changed, and nothing else is served", [personAsk(accountName, commandName, id="p5")[::2] for accountName, commandName in (("dan", "person-read"), ("dan", "person-drop"), ("kay", "drop-account"))], [(1, "this needs tier-admin")] * 2 + [(1, "the command is not served")])
     check("only the account of the service opens the socket", oct(os.stat(scratchPath("state/console.sock")).st_mode & 0o777), "0o600")
     ivyClient.readNotices(1)
     writeJson("model.json", dict(modelData, addresses=[{"address": "g1@example.org"}]))

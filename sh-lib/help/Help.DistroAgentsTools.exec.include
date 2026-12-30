@@ -244,6 +244,9 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-keys-remove <key>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-manual-read <user|maintainer> [<project>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-project-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-project-read <project>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-task-list" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-task-read <task>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-task-stop <task>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-product-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list" >&2
@@ -308,10 +311,11 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-read <subsystem>"
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-stuck-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-asked-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-asked-seen <ask-id>" >&2
-echo "📘 syntax: DistroAgentsTools.fn.sh --manager-asked-ask" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-asked-ask [give [<member>]|order <item>|withdraw <item>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-request-list [--count]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-request-answer <request> yes|no" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-request-drop <request>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-search (names|documents|talk|help) <text>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-outside-search <text>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-outside-read (jira|confluence)/<id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read" >&2
@@ -325,6 +329,14 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-approve <pro
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-access-project-drop <project>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-tier <id> [--tier <tier>] [--scope-tier <scope>=<tier>]... [--plan]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-keyword <id> give|take <keyword> [--plan]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-read <contact>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-access <contact>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-holders <keyword>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-add" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-save <contact>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-suspend <contact>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-admit <contact>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-contact-drop <contact>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>" >&2

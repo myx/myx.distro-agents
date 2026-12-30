@@ -265,7 +265,7 @@ get answered
 show answered
 RIGSCRIPT
 rigAssert "Enter on Ask opens its form, and Ask calls the operation of that model, once; the prompt is on its standard input and is no word of it" "$( rigVal on.selected ) [$( LC_ALL=C grep -F -- '[--manager-feature-ask]' "$MANAGER_SCREEN_RIG/words" )] $( printf '%s\n' 'say hello' | cmp -s - "$MANAGER_SCREEN_RIG/stdin.--manager-feature-ask" && echo same )" "$rigAi/qwen3-4b-q4_k_m:ask [[--manager-feature-ask][qwen3-4b-q4_k_m]] same"
-rigAssert "what the model answered is shown" "$( rigHolds answered 'Hello from the model' )" "1"
+rigAssert "what the model answered is shown, in the window and on the line of what was said" "$( rigHolds answered 'Hello from the model' )" "2"
 rigCase preset
 rigScript <<RIGSCRIPT
 at @machine local-ai
@@ -282,7 +282,7 @@ turn
 get made
 show made
 RIGSCRIPT
-rigAssert "Make a local preset: the operation is called with the model alone, and the row it printed is shown" "$( rigVal on.selected ) [$( LC_ALL=C grep -F -- '[--manager-feature-preset]' "$MANAGER_SCREEN_RIG/words" )] $( rigHolds made 'agents:preset-local' )" "$rigAi/qwen3-4b-q4_k_m:preset [[--manager-feature-preset][qwen3-4b-q4_k_m]] 1"
+rigAssert "Make a local preset: the operation is called with the model alone, and the row it printed is shown, in the window and on the line of what was said" "$( rigVal on.selected ) [$( LC_ALL=C grep -F -- '[--manager-feature-preset]' "$MANAGER_SCREEN_RIG/words" )] $( rigHolds made 'agents:preset-local' )" "$rigAi/qwen3-4b-q4_k_m:preset [[--manager-feature-preset][qwen3-4b-q4_k_m]] 2"
 rigCase presetNamed
 rigScript <<RIGSCRIPT
 at @machine local-ai
@@ -334,7 +334,7 @@ turn
 get heard
 show heard
 RIGSCRIPT
-rigAssert "Voice test with no file: the operation is called with no word after it, and the text it gave is shown" "$( rigVal on.selected ) [$( LC_ALL=C grep -F -- '[--manager-feature-stt-test]' "$MANAGER_SCREEN_RIG/words" )] $( rigHolds heard 'hello world' )" "$rigAi/stt-whisper-small-q5_1:voice [[--manager-feature-stt-test]] 1"
+rigAssert "Voice test with no file: the operation is called with no word after it, and the text it gave is shown, in the window and on the line of what was said" "$( rigVal on.selected ) [$( LC_ALL=C grep -F -- '[--manager-feature-stt-test]' "$MANAGER_SCREEN_RIG/words" )] $( rigHolds heard 'hello world' )" "$rigAi/stt-whisper-small-q5_1:voice [[--manager-feature-stt-test]] 2"
 
 echo "-- the agreed set: the plan first, the run only when it is shown, fits and is confirmed --"
 rigCase set

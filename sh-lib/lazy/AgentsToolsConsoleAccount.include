@@ -13,4 +13,4 @@ AgentsToolsConsoleAccountFull(){
 }
 
 AgentsToolsConsoleAccount(){ AgentsToolsConsoleAccountFull "$@" ; }
-AgentsToolsConsoleAccount "$@"
+AgentsToolsConsoleAccount "$@" || return

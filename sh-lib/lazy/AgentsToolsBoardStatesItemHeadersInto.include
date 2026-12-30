@@ -11,4 +11,4 @@ AgentsToolsBoardStatesItemHeadersIntoFull(){
 	return 0
 }
 AgentsToolsBoardStatesItemHeadersInto(){ AgentsToolsBoardStatesItemHeadersIntoFull "$@"; }
-AgentsToolsBoardStatesItemHeadersInto "$@"
+AgentsToolsBoardStatesItemHeadersInto "$@" || return

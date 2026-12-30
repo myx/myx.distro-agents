@@ -6,4 +6,4 @@ AgentsToolsEventTrackThreadIsFull(){
 	[ -n "$isChannel" ] && [ "${1%%:*}" = "$isChannel" ]
 }
 AgentsToolsEventTrackThreadIs(){ AgentsToolsEventTrackThreadIsFull "$@" ; }
-AgentsToolsEventTrackThreadIs "$@"
+AgentsToolsEventTrackThreadIs "$@" || return

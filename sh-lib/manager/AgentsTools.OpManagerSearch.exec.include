@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpManagerSearch.exec.include -- `--manager-search names|documents|talk|help <text>`, sourced by AgentsTools.Manager.exec.include inside its function: what one kind holds on the words, as the frame of the rig portal.
+## The programs of the rig portal answer it for the person at this console: the owner of the rig, else the contact of the account. Nothing is printed where that person may not search the kind. It only reads, and asks no service.
+local toolInput searchAccount searchPerson searchTier searchCommand searchLeast=tier-admin searchAnswer searchText="${3:-}"
+case "$#:${2:-}" in
+	3:names) searchCommand="" ;;
+	3:documents) searchCommand=knowledge-search searchLeast=tier-contact ;;
+	3:talk) searchCommand=talk-search searchLeast=tier-owner ;;
+	3:help) searchCommand=help-search ;;
+	*) echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is $1 names|documents|talk|help <text>" >&2 ; set +e ; return 1 ;;
+esac
+case "$searchText" in *[[:cntrl:]]*) echo "$MDSC_CMD: ⛔ ERROR: $1: it takes one line" >&2 ; set +e ; return 1 ;; esac
+if [ "${#searchText}" -lt 3 ] || [ "${#searchText}" -gt 200 ] ; then echo "$MDSC_CMD: ⛔ ERROR: $1: the search takes 3 to 200 characters" >&2 ; set +e ; return 1 ; fi
+type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include" || return 1
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
+searchAccount="$( AgentsToolsConsoleAccount )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the system names no account" >&2 ; set +e ; return 1 ; }
+if AgentsToolsContactsTiersCallerIsOwner ; then
+	searchPerson='{"account":"'"$searchAccount"'","tier":"tier-owner"}'
+else
+	searchPerson="$( MDAT_DATA_ROOT="$MDAT_DATA_ROOT" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalConsolePerson.sh" check - console <<< '{"account":"'"$searchAccount"'"}' 2>&1 )" \
+		|| { echo "$MDSC_CMD: ⛔ ERROR: $1: ${searchPerson##*$'\n'}" >&2 ; set +e ; return 1 ; }
+	searchPerson="${searchPerson##*$'\n'}"
+fi
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 1
+toolInput="$searchPerson"
+searchTier="$( AgentsToolsRigPortalField tier )"
+case "$searchLeast:$searchTier" in
+	*:tier-owner|tier-admin:tier-admin|tier-contact:tier-admin|tier-contact:tier-client|tier-contact:tier-contact) ;;
+	*) return 0 ;;
+esac
+if [ -z "$searchCommand" ] ; then
+	searchAnswer="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalModel.sh" )" \
+		&& searchAnswer="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalNames.py" "$searchText" <<< "$searchAnswer" )" \
+		|| { echo "$MDSC_CMD: ⛔ ERROR: $1: the names of the rig cannot be read" >&2 ; set +e ; return 1 ; }
+else
+	searchText="${searchText//\\/\\\\}"
+	searchAnswer="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalTool.sh" "$searchCommand" <<< '{"role":"","person":'"$searchPerson"',"arguments":{"query":"'"${searchText//\"/\\\"}"'"}}' 2>&1 )" \
+		|| { echo "$MDSC_CMD: ⛔ ERROR: $1: ${searchAnswer##*$'\n'}" >&2 ; set +e ; return 1 ; }
+fi
+printf '%s\n' "${searchAnswer##*$'\n'}"

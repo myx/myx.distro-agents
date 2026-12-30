@@ -8,4 +8,4 @@ AgentsToolsRunRouteDutyFull(){
 	printf '%s:magic-coordinator\n' "$dutyId"
 }
 AgentsToolsRunRouteDuty(){ AgentsToolsRunRouteDutyFull "$@"; }
-AgentsToolsRunRouteDuty "$@"
+AgentsToolsRunRouteDuty "$@" || return

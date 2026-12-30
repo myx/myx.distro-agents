@@ -17,4 +17,4 @@ AgentsToolsCollectStateSetFull(){ ## kind, member, key, value, ...
 }
 
 AgentsToolsCollectStateSet(){ AgentsToolsCollectStateSetFull "$@"; }
-AgentsToolsCollectStateSet "$@"
+AgentsToolsCollectStateSet "$@" || return

@@ -6,4 +6,4 @@ AgentsToolsRootHarnessKindSessionIsFull(){
 	[ -n "$profileDir" ] && [ -s "$profileDir/root-session.token" ]
 }
 AgentsToolsRootHarnessKindSessionIs(){ AgentsToolsRootHarnessKindSessionIsFull "$@"; }
-AgentsToolsRootHarnessKindSessionIs "$@"
+AgentsToolsRootHarnessKindSessionIs "$@" || return

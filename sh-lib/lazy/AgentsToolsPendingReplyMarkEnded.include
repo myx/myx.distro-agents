@@ -21,4 +21,4 @@ AgentsToolsPendingReplyMarkEndedFull(){ ## pending id, record file
 }
 
 AgentsToolsPendingReplyMarkEnded(){ AgentsToolsPendingReplyMarkEndedFull "$@"; }
-AgentsToolsPendingReplyMarkEnded "$@"
+AgentsToolsPendingReplyMarkEnded "$@" || return

@@ -13,4 +13,4 @@ AgentsToolsOutputStyleRetiredMarkerFull(){
 }
 
 AgentsToolsOutputStyleRetiredMarker(){ AgentsToolsOutputStyleRetiredMarkerFull "$@"; }
-AgentsToolsOutputStyleRetiredMarker "$@"
+AgentsToolsOutputStyleRetiredMarker "$@" || return

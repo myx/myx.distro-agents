@@ -11,4 +11,4 @@ AgentsToolsBoardStatesStateUnreadableFull(){
 	return 1
 }
 AgentsToolsBoardStatesStateUnreadable(){ AgentsToolsBoardStatesStateUnreadableFull "$@"; }
-AgentsToolsBoardStatesStateUnreadable "$@"
+AgentsToolsBoardStatesStateUnreadable "$@" || return
