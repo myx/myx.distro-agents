@@ -69,7 +69,7 @@ rigRun "$rigTools" "$rigTmp/t" --manager-stats-tokens --by member
 rigAssert "a row is what it was told to be: tokens, the key, the runs and the four kinds of tokens, TAB-separated" "$( LC_ALL=C grep '^tokens	magic-tester	' "$rigTmp/t.out" | LC_ALL=C tr '\t' ' ' )" "tokens magic-tester 2 110 50 10 25"
 rigAssert "--average and --share go to the Dispatcher as they come, and its rows come back byte for byte" "$( rigSame --manager-stats-tokens --token-stats --by member --average --share )" "0 0 same 3"
 rigRun "$rigTools" "$rigTmp/t" --manager-stats-tokens --by member --average --share
-rigAssert "the average and the shares are the tooling's: tester has 2 runs, 110 in, so 55 an average; the total of the averages is 55+1000+0, so 5 and 6 percent" "$( LC_ALL=C grep '^tokens	magic-tester	' "$rigTmp/t.out" | LC_ALL=C tr '\t' ' ' )" "tokens magic-tester 2 55 25 5 12 5 6"
+rigAssert "the average and the shares are the tooling's: tester has 2 runs, 110 in, so 55 an average, 97 of all kinds; the averages of all are 97+2200+0, so 4 and 4 percent" "$( LC_ALL=C grep '^tokens	magic-tester	' "$rigTmp/t.out" | LC_ALL=C tr '\t' ' ' )" "tokens magic-tester 2 55 25 5 12 4 4"
 
 echo "-- the routines --"
 rigAssert "every routine: the Dispatcher's rows, byte for byte" "$( rigSame --manager-stats-routines --routine-stats )" "0 0 same 3"

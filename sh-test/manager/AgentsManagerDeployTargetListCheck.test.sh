@@ -41,6 +41,8 @@ rigAssert "it lists the one target under its project, with its ssh options" \
 	"$rigRc $( LC_ALL=C awk -F'\t' '$1 == "deploy-target" { print $1, $2, $3 ; }' "$rigTmp/out" ):$( LC_ALL=C grep -c -F -- '--ssh-host 1.2.3.4 --ssh-port 2222' "$rigTmp/out" ):$( LC_ALL=C grep -c '^deploy-target' "$rigTmp/out" )" \
 	"0 deploy-target rigrepo/aa-app rig.example:2222:1:1"
 rigAssert "a project that declares no target is not listed" "$( LC_ALL=C grep -c 'zz-other' "$rigTmp/out" )" 0
+rigAssert "a target project whose source differs from what was ingested is named" \
+	"$( awk -F'\t' '$1 == "deploy-source-changed" { print $2 ; }' "$rigTmp/out" | LC_ALL=C grep -c -x -F 'rigrepo/aa-app' )" 1
 
 echo "-- what it refuses --"
 rigRun --manager-deploy-target-list --bad

@@ -24,6 +24,7 @@ rigBody='Provides: \
 rigDistroProject "$rigWs" rigrepo bb-app "$rigBody"
 rigDistroProject "$rigWs" rigrepo cc-plain ''
 mkdir -p "$rigWs/source/$rigProject/host/install" && printf 'echo step\n' > "$rigWs/source/$rigProject/host/install/app.1.txt"
+printf 'will go\n' > "$rigWs/source/$rigProject/removed.txt"
 ## The stand-in keeps its words and what it was given, and refuses the host named in `down`.
 printf '%s\n' '#!/bin/sh' "printf '%s\\n' \"\$*\" >> '$rigTmp/ssh.calls'" "cat | gunzip >> '$rigTmp/ssh.given'" "read -r downHost < '$rigTmp/down'" 'case "$*" in *"$downHost"*) echo "no way to $downHost" >&2 ; exit 255 ;; esac' > "$rigStub/ssh"
 chmod +x "$rigStub/ssh"
@@ -99,10 +100,14 @@ rigAssert "after a deploy from here its plan is the one that was deployed" \
 	"$( awk -F'\t' '$1 == "deploy-compare" { print $2 ; }' "$rigTmp/out" )" "same"
 printf 'echo changed\n' > "$rigWs/source/$rigProject/host/install/app.1.txt"
 printf 'echo fresh\n' > "$rigWs/source/$rigProject/fresh.txt"
+rm -f -- "$rigWs/source/$rigProject/removed.txt"
 rigRun --manager-deploy-project-read "$rigProject"
 rigAssert "a change in a source file since the last deploy is named, with its state" \
 	"$( awk -F'\t' '$1 == "deploy-compare" { print $2 ; }' "$rigTmp/out" | LC_ALL=C sed -n 1p ) / $( awk -F'\t' '$1 == "deploy-file" { print $2, $3 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ',' )" \
-	"changed / added fresh.txt,changed host/install/app.1.txt,"
+	"changed / added fresh.txt,changed host/install/app.1.txt,removed removed.txt,"
+rigAssert "the changed source files are named as not ingested" \
+	"$( awk -F'\t' '$1 == "deploy-not-ingested" && ($2 == "fresh.txt" || $2 == "host/install/app.1.txt") { print $2 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ',' )" \
+	"fresh.txt,host/install/app.1.txt,"
 
 echo "-- 3. a host that did not take it --"
 echo two.example > "$rigTmp/down"

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalDashboard.exec.include -- the command `dashboard-read`, sourced by AgentsRigPortalTool.sh inside its function.
+## It gives the panels of the console's Dashboard and the charts that rig-portal-panels.list opens to the tier of the person.
+local panelRows="" chartRows panelGroup panelNames managerConsoleSubsystem="agents" managerConsoleDashboardList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/dashboard-panels.list"
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+## the tooling reads names that may be unset
+set +u
+while read -r panelGroup panelNames ; do
+	[ -n "$panelNames" ] || continue
+	if [ "$panelGroup $panelNames" = "chart: token-trend" ] ; then
+		type AgentsToolsDispatcherStats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherStats.decl.include" || return 2
+		## statistics that fail are said in their panel, and the others still come
+		chartRows="$( AgentsToolsDispatcherStatsTokenTrend )" || chartRows=$'lead\ttoken-trend\t-\tThe_statistics_of_the_runs_could_not_be_read.'
+		[ -z "$chartRows" ] || panelRows+=$'chart\ttoken-trend\tTokens_By_Day_And_Member\n'"$chartRows"$'\n'
+		continue
+	fi
+	## the names are words of the list, each an argument of its own
+	panelRows+="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include" --manager-dashboard-read --group "$panelGroup" $panelNames )"$'\n' || return 2
+done <<< "$( VIEWER_TIER="$( AgentsToolsRigPortalField person.tier )" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPanelNames.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-portal-panels.list" )"
+LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDashboard.awk" <<< "$panelRows"

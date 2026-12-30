@@ -175,11 +175,16 @@ show raw
 keys b
 turn
 show back
+keys v
+turn
+get cycled
+show cycled
 RIGSCRIPT
 rigAssert "it is read by its project's name, once, and no other project's manual was read" "$( rigVal on.selectedLabel ) $( rigCalls '[--manager-manual-read][user][ns/alpha]' ) $( grep -c -e '^--manager-manual-read user ns/' "$MANAGER_SCREEN_RIG/calls" )" "ns/alpha 1 1"
 rigAssert "it shows rendered: its heading without its mark, its strong words without theirs, its list with its mark, its code as it is, and its title says Markdown" "$( rigHolds md '│Alpha rig' ) $( rigHolds md '# Alpha rig' ) $( rigHolds md 'Alpha is the first project.' ) $( rigHolds md '**' ) $( rigHolds md '➤ an item' ) $( rigHolds md '│code line' ) $( rigHolds md 'ns/alpha [markdown]' )" "1 0 1 0 1 1 1"
 rigAssert "g shows it as it is, and says so" "$( rigVal raw.textMode ) $( rigHolds raw '│# Alpha rig' ) $( rigHolds raw '**first**' ) $( rigHolds raw 'ns/alpha [raw]' )" "raw 1 1 1"
 rigAssert "b renders it again" "$( rigHolds back '│Alpha rig' ) $( rigHolds back '➤ an item' ) $( rigHolds back 'ns/alpha [markdown]' )" "1 1 1"
+rigAssert "v cycles the Markdown view from rendered to raw" "$( rigVal cycled.textMode ) $( rigHolds cycled '│# Alpha rig' ) $( rigHolds cycled 'ns/alpha [raw]' )" "raw 1 1"
 
 echo "-- 5. Maintainer Manuals: the MAGIC.md of each project, by the same rules --"
 rigCase maintainer

@@ -40,7 +40,16 @@ check("a setting by its name alone", appFacts.get("settings"), [{"name": "RIG_PA
 check("and its value nowhere in the answer", isinstance(appFrame, dict) and "never-shown" not in json.dumps(appFrame), True)
 check("the script made here, with its time", [(scriptData["kind"], 0 <= time.time() - scriptData["made"] < 600) for scriptData in appFacts.get("scripts", [])], [("full", True)])
 
-check("a project with nothing to deploy has every group, each empty", runTool("deploy-read", {"name": "rigrepo/cc-plain"}), {"command": "deploy-facts", "arguments": {"name": "rigrepo/cc-plain", "plan": "", "hosts": [], "folders": [], "steps": [], "settings": [], "scripts": [], "runs": []}})
+hostNames = ("one.example:2222", "two.example:22")
+check("the ssh key of each host is found, and its place is not told", appFacts.get("keys"), [{"target": hostName, "state": "found", "where": ""} for hostName in hostNames])
+keyFolder = os.path.join(os.environ["HOME"], ".ssh")
+os.rename(os.path.join(keyFolder, "client.key"), os.path.join(keyFolder, "away.key"))
+check("a key that is missing names the folder it is looked for in", runTool("deploy-read", {"name": "rigrepo/bb-app"})["arguments"].get("keys"), [{"target": hostName, "state": "missing", "where": keyFolder} for hostName in hostNames])
+os.rename(os.path.join(keyFolder, "away.key"), os.path.join(keyFolder, "client.key"))
+check("what it requires", appFacts.get("requires"), [{"name": "aa-base"}])
+check("with no deploy from here there is nothing to compare with", (appFacts.get("compare"), appFacts.get("changes"), appFacts.get("files")), ("none", [], []))
+
+check("a project with nothing to deploy has every group, each empty", runTool("deploy-read", {"name": "rigrepo/cc-plain"}), {"command": "deploy-facts", "arguments": {"name": "rigrepo/cc-plain", "plan": "", "compare": "", "hosts": [], "folders": [], "steps": [], "settings": [], "scripts": [], "runs": [], "keys": [], "requires": [], "changes": [], "files": [], "uningested": []}})
 check("a project there is not, a path and no name are refused", [runTool("deploy-read", {"name": projectName}) for projectName in ("rigrepo/none", "../ws/source/rigrepo/bb-app", "")], [(1, "no such project")] * 3)
 
 
@@ -74,6 +83,12 @@ check("it is done, and its record names the person who asked, the way and the Hu
 startedRun = {"way": "steps", "state": "done", "by": "ivy"}
 appRuns = runTool("deploy-read", {"name": "rigrepo/bb-app"})["arguments"].get("runs", [])
 check("the project then names that deploy, with its task and the moment it ended", [(runData.pop("task"), 0 <= time.time() - runData.pop("at") < 600, runData) for runData in appRuns], [(startedTask, True, startedRun)])
+sameFacts = runTool("deploy-read", {"name": "rigrepo/bb-app"})["arguments"]
+check("right after a deploy nothing has changed", (sameFacts.get("compare"), sameFacts.get("changes"), sameFacts.get("files")), ("same", [], []))
+with open(os.path.join(os.environ["MMDAPP"], "source/rigrepo/bb-app/lamp.txt"), "w", encoding="utf-8") as lampFile:
+    lampFile.write("lit\n")
+changedFacts = runTool("deploy-read", {"name": "rigrepo/bb-app"})["arguments"]
+check("a file added since then is named as a change, and as one not taken in yet", (changedFacts.get("compare"), changedFacts.get("files"), {"file": "lamp.txt"} in changedFacts.get("uningested", [])), ("changed", [{"change": "added", "path": "lamp.txt"}], True))
 listEntry = runTool("deploy-list", {})["arguments"]["entries"][0]
 check("and the list names it as the last one", (0 <= time.time() - listEntry.get("last", {}).pop("at", 0) < 600, listEntry), (True, {"name": "rigrepo/bb-app", "targets": 2, "last": startedRun}))
 with open(sys.argv[2], encoding="utf-8") as callFile:

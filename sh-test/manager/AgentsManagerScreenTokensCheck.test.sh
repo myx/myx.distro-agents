@@ -67,7 +67,7 @@ rigCase(){ ## name -- a fresh rig: the Dashboard with the group of the tokens an
 		rigRows "${rigOne#* }" | awk -F'\t' -v OFS='\t' '{ print $0, 0, 0 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* } --share"
 		rigRows "${rigOne#* }" | awk -F'\t' -v OFS='\t' '{ runCount = $3 + 0 ; print $1, $2, $3, ( runCount ? int($4 / runCount) : 0 ), ( runCount ? int($5 / runCount) : 0 ), ( runCount ? int($6 / runCount) : 0 ), ( runCount ? int($7 / runCount) : 0 ), 0, 0 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* } --share --average"
 	done
-	## the day, with the shares of the `in` tokens the tooling would print: 1000 and 3000 of 4000 (25 and 75), of the largest (33 and 100); the averages, which the stand-in picks apart from what a division would give (777 and 333, not 500 and 250)
+	## the day, with the shares of all its tokens the tooling would print: 2305000 and 6915000 of 9220000 (25 and 75), of the largest (33 and 100); the averages, which the stand-in picks apart from what a division would give (777 and 333, not 500 and 250)
 	printf 'tokens\t2026-10-18\t4\t1000\t2000000\t300000\t4000\t25\t33\ntokens\t2026-10-19\t6\t3000\t6000000\t900000\t12000\t75\t100\n' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share"
 	printf 'tokens\t2026-10-18\t4\t333\t500000\t75000\t1000\t33\t50\ntokens\t2026-10-19\t6\t777\t1000000\t150000\t2000\t67\t100\n' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share --average"
 }
@@ -144,15 +144,15 @@ wait view 10
 rowids credential
 RIGSCRIPT
 rigAssert "each row is a key of the view, in the order the Dispatcher gave" "$( rigVal day ) | $( rigVal preset ) | $( rigVal agent ) | $( rigVal routine ) | $( rigVal credential )" ".. 2026-10-18 2026-10-19 | .. - fast | .. magic-coordinator keeper-myx | .. - | .. key-a"
-rigAssert "the Dispatcher was asked for each by its own key with --share, and the day rows once, plain, for the trend of the other views" "$( rigCalled '--manager-stats-tokens --by day --share' ) $( rigCalled '--manager-stats-tokens --by day' ) $( rigCalled '--manager-stats-tokens --by preset --share' ) $( rigCalled '--manager-stats-tokens --by member --share' ) $( rigCalled '--manager-stats-tokens --by routine --share' ) $( rigCalled '--manager-stats-tokens --by credential --share' )" "1 1 1 1 1 1"
+rigAssert "the Dispatcher was asked for each by its own key with --share, and nobody asked for the day rows beside them" "$( rigCalled '--manager-stats-tokens --by day --share' ) $( rigCalled '--manager-stats-tokens --by day' ) $( rigCalled '--manager-stats-tokens --by preset --share' ) $( rigCalled '--manager-stats-tokens --by member --share' ) $( rigCalled '--manager-stats-tokens --by routine --share' ) $( rigCalled '--manager-stats-tokens --by credential --share' )" "1 0 1 1 1 1"
 rigAssert "the view OPENS on the chart of what it groups: the DISTRIBUTION alone, and no table under it" \
-	"$( rigHolds ch 'Distribution of the tokens (in)' ):$( rigHolds ch 'Trend of the tokens (in)' ):$( [ "$( rigHolds ch '█' )" -gt 0 ] && printf 1 || printf 0 ):$( [ "$( rigHolds ch '▒' )" -eq 0 ] && printf 1 || printf 0 )" "1:0:1:1"
+	"$( rigHolds ch 'Distribution of the tokens' ):$( rigHolds ch 'Trend of the tokens' ):$( [ "$( rigHolds ch '█' )" -gt 0 ] && printf 1 || printf 0 ):$( [ "$( rigHolds ch '▒' )" -eq 0 ] && printf 1 || printf 0 )" "1:0:1:1"
 rigAssert "the second view is that one chart STACKED by token kind: its columns are made of more than one glyph" \
-	"$( rigHolds st 'Distribution of the tokens (in)' ):$( rigHolds st 'Trend of the tokens (in)' ):$( [ "$( rigHolds st '█' )" -gt 0 ] && printf 1 || printf 0 ):$( [ "$( rigHolds st '▒' )" -gt 0 ] && printf 1 || printf 0 )" "1:0:1:1"
+	"$( rigHolds st 'Distribution of the tokens' ):$( rigHolds st 'Trend of the tokens' ):$( [ "$( rigHolds st '█' )" -gt 0 ] && printf 1 || printf 0 ):$( [ "$( rigHolds st '▒' )" -gt 0 ] && printf 1 || printf 0 )" "1:0:1:1"
 rigAssert "the stacked chart has a short legend below it, one line saying which glyph is which kind of token, and the plain chart has none" "$( rigHolds st '█ in  ▓ cache read  ▒ cache write  ░ out' ) $( rigHolds ch '█ in  ▓ cache read' )" "1 0"
 rigAssert "a row shows its runs, and the view as a table: the keys, the runs and the tokens short for the eye, summed, and no total of its own (the screen sums nothing)" \
 	"$( rigHolds d '2026-10-19  6     3K  6.0M' ) $( rigHolds d 'summed over its runs' ) $( rigHolds d ' all ' )" "1 1 0"
-rigAssert "after the table, v cycles back to the plain chart" "$( rigHolds aftercycle 'Distribution of the tokens (in)' ) $( rigHolds aftercycle '2026-10-19  6     3K  6.0M' )" "1 0"
+rigAssert "after the table, v cycles back to the plain chart" "$( rigHolds aftercycle 'Distribution of the tokens' ) $( rigHolds aftercycle '2026-10-19  6     3K  6.0M' )" "1 0"
 
 echo "-- s turns the sums into the average of a run, and back --"
 rigScript <<'RIGSCRIPT'
@@ -202,7 +202,7 @@ get tv
 show tv
 RIGSCRIPT
 rigAssert "Distribution shows the distribution panel alone, Trend the trend panel alone" \
-	"$( [ "$( rigHolds dv 'Distribution of the tokens (in)' )" -gt 0 ] && printf 1 || printf 0 ):$( rigHolds dv 'Trend of the tokens (in)' ):$( [ "$( rigHolds tv 'Trend of the tokens (in)' )" -gt 0 ] && printf 1 || printf 0 ):$( rigHolds tv 'Distribution of the tokens (in)' )" "1:0:1:0"
+	"$( [ "$( rigHolds dv 'Distribution of the tokens' )" -gt 0 ] && printf 1 || printf 0 ):$( rigHolds dv 'Trend of the tokens' ):$( [ "$( rigHolds tv 'Trend of the tokens' )" -gt 0 ] && printf 1 || printf 0 ):$( rigHolds tv 'Distribution of the tokens' )" "1:0:1:0"
 
 echo "-- the two time views draw their own bins --"
 rigScript <<'RIGSCRIPT'
@@ -258,7 +258,7 @@ get wide
 show wide
 RIGSCRIPT
 rigAssert "all forty-eight numbered bars stand in the pane" "$( rigHolds wide '46  48' )" "1"
-rigAssert "the legend below gives a full preset name its value and its share on one styled entry" "$( rigHolds wide '1 preset-01-long-name-01  1001  100%' )" "1"
+rigAssert "the legend below gives a full preset name its value and its share on one styled entry" "$( rigHolds wide '1 preset-01-long-name-01  1K  100%' )" "1"
 rigAssert "the legend uses several columns where the pane has room" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^wide|' | LC_ALL=C grep -c -E '1 preset-01.* 2 preset-02' )" "1"
 
 echo "-- dates are numbered on the axis and named in full in the legend --"
@@ -274,7 +274,7 @@ get days
 show days
 RIGSCRIPT
 rigAssert "the day axis is numbered instead of showing ambiguous day-of-month labels" "$( rigHolds days '46  48' )" "1"
-rigAssert "the legend names each full date with its value and share" "$( rigHolds days '1 2026-01-01  1001  100%' )" "1"
+rigAssert "the legend names each full date with its value and share" "$( rigHolds days '1 2026-01-01  1K  100%' )" "1"
 rigScript <<'RIGSCRIPT'
 at dashboard tokens trendview
 turn
@@ -284,7 +284,7 @@ get daytrend
 show daytrend
 RIGSCRIPT
 rigAssert "the trend axis numbers its dates instead of showing day-of-month" "$( rigHolds daytrend '46  48' )" "1"
-rigAssert "the trend legend names each full date with its value and share" "$( rigHolds daytrend '1 2026-01-01  1001  100%' )" "1"
+rigAssert "the trend legend names each full date with its value and share" "$( rigHolds daytrend '1 2026-01-01  1K  100%' )" "1"
 
 echo "-- every bar is numbered and every legend stays below, even when the names fit --"
 rigCase hour24
@@ -296,7 +296,32 @@ wait view 10
 get hourwide
 show hourwide
 RIGSCRIPT
-rigAssert "the hour bars are numbered 1 to 24 and the legend names every hour" "$( rigHolds hourwide '1 00   100  0%' ) $( rigHolds hourwide '24 23' )" "1 1"
+rigAssert "the hour bars are numbered 1 to 24 and the legend names every hour" "$( rigHolds hourwide '1 00  100  0%' ) $( rigHolds hourwide '24 23' )" "1 1"
+
+echo "-- all four kinds count: a rig whose input is all from the cache has its columns, and a stacked one is as high as its tokens are many --"
+rigCase cached
+printf 'tokens\t2026-10-18\t4\t0\t45000000000\t4500000000\t500000000\t33\t50\ntokens\t2026-10-19\t6\t0\t90000000000\t9000000000\t1000000000\t67\t100\n' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share"
+rigScript <<'RIGSCRIPT'
+at dashboard tokens distribution
+turn
+wait list 10
+wait view 10
+show plain
+keys k
+turn
+show stack
+at dashboard tokens trendview
+turn
+wait list 10
+wait view 10
+show trend
+RIGSCRIPT
+rigColumns(){ ## tag -- how many lines of that screen hold a bar of both days, and how many hold any
+	printf '%s\n' "$rigOut" | grep "^$1|" | awk '{ barCount = gsub( /██|▓▓|▒▒|░░/, "" ) ; if ( barCount ) anyCount++ ; if ( barCount > 1 ) bothCount++ ; } END { print bothCount + 0, anyCount + 0 ; }'
+}
+rigAssert "the plain chart: half the tokens, half the column, and each day has its tokens of all kinds and its share" "$( rigColumns plain ) $( rigHolds plain '1 2026-10-18  50.0G  33%' ) $( rigHolds plain '2 2026-10-19   100G  67%' )" "6 12 1 1"
+rigAssert "the stacked chart keeps those heights" "$( rigColumns stack )" "6 12"
+rigAssert "the trend is stacked by the same switch, says its greatest day, and gives each day its share of that" "$( rigColumns trend ) $( rigHolds trend 'Trend of the tokens, up to 100G a day' ) $( rigHolds trend '1 2026-10-18  50.0G   50%' ) $( rigHolds trend '▓ cache read' )" "6 12 1 1 1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN TOKENS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

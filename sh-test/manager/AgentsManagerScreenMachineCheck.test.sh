@@ -37,7 +37,7 @@ rigCase(){ ## name -- a fresh rig whose operation prints the two panels
 	mkdir -p "$MANAGER_SCREEN_RIG"
 	{
 		printf 'block\tmachine\tThe_Machine\t2\n'
-		printf 'figure\tmachine\tload-1\tLoad_One_Minute\t6.17\t-\tok\t61\n'
+		printf 'figure\tmachine\tload-1\tLoad_One_Minute\t17.50\t-\twarn\t175\n'
 		printf 'figure\tmachine\tprocessors\tProcessors_Online\t10\tcount\t-\t-\n'
 		printf 'block\tdisk\tDisk_Space\t1\n'
 		printf 'figure\tdisk\tworkspace-used\tWorkspace_Volume_Used\t672126955520\tbytes\tok\t71\n'
@@ -74,6 +74,7 @@ show s
 RIGSCRIPT
 rigAssert "the root holds the folder of the Local AI, then a row for each panel, The Machine then Disk Space" "$( rigVal rows )" ".. local-ai machine disk"
 rigAssert "the section shows both panels, each by its label with its figures" "$( rigHolds r 'The Machine' ) $( rigHolds r 'Disk Space' ) $( rigHolds r 'Load One Minute' ) $( rigHolds r 'Processors Online' ) $( rigHolds r 'Workspace Volume Used' )" "2 2 1 1 1"
+rigAssert "a load past the processors says its true share, and one below 100 its own" "$( rigHolds r ' 175%' ) $( rigHolds r ' 71%' )" "1 1"
 rigAssert "a panel selected shows that panel alone" "$( rigVal second.selectedLabel ) $( rigHolds s 'Workspace Volume Used' ) $( rigHolds s 'Load One Minute' )" "Disk Space 1 0"
 rigAssert "the two panels were read by the one operation of the Dashboard, by their names, once" "$( rigCalled '--manager-dashboard-read machine disk' )" "1"
 

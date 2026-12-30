@@ -9,6 +9,7 @@
 ##   help-read          the help of one such command, with its syntax (AgentsRigPortalHelpRead.exec.include)
 ##   manual-list        the projects that have a manual of a kind, for users or for maintainers (AgentsRigPortalManualList.exec.include)
 ##   manual-read        one such manual, as it is (AgentsRigPortalManualRead.exec.include)
+##   dashboard-read     the panels of the Dashboard that the tier of the person may see, with their figures (AgentsRigPortalDashboard.exec.include)
 ##   place-list         the workspaces and the folders of the machine that the tooling knows by name (AgentsRigPortalPlaceList.exec.include)
 ##   place-read         one such place, with what stands in it, its members and its commands (AgentsRigPortalPlaceRead.exec.include)
 ##   deploy-list        the projects of the workspace that name a host to deploy to (AgentsRigPortalDeployList.exec.include)
@@ -111,6 +112,7 @@ case "${1:-}" in
 	help-read) ToolInclude --help-read AgentsRigPortalHelpRead.exec.include ;;
 	manual-list) ToolInclude --manual-list AgentsRigPortalManualList.exec.include ;;
 	manual-read) ToolInclude --manual-read AgentsRigPortalManualRead.exec.include ;;
+	dashboard-read) ToolInclude --dashboard-read AgentsRigPortalDashboard.exec.include ;;
 	place-list) ToolInclude --place-list AgentsRigPortalPlaceList.exec.include ;;
 	place-read) ToolInclude --place-read AgentsRigPortalPlaceRead.exec.include ;;
 	deploy-list) ToolInclude --deploy-list AgentsRigPortalDeployList.exec.include ;;

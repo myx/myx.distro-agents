@@ -113,8 +113,8 @@ rigAssert "by member, by routine" "$( rigTok "$rigTmp/t2" --by member ) $( rigTo
 rigAssert "by preset, by credential: the runs with none under -" "$( rigTok "$rigTmp/t4" --by preset ) $( rigTok "$rigTmp/t5" --by credential )" "- 1 0 0 0 0|p1 3 111 52 13 29|p2 2 1005 905 105 205| - 1 0 0 0 0|key-a 4 116 57 18 34|key-b 1 1000 900 100 200|"
 rigAssert "within --since and --until, and the other keys" "$( rigTok "$rigTmp/t6" --by member --since 2026-10-19 --until 2026-10-19 ) $( rigTok "$rigTmp/t7" --by day --member magic-tester --routine ra.routine.md --preset p1 --credential key-a ) $( rigTok "$rigTmp/t8" --by routine --since 2026-10-20 )" "magic-tester 1 10 0 0 5| 2026-10-18 1 100 50 10 20|2026-10-19 1 10 0 0 5|2026-10-20 1 1 2 3 4| - 1 0 0 0 0|ra.routine.md 2 6 7 8 9|rb.routine.md 1 1000 900 100 200|"
 rigAssert "--average: the four token fields are the average of a run, whole tokens; the runs stay" "$( rigTok "$rigTmp/t9" --by member --average )" "keeper-x 2 2 2 2 2|magic-coordinator 1 1000 900 100 200|magic-tester 3 37 17 4 9|"
-rigAssert "--share: two fields after out, the share of the in tokens in the total of all keys and in the largest key, whole percent" "$( rigTok "$rigTmp/t10" --by member --share )" "keeper-x 2 5 5 5 5 0 1|magic-coordinator 1 1000 900 100 200 90 100|magic-tester 3 111 52 13 29 10 11|"
-rigAssert "--average --share: the shares are of the averages" "$( rigTok "$rigTmp/t11" --by member --average --share )" "keeper-x 2 2 2 2 2 0 0|magic-coordinator 1 1000 900 100 200 96 100|magic-tester 3 37 17 4 9 4 4|"
+rigAssert "--share: two fields after out, the share of the tokens of all four kinds in the total of all keys and in the largest key, whole percent" "$( rigTok "$rigTmp/t10" --by member --share )" "keeper-x 2 5 5 5 5 1 1|magic-coordinator 1 1000 900 100 200 91 100|magic-tester 3 111 52 13 29 8 9|"
+rigAssert "--average --share: the shares are of the averages" "$( rigTok "$rigTmp/t11" --by member --average --share )" "keeper-x 2 2 2 2 2 0 0|magic-coordinator 1 1000 900 100 200 97 100|magic-tester 3 37 17 4 9 3 3|"
 rigAssert "the options stand anywhere among the others, and the weekday bins (all seven, empty ones too) take them: a day with no run is 0 and 0" "$( rigTok "$rigTmp/t12" --share --by weekday --since 2026-10-19 --until 2026-10-19 | LC_ALL=C cut -d'|' -f1,2,7 )" "Mon 1 10 0 0 5 100 100|Tue 0 0 0 0 0 0 0|Sun 0 0 0 0 0 0 0"
 rigAssert "a key with no run is 0 on --average, never a division by zero; and a filter that matches nothing prints nothing and ends 0" "$( rigTok "$rigTmp/t13" --by weekday --average | LC_ALL=C cut -d'|' -f4 ) $( rigRun "$rigTmp/t14" --token-stats --by member --member nobody --average --share ; echo "$rigRc $( LC_ALL=C grep -c . "$rigTmp/t14.out" )" )" "Thu 0 0 0 0 0 0 0"
 
@@ -122,7 +122,7 @@ echo "-- 3b. the cache-hit figure --"
 ## The cached share of the input: cache-read over in + cache-read + cache-write, whole percent (the harness keeps `in` as the input that was not cached), 0 where nothing was read.
 rigAssert "--cache: one field after out, the cache-hit percent of the key; a key with no input is 0" "$( rigTok "$rigTmp/c1" --by member --cache )" "keeper-x 2 5 5 5 5 33|magic-coordinator 1 1000 900 100 200 45|magic-tester 3 111 52 13 29 30|"
 rigAssert "--by session: one row for each session, the hit of the session; a run with no tokens kept is 0" "$( rigTok "$rigTmp/c2" --by session --cache --member keeper-x )" "cow-1 1 5 5 5 5 33|run-x1 1 0 0 0 0 0|"
-rigAssert "--cache comes before the shares and is of the sums, not of the averages" "$( rigTok "$rigTmp/c3" --by member --average --share --cache | LC_ALL=C cut -d'|' -f3 )" "magic-tester 3 37 17 4 9 30 4 4"
+rigAssert "--cache comes before the shares and is of the sums, not of the averages" "$( rigTok "$rigTmp/c3" --by member --average --share --cache | LC_ALL=C cut -d'|' -f3 )" "magic-tester 3 37 17 4 9 30 3 3"
 
 echo "-- 5. up to date on read --"
 sleep 1
@@ -130,6 +130,15 @@ cp "$rigStats/runs.index" "$rigTmp/runs.before"
 rigRecord run-a3 run-a3 magic-tester ra.routine.md spawn-succeeded "2026-10-20 09:00" p1 key-a
 rigRun "$rigTmp/u1" --routine-stats ra.routine.md
 rigAssert "a record changed after the index: read again on the next read -- ra last succeeded on the 20th now" "$( LC_ALL=C cut -f4,5,9 "$rigTmp/u1.out" | LC_ALL=C tr '\t' ' ' )" "2 2 2026-10-20 09:00"
+## Shells compare file times in whole seconds: a record of the same moment as the index may have changed after it was read.
+rigSame=""
+for rigI in spawn-failed spawn-succeeded ; do
+	rigRecord run-a3 run-a3 magic-tester ra.routine.md "$rigI" "2026-10-20 09:00" p1 key-a
+	touch -r "$rigStats/runs.index" "$rigAgents/spawned/run-a3/run-a3.spawn.md"
+	rigRun "$rigTmp/u5" --routine-stats ra.routine.md
+	rigSame="$rigSame$( LC_ALL=C cut -f4,5 "$rigTmp/u5.out" | LC_ALL=C tr '\t' ' ' ) | "
+done
+rigAssert "a record changed in the moment of the index itself: read again too" "$rigSame" "1 3 | 2 2 | "
 sleep 1
 rigTokens run-b1 2000 900 100 200
 rigRun "$rigTmp/u2" --token-stats --by member

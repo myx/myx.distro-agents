@@ -22,12 +22,12 @@ AgentsToolsDispatcherStats(){ ## folder, full|refresh
 	## The run records come from the registry, never from a walk.
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	if [ "$deriveMode" = refresh ] && [ -f "$deriveDir/runs.index" ] ; then
-		## The registry's rows are the candidates: a record is read again when it is newer than the index, as is the record of a run whose token sum was written after it.
+		## The registry's rows are the candidates: a record is read again unless the index is newer (times compare in whole seconds, so one of the same second may have changed since), as is the record of a run whose token sum was written after it.
 		AgentsToolsSessionTokensSessionTokensNewRunsInto deriveNewRuns "$deriveDir/runs.index" "$MMDAPP"
 		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 		deriveChanged="$( { AgentsToolsSessionStoreSpawnedRecords 2> /dev/null | while IFS= read -r deriveRec ; do
 			[ -n "$deriveRec" ] || continue
-			[ ! "$deriveRec" -nt "$deriveDir/runs.index" ] || printf '%s\n' "$deriveRec"
+			[ "$deriveDir/runs.index" -nt "$deriveRec" ] || printf '%s\n' "$deriveRec"
 			done
 			[ -z "$deriveNewRuns" ] || while IFS= read -r deriveRun ; do
 				[ -n "$deriveRun" ] || continue
@@ -147,6 +147,12 @@ AgentsToolsDispatcherStatsHistory(){ ## the operation, its arguments...
 	tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C sort -t $'\t' -k6,6r -k1,1r | awk -F'\t' -v wantMember="$historyMember" -v wantRoutine="$historyRoutine" -v wantSince="$historySince" -v wantLimit="$historyLimit" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsHistoryRows.awk"
 }
 
+## The tokens of the last thirty days by day and member, as the rows of a chart (AgentsDispatcherStatsTokenTrend.awk); nothing where none are counted.
+AgentsToolsDispatcherStatsTokenTrend(){
+	AgentsToolsDispatcherStatsEnsure || return 1
+	tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | awk -v wantToday="$( date '+%Y-%m-%d' )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsTokenTrend.awk"
+}
+
 ## A date given to a filter is YYYY-MM-DD, or none.
 AgentsToolsDispatcherStatsDatesCheck(){ ## the operation, dates...
 	local datesOp="$1" datesValue
@@ -172,7 +178,7 @@ AgentsToolsDispatcherStatsRoutines(){ ## the operation, [routine]
 }
 
 ## --token-stats --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]: the tokens summed by the key asked for, a row `tokens <key> <runs> <in> <cache-read> <cache-write> <out>`, by key.
-## --average: the average of a run in whole tokens. --share: two more fields, the share of the `in` tokens in the total of all keys and in the largest, in whole percent. --cache: one field before the shares, the cache-hit in whole percent of the sums. --by session: one row for each session of the runs.
+## --average: the average of a run in whole tokens. --share: two more fields, the share of all four kinds in the total of all keys and in the largest, in whole percent. --cache: one field before the shares, the cache-hit in whole percent of the sums. --by session: one row for each session of the runs.
 AgentsToolsDispatcherStatsTokens(){ ## the operation, its arguments...
 	local tokensOp="$1" tokensBy="" tokensSince="" tokensUntil="" tokensMember="" tokensRoutine="" tokensPreset="" tokensCredential="" tokensColumn tokensAverage="" tokensShare="" tokensCache="" tokensRows tokensWeekday=""
 	shift

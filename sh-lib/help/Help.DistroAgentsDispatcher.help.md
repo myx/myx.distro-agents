@@ -216,7 +216,7 @@
 			`--stats-check` compares it with a rebuild, and the four readers bring it
 			up to date before they print. `--token-stats --average` prints the four
 			token fields as the average of a run (whole tokens, 0 for a key with no run);
-			`--share` adds two fields, the share of the `in` tokens of a key in the total
+			`--share` adds two fields, the share of all four kinds of a key in the total
 			of all keys and in the largest key, each in whole percent (of the averages
 			with `--average`).
 			`--cache` adds the cache-hit of a key before the shares: the cache-read

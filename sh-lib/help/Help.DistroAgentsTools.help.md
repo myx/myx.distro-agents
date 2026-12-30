@@ -3767,7 +3767,9 @@
 			a plain number, shown as it is. <level> is `ok`, `warn` or
 			`bad`, and `-` where nothing is judged. <share> is a whole
 			number from 0 to 100 where the figure is a part of a whole,
-			for a bar, and `-` where it is none. The blocks have one
+			for a bar, and `-` where it is none. That of a load is what
+			it asks of the processors, and passes 100 where they are too
+			few. The blocks have one
 			declaration, the list file: a reader takes a block or a figure
 			it does not know as one more box or one more line. The
 			Dashboard itself ends with a `group` row for each submenu that
@@ -4332,6 +4334,8 @@
 			deploy of each project that `--manager-deploy-start` started
 			here. `<moment>` is in epoch seconds: when it ended, else
 			when it began, else when it was asked for. No host is asked.
+			`deploy-source-changed <project>` names each target project
+			with source that differs from what was ingested.
 			Exit 1, nothing printed, for an argument.
 		--manager-deploy-project-read <project>
 			One of the console's own operations (see Notes). Gives what a
@@ -4361,7 +4365,8 @@
 			`changed`, `deploy-change added|removed <kind> <what>` names
 			each plan row that differs, and
 			`deploy-file changed|added|removed <path>` names each source
-			file that differs.
+			file that differs. `deploy-not-ingested <path>` names each
+			source file that differs from what was ingested.
 			No host is asked. Exit 1, nothing printed, for a name that is
 			no project and for a wrong count of words.
 		--manager-deploy-start <project> files|steps|full <plan>
@@ -4700,7 +4705,7 @@
 			A run with no routine, preset or credential is under `-`.
 			`--average` prints the four token fields as the average of a run
 			(whole tokens, 0 for a key with no run); `--share` adds two fields,
-			`<share> <peak-share>`, the share of the `in` tokens of the key in
+			`<share> <peak-share>`, the share of all four kinds of the key in
 			the total of all keys and in the largest key, each in whole
 			percent (of the averages with `--average`), so the console draws
 			them and computes none. `--cache` adds the cache-hit of the key
@@ -8314,7 +8319,7 @@
 			tokens summed by the one key asked for, as `tokens <key> <runs> <in> <cache-read>
 			<cache-write> <out>`, by key, within the dates and the other keys given; a run
 			with no preset or credential is under `-`. `--average` prints the four token fields as the
-			average of a run, and `--share` adds the share of the key in the total of all keys and in the
+			average of a run, and `--share` adds the share of all four kinds of the key in the total of all keys and in the
 			largest, in whole percent. A date is YYYY-MM-DD, as the record
 			writes the day of `started-at`. The stats are of this workspace: every member's
 			runs recorded here, with the workspace each executed and was paid in.

@@ -4,7 +4,7 @@
 ##   state   hub: the Hub does it. missing: it does not yet. terminal: it has no sense in a browser
 ##   text    for hub the lists of rig-portal-lists.list and the commands of rig-portal-commands.list that do it, for terminal the reason
 ## A row that turns from missing to hub lowers the limit in the same change. The limit never goes up.
-limit	missing	123
+limit	missing	120
 act	--agents-config-option	missing
 act	--manager-access-project-approve	hub	project-approve
 act	--manager-access-project-drop	hub	project-drop
@@ -78,6 +78,7 @@ command	older	hub	closed-read
 command	outsideask	hub	outside-search
 command	searchask	hub	knowledge-search
 command	search-open	hub	knowledge-search
+command	deployoutput	hub	deploy-read tasks-read
 command	panellead	missing
 command	pause	hub	execute-action:pause
 command	placecommand	missing
@@ -142,9 +143,9 @@ read	--manager-contact-holders	hub	access-holders
 read	--manager-contact-keyword	hub	keyword-plan
 read	--manager-contact-read	hub	person-read
 read	--manager-contact-tier	missing
-read	--manager-dashboard-read	missing
-read	--manager-dashboard-read machine disk	missing
-read	--manager-dashboard-read team-data	missing
+read	--manager-dashboard-read	hub	dashboard-read
+read	--manager-dashboard-read machine disk	hub	dashboard-read
+read	--manager-dashboard-read team-data	hub	dashboard-read
 read	--manager-dashboard-read team-data team-data-git loop	missing
 read	--manager-deploy-target-list	hub	deploy-list deploy-read
 read	--manager-feature-list	missing

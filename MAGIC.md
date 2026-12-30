@@ -1016,6 +1016,8 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 - `AgentsRigPortalApi.py` decides who may ask what, keeps the windows and their roles, and writes the store of requests. Its header is the contract of the frames.
 - `AgentsRigPortalModel.sh` gives what the rig holds now, and `AgentsRigPortalTool.sh` carries out one command. Both are programs run once for a call.
 - `rig-portal-lists.list`, `rig-portal-commands.list` and `rig-portal-features.list` declare the lists, the commands and the features. The header of each explains its fields. A command with no row is refused, and one of the kind `later` is not built.
+- `rig-portal-panels.list` gives each panel of the console Dashboard its lowest tier for the command `dashboard-read`. A panel with no row is never sent. The figures come from `--manager-dashboard-read` and the list `dashboard-panels.list` of this package. Planned: the joined list of all installed packages.
+- A row `chart <name> <lowest tier>` of the same list opens a chart, which is a panel of the Hub alone. `AgentsRigPortalDashboard.exec.include` reads it by its name from the owner of its figures. The tokens by day and member come from `AgentsToolsDispatcherStatsTokenTrend`. It counts all four kinds of tokens, as the list of sessions does. The service names the nine greatest and sends the others as one sum a day, because the page never gets more than it draws.
 
 **How a command is added**
 

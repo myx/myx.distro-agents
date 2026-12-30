@@ -39,7 +39,7 @@ def parseTokenRows(readKey, parseLevel, parseText):
         if parseFields[0] != "tokens" or len(parseFields) <= len(TOKEN_FIELDS):
             continue
         parseToken = dict(zip(TOKEN_FIELDS, parseFields[1:1 + len(TOKEN_FIELDS)]))
-        ## the two fields `--share` adds: the share of the key's `in` tokens in the total of all keys, and in the largest key, in whole percent
+        ## the two fields `--share` adds: the share of the key's tokens of all kinds in the total of all keys, and in the largest key, in whole percent
         parseToken.update(zip(("share", "peak"), parseFields[1 + len(TOKEN_FIELDS):]))
         parseRow = newRow(parseToken["key"], parseToken["key"], "record", False, parseFields)
         parseRow["tokens"] = parseToken
@@ -51,48 +51,21 @@ def parseTokenRows(readKey, parseLevel, parseText):
 ROW_FORMS["tokens"] = {"parse": parseTokenRows}
 
 
-## The tokens of a view as a chart, in place of the table: two panels of the Dashboard's own drawing, the distribution of the `in` tokens over the keys (each a share of their total) and their trend (each a share of the largest), a bar for every key, drawn by the block drawing the Dashboard uses (blockGrid, the bar of a share).
-def tokensChart(plotState, plotTokens, plotLabel, plotView=None):
-    ## The key, the number and the label of every token come before anything decides what to draw.
-    plotNumbers = [int(plotToken["in"]) if plotToken["in"].isdigit() else 0 for plotToken in plotTokens]
-    plotLabels = [plotToken["in"] for plotToken in plotTokens]
-    plotNames = [plotToken.get("key") or plotToken.get("member") or "" for plotToken in plotTokens]
-    ## a taller pane, a taller chart: six cells is a strip, not a plot
-    chartHeight = max(6, min(12, (getattr(plotState, "viewHeight", 0) or 0) - 9))
-    plotChart = [looked("%s, %s" % (plotLabel, "the average of a run" if TOKENS_AVERAGE[0] else "summed over its runs"), BOLD)]
-    plotKinds = [[int(plotHeld) if str(plotHeld).isdigit() else 0 for plotHeld in (
-        plotToken.get("in", "0"), plotToken.get("cacheRead", "0"), plotToken.get("cacheWrite", "0"), plotToken.get("out", "0"))] for plotToken in plotTokens]
-    plotSeries = [{"name": kindName, "glyph": kindGlyph, "look": kindLook,
-                   "values": [plotKinds[plotIndex][plotKind] for plotIndex in range(len(plotKinds))]}
-                  for plotKind, (kindName, kindGlyph, kindLook) in enumerate(TOKEN_KINDS)] if TOKENS_STACK[0] else ()
-    ## One chart a view: a panel view shows its own panel alone (the Distribution view the distribution, the Trend view the trend), and a data view the one chart of what it groups.
-    if plotView not in TOKEN_PANELS or plotView == "distribution":
-        plotChart += viewKindLines(plotState, {
-            "kind": "chart", "title": "Distribution of the tokens (in)",
-            "names": plotNames, "values": plotNumbers, "valueLabels": plotLabels,
-            "shareLabels": ["%s%%" % plotToken.get("share", "0") for plotToken in plotTokens],
-            "height": chartHeight, "series": plotSeries})
-    if plotView != "trendview":
-        return plotChart
-    ## The trend is over its day buckets, not over the view's keys: the `trend` read of every view is the same `--by day` rows; a chart of buckets holds the rows that are a bucket, and the total a view may carry beside them is no key of the chart.
-    trendTokens = [plotHeld for plotHeld in (plotState.rows.get(pluginLevel("tokens") + "/*/trend") or []) if plotHeld.get("tokens") and plotHeld.get("key")]
-    if trendTokens:
-        ## A row of the trend that carries no key is named by its member, and by nothing where it has neither.
-        trendNames = [plotHeld.get("key") or plotHeld.get("member") or "" for plotHeld in trendTokens]
-        trendNumbers = [int(plotHeld["tokens"]["in"]) if plotHeld["tokens"].get("in", "").isdigit() else 0 for plotHeld in trendTokens]
-        trendLabels = [plotHeld["tokens"]["in"] for plotHeld in trendTokens]
-        trendPeak = max(trendNumbers + [0])
-        ## A time series plots the values, not a share of its own peak, so the reader sees whether the series rose or fell; the scale is stated in the title.
-        plotChart += viewKindLines(plotState, {
-            "kind": "chart",
-            "title": "Trend of the tokens (in) -- up to %s a day" % trendLabels[trendNumbers.index(trendPeak)] if trendPeak else "Trend of the tokens (in)",
-            "names": trendNames, "values": trendNumbers, "valueLabels": trendLabels, "height": chartHeight})
-    else:
-        plotChart += viewKindLines(plotState, {
-            "kind": "chart", "title": "Trend of the tokens (in)",
-            "names": plotNames, "values": plotNumbers, "valueLabels": plotLabels,
-            "shareLabels": ["%s%%" % plotToken.get("peak", "0") for plotToken in plotTokens], "height": chartHeight})
-    return plotChart
+## The tokens of a view as one chart, in place of the table: the tokens of all four kinds of every key, each with its share of them all, or in the Trend panel of the greatest day. A stacked column is divided by the kinds.
+def tokensChart(plotState, plotTokens, plotLabel, plotView):
+    plotKinds = [[int(plotToken[kindField]) if plotToken[kindField].isdigit() else 0 for kindField in TOKEN_FIELDS[2:]] for plotToken in plotTokens]
+    plotTotals = [sum(plotAmounts) for plotAmounts in plotKinds]
+    return [looked("%s, %s" % (plotLabel, "the average of a run" if TOKENS_AVERAGE[0] else "summed over its runs"), BOLD)] + viewKindLines(plotState, {
+        "kind": "chart",
+        "title": "Trend of the tokens, up to %s a day" % shortCount(str(max(plotTotals))) if plotView == "trendview" else "Distribution of the tokens",
+        "names": [plotToken["key"] for plotToken in plotTokens],
+        "values": plotTotals,
+        "valueLabels": [shortCount(str(plotTotal)) for plotTotal in plotTotals],
+        "shareLabels": ["%s%%" % plotToken.get("peak" if plotView == "trendview" else "share", "0") for plotToken in plotTokens],
+        ## a taller pane, a taller chart: six cells is a strip, not a plot
+        "height": max(6, min(12, (getattr(plotState, "viewHeight", 0) or 0) - 9)),
+        "series": [{"name": kindName, "glyph": kindGlyph, "look": kindLook, "values": [plotAmounts[kindIndex] for plotAmounts in plotKinds]}
+                   for kindIndex, (kindName, kindGlyph, kindLook) in enumerate(TOKEN_KINDS)] if TOKENS_STACK[0] else ()})
 
 
 ## The rows of a view as one table: the key, the runs, and the four kinds of tokens, as the Dispatcher gave them, summed or averaged by the switch (the read is made again with `--average`).
@@ -106,7 +79,7 @@ def tokensSummary(summaryState, summaryPath, summaryRow, summaryForm):
     if not summaryTokens:
         return [looked("%s: no run is recorded for it." % summaryLabel, BOLD)]
     if TOKENS_CHART[0]:
-        return tokensChart(summaryState, summaryTokens, summaryLabel, summaryForm.get("view"))
+        return tokensChart(summaryState, summaryTokens, summaryLabel, summaryForm["view"])
     summaryLines = [looked("%s, %s" % (summaryLabel, "the average of a run" if TOKENS_AVERAGE[0] else "summed over its runs"), BOLD)]
     summaryLines.extend(tableSummaryLines(summaryState, ("KEY",) + TOKEN_HEADS, [[summaryToken["key"], summaryToken["runs"]] + [shortCount(summaryToken[tokenField]) if summaryToken[tokenField].isdigit() else summaryToken[tokenField] for tokenField in ("in", "cacheRead", "cacheWrite", "out")] for summaryToken in summaryTokens],
                                    ("key",) + ("enum",) * len(TOKEN_HEADS)))
@@ -151,7 +124,7 @@ def tokensChartMode(chartModeState, chartModeRow):
 ACTION_HANDLERS["tokenschart"] = tokensChartMode
 
 
-## `k`: both charts stacked by token kind, and back to one total a column.
+## `k`: the chart stacked by token kind, and back to one total a column.
 def tokensStackMode(stackModeState, stackModeRow):
     TOKENS_STACK[0] = not TOKENS_STACK[0]
     return "Tokens: %s" % ("stacked by kind" if TOKENS_STACK[0] else "one total a column")
@@ -172,10 +145,8 @@ registerPlugin({
     "reads": dict(
         [("list:*/" + viewId, ({"operation": ["--manager-stats-tokens", "--by", viewBy, "--share"], "rows": "tokens", "extra": "tokensWords"}
                               if viewId in TOKEN_PANELS else
-                              {"operation": ["--manager-stats-tokens", "--by", viewBy, "--share"], "rows": "tokens", "once": True, "extra": "tokensWords",
-                               "also": () if viewId == "day" else ("list:*/trend",)}))
+                              {"operation": ["--manager-stats-tokens", "--by", viewBy, "--share"], "rows": "tokens", "once": True, "extra": "tokensWords"}))
          for viewId, viewLabel, viewBy in TOKEN_VIEWS]
-        + [("list:*/trend", {"operation": ["--manager-stats-tokens", "--by", "day"], "rows": "tokens", "once": True})]
     ),
     "commands": (
         {"name": "tokensmode", "keys": ("s",), "menu": ("view", 3), "label": "~S~um or average", "status": "Sum/Avg",
