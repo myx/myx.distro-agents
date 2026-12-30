@@ -3,7 +3,9 @@ AgentsToolsFrontmatterKey(){
 	local fmLine
 	{ IFS= read -r fmLine && [ "$fmLine" = "---" ] && {
 			while IFS= read -r fmLine && [[ $fmLine != ---&&$fmLine != "$2: "* ]] ; do : ; done
-			case "$fmLine" in "$2: "*) printf '%s\n' "${fmLine#"$2: "}" ;; esac
+			case "$fmLine" in
+				"$2: "*) printf '%s\n' "${fmLine#"$2: "}" ;;
+			esac
 		} ; } 2> /dev/null < "$1" || :
 }
 AgentsToolsFrontmatterKeyInto(){
