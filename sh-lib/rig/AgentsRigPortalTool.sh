@@ -19,6 +19,7 @@
 ##   member-file-read   the text of one of those files (AgentsRigPortalMemberFileRead.exec.include)
 ##   schedule-read      when the team works, what holds now, and who is away (AgentsRigPortalScheduleRead.exec.include)
 ##   schedule-flag      a vacation of a member or an overtime, set up to a moment or ended (AgentsRigPortalScheduleFlag.exec.include)
+##   schedule-times     the work time and the weekend of the team, set (AgentsRigPortalScheduleTimes.exec.include)
 ##   place-list         the workspaces and the folders of the machine that the tooling knows by name (AgentsRigPortalPlaceList.exec.include)
 ##   place-read         one such place, with what stands in it, its members and its commands (AgentsRigPortalPlaceRead.exec.include)
 ##   deploy-list        the projects of the workspace that name a host to deploy to (AgentsRigPortalDeployList.exec.include)
@@ -133,6 +134,7 @@ case "${1:-}" in
 	member-file-read) ToolInclude --member-file-read AgentsRigPortalMemberFileRead.exec.include ;;
 	schedule-read) ToolInclude --schedule-read AgentsRigPortalScheduleRead.exec.include ;;
 	schedule-flag) ToolWrite AgentsRigPortalScheduleFlag.exec.include "$1" member flag act until ;;
+	schedule-times) ToolWrite AgentsRigPortalScheduleTimes.exec.include "$1" - start until days weekend ;;
 	place-list) ToolInclude --place-list AgentsRigPortalPlaceList.exec.include ;;
 	place-read) ToolInclude --place-read AgentsRigPortalPlaceRead.exec.include ;;
 	deploy-list) ToolInclude --deploy-list AgentsRigPortalDeployList.exec.include ;;

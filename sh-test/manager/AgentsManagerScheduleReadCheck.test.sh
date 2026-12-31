@@ -46,12 +46,13 @@ MDAT_SCHEDULE_OVERTIME=until $(( rigNow + 3600 ))
 "
 rigBefore="$( find "$rigTmp/set" -type f ! -path '*/common-options/index' | LC_ALL=C sort | xargs cksum )"
 rigRead set
-rigAssert "it ends 0, and its stdout is rows only" "$rigRc:$( grep -c -v -E '^(now|flag|flag-end|switch|cell)	' "$rigTmp/set.out" )" "0:0"
+rigAssert "it ends 0, and its stdout is rows only" "$rigRc:$( grep -c -v -E '^(now|flag|flag-end|switch|plan|cell)	' "$rigTmp/set.out" )" "0:0"
 rigAssert "168 cells and ten flag rows, the vacation entry row among them" \
 	"$( awk -F'\t' '{ kindCount[$1]++ ; } END { print kindCount["cell"] ":" kindCount["flag"] ; }' "$rigTmp/set.out" )" "168:10"
 rigAssert "a flag-end row for each timed flag, and for no other" \
 	"$( awk -F'\t' '$1 == "flag" && $4 ~ /seconds left/ { timedCount++ ; } $1 == "flag-end" { endCount++ ; } END { print ( timedCount == endCount && endCount > 0 ) ? "matched" : "mismatch " timedCount "/" endCount ; }' "$rigTmp/set.out" )" "matched"
 rigAssert "the flags are worktime, weekend, holidays, holding, emergency, overtime, learning, supervised, idle-tasks, then the vacation entry row" "$( awk -F'\t' '$1 == "flag" { printf "%s ", $2 ; }' "$rigTmp/set.out" )" "worktime weekend holidays holding emergency overtime learning supervised idle-tasks vacation "
+rigAssert "the plan gives the work time and the weekend as they are set" "$( rigRow set plan worktime ) $( rigRow set plan weekend )" "$( printf 'plan\tworktime\t09:00\t18:00\tmon,tue,wed,thu,fri plan\tweekend\tsat,sun' )"
 rigAssert "now names the zone the settings give" "$( rigRow set now | LC_ALL=C cut -f5 )" "UTC"
 rigAssert "an override with a TTL reads yes with its seconds left" \
 	"$( rigRow set flag emergency | LC_ALL=C cut -f3 ):$( rigRow set flag emergency | LC_ALL=C cut -f4 | grep -c 'seconds left' )" "yes:1"

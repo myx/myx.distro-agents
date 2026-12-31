@@ -513,6 +513,43 @@ AgentsToolsManagerDashboardDisk(){
 	LocalToolsManagerDashboardDisk
 }
 
+## The services of the rig: the thread of the schedule and the reader of the messages by their locks, the messages that wait to be sent, and what holds the starts. Planned maintenance judges none of them.
+AgentsToolsManagerDashboardServices(){
+	local serviceRow serviceValue serviceLevel serviceFile serviceLine serviceHeld serviceCount=0 agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+	type AgentsToolsMonitoring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/monitoring/AgentsTools.Monitoring.decl.include" || return
+	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include" || return
+	serviceHeld="$( AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_PLANNED_MAINTENANCE "$dashboardNow" )"
+	for serviceRow in "schedule-thread Schedule_Thread schedule-thread/thread.lock" "comms-reader Messages_Reader comms/lock" ; do
+		set -- $serviceRow
+		AgentsToolsMonitoringLockState "$MMDAPP/.local/agents/$3"
+		case "$agentsMonitoringState" in
+			alive) serviceValue="runs" serviceLevel="ok" ;;
+			dead) serviceValue="stopped" serviceLevel="bad" ;;
+			none) serviceValue="not-started" serviceLevel="-" ;;
+			*) serviceValue="unknown" serviceLevel="-" ;;
+		esac
+		[ -z "$serviceHeld" ] || serviceLevel="-"
+		LocalToolsManagerDashboardFigure services "$1" "${2//_/ }" "$serviceValue" - "$serviceLevel" ""
+	done
+	for serviceFile in "$MMDAPP"/.local/cache/comms/*/*/outbox.messages.txt ; do
+		[ -f "$serviceFile" ] || continue
+		while IFS= read -r serviceLine || [ -n "$serviceLine" ] ; do [ -z "$serviceLine" ] || serviceCount=$(( serviceCount + 1 )) ; done < "$serviceFile"
+	done
+	LocalToolsManagerDashboardGauge "$serviceCount" "$agentsMonitoringOutboxAlarm" 50 100
+	[ -z "$serviceHeld" ] || dashboardLevel="-"
+	LocalToolsManagerDashboardFigure services comms-outbox "Messages To Send" "$serviceCount" count "$dashboardLevel" "$dashboardShare" "$agentsMonitoringOutboxAlarm" "$dashboardWarnFrom" "$dashboardBadFrom"
+	for serviceRow in "planned-maintenance Planned_Maintenance_Left MDAT_SCHEDULE_PLANNED_MAINTENANCE" "starts-held Starts_Held MDAT_SCHEDULE_HOLDING" ; do
+		set -- $serviceRow
+		serviceHeld="$( AgentsToolsScheduleMemberFlagsOverrideLeft "$3" "$dashboardNow" )"
+		case "$serviceHeld" in
+			'') ;;
+			on) LocalToolsManagerDashboardFigure services "$1" "${2//_/ }" no-end - - "" ;;
+			*) LocalToolsManagerDashboardFigure services "$1" "${2//_/ }" "$serviceHeld" seconds - "" ;;
+		esac
+	done
+	return 0
+}
+
 ## TESTING: the retests that wait in the queue of the machine, which is one folder
 ## (AgentsTools.MemberRetest.exec.include), a request a file of its `waiting`, and how long the
 ## oldest of them waits, by its own `asked` line. A request is named by the moment it was

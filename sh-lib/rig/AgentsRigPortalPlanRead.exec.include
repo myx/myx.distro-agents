@@ -1,23 +1,41 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsRigPortalPlanRead.exec.include -- the command `plan-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name"} answers the frame `plan-text`, {name, text}: one epic or plan of the team, without the fields at its head. No other document of the team is read by it.
-local planName planText
+## AgentsRigPortalPlanRead.exec.include -- the command `plan-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name"} answers the frame `plan-text`, {name, text}: one planning document that `plan-list` names, without the fields at its head. No other document of the team is read by it.
+local planName planText planFolder planFiles=()
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
 planName="$( AgentsToolsRigPortalField arguments.name )"
 case "$planName" in
 	*/*) planName="" ;;
-	epic-blueprint-*.md|planning-*.md) ;;
+	epic-blueprint-*.md|planning-*.md|proposal-*.md|note*-daily-state-and-lock.md|note*-grooming-state-and-lock.md|[!.]*.backlog.md|[!.]*.sketch.md) ;;
 	*) planName="" ;;
 esac
 [ -n "$planName" ] || { echo "no such plan" >&2 ; return 1 ; }
 ## the tooling reads names that may be unset
 set +u
-planText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpGetVaultItem.exec.include" --get-vault-item magic-coordinator "$planName" )" || {
-	## the reader ends with 1 for a document there is not and for one it cannot read: only the first is a refusal
-	planText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpVaultItemList.exec.include" --vault-item-list magic-coordinator "${planName%%-[0-9]*}" )" || return 2
-	case $'\n'"$planText" in *$'\n'"$planName"$'\t'*) return 2 ;; esac
-	echo "no such plan" >&2
-	return 1
-}
+case "$planName" in
+	*.backlog.md|*.sketch.md)
+		for planFolder in "$MMDAPP/source" "$MDLT_ORIGIN" ; do
+			planFolder="$planFolder/myx/todo-sketchpad/magic-team-scratchpad/backlog"
+			[ ! -d "$planFolder" ] || break
+		done
+		[ -f "$planFolder/$planName" ] || { echo "no such plan" >&2 ; return 1 ; }
+		planText="$( < "$planFolder/$planName" )" || return 2
+	;;
+	note-*)
+		planText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpListInboxItems.exec.include" --list-inbox-items --of magic-coordinator --type note --include-processed --grep "$planName" )" || return 2
+		[ -n "$planText" ] || { echo "no such plan" >&2 ; return 1 ; }
+		planText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpGetInboxItem.exec.include" --get-inbox-item magic-coordinator "$planName" --include-processed )" || return 2
+	;;
+	*)
+		planText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpGetVaultItem.exec.include" --get-vault-item magic-coordinator "$planName" )" || {
+			## the reader ends with 1 for a document there is not and for one it cannot read: only the first is a refusal
+			type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include" || return 2
+			AgentsToolsVaultFilesInto planFiles "$planName"
+			[ "${#planFiles[@]}" -eq 0 ] || return 2
+			echo "no such plan" >&2
+			return 1
+		}
+	;;
+esac
 PLAN_NAME="$planName" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPlanRead.awk" <<< "$planText"

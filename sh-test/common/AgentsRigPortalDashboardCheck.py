@@ -34,7 +34,7 @@ def readPanels(viewerTier):
 
 adminPanels, adminText = readPanels("tier-admin")
 ownerPanels, ownerText = readPanels("tier-owner")
-check("an admin gets the panels of the work and of the machine", [panelName for panelName in adminPanels if panelName != "team"], ["sessions", "pending", "machine", "disk", "testing"])
+check("an admin gets the panels of the work and of the machine", [panelName for panelName in adminPanels if panelName != "team"], ["sessions", "pending", "services", "machine", "disk", "testing"])
 check("the owner gets the team data as well", [panelName for panelName in ownerPanels if panelName not in adminPanels], ["team-data"])
 check("nothing an admin gets names a folder of the machine", (bool(adminPanels), rigFolder in adminText), (True, False))
 check("a lower tier gets none, and neither does one that is no tier", [readPanels(viewerTier) for viewerTier in ("tier-client", "tier-contact", "tier-moot", "tier-none", "")], [({}, '{"command":"dashboard-panels","arguments":{"panels":[]}}\n')] * 5)

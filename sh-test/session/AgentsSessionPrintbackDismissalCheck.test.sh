@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 ## Check of handback and dismissal over a root session's printback channel, with no Slack call and no thread. See MAGIC.md.
+## S3.3: the seat and authority layer is exercised on printback; the root's Wait takes the member's seat and the dismissal path exercises authority.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
@@ -297,6 +298,7 @@ rigHandbackText="$( rigText "$rigHandbackAnswer" )"
 rigAssert "the served PostHandback is not an error" "$( rigIsError "$rigHandbackAnswer" )" no
 rigAssert "it names the printback channel it sent on, and it is the parent session's" \
 	"$( rigTextCount "$rigHandbackText" -x -F -- "Sent to printback:$rigRootSession (the printback channel of parent session $rigRootSession) as $rigHelperMember. What the operation reported follows:" )" 1
+rigAssert "the printback Wait takes the member's seat" "$( cat "$rigWs/.local/agents/sessions/$rigRootSession/seats/$rigRootMember" 2> /dev/null )" "$rigRootSession"
 rigAssert "it names who the report is from and to" "$( rigTextCount "$rigHandbackText" -x -F -- "$rigHelperMember -> $rigRootMember:" )" 1
 rigAssert "the session keeps one chat file, the mint's" "$( rigChats "$rigWs" )" "$rigChat"
 ## the helper's join is a recorded notice of a printback session: block 1, so the report is block 2

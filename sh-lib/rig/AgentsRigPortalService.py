@@ -53,8 +53,9 @@ MAX_EARLY_FRAMES = 100
 MAX_BODY_BYTES = 1024 * 1024
 
 argParser = argparse.ArgumentParser()
-for optionName in ("--listen", "--path", "--commands", "--state-root", "--model-program", "--tool-program"):
+for optionName in ("--listen", "--path", "--state-root", "--model-program", "--tool-program"):
     argParser.add_argument(optionName, required=True)
+argParser.add_argument("--commands", action="append", required=True)
 argParser.add_argument("--sign-in", action="append", default=[])
 argParser.add_argument("--allow-origin", action="append", default=[])
 argParser.add_argument("--static-root")

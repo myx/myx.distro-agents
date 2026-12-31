@@ -10,7 +10,7 @@ feature	hub-runs	everyone	tier-admin	Runs	What the team ran, how it ended, and w
 feature	hub-tasks	everyone	tier-admin	Tasks and lines	What runs and what waits in line, with its output
 feature	hub-actions	everyone	tier-admin	Actions	The lists of all operations that may be run
 feature	hub-dashboard	everyone	tier-admin	Dashboard	The figures of the sessions, the questions, the team and the machine
-feature	hub-plans	everyone	tier-admin	Plans	The epics and plans of the team, how far each is, and what is open in it
+feature	hub-plans	everyone	tier-admin	Plans	The goals, epics, plans, backlogs, sketches and proposals of the team, how far each plan is, and what is open in it
 feature	hub-schedule	everyone	tier-admin	Schedule	When the team works, what holds now, and who is away
 feature	hub-members	everyone	tier-admin	Team members	The page of each team member: what it is for, what it may touch, and its files
 feature	hub-routines	everyone	tier-admin	Routines	The routines of the team, what each one does, and the start of one

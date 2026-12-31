@@ -40,6 +40,7 @@ rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 	rigRow now 1793062935 tue 03:02 host
 	rigRow flag worktime no "(default)" ; rigRow flag weekend no "(default)" ; rigRow flag holidays no - ; rigRow flag emergency yes "(3600 seconds left)" ; rigRow flag overtime no - ; rigRow flag learning no - ; rigRow flag supervised no -
 	rigRow switch 21438 worktime-starts
+	rigRow plan worktime 09:00 18:00 workdays ; rigRow plan weekend sat,sun
 	for rigDay in mon tue wed thu fri sat sun ; do
 		for rigHour in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 ; do
 			case "$rigDay" in
@@ -117,6 +118,33 @@ turn
 show s
 RIGSCRIPT
 rigAssert "twelve hours to a line, each cell four columns where the pane was wide enough for six" "$( rigHolds s '00  01  02  03' ) $( rigHolds s '12  13  14  15' ) $( rigHolds s 'sat  E░░ E░░ E░░ E░░' ) $( rigHolds s 'sat  E░░░░ E░░░░' )" "1 1 2 0"
+
+echo "-- the forms of the work time and of the weekend open with what is set --"
+rigCase forms
+rigScript <<'RIGSCRIPT'
+turn
+wait list 10
+at @magic-team
+turn
+at @schedule
+turn
+wait list 30
+turn
+select worktime
+turn
+keys ENTER
+turn
+box work
+keys ESC
+turn
+select weekend
+turn
+keys ENTER
+turn
+box rest
+RIGSCRIPT
+rigAssert "the work time: its start, its until and its days" "$( rigHolds work '09:00' ) $( rigHolds work '18:00' ) $( rigHolds work 'workdays ' )" "1 1 1"
+rigAssert "the weekend: its days" "$( rigHolds rest '║   sat,sun ' )" "1"
 
 echo "-- overtime paints the hours outside worktime, and none of its own worktime --"
 rigCase overtime

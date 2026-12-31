@@ -41,6 +41,7 @@ plan-list	tool	tier-admin	rig	look	hub-plans
 plan-read	tool	tier-admin	rig	look	hub-plans
 schedule-read	tool	tier-admin	rig	look	hub-schedule
 schedule-flag	tool	tier-admin	rig	own	hub-schedule
+schedule-times	tool	tier-owner	rig	own	hub-schedule
 member-read	tool	tier-admin	rig	look	hub-members
 member-file-read	tool	tier-admin	rig	look	hub-members
 routine-list	tool	tier-admin	rig	look	hub-routines

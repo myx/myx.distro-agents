@@ -9,6 +9,7 @@ panel	tokens	top-sessions	tier-owner
 panel	root	team	tier-admin
 panel	root	team-data	tier-owner
 panel	root	loop	tier-admin
+panel	root	services	tier-admin
 panel	root	machine	tier-admin
 panel	root	disk	tier-admin
 panel	root	testing	tier-admin

@@ -3858,6 +3858,13 @@
 			mode `team-rig` of the workspace alone, and judged only on a
 			full team rig, whose team data has a git remote: elsewhere
 			every level of it is `-` (see `--manager-config-digest`).
+			`services`, Services: whether the thread of the schedule and
+			the reader of the messages run, by their locks: `runs`,
+			`stopped`, `not-started` or `unknown`; the messages that
+			wait to be sent, as a part of the count that is an alarm;
+			and, while they hold, how long planned maintenance lasts and
+			starts are held, `no-end` where no end is set. While planned
+			maintenance holds, none of them is judged.
 			`machine`, The Machine: the three load averages, each with a
 			level and a share by what it is of the processors, `warn`
 			from one runnable process a processor and `bad` from two;
@@ -4651,6 +4658,9 @@
 			`holidays-ends`, `emergency-ends` or `overtime-ends`; <seconds>
 			is the time to it, `-` with <what> `none` where nothing is
 			planned.
+			`plan worktime <start> <until> <days>`, `plan weekend <days>`
+			Two rows: the two settings as they are kept, <days> in the words
+			`--manager-schedule-set-worktime` takes.
 			`cell <weekday> <hour> <flags>`
 			168 rows, a weekday (`mon`..`sun`) and an hour (`00`..`23`)
 			each, in that order. <flags> is `-`, or a comma-separated list

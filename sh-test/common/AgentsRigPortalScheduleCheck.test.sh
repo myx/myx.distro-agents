@@ -48,7 +48,7 @@ rigAway(){ rigPick "[(awayData['member'], awayData['flag'], awayData['left'] > 0
 rigUntil(){ echo "$(( $( date +%s ) + $1 ))" ; } ## seconds from now
 
 rigAsk schedule-read '{}'
-rigAssert "the schedule answers with now, the next change, its flags, who is away and the week" "$rigStatus $( rigPick '[frameData["command"], sorted(recordData)]' )" "0 ['schedule-record', ['away', 'day', 'flags', 'next', 'time', 'week', 'zone']]"
+rigAssert "the schedule answers with now, the next change, its flags, who is away and the week" "$rigStatus $( rigPick '[frameData["command"], sorted(recordData)]' )" "0 ['schedule-record', ['away', 'day', 'flags', 'next', 'plan', 'time', 'week', 'zone']]"
 rigAssert "the week has seven days of twenty-four hours, from monday" "$( rigPick '[[dayData["day"] for dayData in recordData["week"]], {len(dayData["hours"]) for dayData in recordData["week"]}]' )" "[['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], {24}]"
 rigAssert "nobody is away, and nothing is said of a flag that belongs to one member" "$( rigAway ) $( rigFlag vacation ) $( rigFlag overtime )" "[] [] [(False, False)]"
 
@@ -64,6 +64,20 @@ rigAssert "overtime is set for the team" "$rigStatus" "0"
 rigAsk schedule-read '{}' ; rigAssert "and holds" "$( rigFlag overtime | cut -c1-6 )" "[(True"
 rigAsk schedule-flag '{"flag": "overtime", "member": "", "act": "end", "until": 0}'
 rigAsk schedule-read '{}' ; rigAssert "and is ended" "$( rigFlag overtime )" "[(False, False)]"
+
+rigTimes(){ rigAsk schedule-times "{\"start\": \"$1\", \"until\": \"$2\", \"days\": \"$3\", \"weekend\": \"$4\"}" ; } ## from, until, days, weekend
+rigPlan(){ rigAsk schedule-read '{}' ; rigPick "[recordData['plan'][planField] for planField in ('start', 'until', 'days', 'weekend')]" ; }
+rigTimes 08:30 17:00 mon,tue sat,sun
+rigAssert "the work time and the weekend are set" "$rigStatus $rigAnswer" '0 {"command":"schedule-set","arguments":{}}'
+rigAssert "and are read back, each day by its name" "$( rigPlan )" "['08:30', '17:00', ['mon', 'tue'], ['sat', 'sun']]"
+rigTimes 09:00 18:00 workdays fri,sat
+rigAssert "the work days follow the weekend where they are set so" "$( rigPlan )" "['09:00', '18:00', ['mon', 'tue', 'wed', 'thu', 'sun'], ['fri', 'sat']]"
+rigTimes 10:00 11:00 mon "sat,--no"
+rigAssert "a weekend that is no list of days is refused, and the work time stays as it was" "$rigStatus $( tail -n 1 "$rigTmp/err" ) $( rigPlan )" "1 the weekend is no list of days ['09:00', '18:00', ['mon', 'tue', 'wed', 'thu', 'sun'], ['fri', 'sat']]"
+rigTimes 18:00 09:00 mon sat,sun
+rigAssert "a start after its end is refused, and nothing is stored" "$rigStatus $( grep -c 'the start before the until' "$rigTmp/err" ) $( rigPlan )" "1 1 ['09:00', '18:00', ['mon', 'tue', 'wed', 'thu', 'sun'], ['fri', 'sat']]"
+rigTimes 09:00 18:00 daily fri,sat
+rigAssert "work on every day is seven days" "$( rigPlan )" "['09:00', '18:00', ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], ['fri', 'sat']]"
 
 rigRefused(){ ## what is asserted, the arguments, the words
 	rigAsk schedule-flag "$2" ; rigAssert "$1" "$rigStatus $( tail -n 1 "$rigTmp/err" )" "1 $3"

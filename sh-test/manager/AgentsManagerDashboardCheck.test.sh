@@ -92,6 +92,11 @@ rigOwnerBoardWrite review "three.md" -- 'x\n'
 printf 'four\n' | rigOwnerBoardPut odd-state four.md || exit 1
 printf 'MAIN_LOOP_LAST_OUTCOME=ok\nMAIN_LOOP_LAST_ITERATION_UTC=2026-10-13T11:59:00Z\nMAIN_LOOP_CONSECUTIVE_FAILURES=0\n' > "$rigAgents/main-loop.state"
 
+## THE SERVICES: the schedule thread is gone and left its lock, the messages reader lives, and 600 messages wait to be sent.
+mkdir -p "$rigAgents/schedule-thread" "$rigAgents/comms" || exit 1
+( . "$rigPackage/sh-lib/common/AgentsTools.ThreadLock.decl.include" && AgentsToolsThreadLockTake "$rigAgents/schedule-thread/thread.lock" "5252 Tue_Oct_13_10:00:00_2026" && AgentsToolsThreadLockTake "$rigAgents/comms/lock" "5151 Tue_Oct_13_10:00:00_2026" \
+	&& . "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.decl.include" && for rigOne in {1..600} ; do AgentsToolsCommsCacheOutboxAppend "$rigWs/.local/cache/comms/slack/slack-C1" sp-run - keeper-rig bot chat.postMessage "{}" || exit 1 ; done ) || exit 1
+
 ## THE RETESTS that wait, and one that is done.
 printf 'id: retest-20261013T110000Z-aaaa\nasked: 2026-10-13T11:00:00Z\nby: rig\n' > "$rigQueue/waiting/retest-20261013T110000Z-aaaa.request"
 printf 'id: retest-20261013T113000Z-bbbb\nasked: 2026-10-13T11:30:00Z\nby: rig\n' > "$rigQueue/waiting/retest-20261013T113000Z-bbbb.request"
@@ -196,7 +201,7 @@ rigTreeBefore="$( rigTree )"
 echo "-- 1. every block, by known stores --"
 rigRun "$rigRead" ; rigRc=$?
 cp "$rigTmp/out" "$rigTmp/whole" ; cp "$rigTmp/err" "$rigTmp/whole.err"
-rigAssert "the read ends rc 0 with no error and no warning, and prints its nine blocks in the declared order" "$rigRc $( rigTroubles ) $( rigBlocks )" "0 0 sessions pending tokens team team-data loop machine disk testing"
+rigAssert "the read ends rc 0 with no error and no warning, and prints its ten blocks in the declared order" "$rigRc $( rigTroubles ) $( rigBlocks )" "0 0 sessions pending tokens team team-data loop services machine disk testing"
 rigAssert "sessions: one runs, one waits on an ask, one is unclosed, and a process left behind a closed record makes none run; one agent works and one waits; a control thread alive and two gone, one of them of a session that ended long ago; one death unanswered; a run stopped on the provider usage limit, with the date it reopens" "$( rigBlock sessions )" \
 	"block sessions Sessions_And_Agents 10/figure sessions sessions-running Sessions_Running 1 count - -/figure sessions sessions-waiting Sessions_Waiting 1 count - -/figure sessions sessions-unclosed Sessions_Unclosed 1 count warn -/figure sessions sessions-paused Sessions_Paused 0 count - -/figure sessions agents-working Agents_Working 1 count - 50/figure sessions agents-waiting Agents_Waiting 1 count - 50/figure sessions control-alive Control_Threads_Alive 1 count - -/figure sessions control-gone Control_Threads_Gone 2 count warn -/figure sessions deaths-unanswered Deaths_Unanswered 1 count warn -/figure sessions usage-limit Stopped_On_Provider_Usage_Limit_Reopens 2026-11-01_00:00_UTC - warn -/"
 rigAssert "pending: three open, the answered one not counted; one asker gone, the ask of another host not measured; one for the human-owner; the oldest a day old, by its header and not by its text" "$( rigBlock pending )" \
@@ -223,6 +228,13 @@ printf 'MDAT_WORKSPACE_MODE=team-rig\n' > "$rigWs/.local/.agents/magic-team.agen
 rigRun "$rigRead" loop ; rigRc=$?
 rigAssert "a team rig whose team data has no git remote shows its loop plain: no figure of it is judged" "$( rigBlock loop )" \
 	"block loop Main_Loop 3/figure loop main-loop-outcome Main_Loop_Last_Outcome ok - - -/figure loop main-loop-age Main_Loop_Last_Iteration 60 seconds - -/figure loop main-loop-failures Main_Loop_Consecutive_Failures 0 count - -/"
+
+rigAssert "services: the schedule thread whose lock names no living process is stopped, bad; the messages reader runs; the messages that wait are a part of their limit" "$( rigBlock services "$rigTmp/whole" )" \
+	"block services Services 3/figure services schedule-thread Schedule_Thread stopped - bad -/figure services comms-reader Messages_Reader runs - ok -/figure services comms-outbox Messages_To_Send 600 count warn 60 1000 500 1000/"
+printf '%s\nMDAT_SCHEDULE_PLANNED_MAINTENANCE=until %s\nMDAT_SCHEDULE_HOLDING=on\n' "$rigModeFile" "$(( rigNow + 3600 ))" > "$rigWs/.local/.agents/magic-team.agent.env"
+rigRun "$rigRead" services ; rigRc=$?
+rigAssert "while planned maintenance holds the same figures stand and none is judged; it says how long it lasts, and that starts are held with no end" "$rigRc $( rigTroubles ) $( rigBlock services )" \
+	"0 0 block services Services 5/figure services schedule-thread Schedule_Thread stopped - - -/figure services comms-reader Messages_Reader runs - - -/figure services comms-outbox Messages_To_Send 600 count - 60 1000 500 1000/figure services planned-maintenance Planned_Maintenance_Left 3600 seconds - -/figure services starts-held Starts_Held no-end - - -/"
 for rigOne in just-agents rig-client ; do
 	printf 'MDAT_WORKSPACE_MODE=%s\nTEAM_DATA_GIT_REMOTE=git@rig.invalid:team-data.git\n' "$rigOne" > "$rigWs/.local/.agents/magic-team.agent.env"
 	rigRun "$rigRead" loop team-data ; rigRc=$?
@@ -234,7 +246,7 @@ echo "-- 2. the names --"
 rigRun "$rigRead" disk sessions machine ; rigRc=$?
 rigAssert "named blocks alone are printed, in the declared order whatever the order given, each as the whole read has it" "$rigRc $( rigBlocks ) $( [ "$( rigBlock sessions )$( rigBlock machine )$( rigBlock disk )" = "$( rigBlock sessions "$rigTmp/whole" )$( rigBlock machine "$rigTmp/whole" )$( rigBlock disk "$rigTmp/whole" )" ] && echo same )" "0 sessions machine disk same"
 rigRun "$rigRead" disk no-such-block ; rigRc=$?
-rigAssert "a word that is no block refuses the call, rc 1, nothing on stdout, in one line that lists the blocks and does not repeat the word" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: a word given is none of its blocks -- nothing was printed. Its blocks: sessions, pending, tokens, team, team-data, team-data-git, loop, machine, disk, testing" ) $( rigTroubles ) $( grep -c -F -e 'no-such-block' "$rigTmp/err" || : )" "1 0 1 1 0"
+rigAssert "a word that is no block refuses the call, rc 1, nothing on stdout, in one line that lists the blocks and does not repeat the word" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: a word given is none of its blocks -- nothing was printed. Its blocks: sessions, pending, tokens, team, team-data, team-data-git, loop, services, machine, disk, testing" ) $( rigTroubles ) $( grep -c -F -e 'no-such-block' "$rigTmp/err" || : )" "1 0 1 1 0"
 
 echo "-- 2b. a refusal that is no usage limit is flagged too, with its reason (sketch 3.6) --"
 ( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.UsageLimit.decl.include" ; AgentsToolsUsageLimitMark sp-today 'openai refused the request -- invalid_request_error: your account is suspended' ) \
@@ -259,11 +271,12 @@ rigSystem darwin ; printf 'three\n' > "$rigTmp/df.mode"
 echo "-- 4. a host with no team data root, no registry of sessions and no queue --"
 rigRunWs="$rigBare" ; rigRunHome="$rigHomeBare"
 rigRun "$rigRead" ; rigRc=$?
-rigAssert "it prints what it has: the members, the team data, the machine, the volume; no tokens, no loop, no retests; the sessions and the questions stand with no figure" "$rigRc $( rigTroubles ) $( rigBlocks ) $( rigBlock sessions )$( rigBlock pending )" "0 0 sessions pending team team-data machine disk block sessions Sessions_And_Agents 0/block pending Pending_Questions 0/"
+rigAssert "it prints what it has: the members, the team data, the machine, the volume; no tokens, no loop, no retests; the sessions and the questions stand with no figure" "$rigRc $( rigTroubles ) $( rigBlocks ) $( rigBlock sessions )$( rigBlock pending )" "0 0 sessions pending team team-data services machine disk block sessions Sessions_And_Agents 0/block pending Pending_Questions 0/"
 rigAssert "a panel with no figure says in words what stands there later, and where to go" "$( rigLead sessions ) | $( rigLead pending )" "lead sessions @activity No_session_was_read_here_yet._Press_Enter_on_this_line_for_the_list,_or_start_a_routine_from_the_Launchpad. | lead pending @pending Nobody_has_asked_anything_here_yet._A_question_that_waits_for_an_answer_is_counted_here."
 rigAssert "a panel with nothing to say without a figure leads on all the same, and one that names no place has no such row" "$( rigLead team ) | $( rigLead team-data ) | $( rigLead machine )" "lead team @team - | lead team-data @teamdata - | "
 rigAssert "the team data says where its root would be and that it is not there, bad, with no size and no board" "$( rigBlock team-data )" "block team-data Team_Data 3/figure team-data root Team_Data_Root $rigBare/.local/agents/team-data-root - - -/figure team-data mode Workspace_Mode just-agents - - -/figure team-data present Team_Data_Present no - bad -/"
 rigAssert "the members with no figure of who runs, since no session was read; and the folder that is not there has no volume" "$( rigBlock team )|$( grep -c -e 'team-data-size' "$rigTmp/out" || : )" "block team Team_Members 2/figure team members Members_Known 3 count - -/figure team startable Members_To_Start 2 count - 66/|0"
+rigAssert "a workspace that started no service says so, and nothing of it is judged but the empty queue" "$( rigBlock services )" "block services Services 3/figure services schedule-thread Schedule_Thread not-started - - -/figure services comms-reader Messages_Reader not-started - - -/figure services comms-outbox Messages_To_Send 0 count ok 0 1000 500 1000/"
 rigRunWs="$rigWs" ; rigRunHome="$rigHome"
 
 echo "-- 5. what is kept, by the rig's clock --"
@@ -336,7 +349,7 @@ rigNoCli(){ ## the Dashboard and the submenu, read afresh (nothing kept): `<dash
 	rigRun "$rigRead" --group tokens
 	printf '%s %s %s' "$?" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( rigTroubles )"
 }
-rigWithoutTokens="0 0 sessions pending team team-data loop machine disk testing 0"
+rigWithoutTokens="0 0 sessions pending team team-data loop services machine disk testing 0"
 printf '%s\n' "$rigSetupFile" | LC_ALL=C grep -v -e '^SPAWN_TIER_NORMAL=' > "$rigWs/.local/.agents/magic-team.agent.env"
 rigNoCliSaid="$( rigNoCli )"
 rigAssert "with no tier named, the Dashboard has no panel of tokens and no submenu for them, and the rest as it was" "${rigNoCliSaid%|*}" "$rigWithoutTokens"
@@ -352,7 +365,7 @@ printf '%s\n' "$rigSetupFile" | LC_ALL=C grep -v -e '^SPAWN_TIER_NORMAL=' > "$ri
 printf 'SPAWN_TIER_NORMAL=rig-tier:high\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'PRESET_CLI_SERVICE=claude-native\n' > "$rigWs/.local/.agents/preset-rig-tier.agent.env"
 rigNoCliSaid="$( rigNoCli )"
-rigAssert "a tier setting whose preset names a usable CLI sets one up: the panel of tokens and the submenu are there" "${rigNoCliSaid%|*}" "0 0 sessions pending tokens team team-data loop machine disk testing 1"
+rigAssert "a tier setting whose preset names a usable CLI sets one up: the panel of tokens and the submenu are there" "${rigNoCliSaid%|*}" "0 0 sessions pending tokens team team-data loop services machine disk testing 1"
 rigAssert "and the group prints its two panels" "$( rigBlocks )" "tokens top-sessions"
 mv "$rigTmp/bin/claude" "$rigTmp/claude.away"
 rigAssert "the same preset where its CLI is not usable here sets none up" "$( rigNoCli | sed 's/|.*//' )" "$rigWithoutTokens"
@@ -370,7 +383,7 @@ rigAssert "the family's include has one arm for the dashboard, which names the l
 rigRun --manager-dashboard-no-such ; rigRc=$?
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-dashboard-no-such" )" "1 1"
 rigList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/dashboard-panels.list"
-rigAssert "the panels have one declaration, the list of the console: each reader it names is a function of the include it names, the local tools' where it names none; each submenu's condition is one too" "$( awk -F'\t' '$1 == "panel" { panelCount++ ; } END { print panelCount + 0 ; }' "$rigList" ) $( awk -F'\t' '$1 == "panel" { print $5 "\t" $6 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do rigFile="$MDLT_ORIGIN/myx/$rigInclude" ; [ "$rigInclude" != "-" ] || rigFile="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include" ; LC_ALL=C grep -c -e "^$rigReader(){" "$rigFile" || : ; done | LC_ALL=C tr -d '\n' ) $( awk -F'\t' '$1 == "group" { print $4 "\t" $5 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do LC_ALL=C grep -c -e "^$rigReader(){" "$MDLT_ORIGIN/myx/$rigInclude" || : ; done | LC_ALL=C tr -d '\n' )" "12 111111111111 1"
+rigAssert "the panels have one declaration, the list of the console: each reader it names is a function of the include it names, the local tools' where it names none; each submenu's condition is one too" "$( awk -F'\t' '$1 == "panel" { panelCount++ ; } END { print panelCount + 0 ; }' "$rigList" ) $( awk -F'\t' '$1 == "panel" { print $5 "\t" $6 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do rigFile="$MDLT_ORIGIN/myx/$rigInclude" ; [ "$rigInclude" != "-" ] || rigFile="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include" ; LC_ALL=C grep -c -e "^$rigReader(){" "$rigFile" || : ; done | LC_ALL=C tr -d '\n' ) $( awk -F'\t' '$1 == "group" { print $4 "\t" $5 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do LC_ALL=C grep -c -e "^$rigReader(){" "$MDLT_ORIGIN/myx/$rigInclude" || : ; done | LC_ALL=C tr -d '\n' )" "13 1111111111111 1"
 
 echo "-- 8. the help pair --"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
@@ -385,8 +398,8 @@ rigAssert "it has its syntax echo, its syntax line and its entry, once each" "$(
 rigAssert "the entry gives the forms of its four rows" "$( rigForm "$rigRead [--group <group>] [<block>...]" block ) | $( rigForm "$rigRead [--group <group>] [<block>...]" figure ) | $( rigForm "$rigRead [--group <group>] [<block>...]" group ) | $( rigForm "$rigRead [--group <group>] [<block>...]" lead )" "block <block> <label> <figures> | figure <block> <figure> <label> <value> <unit> <level> <share> [<limit> <warn-from> <bad-from>] | group <group> <label> <panels> | lead <block> <place> <words>"
 rigAssert "and every row of the whole read has exactly the fields its form names, those in brackets all or none, each block counting its figures" "$( for rigOne in block figure group lead ; do awk -F'\t' -v wantKind="$rigOne" -v wantForm="$( rigForm "$rigRead [--group <group>] [<block>...]" "$rigOne" )" 'BEGIN { mostFields = split( wantForm, formWords, " " ) ; sub( / \[.*/, "", wantForm ) ; leastFields = split( wantForm, formWords, " " ) ; } $1 == wantKind { rowCount++ ; if ( NF != leastFields && NF != mostFields ) badCount++ ; } END { printf "%s:%s:%s ", wantKind, ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/whole" ; done ; awk -F'\t' '$1 == "block" { if ( openBlock != "" && leftFigures != 0 ) badCount++ ; openBlock = $2 ; leftFigures = $4 ; next ; } $1 == "figure" { if ( $2 != openBlock ) badCount++ ; leftFigures-- ; next ; } $1 == "group" || $1 == "lead" { next ; } { badCount++ ; } END { if ( leftFigures != 0 ) badCount++ ; printf "counts:%s", badCount + 0 ; }' "$rigTmp/whole" )" "block:rows:0 figure:rows:0 group:rows:0 lead:rows:0 counts:0"
 rigAssert "every unit and every level of the whole read is one the entry names, and every share a whole number or -, past 100 for a load alone" "$( LC_ALL=C awk -F'\t' '$1 == "figure" { if ( $6 != "count" && $6 != "bytes" && $6 != "seconds" && $6 != "-" ) badCount++ ; if ( $7 != "ok" && $7 != "warn" && $7 != "bad" && $7 != "-" ) badCount++ ; if ( $8 != "-" && ( $8 !~ /^[0-9]+$/ || $3 !~ /^load-/ && $8 + 0 > 100 ) ) badCount++ ; } END { print badCount + 0 ; }' "$rigTmp/whole" ) $( for rigWord in count bytes seconds ok warn bad ; do rigEntry "$rigRead [--group <group>] [<block>...]" | grep -c -F -- "\`$rigWord\`" | awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "0 yyyyyy"
-rigAssert "the entry names each block by its key and its label, and says that it only reads, runs no git command, and what it keeps" "$( for rigOne in "sessions:Sessions And Agents" "pending:Pending Questions" "tokens:Session Tokens" "team:Team Members" "team-data:Team Data" "loop:Main Loop" "machine:The Machine" "disk:Disk Space" "testing:Retest Queue" ; do rigEntry "$rigRead [--group <group>] [<block>...]" | grep -c -F -- "\`${rigOne%%:*}\`, ${rigOne#*:}:" | awk '{ printf "%s", ( $1 == 1 ) ? "y" : "n" ; }' ; done ) $( rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C tr -s ' \t\n' ' ' | grep -c -F -e 'no git command is run' || : ) $( rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C tr -s ' \t\n' ' ' | grep -c -F -e 'is kept for ten minutes' || : )" "yyyyyyyyy 1 1"
-rigAssert "the labels of the blocks in the entry are those the read prints" "$( awk -F'\t' '$1 == "block" { gsub( /_/, " ", $3 ) ; printf "%s:%s/", $2, $3 ; }' "$rigTmp/whole" )" "sessions:Sessions And Agents/pending:Pending Questions/tokens:Session Tokens/team:Team Members/team-data:Team Data/loop:Main Loop/machine:The Machine/disk:Disk Space/testing:Retest Queue/"
+rigAssert "the entry names each block by its key and its label, and says that it only reads, runs no git command, and what it keeps" "$( for rigOne in "sessions:Sessions And Agents" "pending:Pending Questions" "tokens:Session Tokens" "team:Team Members" "team-data:Team Data" "loop:Main Loop" "services:Services" "machine:The Machine" "disk:Disk Space" "testing:Retest Queue" ; do rigEntry "$rigRead [--group <group>] [<block>...]" | grep -c -F -- "\`${rigOne%%:*}\`, ${rigOne#*:}:" | awk '{ printf "%s", ( $1 == 1 ) ? "y" : "n" ; }' ; done ) $( rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C tr -s ' \t\n' ' ' | grep -c -F -e 'no git command is run' || : ) $( rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C tr -s ' \t\n' ' ' | grep -c -F -e 'is kept for ten minutes' || : )" "yyyyyyyyyy 1 1"
+rigAssert "the labels of the blocks in the entry are those the read prints" "$( awk -F'\t' '$1 == "block" { gsub( /_/, " ", $3 ) ; printf "%s:%s/", $2, $3 ; }' "$rigTmp/whole" )" "sessions:Sessions And Agents/pending:Pending Questions/tokens:Session Tokens/team:Team Members/team-data:Team Data/loop:Main Loop/services:Services/machine:The Machine/disk:Disk Space/testing:Retest Queue/"
 rigRun --help-syntax ; rigRc=$?
 rigAssert "--help-syntax prints its line, once" "$rigRc $( grep -c -x -F -- "$rigSyntax" "$rigTmp/err" || : )" "0 1"
 [ "$( uname -s 2> /dev/null )" = "Linux" ] || printf '  NOTE  the reader of the machine for Linux reads /proc of the host itself and is not run by this check on a host that is not Linux\n'

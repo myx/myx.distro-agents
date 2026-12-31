@@ -138,18 +138,21 @@ class ApiPeer:
 
 
 class PortalApi:
-    def __init__(self, listPath, stateRoot, modelProgram, toolProgram, signInPrograms, consoleProgram):
+    def __init__(self, listPaths, stateRoot, modelProgram, toolProgram, signInPrograms, consoleProgram):
         self.commandRows = {}
-        with open(listPath, encoding="utf-8") as listFile:
-            for listLine in listFile:
-                if listLine.strip() and not listLine.startswith("#"):
-                    commandName, commandKind, minimumTier, concernWord, windowWord, featureWord = listLine.rstrip("\n").split("\t")
-                    if commandKind not in ("api", "tool", "later") or minimumTier not in TIER_RANKS or concernWord not in ("device", "group", "role", "rig") or windowWord not in ("look", "own") or not re.fullmatch(r"-|hub-[a-z0-9-]+", featureWord):
-                        raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
-                    if commandKind != "later":
-                        self.commandRows[commandName] = (commandKind, minimumTier, concernWord, windowWord, featureWord)
+        for listPath in listPaths:
+            with open(listPath, encoding="utf-8") as listFile:
+                for listLine in listFile:
+                    if listLine.strip() and not listLine.startswith("#"):
+                        commandName, commandKind, minimumTier, concernWord, windowWord, featureWord = listLine.rstrip("\n").split("\t")
+                        if commandKind not in ("api", "tool", "later") or minimumTier not in TIER_RANKS or concernWord not in ("device", "group", "role", "rig") or windowWord not in ("look", "own") or not re.fullmatch(r"-|hub-[a-z0-9-]+", featureWord):
+                            raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
+                        if commandKind != "later":
+                            commandRow = (commandKind, minimumTier, concernWord, windowWord, featureWord)
+                            if self.commandRows.setdefault(commandName, commandRow) != commandRow:
+                                print("⚠️ WARNING: %s: another list gives %s another row, which stands" % (listPath, commandName), file=sys.stderr, flush=True)
         self.listRows = []
-        with open(os.path.join(os.path.dirname(listPath), "rig-portal-lists.list"), encoding="utf-8") as listFile:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rig-portal-lists.list"), encoding="utf-8") as listFile:
             for listLine in listFile:
                 if listLine.strip() and not listLine.startswith("#"):
                     listName, minimumTier, concernWord, featureWord = listLine.rstrip("\n").split("\t")

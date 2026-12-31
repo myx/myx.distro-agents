@@ -1,11 +1,24 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsRigPortalPlanList.exec.include -- the command `plan-list` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the frame `plan-names` (AgentsRigPortalPlanList.awk), the epics and then the plans of the team.
-local planType planRows=""
+## AgentsRigPortalPlanList.exec.include -- the command `plan-list` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the frame `plan-names` (AgentsRigPortalPlanList.awk), the epics, the plans, the proposals, the backlogs and sketches of the workspace, and the current goals of the team.
+local planType planRows="" planFolder planFile planProposals=() planFiles=()
 ## the tooling reads names that may be unset
 set +u
 for planType in epic-blueprint planning ; do
 	planRows+="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpVaultItemList.exec.include" --vault-item-list magic-coordinator "$planType" --with-title )"$'\n' || return 2
 done
+type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include" || return 2
+AgentsToolsVaultFilesInto planProposals proposal-
+[ "${#planProposals[@]}" -eq 0 ] || planRows+="$( LC_ALL=C awk -v typeWord=proposal -v withTitle=yes -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsVaultItemList.awk" "${planProposals[@]}" )"$'\n' || return 2
+for planFolder in "$MMDAPP/source" "$MDLT_ORIGIN" ; do
+	planFolder="$planFolder/myx/todo-sketchpad/magic-team-scratchpad/backlog"
+	[ -d "$planFolder" ] || continue
+	for planFile in "$planFolder"/*.backlog.md "$planFolder"/*.sketch.md ; do
+		[ ! -f "$planFile" ] || planFiles+=( "$planFile" )
+	done
+	[ "${#planFiles[@]}" -eq 0 ] || planRows+="$( LC_ALL=C awk -v typeWord=planning-folder -v withTitle=yes -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsVaultItemList.awk" "${planFiles[@]}" )"$'\n' || return 2
+	break
+done
+planRows+="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpListInboxItems.exec.include" --list-inbox-items --of magic-coordinator --type note --include-processed --grep state-and-lock )" || return 2
 LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPlanList.awk" <<< "$planRows"

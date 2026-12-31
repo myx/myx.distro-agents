@@ -4,7 +4,7 @@
 ##   state   hub: the Hub does it. missing: it does not yet. terminal: it has no sense in a browser
 ##   text    for hub the lists of rig-portal-lists.list and the commands of rig-portal-commands.list that do it, for terminal the reason
 ## A row that turns from missing to hub lowers the limit in the same change. The limit never goes up.
-limit	missing	94
+limit	missing	88
 act	--agents-config-option	missing
 act	--manager-access-project-approve	hub	project-approve
 act	--manager-access-project-drop	hub	project-drop
@@ -35,8 +35,8 @@ act	--manager-request-answer no	hub	person-request-answer
 act	--manager-request-answer yes	hub	person-request-answer
 act	--manager-request-drop	hub	access-request-drop feature-request-drop person-request-drop
 act	--manager-schedule-override-flag	hub	schedule-flag
-act	--manager-schedule-set-weekend	missing
-act	--manager-schedule-set-worktime	missing
+act	--manager-schedule-set-weekend	hub	schedule-times
+act	--manager-schedule-set-worktime	hub	schedule-times
 act	--manager-scope-clear	missing
 act	--manager-scope-delete	missing
 act	--manager-scope-new	missing
@@ -130,10 +130,10 @@ level	manuals	hub	manual-list
 level	settings/*	missing
 read	--agents-config-option	missing
 read	--epic-list	hub	plan-list
-read	--epic-read	missing
+read	--epic-read	hub	plan-read
 read	--get-vault-item	hub	plan-read
 read	--intern-context-show	missing
-read	--list-inbox-items magic-coordinator note state-and-lock	missing
+read	--list-inbox-items magic-coordinator note state-and-lock	hub	plan-list
 read	--list-permissions	missing
 read	--manager-access-project-read	hub	project-read
 read	--manager-access-projects	hub	project-read
@@ -217,7 +217,7 @@ read	--manager-team-data-holders	missing
 read	--manager-team-data-products	hub	groups
 read	--manager-team-data-read audit	missing
 read	--manager-team-data-read board	hub	dispatch-read dispatch-open
-read	--manager-team-data-read inboxes magic-coordinator	missing
+read	--manager-team-data-read inboxes magic-coordinator	hub	plan-read
 read	--manager-team-data-read vault	missing
 read	--manager-team-data-rig-clients	missing
 read	--manager-team-member-files	hub	member-read member-file-read
@@ -232,7 +232,7 @@ read	--part-gather dashboard	hub	parts-read part-call
 read	--part-gather directory	hub	parts-read part-call
 read	--part-gather inbox	hub	parts-read part-call
 read	--part-list	hub	parts-read
-read	--planning-read	missing
+read	--planning-read	hub	plan-list
 read	--read-pending-reply magic-coordinator	hub	questions
 read	--repair-team-data-checkout magic-coordinator	missing
 read	--vault-item-list epic-blueprint	hub	plan-list

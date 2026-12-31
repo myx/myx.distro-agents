@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalScheduleTimes.exec.include -- the command `schedule-times` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"start", "until", "days", "weekend"} sets the work time and the days of the weekend, in the words of `--manager-schedule-set-worktime` and `--manager-schedule-set-weekend`. Answers the frame `schedule-set`.
+local timesWeekend timesAnswer
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+timesWeekend="$( AgentsToolsRigPortalField arguments.weekend )"
+## the weekend is stored second, so it is judged before the work time is stored
+[[ "$timesWeekend" =~ ^(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*$ ]] || { echo "the weekend is no list of days" >&2 ; return 1 ; }
+## the tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+timesAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSchedule.exec.include" --manager-schedule-set-worktime "$( AgentsToolsRigPortalField arguments.start )" "$( AgentsToolsRigPortalField arguments.until )" "$( AgentsToolsRigPortalField arguments.days )" 2>&1 )" || { echo "$timesAnswer" >&2 ; return 1 ; }
+timesAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSchedule.exec.include" --manager-schedule-set-weekend "$timesWeekend" 2>&1 )" || { echo "$timesAnswer" >&2 ; return 2 ; }
+printf '{"command":"schedule-set","arguments":{}}\n'

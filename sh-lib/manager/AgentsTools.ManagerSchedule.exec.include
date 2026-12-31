@@ -20,6 +20,7 @@ case "$1" in
 	##                                                   a hold the screen did not show was one nobody saw or cleared there
 	##   switch  <seconds|-> <what>                      the nearest change of a flag that is planned or has a TTL: worktime-starts,
 	##                                                   worktime-ends, or <flag>-ends; `-` and `none` where nothing is planned
+	##   plan    worktime <start> <until> <days>, and plan weekend <days>: the two settings as they are kept, for the form that changes them
 	##   cell    <weekday> <hour 00-23> <flags, or ->    one row for each weekday (mon..sun) and hour, 168 rows
 	--manager-schedule-read)
 		local scheduleOp="$1" scheduleEpoch scheduleOffset scheduleDay scheduleSeconds scheduleName scheduleFlag scheduleLine scheduleZone
@@ -86,6 +87,7 @@ case "$1" in
 			esac
 		done
 		printf 'switch\t%s\t%s\n' "${scheduleNext:--}" "$scheduleWhat"
+		printf 'plan\tworktime\t%s\t%s\t%s\nplan\tweekend\t%s\n' "$scheduleStart" "$scheduleUntil" "$scheduleDays" "$scheduleWeekend"
 		SCH_WORKTIME="$scheduleWork" SCH_WEEKEND="$scheduleWeekend" SCH_EPOCH="$scheduleEpoch" SCH_OFFSET="$scheduleOffset" SCH_TODAY="$scheduleDay" \
 			SCH_HOLIDAYS="$( AgentsToolsScheduleMemberFlags MDAT_SCHEDULE_HOLIDAYS )" SCH_EMERGENCY="$( AgentsToolsScheduleMemberFlags MDAT_SCHEDULE_EMERGENCY )" \
 			SCH_OVERTIME="$( AgentsToolsScheduleMemberFlags MDAT_SCHEDULE_OVERTIME )" SCH_LEARNING="$( AgentsToolsScheduleMemberFlags MDAT_SCHEDULE_LEARNING )" \

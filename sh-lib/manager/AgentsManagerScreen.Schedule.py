@@ -28,7 +28,7 @@ SCHEDULE_LEAD = 5
 
 ## What `--manager-schedule-read` printed, as the rows of `Schedule` (a row for each flag, in the order the operation gave them), each carrying the whole picture (`schedule`) for the summary.
 def parseScheduleRows(readKey, level, text):
-    held = {"now": None, "flags": [], "switch": None, "cells": {}, "ends": {}}
+    held = {"now": None, "flags": [], "switch": None, "cells": {}, "ends": {}, "plan": {}}
     for printed in text.split("\n"):
         fields = printed.split("\t")
         if fields[0] == "now" and len(fields) >= 4:
@@ -39,6 +39,8 @@ def parseScheduleRows(readKey, level, text):
             held["ends"][fields[1]] = int(fields[2])
         elif fields[0] == "switch" and len(fields) >= 3:
             held["switch"] = (fields[1], fields[2])
+        elif fields[0] == "plan" and len(fields) >= 3:
+            held["plan"][fields[1]] = fields[2:]
         elif fields[0] == "cell" and len(fields) >= 4:
             held["cells"][(fields[1], fields[2])] = fields[3]
     rows = []
@@ -226,10 +228,12 @@ def askScheduleFlag(state, row):
                    {"about": {"lines": [("flag", "%s, now %s" % (name, flag[1])), SCHEDULE_WRITE_SAYS["override"]]}},
                    {"name": base, "member": member, "viewKey": viewKeyOf(state)}, "Set %s" % name)
     elif name == "worktime":
-        openDialog(state, "schedule-worktime", {"about": {"lines": [("flag", "worktime"), SCHEDULE_WRITE_SAYS["worktime"]]}},
+        openDialog(state, "schedule-worktime", {"about": {"lines": [("flag", "worktime"), SCHEDULE_WRITE_SAYS["worktime"]]},
+                   **{part: {"value": kept} for part, kept in zip(("start", "until", "days"), row["schedule"]["plan"].get("worktime", ()))}},
                    {"name": name, "viewKey": viewKeyOf(state)}, "Set the worktime")
     elif name == "weekend":
-        openDialog(state, "schedule-weekend", {"about": {"lines": [("flag", "weekend"), SCHEDULE_WRITE_SAYS["weekend"]]}},
+        openDialog(state, "schedule-weekend", {"about": {"lines": [("flag", "weekend"), SCHEDULE_WRITE_SAYS["weekend"]]},
+                   **{"days": {"value": kept} for kept in row["schedule"]["plan"].get("weekend", ())}},
                    {"name": name, "viewKey": viewKeyOf(state)}, "Set the weekend")
     else:
         return "%s: this flag is set nowhere by hand" % name
