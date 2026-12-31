@@ -235,7 +235,7 @@ AgentsHarnessAskResolveturnedHint(){ ## pending reply id, kind, answer form (emp
 ## A Wait whose ask:<pending-id> items arrived: each is taken into its record by AgentsHarnessAskResolve, from its own section of what the wait returned, after that output.
 AgentsHarnessAskResolveWaitAskResolve(){ ## wait output file
 	type AgentsHarnessAskPending > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.decl.include"
-	local resolveItem resolveId resolveSection resolveStatus resolveRecord resolveClarify resolveReadback
+	local resolveItem resolveId resolveSection resolveStatus resolveRecord resolveClarify resolveReadback resolveBy
 	for resolveItem in $( LC_ALL=C sed -n 's/^# arrived on: \(ask:[0-9A-Za-z._-]*\)$/\1/p' "$1" ) ; do
 		resolveId="${resolveItem#ask:}"
 		resolveSection="$( awk -v wantItem="$resolveItem" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskItemSection.awk" "$1" )"
@@ -249,13 +249,14 @@ AgentsHarnessAskResolveWaitAskResolve(){ ## wait output file
 		## Withdrawn by its asker: nothing more to take, and it leaves the Wait set.
 		if [ "$resolveStatus" = "withdrawn" ] ; then
 			printf 'NOTE: pending reply %s is withdrawn, so nothing that arrives there is taken as an answer, and it leaves your Wait set.\n' "$resolveId"
-			## Dismissed from the console, its record says so and by which account: said as that, with the reason given there.
-			case "$( AgentsHarnessAskResolvecordField "$resolveId" withdrawn-by )" in
-				console:*)
-					printf 'It was dismissed from the console by %s. Reason: %s. That is no answer: nothing was answered, granted or decided.\n' \
-						"$( AgentsHarnessAskResolvecordField "$resolveId" withdrawn-by | sed 's/^console://' )" "$( AgentsHarnessAskResolvecordField "$resolveId" withdraw-reason )"
-				;;
+			## Dismissed from the console or in the rig portal, its record says so and by which account: said as that, with the reason given there.
+			resolveBy="$( AgentsHarnessAskResolvecordField "$resolveId" withdrawn-by )"
+			case "$resolveBy" in
+				console:*) resolveBy="from the console by ${resolveBy#console:}" ;;
+				portal:*) resolveBy="in the Magic Hub by ${resolveBy#portal:}" ;;
+				*) resolveBy="" ;;
 			esac
+			[ -z "$resolveBy" ] || printf 'It was dismissed %s. Reason: %s. That is no answer: nothing was answered, granted or decided.\n' "$resolveBy" "$( AgentsHarnessAskResolvecordField "$resolveId" withdraw-reason )"
 			AgentsHarnessAskResolveWaitItem drop "$resolveId" || :
 			continue
 		fi

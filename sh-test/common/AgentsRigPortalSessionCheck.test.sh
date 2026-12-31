@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## AgentsRigPortalSessionCheck -- a session paused, resumed, spoken to and stopped from the rig portal, run on a scratch rig: whose name each act carries, and what is refused.
+## AgentsRigPortalSessionCheck -- a session paused, resumed, spoken to, stopped and killed from the rig portal, run on a scratch rig: whose name each act carries, and what is refused.
 ## The cases are in AgentsRigPortalSessionCheck.py, beside this file. This part makes the scratch rig through the stores’ own writers. Offline.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -15,6 +15,8 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 rigAgents="$rigTmp/ws/.local/agents"
 rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 mkdir -p "$rigTmp/ws/.local/.agents" "$rigAgents/members/keeper-x" "$rigAgents/spawned" "$rigAgents/pending" "$rigAgents/sessions" "$rigTmp/ws/.local/temp" "$rigTmp/home" "$rigTmp/bin" "$rigTmp/data" || exit 1
+## the account that runs the portal is nobody’s: a kill must not take its name
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=somebody-else\n' > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigAgents/members/keeper-x/SKILL.md"
 printf 'rig\n' > "$rigAgents/members/keeper-x/keeper-x.basic.md"
 ## no process of this machine is seen, and nothing is sent
@@ -39,5 +41,17 @@ rigSession s-three s-three spawn-succeeded
 rigSession box3 s-three spawn-failed
 rigSession s-four s-four spawn-started "run-process: $$ pid:$$"
 printf 'The hall is dark\n' | "${rigEnv[@]}" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" && AgentsToolsSessionChatAppend s-one keeper-x all - local own' > /dev/null 2> "$rigTmp/chat.err" || rigRefuse "the conversation could not be written: $( < "$rigTmp/chat.err" )"
+
+rigContacts(){ ## the operation, its words... -- as the owner of the rig, who gives a tier
+	"${rigEnv[@]}" SUDO_USER=somebody-else bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" "$@" > "$rigTmp/contacts.out" 2>&1 || rigRefuse "$1 $3 failed: $( < "$rigTmp/contacts.out" )"
+}
+rigContacts --collect-organisation --id acme --name "Acme Works"
+rigContacts --collect-contact --id boss --name "The Owner" --organisation acme --tier tier-owner --owner yes --reached-by keeper-x
+rigContacts --collect-contact --id vice --name "The Second" --organisation acme --tier tier-owner --reached-by keeper-x
+rigSession box5 s-five spawn-started
+rigSession box6 s-six spawn-started
+for rigTo in keeper-y human-owner ; do
+	printf 'Which lamp first?\n' | "${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-open keeper-x --to "$rigTo" --session-id box5 --address-to "$rigTo" --kind question > "$rigTmp/ask-$rigTo" 2> "$rigTmp/ask.err" || rigRefuse "the question to $rigTo could not be written: $( < "$rigTmp/ask.err" )"
+done
 
 "${rigEnv[@]}" python3 -B "$rigPackage/sh-test/common/AgentsRigPortalSessionCheck.py" "$rigPackage" "$rigTmp"

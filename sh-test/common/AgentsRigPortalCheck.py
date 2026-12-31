@@ -290,6 +290,7 @@ try:
     miaDay.ask("dispatch-read")
     check("in a role by keyword that of a contact", (toolInput()["person"]["tier"], toolInput()["role"], toolInput()["keywordRole"]), ("tier-contact", "", "role:day"))
     check("a question the role shows is read there", calWindow.ask("question-read", {"question": "q3"})["command"], "management-start")
+    check("a question is passed on to a person the role shows, and to no other", [calWindow.ask("question-pass", {"question": "q3", "person": personName})["arguments"].get("detail") for personName in ("kay", "dan", "nobody")], [None, "no such person", "no such person"])
     writeJson("nodes.json", {"command": "part-result", "arguments": {"nodes": [{"id": "hall", "edges": [{"name": "Kept by", "person": "kay"}, {"name": "Kept by", "person": "dan"}, {"name": "Mended in", "session": "s8"}, {"name": "Mended in", "session": "s9"},
                                                                                                         {"name": "Of", "group": "product:p1"}, {"name": "Of", "group": "product:p2"}, {"name": "Fed by", "node": "mains"}]}, {"id": "mains"}]}})
     check("an edge of a part leads to what the role shows, and no other is sent", [[list(edgeData.values())[1] for edgeData in nodeData.get("edges", [])] for nodeData in calWindow.ask("part-call", {"part": "lamps", "call": "known"})["arguments"]["nodes"]],

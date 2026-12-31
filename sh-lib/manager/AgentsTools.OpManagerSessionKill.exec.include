@@ -41,7 +41,12 @@ fi
 ## the authority to end it: a plan ends nothing, and an unknown id is refused below
 type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
-if [ -z "$killPlan" ] && { AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || [ -n "$( AgentsToolsSpawnedSessionRecords "$killId" own | sed -n 1p )" ] ; } ; then
+if [ -z "$killPlan" ] && [ -n "${managerPortalAccount:-}" ] ; then
+	## a person of the rig portal has no account here: the record of the contact says whether it is the owner of the rig
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "$killOp" || { set +e ; return 1 ; }
+	AgentsToolsContactsRecordPersonRead "$contactsPersons/$managerPortalAccount.md" && [ "$crTier:$crOwner" = tier-owner:yes ] || { echo "only the owner of the rig ends a session at once" >&2 ; set +e ; return 3 ; }
+elif [ -z "$killPlan" ] && { AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || [ -n "$( AgentsToolsSpawnedSessionRecords "$killId" own | sed -n 1p )" ] ; } ; then
 	killRecord=""
 	if [ -n "$killOwn" ] ; then
 		AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || :

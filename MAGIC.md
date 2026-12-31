@@ -1014,6 +1014,8 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 - `AgentsRigPortalService.py` carries the frames: the sockets, the long poll, the sign-in and the console socket.
 - `AgentsRigPortalApi.py` decides who may ask what, keeps the windows and their roles, and writes the store of requests. Its header is the contract of the frames.
 - `AgentsRigPortalModel.sh` gives what the rig holds now, and `AgentsRigPortalTool.sh` carries out one command. Both are programs run once for a call.
+- A question that is passed on changes its addressee and stays open (`AgentsTools.OpPassPendingReply.exec.include`, for the console and the Hub alike). Only a question, a decision or a readback is passed on, by whoever may answer it. The Hub passes one only to a person the chosen role shows.
+- A question is answered, dismissed or passed on only by the person it was put to. Its record and the line in its thread name the place and the person: `portal:<contact>/<role>` from the Hub, `console:<account>` from the console.
 - `rig-portal-lists.list`, `rig-portal-commands.list` and `rig-portal-features.list` declare the lists, the commands and the features. The header of each explains its fields. A command with no row is refused, and one of the kind `later` is not built.
 - `rig-portal-panels.list` gives each panel of the console Dashboard its lowest tier for the command `dashboard-read`. A panel with no row is never sent. The figures come from `--manager-dashboard-read` and the list `dashboard-panels.list` of this package. Planned: the joined list of all installed packages.
 - A figure with a limit carries `limit`, `warnFrom` and `badFrom` in the unit of its value. They are the last three fields of a row `figure`, all of them or none.
@@ -1073,6 +1075,7 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 **What a person asks for**
 
 - `question-ask` and `dispatch-ask` file an inquiry in the inbox of `magic-coordinator`, from `user-portal-<contact>`. No inbox is made for a person.
+- A session is ended at once (`execute-action:kill`) by the owner of the rig alone: a contact of `tier-owner` with the owner mark. The operation itself reads that from the contact’s record, because the service runs under an account that is nobody’s. A console call cannot claim it: the console drops `managerPortalAccount` at its start.
 - `AgentsToolsInquiryCloseAnswerWrite` writes every answer, as a document of its own beside the ask. The ask keeps the words of the person.
 - The rig keeps which answers a person has read, by the id of each ask. The Hub and the console use the same marks.
 - A code by mail goes only to a contact that `magic-coordinator` holds. An address nobody holds gets the same answer and no mail.

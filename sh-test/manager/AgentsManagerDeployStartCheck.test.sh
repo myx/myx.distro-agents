@@ -68,7 +68,7 @@ rigFact(){ ## the name of a fact of that record -- its value
 echo "-- 1. what is refused starts nothing --"
 rigShown="$( rigPlan "$rigProject" )"
 rigAssert "the read of a project with a host names its plan" "$( printf '%s\n' "$rigShown" | grep -c -E '^[0-9]+-[0-9]+$' )" 1
-rigAssert "and no deploy, where none was started" "$( grep -c '^deploy-run' "$rigTmp/out" )" 0
+rigAssert "and no deploy, where none was started" "$( grep -c -E '^deploy-(run|fault)' "$rigTmp/out" )" 0
 rigAssert "and before any deploy from here it says there is nothing to compare" \
 	"$( awk -F'\t' '$1 == "deploy-compare" { print $2 ; }' "$rigTmp/out" )" "none"
 rigAssert "a project with no host has none" "$( rigPlan rigrepo/cc-plain )" ""
@@ -93,7 +93,9 @@ rigAssert "the start answers with its task, in one line" "$rigRc ${rigTask%%-*} 
 rigEnded "$rigTask"
 rigAssert "it ran on the line deploy, and is done" "$( rigFact line ) $( rigFact state )" "deploy done"
 rigAssert "the record says of which project, by whom and how" "$( rigFact projects ) $( rigFact by ) $( rigFact action ) $( rigFact trigger )" "['$rigProject'] $( id -un ) deploy-steps console"
-rigAssert "each host was called once, by its name and port" "$( grep -c 'one.example' "$rigTmp/ssh.calls" ) $( grep -c 2222 "$rigTmp/ssh.calls" ) $( grep -c 'two.example' "$rigTmp/ssh.calls" )" "1 1 1"
+rigAssert "each host was called once for the deploy, by its name and port, and once after it with nothing to run there" "$( grep -v ' true$' "$rigTmp/ssh.calls" | grep -c 'one.example.*2222' ) $( grep -v ' true$' "$rigTmp/ssh.calls" | grep -c 'two.example' ) $( sed 1,2d "$rigTmp/ssh.calls" | grep -c ' true$' )" "1 1 2"
+rigRun --manager-deploy-target-list
+rigAssert "and what each answered after the deploy is kept" "$( awk -F'\t' '$1 == "host-check" { print $2, $3, ( $5 == $4 ) ; }' "$rigTmp/out" | tr '\n' ',' )" "one.example:2222 reached 1,two.example:22 reached 1,"
 rigAssert "with the script of its install steps" "$( grep -c 'bash ./exec' "$rigTmp/ssh.given" ) $( grep -c 'syncing files' "$rigTmp/ssh.given" )" "2 0"
 rigRun --manager-deploy-project-read "$rigProject"
 rigAssert "after a deploy from here its plan is the one that was deployed" \
@@ -135,7 +137,11 @@ echo "-- 3. a host that did not take it --"
 echo two.example > "$rigTmp/down"
 rigRun --manager-deploy-start "$rigProject" steps "$( rigPlan "$rigProject" )"
 rigEnded "$( awk -F'\t' '$1 == "deploy-task" { print $2 ; }' "$rigTmp/out" )"
-rigAssert "a deploy that one host refused ends as failed, and the other host was served" "$( rigFact state ) $( grep -c 'one.example' "$rigTmp/ssh.calls" ) $( grep -c 'two.example' "$rigTmp/ssh.calls" )" "failed 2 2"
+rigAssert "a deploy that one host refused ends as failed, and the other host was served" "$( rigFact state ) $( grep -v ' true$' "$rigTmp/ssh.calls" | grep -c 'one.example' ) $( grep -v ' true$' "$rigTmp/ssh.calls" | grep -c 'two.example' )" "failed 2 2"
+rigRun --manager-deploy-target-list
+rigAssert "and the host that gives no answer after it is known as silent at once" "$( awk -F'\t' '$1 == "host-check" { print $2, $3 ; }' "$rigTmp/out" | tr '\n' ',' )" "one.example:2222 reached,two.example:22 unknown,"
+( cd "$rigWs" && MMDAPP="$rigWs" python3 -B "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/runner/SourceRunner.py" --task-output "$( awk -F'"' '$2 == "id" { print $4 ; }' "$rigTmp/task" )" -65536 ) > "$rigTmp/said" 2>&1
+rigAssert "the output says so too" "$( grep -c 'after the deploy one.example:2222 answers by ssh' "$rigTmp/said" ) $( grep -c 'after the deploy two.example:22 gives no answer by ssh' "$rigTmp/said" )" "1 1"
 
 echo "-- 4. the last deploys, in the read of the project and in the list --"
 rigLast="$( awk -F'"' '$2 == "id" { print $4 ; }' "$rigTmp/task" )"
@@ -144,6 +150,15 @@ rigLast="$( awk -F'"' '$2 == "id" { print $4 ; }' "$rigTmp/task" )"
 rigRun --manager-deploy-project-read "$rigProject"
 rigAssert "the read names each deploy with its task, way, end and person, the newest first" "$( awk -F'\t' '$1 == "deploy-run" { print $2, $3, $4, $6 ; }' "$rigTmp/out" )" "$rigLast steps failed $( id -un )"$'\n'"$rigTask steps done $( id -un )"
 rigAssert "each with the moment it ended" "$( awk -F'\t' -v nowEpoch="$( date +%s )" '$1 == "deploy-run" { print ( $5 <= nowEpoch && $5 > nowEpoch - 600 ? "now" : $5 ) ; }' "$rigTmp/out" | tr '\n' ' ' )" "now now "
+rigFaults(){ ## what a deploy wrote -- the rows of why it failed
+	OUTPUT_TEXT="$1" python3 -c 'import json, os ; print(json.dumps({"text": os.environ["OUTPUT_TEXT"]}))' \
+		| DEPLOY_ROWS=$'deploy-host\tone.example:2222\ndeploy-host\ttwo.example:22' python3 -B "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerDeployFaults.py"
+}
+rigAssert "the read says at which host the last deploy failed, and why, in the words of the deploy" "$( grep '^deploy-fault' "$rigTmp/out" )" $'deploy-fault\ttwo.example:22\t\tno way to two.example'
+rigAssert "a step that failed is named, with the last error it told, and what follows it changes nothing" \
+	"$( rigFaults $'using ssh, options: root@one.example -p 2222\n>>> script start: host/a.txt\n⛔ ERROR: an old trouble\n>>> script end: host/a.txt\n>>> script start: host/b.txt\nreading\n⛔ ERROR: no\tdisk\nlast words\n>>> script end: host/b.txt\n⛔ ERROR: deploy fragment failed: host/b.txt\nImageDeploy: ⛔ ERROR: the exec script failed (exit 1), the deploy is not finished\nDeploy: ⛔ ERROR: deploy failed, options: root@one.example -p 2222\nusing ssh, options: root@two.example -p 22\nfine' )" \
+	$'deploy-fault\tone.example:2222\thost/b.txt\tno disk'
+rigAssert "a deploy that failed before it reached a host says why alone" "$( rigFaults $'making it\nDeploy: ⛔ ERROR: no installer script found' )" $'deploy-fault\t\t\tno installer script found'
 rigRun --manager-deploy-target-list
 rigAssert "the list names the last one of the project, once" "$rigRc $( awk -F'\t' '$1 == "deploy-last" { print $2, $3, $4, $6 ; }' "$rigTmp/out" )" "0 $rigProject steps failed $( id -un )"
 
@@ -191,11 +206,21 @@ rigRun --manager-deploy-host-check one.example:2222
 rigAssert "the check reaches a host that answers its ssh" \
 	"$rigRc $( awk -F'\t' '$1 == "host-check" { print $1, $2, $3 ; }' "$rigTmp/out" )" \
 	"0 host-check one.example:2222 reached"
+rigReached="$( awk -F'\t' '$1 == "host-check" { print $4 ; }' "$rigTmp/out" )"
+rigAssert "it says when the host last answered, which is now" "$( awk -F'\t' '$1 == "host-check" { print ( $4 != "" && $5 == $4 ) ; }' "$rigTmp/out" )" 1
 echo one.example > "$rigTmp/down"
 rigRun --manager-deploy-host-check one.example:2222
 rigAssert "a host that does not answer is unknown, never well" \
 	"$rigRc $( awk -F'\t' '$1 == "host-check" { print $1, $2, $3 ; }' "$rigTmp/out" )" \
 	"0 host-check one.example:2222 unknown"
+
+rigRun --manager-deploy-target-list
+rigAssert "the list keeps the last check of a host, and when it last answered" \
+	"$rigRc $( awk -F'\t' '$1 == "host-check" && $2 == "one.example:2222" { print $2, $3, ( $4 > 0 ), $5 ; }' "$rigTmp/out" )" \
+	"0 one.example:2222 unknown 1 $rigReached"
+: > "$rigTmp/ssh.calls"
+rigRun --manager-deploy-host-check two.example:22 none.example:22 one.example:2222
+rigAssert "several hosts are asked in one call, each once, and one that no project names is refused" "$rigRc $( awk -F'\t' '$1 == "host-check" { print $2, $3 ; }' "$rigTmp/out" | sort | tr '\n' ',' ) $( awk 'END { print NR }' "$rigTmp/ssh.calls" ) $( grep -c 'no deploy host of that name: none.example:22' "$rigTmp/err" )" "1 one.example:2222 unknown,two.example:22 reached, 2 1"
 
 echo "-- 8. the help pair names it --"
 rigHelp="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools"

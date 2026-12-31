@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the console's way to a pending question (--manager-pending-reply-read,
-## -answer, -dismiss): what can be done with one question, as rows; an answer by a word of the
+## -answer, -dismiss, -pass): what can be done with one question, as rows; an answer by a word of the
 ## kind, by the number of an option and by words; the reject of a kind; a dismissal with and
 ## without a reason, its asker running or gone; the line each leaves in the question's
 ## thread, and what the record keeps; and every refusal -- no such question, one not pending,
@@ -349,6 +349,39 @@ rigMark
 rigOp --manager-pending-reply-dismiss --id "$rigPend"
 rigAssert "dismissed with no reason" "$rigOpRc:$( rigRow dismissed ):$( rigField "$rigFile" status ):$( rigField "$rigFile" withdrawn-by )" "0:dismissed|$rigPend|console:$rigAcct|-:withdrawn:console:$rigAcct"
 rigAssert "its line names the account" "$( rigNew "Dismissed from the console by $rigAcct" )" "1"
+
+echo "-- a question passed on to another person --"
+rigContact(){ ## the operation, its words...
+	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" SUDO_USER=somebody-else \
+		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" "$@" ) > "$rigTmp/contact.out" 2>&1 || rigRefuse "$1 $3 failed: $( < "$rigTmp/contact.out" )"
+}
+rigContact --collect-organisation --id acme --name "Acme Works"
+rigContact --collect-contact --id ada --name "Ada Contact" --organisation acme --slack rigteam:URIGADA01 --reached-by magic-tester
+rigContact --collect-contact --id bea --name "Bea Buyer" --organisation acme --email bea@acme.example --reached-by magic-tester
+printf '%s rig-run --session-id %s\n' "$(( 900000 + RANDOM ))" rig-tester > "$RIG_PS_LIST"
+rigAsk magic-tester rig-far-run question human-owner
+rigOp --manager-pending-reply-pass --id "$rigPend" --to ada
+rigAssert "it gives somebody else the right to answer, so it needs the authority of an answer" "$rigOpRc:$( rigField "$rigFile" address-to )" "3:human-owner"
+rigAsk magic-tester rig-tester decision human-owner --options "$rigOptions"
+rigMark
+rigOp --manager-pending-reply-pass --id "$rigPend" --to ada --reason "she runs the shop"
+rigAssert "the row says whom it waits for now, by whom and why" "$rigOpRc:$( rigRow passed )" "0:passed|$rigPend|ada|console:$rigAcct|she runs the shop"
+rigAssert "the question stays open for that person, and the record names who passed it on, why, and whose reply in its thread answers" \
+	"$( rigField "$rigFile" status ):$( rigField "$rigFile" address-to ):$( rigField "$rigFile" rerouted-from ):$( rigField "$rigFile" reroute-reason ):$( rigField "$rigFile" addressees )" "reply-pending:ada:console:$rigAcct:she runs the shop:URIGADA01"
+rigAssert "one line in its thread names the person it is for, and says who passed it on and why" "$( rigNew "Passed on to Ada Contact from the console by $rigAcct" 'she runs the shop' '<@URIGADA01>' "$( rigInThread "$rigThread" )" )" "1"
+rigMark
+rigOp --manager-pending-reply-pass --id "$rigPend" --to bea
+rigAssert "a person with no Slack account gets it too: the line names nobody to notify, and no reminder is owed" \
+	"$rigOpRc:$( rigField "$rigFile" address-to ):$( rigField "$rigFile" addressees ):$( rigNew "Passed on to Bea Buyer" "$( rigInThread "$rigThread" )" ):$( [ -n "$( rigField "$rigFile" escalation-none )" ] && echo quiet )" "0:bea:bea:1:quiet"
+rigOp --manager-pending-reply-pass --id "$rigPend" --to bea
+rigAssert "to the one it waits for it is refused" "$rigOpRc:$( rigHas "$rigTmp/op.err" 'it waits for that person already' )" "1:yes"
+rigOp --manager-pending-reply-pass --id "$rigPend" --to nobody
+rigAssert "to a person nobody knows it is refused, and nothing changed" "$rigOpRc:$( rigHas "$rigTmp/op.err" 'there is no such person' ):$( rigField "$rigFile" address-to )" "1:yes:bea"
+rigOp --manager-pending-reply-pass --id "$rigPend"
+rigAssert "with nobody named it says its syntax" "$rigOpRc:$( rigHas "$rigTmp/op.err" 'syntax is --id <pending-id> --to' )" "1:yes"
+rigOp --manager-pending-reply-dismiss --id "$rigPend"
+rigOp --manager-pending-reply-pass --id "$rigPend" --to ada
+rigAssert "a closed question is passed to nobody" "$rigOpRc:$( rigHas "$rigTmp/op.err" 'is not pending' )" "1:yes"
 
 echo "-- a line that cannot be posted does not undo the answer --"
 rigAsk magic-tester rig-tester decision human-owner --options "$rigOptions"

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalPlanList.exec.include -- the command `plan-list` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the frame `plan-names` (AgentsRigPortalPlanList.awk), the epics and then the plans of the team.
+local planType planRows=""
+## the tooling reads names that may be unset
+set +u
+for planType in epic-blueprint planning ; do
+	planRows+="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpVaultItemList.exec.include" --vault-item-list magic-coordinator "$planType" --with-title )"$'\n' || return 2
+done
+LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPlanList.awk" <<< "$planRows"

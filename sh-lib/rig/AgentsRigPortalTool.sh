@@ -11,11 +11,14 @@
 ##   manual-read        one such manual, as it is (AgentsRigPortalManualRead.exec.include)
 ##   dashboard-read     the panels of the Dashboard that the tier of the person may see, with their figures (AgentsRigPortalDashboard.exec.include)
 ##   chart-read         one chart of the Dashboard after the settings the person asks for, with what may be asked (AgentsRigPortalChart.exec.include)
+##   plan-list          the epics and the plans of the team, with the state of each and what is open in it (AgentsRigPortalPlanList.exec.include)
+##   plan-read          the text of one of them (AgentsRigPortalPlanRead.exec.include)
 ##   place-list         the workspaces and the folders of the machine that the tooling knows by name (AgentsRigPortalPlaceList.exec.include)
 ##   place-read         one such place, with what stands in it, its members and its commands (AgentsRigPortalPlaceRead.exec.include)
 ##   deploy-list        the projects of the workspace that name a host to deploy to (AgentsRigPortalDeployList.exec.include)
 ##   deploy-read        what a deploy of one such project stands on, its settings by name alone (AgentsRigPortalDeployRead.exec.include)
 ##   deploy-start       one deploy of such a project after the plan that was read, as a task under the name of the person (AgentsRigPortalDeployStart.exec.include)
+##   deploy-sync        the source of one such project pulled from its repository, where the uncommitted work is what the person was shown (AgentsRigPortalDeploySync.exec.include)
 ##   deploy-host-check  whether one host that such a project names answers by ssh, asked now (AgentsRigPortalDeployHostCheck.exec.include)
 ##   build-start        the ingest, the index or the whole build, as a task under the name of the person (AgentsRigPortalBuildStart.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
@@ -42,7 +45,7 @@
 ##   keyword-plan       what one keyword would change for a person or a role, given or taken, looked at and not done (AgentsRigPortalKeywordPlan.exec.include)
 ##   project-read, project-approve, project-drop   the limited projects and what one declares, its approval for the digest shown, and that taken back (AgentsRigPortalProject.exec.include)
 ##   look-at, look-check   the person whose Hub the one who asks looks at, and the same again for the API, which is not logged (AgentsRigPortalLookAt.exec.include)
-##   question-read, question-answer   the answers a question takes, and one answer under the name of the person it was put to (AgentsRigPortalQuestionAnswer.exec.include)
+##   question-read, question-answer, question-dismiss, question-pass   the answers a question takes, and one answer, a dismissal or its passing on under the name of the person it was put to (AgentsRigPortalQuestionAnswer.exec.include)
 ##   question-words     words to search by for a question, of the local model (AgentsRigPortalQuestionWords.exec.include)
 ##   outside-search     what Jira or Confluence holds on some words (AgentsRigPortalOutside.exec.include)
 ##   outside-read       one task of Jira or one page of Confluence, with its text (AgentsRigPortalOutsideRead.exec.include)
@@ -116,11 +119,14 @@ case "${1:-}" in
 	manual-read) ToolInclude --manual-read AgentsRigPortalManualRead.exec.include ;;
 	dashboard-read) ToolInclude --dashboard-read AgentsRigPortalDashboard.exec.include ;;
 	chart-read) ToolInclude --chart-read AgentsRigPortalChart.exec.include ;;
+	plan-list) ToolInclude --plan-list AgentsRigPortalPlanList.exec.include ;;
+	plan-read) ToolInclude --plan-read AgentsRigPortalPlanRead.exec.include ;;
 	place-list) ToolInclude --place-list AgentsRigPortalPlaceList.exec.include ;;
 	place-read) ToolInclude --place-read AgentsRigPortalPlaceRead.exec.include ;;
 	deploy-list) ToolInclude --deploy-list AgentsRigPortalDeployList.exec.include ;;
 	deploy-read) ToolInclude --deploy-read AgentsRigPortalDeployRead.exec.include ;;
 	deploy-start) ToolWrite AgentsRigPortalDeployStart.exec.include "$1" name way ;;
+	deploy-sync) ToolWrite AgentsRigPortalDeploySync.exec.include "$1" name ;;
 	deploy-host-check) ToolWrite AgentsRigPortalDeployHostCheck.exec.include "$1" name ;;
 	build-start) ToolWrite AgentsRigPortalBuildStart.exec.include "$1" - way ;;
 	question-words) ToolInclude --question-words AgentsRigPortalQuestionWords.exec.include ;;
@@ -136,12 +142,14 @@ case "${1:-}" in
 	closed-read) ToolInclude --closed-read AgentsRigPortalClosed.exec.include ;;
 	product-read) ToolInclude --product-read AgentsRigPortalProduct.exec.include ;;
 	stop-plan) ToolInclude --stop-plan AgentsRigPortalStopPlan.exec.include ;;
+	kill-plan) ToolInclude --kill-plan AgentsRigPortalKillPlan.exec.include ;;
 	parts-read) ToolInclude --parts-read AgentsRigPortalParts.exec.include ;;
 	part-call) ToolInclude --part-call AgentsRigPortalPartCall.exec.include ;;
 	tasks-read|task-output) ToolInclude "--$1" AgentsRigPortalTasks.exec.include ;;
 	task-stop) ToolWrite AgentsRigPortalTasks.exec.include "$1" task ;;
 	question-read) ToolInclude --question-read AgentsRigPortalQuestionAnswer.exec.include ;;
-	question-answer) ToolWrite AgentsRigPortalQuestionAnswer.exec.include "$1" question ;;
+	question-answer|question-dismiss) ToolWrite AgentsRigPortalQuestionAnswer.exec.include "$1" question ;;
+	question-pass) ToolWrite AgentsRigPortalQuestionAnswer.exec.include "$1" question person ;;
 	question-ask) ToolWrite AgentsRigPortalQuestionAsk.exec.include "$1" ;;
 	asks-read) ToolInclude --asks-read AgentsRigPortalAsks.exec.include ;;
 	ask-seen) ToolInclude --ask-seen AgentsRigPortalAskSeen.exec.include ;;

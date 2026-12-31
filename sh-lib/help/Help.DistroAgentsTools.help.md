@@ -138,7 +138,7 @@
 📘 syntax: DistroAgentsItems.fn.sh --mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]
 📘 syntax: DistroAgentsItems.fn.sh --get-audit-item [--team-member <team-member>] <document-name> [--start-line <N> --end-line <N>]
 📘 syntax: DistroAgentsItems.fn.sh --get-vault-item [--team-member <team-member>] <item-name> [--start-line <N> --end-line <N>]
-📘 syntax: DistroAgentsItems.fn.sh --vault-item-list [--team-member <team-member>] <type-word>
+📘 syntax: DistroAgentsItems.fn.sh --vault-item-list [--team-member <team-member>] <type-word> [--with-title]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-item [--team-member <team-member>] <item-name> [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-investigation-report [--team-member <team-member>] <item-name> [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-decision-record [--team-member <team-member>] <item-name> [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
@@ -196,7 +196,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-project-read <project>
-📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-host-check <host>
+📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-host-check <host>...
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-start <project> files|steps|full <plan>
 📘 syntax: DistroAgentsTools.fn.sh --manager-build-start ingest|index|distro
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-list
@@ -217,6 +217,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-pending-reply-read (--id <pending-id>|[--scope <word>] [--contact <id>] [--product <name>] [--closed])
 📘 syntax: DistroAgentsTools.fn.sh --manager-pending-reply-answer --id <pending-id> (--answer <word|number|text>|--reject) [--text <words>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-pending-reply-dismiss --id <pending-id> [--reason <text>]
+📘 syntax: DistroAgentsTools.fn.sh --manager-pending-reply-pass --id <pending-id> --to <contact>|human-owner [--reason <text>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-grants-read <contact|session|workspace> <id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-preset-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-preset-new <name> (--extend <preset>|--cli-service <service>)
@@ -2759,7 +2760,7 @@
 			accepted -- vault document types are open. Fails loud if
 			missing. `--start-line`/`--end-line` must be a complete pair.
 
-		--vault-item-list [--team-member <team-member>] <type-word>
+		--vault-item-list [--team-member <team-member>] <type-word> [--with-title]
 			Lists the vault documents of one registered type word. A refused word names all
 			six registered words. One TAB-separated row per document: `<name> <type> <status>
 			<done> <total> <point-count> [<point>...]`. <status> is the document's status, or
@@ -2769,6 +2770,7 @@
 			<total> adds its open `Q<n>` questions, and each point is one such question. For
 			`tracking`, <done> and <total> are `-`, and each point is one step of `## Next`.
 			Other types carry no points. <point-count> is the number of points that follow.
+			With `--with-title` the first heading of the document stands after them.
 
 		--get-board-item [--team-member <team-member>] <item-name> [--board-state <state>]... [--start-line <N> --end-line <N>]
 			Read-only read of one board item by bare `<item-name>`
@@ -4336,13 +4338,16 @@
 			ssh deploy targets the workspace's projects declare, as
 			`ListSshTargets --all-targets` names them, in its order:
 			one row a target, TAB-separated on stdout,
-			`deploy-target <project> <target> <ssh options>`; then
+			`deploy-target <project> <target> <ssh options>`;
+			`deploy-key-missing <project> <target>` for each target whose
+			ssh home holds no key; then
 			`deploy-last <project> <way> <state> <moment> <by>`, the last
 			deploy of each project that `--manager-deploy-start` started
 			here. `<moment>` is in epoch seconds: when it ended, else
 			when it began, else when it was asked for. No host is asked.
 			`deploy-source-changed <project>` names each target project
-			with source that differs from what was ingested.
+			with source that differs from what was ingested. The
+			`host-check` row of each host checked here follows.
 			Exit 1, nothing printed, for an argument.
 		--manager-deploy-project-read <project>
 			One of the console's own operations (see Notes). Gives what a
@@ -4364,8 +4369,13 @@
 			`deploy-run <task> <way> <state> <moment> <by>` for each of
 			the last ten deploys started here, the newest first, its
 			fields as `--manager-deploy-target-list` gives them;
+			`deploy-fault <host> <step> <reason>` for each host that did
+			not take the newest one, where that failed. The step is empty
+			where no install step failed, and the host where none was
+			reached;
 			`deploy-plan <digest>`, where the project names a host: it
-			stands for all rows but those of the scripts and the deploys.
+			stands for all rows but those of the scripts, the deploys and
+			the faults.
 			Then `deploy-compare changed|same|none`: whether the plan
 			or a source file differs from the last deploy started here;
 			`none` says no deploy was started from here. After
@@ -4381,13 +4391,27 @@
 			each such file of the project.
 			No host is asked. Exit 1, nothing printed, for a name that is
 			no project and for a wrong count of words.
-		--manager-deploy-host-check <host>
+		--manager-deploy-host-check <host>...
 			One of the console's own operations (see Notes). Checks by ssh
-			that the named deploy host answers. Prints one TAB-separated
-			row on stdout, `host-check <host> reached|unknown <epoch seconds>`.
-			A host that does not answer is unknown, never well. Exit 1,
-			nothing printed, for a name that is no deploy host and for a
-			wrong count of words.
+			that each named deploy host answers. Prints one TAB-separated
+			row a host on stdout, `host-check <host> reached|unknown <moment> <answered>`:
+			when it was asked, and when it last answered, in epoch
+			seconds, empty where it never did. The row is kept.
+			A host that does not answer is unknown, never well. Exit 1
+			for a name that is no deploy host, with the other hosts
+			checked, for no name at all, and where a row cannot be kept.
+		--manager-deploy-sync <project> <project name typed again>
+			One of the console's own operations (see Notes). Syncs one
+			project's source from its origin after the project name is
+			typed again exactly. Names each of its uncommitted files first
+			as `deploy-uncommitted changed|added|removed <path>` and then
+			prints `deploy-sync <project> done`. No host is asked. Work
+			that is in the way of the pull is not lost: what is not
+			committed goes into a git stash, and commits that were not
+			pushed go to a branch `GitClonePull-backup/...`. Exit 1 for a
+			wrong count of words, a name typed in part, a source with no
+			readable git checkout or origin, a branch other than main or
+			master, or a sync that does not complete.
 		--manager-deploy-start <project> files|steps|full <plan>
 			One of the console's own operations (see Notes). Deploys one
 			project to every host it names: its files, its install steps,
@@ -4398,6 +4422,8 @@
 			another, and goes on when the console ends. On stdout
 			`deploy-task <task>`, TAB-separated, to follow with
 			`--manager-task-read`. The task fails where one host failed.
+			At its end it asks each host by ssh whether it answers, as
+			`--manager-deploy-host-check` does. That changes no end.
 			Exit 1, and nothing is started, for a name that is no
 			project, for one that names no host, for a host whose ssh
 			key is not found, and for another plan.
@@ -4828,6 +4854,19 @@
 			the console and by which account. Prints one row: `dismissed`,
 			<pending-id>, `console:<account>`, the reason. Refused, rc 1,
 			one line: no such question, or one not pending.
+
+		--manager-pending-reply-pass --id <pending-id> --to <contact>|human-owner [--reason <text>]
+			One of the console's own operations (see Notes). Passes one
+			open question on to another person, who alone may then answer
+			it. The question stays open, and its asker waits on. It takes
+			the authority of an answer. One line by the team bot in its
+			thread says who passed it on, to whom and why. The person is
+			tagged there where the contact has one Slack account. Prints
+			one row: `passed`, <pending-id>, whom it waits for now,
+			`console:<account>`, the reason. Refused, rc 1, one line,
+			nothing changed: no such question, one not pending, a kind
+			other than a question, a decision or a readback, a person
+			who is unknown or suspended, or the one it waits for.
 
 		--manager-grants-read <contact|session|workspace> <id>
 			One of the console's own operations (see Notes). The grants of

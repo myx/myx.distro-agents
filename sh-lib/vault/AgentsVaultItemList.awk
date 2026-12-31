@@ -1,7 +1,7 @@
 #!/usr/bin/env awk
 
 ## Rows of --vault-item-list: name, type, status, done, total, point count, then the points.
-## A type with no closure form has - in done and total.
+## A type with no closure form has - in done and total. With withTitle set, the first heading of the document ends its row.
 ## With typeWord `planning-folder`, a `.backlog.md` file is a backlog and a `.sketch.md` file is a sketch.
 
 BEGIN { FS = "\t"; OFS = "\t" ; }
@@ -33,7 +33,7 @@ function emitRow() {
 		printf "%s\t%s\t%s\t-\t-\t%d", docName, docType, docStatus, pointCount
 	for (pointIndex = 1 ; pointIndex <= pointCount ; pointIndex++)
 		printf "\t%s", pointList[pointIndex]
-	printf "\n"
+	printf "%s\n", (withTitle ? "\t" docTitle : "")
 }
 
 FNR == 1 {
@@ -65,6 +65,7 @@ FNR == 1 {
 			docType = "sketch"
 	}
 	docStatus = "unknown"
+	docTitle = ""
 	inFront = ($0 == "---")
 	if (inFront)
 		next
@@ -84,6 +85,10 @@ FNR == 1 {
 				docStatus = "unknown"
 		}
 		next
+	}
+	if (docTitle == "" && $0 ~ /^# /) {
+		docTitle = substr($0, 3)
+		gsub(/\t/, " ", docTitle)
 	}
 	if (typeWord == "epic-blueprint") {
 		if ($0 ~ /^## /) {

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsRigPortalQuestionAnswer.exec.include -- the commands `question-read` and `question-answer` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: what answers a question takes, and one answer to it.
+## AgentsRigPortalQuestionAnswer.exec.include -- the commands `question-read`, `question-answer`, `question-dismiss` and `question-pass` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: what answers a question takes, one answer to it, its end without one, or its passing on to another person.
 ##   question-read {question}                      the frame `question-answers` (AgentsRigPortalQuestionAnswer.awk)
 ##   question-answer {question, answer, comment}   the frame `question-answered`: {question}
-## A question is answered by the person it was put to, and by nobody for them. The human-owner is the contact with the team’s tier-owner that the rig marks as its owner: the tier is his to give, and the mark alone is not guarded.
+##   question-dismiss {question, reason}          the frame `question-dismissed`: {question}
+##   question-pass {question, person, reason}     the frame `question-passed`: {question}
+## A question is answered, dismissed or passed on by the person it was put to, and by nobody for them. The human-owner is the contact with the team’s tier-owner that the rig marks as its owner: the tier is his to give, and the mark alone is not guarded.
 local askAccount askId askRows askStatus askKind askSelect askTo askPlain askStanding="" askRefused="" askPath askAnswer askRole askError askMark
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 askAccount="$( AgentsToolsRigPortalField person.account )"
@@ -37,7 +39,11 @@ type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-
 AgentsToolsPendingPathsRecordPathInto askPath "$askId" || return 2
 type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 [ -z "$( AgentsToolsEscalation "$askPath" request-of )" ] || askRefused="this request is answered in the console"
-[ "$askStatus" = reply-pending ] || { echo "the question is answered already" >&2 ; return 1 ; }
+case "$askStatus" in
+	reply-pending) ;;
+	withdrawn) echo "the question is closed, and needs no answer" >&2 ; return 1 ;;
+	*) echo "the question is answered already" >&2 ; return 1 ;;
+esac
 [ -z "$askRefused" ] || { echo "$askRefused" >&2 ; return 1 ; }
 if [ "$1" = --question-read ] ; then
 	case "$askPlain:$askSelect" in
@@ -48,9 +54,27 @@ if [ "$1" = --question-read ] ; then
 	QUESTION_ID="$askId" QUESTION_FORM="$askSelect" LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalQuestionAnswer.awk" <<< "$askRows"
 	return $?
 fi
+askRole="$( AgentsToolsRigPortalField role )"
+if [ "$1" = --question-dismiss ] ; then
+	askError="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberPendingReply.exec.include" \
+		--manager-pending-reply-dismiss "portal:$askAccount${askRole:+/${askRole// /,}}" "$askId" --reason "$( AgentsToolsRigPortalField arguments.reason )" 2>&1 )" || { printf '%s\n' "$askError" >&2 ; return 2 ; }
+	## another close that came first leaves nothing to dismiss
+	case "$askError" in *"WITHDRAWN $askId"*) ;; *) echo "the question is closed, and needs no answer" >&2 ; return 1 ;; esac
+	printf '{"command":"question-dismissed","arguments":{"question":"%s"}}\n' "$askId"
+	return 0
+fi
+if [ "$1" = --question-pass ] ; then
+	askError="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberPendingReply.exec.include" \
+		--manager-pending-reply-pass "portal:$askAccount${askRole:+/${askRole// /,}}" "$askId" --to "$( AgentsToolsRigPortalField arguments.person )" --reason "$( AgentsToolsRigPortalField arguments.reason )" 2>&1 )" || {
+		case "$askError" in *'is not passed on: '*) askError="${askError##*is not passed on: }" ; echo "${askError%%$'\n'*}" >&2 ; return 1 ;; esac
+		printf '%s\n' "$askError" >&2
+		return 2
+	}
+	printf '{"command":"question-passed","arguments":{"question":"%s"}}\n' "$askId"
+	return 0
+fi
 askAnswer="$( AgentsToolsRigPortalField arguments.answer )"
 [ -n "$askAnswer" ] || { echo "no answer is given" >&2 ; return 1 ; }
-askRole="$( AgentsToolsRigPortalField role )"
 askError="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.exec.include" \
 	--manager-pending-reply-answer "$askStanding" "$askId" "$askAnswer" "$( AgentsToolsRigPortalField arguments.comment )" "portal:$askAccount${askRole:+/${askRole// /,}}" 2>&1 )" || {
 	case "$askError" in

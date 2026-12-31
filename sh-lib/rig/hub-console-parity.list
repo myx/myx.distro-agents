@@ -4,7 +4,7 @@
 ##   state   hub: the Hub does it. missing: it does not yet. terminal: it has no sense in a browser
 ##   text    for hub the lists of rig-portal-lists.list and the commands of rig-portal-commands.list that do it, for terminal the reason
 ## A row that turns from missing to hub lowers the limit in the same change. The limit never goes up.
-limit	missing	115
+limit	missing	108
 act	--agents-config-option	missing
 act	--manager-access-project-approve	hub	project-approve
 act	--manager-access-project-drop	hub	project-drop
@@ -24,11 +24,13 @@ act	--manager-contact-suspend	hub	person-suspend
 act	--manager-contact-tier	hub	person-save
 act	--manager-deploy-host-check	hub	deploy-host-check
 act	--manager-deploy-start	hub	deploy-start
+act	--manager-deploy-sync	hub	deploy-sync
 act	--manager-feature-ask	missing
 act	--manager-feature-preset	missing
 act	--manager-feature-stt-test	missing
 act	--manager-pending-reply-answer	hub	question-answer
-act	--manager-pending-reply-dismiss	missing
+act	--manager-pending-reply-dismiss	hub	question-dismiss
+act	--manager-pending-reply-pass	hub	question-pass
 act	--manager-request-answer no	hub	person-request-answer
 act	--manager-request-answer yes	hub	person-request-answer
 act	--manager-request-drop	hub	access-request-drop feature-request-drop person-request-drop
@@ -42,8 +44,8 @@ act	--manager-scope-reset	missing
 act	--manager-scope-set	missing
 act	--manager-scope-unset	missing
 act	--manager-session-control-start	missing
-act	--manager-session-join	terminal	it gives the terminal to the program of the session
-act	--manager-session-kill	missing
+act	--manager-session-join	hub	execute-action:join
+act	--manager-session-kill	hub	execute-action:kill
 act	--manager-session-message	hub	execute-action:message
 act	--manager-session-pause	hub	execute-action:pause
 act	--manager-session-restart	hub	execute-action:restart
@@ -119,7 +121,7 @@ level	magic-team/activity/top-tokens	missing
 level	magic-team/activity/top-tokens/*	missing
 level	magic-team/activity/waiting-agents	hub	sessions runs-read
 level	magic-team/search	hub	people sessions
-level	magic-team/planning/archive	missing
+level	magic-team/planning/archive	hub	plan-list
 level	magic-team/team/*/sessions/*	hub	try-manage
 level	magic-team/team/*/settings	missing
 level	magic-team/teamdata/operations	missing
@@ -127,9 +129,9 @@ level	magic-team/tools/*	hub	parts-read
 level	manuals	hub	manual-list
 level	settings/*	missing
 read	--agents-config-option	missing
-read	--epic-list	missing
+read	--epic-list	hub	plan-list
 read	--epic-read	missing
-read	--get-vault-item	missing
+read	--get-vault-item	hub	plan-read
 read	--intern-context-show	missing
 read	--list-inbox-items magic-coordinator note state-and-lock	missing
 read	--list-permissions	missing
@@ -194,7 +196,7 @@ read	--manager-scope-reveal	missing
 read	--manager-session-active-list	hub	sessions
 read	--manager-session-checklist-read	hub	try-manage
 read	--manager-session-closed-list	hub	closed-read
-read	--manager-session-kill	hub	stop-plan
+read	--manager-session-kill	hub	kill-plan
 read	--manager-session-read	hub	try-manage session-open
 read	--manager-session-transcript-read	hub	try-manage
 read	--manager-stats-routines	missing
@@ -233,5 +235,5 @@ read	--part-list	hub	parts-read
 read	--planning-read	missing
 read	--read-pending-reply magic-coordinator	hub	questions
 read	--repair-team-data-checkout magic-coordinator	missing
-read	--vault-item-list epic-blueprint	missing
-read	--vault-item-list planning	missing
+read	--vault-item-list epic-blueprint	hub	plan-list
+read	--vault-item-list planning	hub	plan-list

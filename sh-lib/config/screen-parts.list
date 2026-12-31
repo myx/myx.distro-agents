@@ -9,6 +9,7 @@ AgentsManagerScreen.MagicTeam.py
 AgentsManagerScreen.Members.py
 AgentsManagerScreen.TeamData.py
 AgentsManagerScreen.Contacts.py
+AgentsManagerScreen.PassOn.py
 AgentsManagerScreen.Projects.py
 AgentsManagerScreen.Requests.py
 AgentsManagerScreen.Stuck.py

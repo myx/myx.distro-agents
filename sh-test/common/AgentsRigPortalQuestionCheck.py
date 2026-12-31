@@ -39,6 +39,18 @@ def answerQuestion(accountName, fileName, answerText, commentText="", roleName="
     return askTool("question-answer", accountName, {"question": askId(fileName), "answer": answerText, "comment": commentText}, roleName, moreEnviron)
 
 
+def dismissQuestion(accountName, fileName, reasonText="", roleName=""):
+    return askTool("question-dismiss", accountName, {"question": askId(fileName), "reason": reasonText}, roleName)
+
+
+def passQuestion(accountName, fileName, personName, reasonText="", roleName=""):
+    return askTool("question-pass", accountName, {"question": askId(fileName), "person": personName, "reason": reasonText}, roleName)
+
+
+def toolText(shellText, *shellWords):
+    return subprocess.run(["bash", "-c", shellText, "tool", *shellWords], capture_output=True, text=True).stdout
+
+
 def recordOf(fileName, *fieldNames):
     ## the owner of the store reads it, open or closed
     readText = subprocess.run(["bash", "-c", '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include" ; '
@@ -96,6 +108,41 @@ answerQuestion("ada", "ask-words", "The second one, and\nnot $( the ) 'first'")
 check("words stand as they were written, under the name of the contact", recordOf("ask-words", "answered-by", "answered-session") + ["The second one, and" in " ".join(recordOf("ask-words", "verdict", "verdict-text"))], ["ada", "portal:ada", True])
 check("a request for the authority over a run is left to the console", (readQuestion("boss", "ask-authority"), answerQuestion("boss", "ask-authority", "deny"), recordOf("ask-authority", "status")),
       ((1, "this request is answered in the console"), (1, "this request is answered in the console"), ["reply-pending"]))
+
+check("a question to someone else is not dismissed", (dismissQuestion("ada", "ask-old"), dismissQuestion("vice", "ask-old"), recordOf("ask-old", "status")),
+      ((1, "no such question"), (1, "this question was put to the owner of the rig"), ["reply-pending"]))
+check("nor is a request for the authority over a run", (dismissQuestion("boss", "ask-authority"), recordOf("ask-authority", "status")), ((1, "this request is answered in the console"), ["reply-pending"]))
+check("the owner dismisses a question that is out of date", dismissQuestion("boss", "ask-old", "Sold in\nMay", "product:rmm2"), {"question": askId("ask-old")})
+check("it is closed with no answer, and the record names contact, role, portal and reason", recordOf("ask-old", "status", "verdict", "withdrawn-by", "withdraw-reason"), ["withdrawn", "", "portal:boss/product:rmm2", "Sold in May"])
+check("a dismissed question takes nothing more, and says so", (dismissQuestion("boss", "ask-old"), answerQuestion("boss", "ask-old", "1")), ((1, "the question is closed, and needs no answer"), (1, "the question is closed, and needs no answer")))
+check("a contact dismisses a question put to them, with no reason", (dismissQuestion("ada", "ask-colour"), recordOf("ask-colour", "status", "withdrawn-by", "withdraw-reason")),
+      ({"question": askId("ask-colour")}, ["withdrawn", "portal:ada", "dismissed in the Magic Hub, no reason given"]))
+arrivedPath = os.path.join(rigTmp, "arrived.txt")
+with open(arrivedPath, "w", encoding="utf-8") as arrivedFile:
+    arrivedFile.write("# arrived on: ask:%s\n" % askId("ask-old"))
+check("the run that asked reads who dismissed it, where and why", "It was dismissed in the Magic Hub by boss/product:rmm2. Reason: Sold in May. That is no answer" in toolText(
+    '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include" ; AgentsHarnessAskResolveWaitAskResolve "$1"', arrivedPath), True)
+check("the line in its thread names the Hub, the person and the reason", toolText(
+    '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include" ; '
+    'ASKP_BLOCK=Ask/portal-dismissed ASKP_F_by=boss ASKP_F_reason="Sold in May" AgentsToolsAskPostFill block tooling-note.post.format.md ""').splitlines()[:1], ["🖥️ Dismissed in the Magic Hub by boss: Sold in May"])
+
+check("a question to someone else is not passed on", (passQuestion("ada", "ask-pass", "vice"), passQuestion("vice", "ask-pass", "ada"), recordOf("ask-pass", "address-to")),
+      ((1, "no such question"), (1, "this question was put to the owner of the rig"), ["human-owner"]))
+check("nor is one passed to nobody, to a suspended person, or to the person it waits for", [passQuestion("boss", "ask-pass", personName) for personName in ("nobody", "../ada", "sid", "boss")],
+      [(1, "there is no such person"), (1, "there is no such person"), (1, "that person is suspended"), (1, "it waits for that person already")])
+check("a permission is granted by the one it was asked of, and by nobody else", (passQuestion("boss", "ask-grant", "ada"), recordOf("ask-grant", "address-to")), ((1, "only a question, a decision or a readback is passed on"), ["human-owner"]))
+check("nor is a request for the authority over a run", passQuestion("boss", "ask-authority", "ada"), (1, "this request is answered in the console"))
+check("the owner passes a decision on, with a reason", passQuestion("boss", "ask-pass", "ada", "She knows\nthe trees", "product:rmm2"), {"question": askId("ask-pass")})
+check("it stays open and waits for the other person, and the record names who, where and why", recordOf("ask-pass", "status", "address-to", "blocked-on", "rerouted-from", "reroute-reason", "addressees"),
+      ["reply-pending", "ada", "reply from ada", "portal:boss/product:rmm2", "She knows the trees", "ada"])
+check("the one who passed it on has it no more", answerQuestion("boss", "ask-pass", "keep"), (1, "no such question"))
+check("the other person answers it as any question of theirs", (answerQuestion("ada", "ask-pass", "keep"), recordOf("ask-pass", "status", "verdict", "answered-by")), ({"question": askId("ask-pass")}, ["reply-received", "keep", "ada"]))
+check("an answered question is passed to nobody", passQuestion("ada", "ask-pass", "vice"), (1, "the question is answered already"))
+check("a contact passes a question to the owner, who then has it as every question of the owner", (passQuestion("ada", "ask-back", "boss"), recordOf("ask-back", "address-to", "rerouted-from", "reroute-reason"), answerQuestion("boss", "ask-back", "Monday"), recordOf("ask-back", "answered-by")),
+      ({"question": askId("ask-back")}, ["human-owner", "portal:ada", ""], {"question": askId("ask-back")}, ["human-owner"]))
+check("the line in its thread names the Hub, both persons and the reason", toolText(
+    '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include" ; '
+    'ASKP_BLOCK=Ask/portal-passed ASKP_F_by=boss ASKP_F_person="Ada Contact" ASKP_F_reason="She knows" AgentsToolsAskPostFill block tooling-note.post.format.md ""').splitlines()[:1], ["🖥️ Passed on to Ada Contact in the Magic Hub by boss: She knows"])
 
 print("AgentsRigPortalQuestionCheck: %d passed, %d failed" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

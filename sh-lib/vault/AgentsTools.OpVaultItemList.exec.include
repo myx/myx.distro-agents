@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 
 ## AgentsTools.OpVaultItemList.exec.include -- the operation `--vault-item-list`, sourced by AgentsTools.Member.exec.include with the operation's arguments.
-## One row per vault document of a registered type word: name, type, status, done, total, point count, then the main points.
+## One row per vault document of a registered type word: name, type, status, done, total, point count, then the main points, and with `--with-title` its title.
 shift
-local listMember="${1:-}" listTypeWord="${2:-}" listTypes listKnown listWords listVaultFolder listFile listBase
+local listMember="${1:-}" listTypeWord="${2:-}" listTitle="" listTypes listKnown listWords listVaultFolder listFile listBase
 local listFiles=() listSelected=()
 shift 2 || :
+[ "${1:-}" != --with-title ] || { listTitle=yes ; shift ; }
 if [ -z "$listMember" ] || [ -z "$listTypeWord" ] || [ $# -gt 0 ] ; then
-	echo "⛔ ERROR: $MDSC_CMD --vault-item-list: syntax is <type-word>" >&2
+	echo "⛔ ERROR: $MDSC_CMD --vault-item-list: syntax is <type-word> [--with-title]" >&2
 	set +e ; return 1
 fi
 type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
@@ -35,6 +36,6 @@ for listFile in ${listFiles[@]+"${listFiles[@]}"} ; do
 	case "$listBase" in "$listTypeWord"-*.md) ;; *) continue ;; esac
 	listSelected+=( "$listFile" )
 done
-[ "${#listSelected[@]}" -eq 0 ] || LC_ALL=C awk -v typeWord="$listTypeWord" \
+[ "${#listSelected[@]}" -eq 0 ] || LC_ALL=C awk -v typeWord="$listTypeWord" -v withTitle="$listTitle" \
 	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsVaultItemList.awk" "${listSelected[@]}"
 return 0

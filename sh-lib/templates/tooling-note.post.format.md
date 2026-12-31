@@ -47,7 +47,10 @@ Not a member/routine contract — these are the fixed texts of the short lines t
   - console-answered
   - console-rejected
   - console-dismissed
+  - console-passed
   - portal-answered
+  - portal-dismissed
+  - portal-passed
 - Schedule
   - chain-broken
   - learning-inquiry
@@ -325,10 +328,31 @@ A permission request asked by {{member}} is now yours to answer, {{address-to}}.
 This question no longer needs an answer, and nothing waits on one. An answer or a criticism is still welcome here, and it will be read.
 ```
 
+## console-passed
+
+```
+🖥️ Passed on to {{person}} from the console by {{by}}[[: {{reason}}]]
+The question stays open, and the answer is now theirs to give.
+```
+
 ## portal-answered
 
 ```
 🖥️ Answered in the Magic Hub by {{by}}: `{{option}}`[[ -- {{text}}]]
+```
+
+## portal-dismissed
+
+```
+🖥️ Dismissed in the Magic Hub by {{by}}[[: {{reason}}]]
+This question no longer needs an answer, and nothing waits on one. An answer or a criticism is still welcome here, and it will be read.
+```
+
+## portal-passed
+
+```
+🖥️ Passed on to {{person}} in the Magic Hub by {{by}}[[: {{reason}}]]
+The question stays open, and the answer is now theirs to give.
 ```
 
 # Schedule

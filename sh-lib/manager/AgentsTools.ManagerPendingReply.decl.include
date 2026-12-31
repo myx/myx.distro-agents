@@ -237,6 +237,10 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerPendingReplyDismiss.exec.include"
 	;;
 
+	--manager-pending-reply-pass)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerPendingReplyPass.exec.include"
+	;;
+
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 		set +e ; return 1

@@ -569,8 +569,8 @@ class PortalApi:
                 if commandWord not in shownUser["offers"]:
                     raise ApiRefusal("the command is not served")
             if commandKind == "tool":
-                ## a group, a device or a question the role does not show is answered as one that does not exist
-                for argumentName, listName, keyName in (("group", "groups", "id"), ("device", "links", "device"), ("question", "inbox", "id")):
+                ## a group, a device, a question or a person to pass it to that the role does not show is answered as one that does not exist
+                for argumentName, listName, keyName in (("group", "groups", "id"), ("device", "links", "device"), ("question", "inbox", "id")) + ((("person", "members", "account"),) if commandName == "question-pass" else ()):
                     argumentValue = argumentData.get(argumentName)
                     if argumentValue is not None and not any(rowData.get(keyName) == argumentValue for rowData in sentModel[listName]):
                         raise ApiRefusal("no such %s" % argumentName)

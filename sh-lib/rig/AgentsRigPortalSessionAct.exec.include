@@ -4,6 +4,8 @@
 ## AgentsRigPortalSessionAct.exec.include -- the command `execute-action` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: an act on one session, by the operation the console has for it.
 ##   {action: message, device, text}   the words are left for everyone in the session
 ##   {action: pause|resume|stop, device}
+##   {action: join, device}            the coordinator is brought into the session, to assess it and unblock it
+##   {action: kill, device}            the session is ended at once, by the owner of the rig alone
 ##   {action: restart, device, run}    that run of the session, or with no `run` the one it began with
 ##   {action: launch, member, goal}    a new session of that member, whose id is answered as `device`
 ## Nothing is printed for another act that is done. The operations take the person from `managerPortalAccount` (AgentsToolsManagerConsoleIdentityMember).
@@ -17,7 +19,7 @@ case "$actName" in
 		actText="$( AgentsToolsRigPortalField arguments.goal )"
 		case "$actText" in *[![:space:]]*) ;; *) echo "the goal is empty" >&2 ; return 1 ;; esac
 	;;
-	message|pause|resume|stop|restart)
+	message|pause|resume|stop|restart|join|kill)
 		actDevice="$( AgentsToolsRigPortalField arguments.device )"
 		case "$actDevice" in ''|[-.]*|*[!A-Za-z0-9._-]*) echo "no such session" >&2 ; return 1 ;; esac
 		if [ "$actName" = message ] ; then
@@ -52,6 +54,20 @@ if [ -n "$actRun" ] ; then
 	actRows="$( AgentsToolsRunRecords "$actRun" < /dev/null )"
 	[ -n "$actRows" ] && [ "$( AgentsToolsFrontmatterKey "$actRows" session-id )" = "$actDevice" ] || { echo "no such run in this session" >&2 ; return 1 ; }
 	set -- --manager-session-restart --session-id "$actRun" --run
+fi
+if [ "$actName" = join ] || [ "$actName" = kill ] ; then
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionKnown "$actDevice" || { echo "no such session" >&2 ; return 1 ; }
+fi
+if [ "$actName" = join ] ; then
+	export MDAT_SPAWN_STARTED_BY="user-portal-$managerPortalAccount"
+	## its last line on stderr is the reason nothing was started
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionTalk.exec.include" > /dev/null || return 1
+	return 0
+fi
+if [ "$actName" = kill ] ; then
+	( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSession.exec.include" ) > /dev/null || { [ $? = 3 ] && return 1 || return 2 ; }
+	return 0
 fi
 if [ "$actName" = message ] ; then
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionTalk.exec.include" > /dev/null <<< "$actText" || { echo "the message could not be left in this session" >&2 ; return 1 ; }

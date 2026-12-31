@@ -52,7 +52,12 @@ for rigVerdict in accept return reject ; do
 	printf 'Is this work good?\n' | rigAsk "ask-$rigVerdict" human-owner --kind review --item "task-20261120T0800Z-$rigVerdict"
 done
 printf 'Grant this to ada?\n' | rigAsk ask-foreign ada --kind permission
+printf 'Still wanted?\n' | rigAsk ask-old human-owner --kind decision --options "$rigOptions"
+printf 'Which colour?\n' | rigAsk ask-colour ada --kind question
 printf 'To a member\n' | rigAsk ask-member keeper-x --kind question
+printf 'Who prunes the trees?\n' | rigAsk ask-pass human-owner --kind decision --options "$rigOptions"
+printf 'Which day is best?\n' | rigAsk ask-back ada --kind question
+printf 'May it write there?\n' | rigAsk ask-grant human-owner --kind permission
 printf 'May the run end?\n' | rigAsk ask-authority human-owner --kind permission --store questions --request-of keeper-x-1 --requester keeper-x --requester-run - --request-mode wait --request-what "end the run"
 
 "${rigEnv[@]}" python3 -B "$rigPackage/sh-test/common/AgentsRigPortalQuestionCheck.py" "$rigPackage" "$rigTmp"

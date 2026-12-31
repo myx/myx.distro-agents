@@ -116,7 +116,7 @@ printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'de
 	'deploy-setting	RIG_PASS	define	rigrepo/aa-base' 'deploy-step	host/install/zz-first.txt	rigrepo/aa-base' 'deploy-step	host/install/aa-second.txt	rigrepo/aa-app' \
 	'deploy-require	aa-base' 'deploy-key	rig.example:2222	found	/tmp/rig/client.key' 'deploy-key	two.example:22	missing	/tmp/rig/ssh' \
 	'deploy-not-ingested	src/extra.txt' \
-	'deploy-script	full	1790000000' 'deploy-run	action-8	files	running	1790003600	ivy' 'deploy-run	action-7	full	failed	1790000000	bob' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+	'deploy-script	full	1790000000' 'deploy-run	action-8	files	running	1790003600	ivy' 'deploy-run	action-7	full	failed	1790000000	bob' 'deploy-fault	one.example:22	host/b.txt	no space is left' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
 rigScript deploy <<'RIGSCRIPT'
 size 120 60
 at @deploy-projects
@@ -141,6 +141,7 @@ rigAssert "each host's ssh key is shown found or missing with where it looked" \
 	"$( rigShown one | LC_ALL=C grep -c -F 'Its ssh keys' ):$( rigShown one | LC_ALL=C grep -c -E 'rig.example:2222 +found' ):$( rigShown one | LC_ALL=C grep -c -E 'two.example:22 +missing' )" "1:1:1"
 rigAssert "a source file not yet ingested stands on the page" \
 	"$( rigShown one | LC_ALL=C grep -c -F 'Not yet ingested' ):$( rigShown one | LC_ALL=C grep -c -F 'src/extra.txt' )" "1:1"
+rigAssert "why the last deploy failed stands with its host, its step and the reason" "$( rigShown one | grep -c 'Why its last deploy failed' ):$( rigShown one | grep -c 'one.example:22  *host/b.txt  *no space is left' )" "1:1"
 rigAssert "its last deploys stand with their moment, way, end and person, the newest first" "$( rigShown one | grep -c 'Its last deploys' ):$( rigShown one | sed -n -E 's/.*(2026-09-21 [0-9:]+) +([a-z]+) +([a-z]+) +([a-z]+).*/\1 \2 \3 \4/p' | tr '\n' ',' )" "1:2026-09-21 15:13 files running ivy,2026-09-21 14:13 full failed bob,"
 rigAssert "an answer that names another project is not shown as its own" "$( rigShown two | LC_ALL=C grep -c 'data/web' )" 0
 
@@ -226,6 +227,26 @@ wait also 30
 show d
 RIGSCRIPT
 rigAssert "with no failed last deploy the Dashboard names none" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^d|' | LC_ALL=C grep -c -F 'Failed Deploys' )" 0
+
+echo "-- 6e. a missing ssh key stands in Deploy Needs --"
+rigCase deploykeyneed
+printf 'block alpha Alpha_Block 1\n' > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
+printf 'deploy-key-missing\trigrepo/aa-app\trig.example:2222\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
+rigScript deploy <<'RIGSCRIPT'
+at @dashboard
+turn
+wait list 30
+wait also 30
+show d
+keys DOWN
+turn
+keys ENTER
+turn
+wait list 30
+get GONE
+RIGSCRIPT
+rigAssert "the Dashboard names one project whose deploy host has no ssh key" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^d|' | LC_ALL=C grep -c -E 'Deploy Needs\.\.\. +1' )" 1
+rigAssert "Enter on Deploy Needs opens Deploy Projects on the affected project" "$( rigVal GONE.selected )" "rigrepo/aa-app"
 
 echo "-- 7. a read that fails is said on the page --"
 rigCase fails
@@ -349,6 +370,24 @@ RIGSCRIPT
 rigAssert "o opens the deploy line at the last deploy task" "$( rigVal OPEN.path ):$( rigVal OPEN.selected )" "workspace/tasks/deploy:action-8"
 rigAssert "and the task output stands there" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^OPEN|' | LC_ALL=C grep -c -F 'deploy output' )" 1
 
+echo "-- 11b. Sync names the uncommitted work before the project is typed again --"
+rigCase sync
+printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-plan	11-22' 'deploy-commit	changed' 'deploy-uncommitted	changed	src/changed.txt' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+rigScript deploy <<'RIGSCRIPT'
+at @deploy-projects
+wait list 30
+keys DOWN
+wait view 30
+turn
+keys s
+turn
+get ASKED
+box ASKED
+RIGSCRIPT
+rigAssert "Sync opens its dialog with the typed-name field" "$( rigVal ASKED.dialogTitle ):$( rigVal ASKED.dialog )" "Sync:deploy-sync:word|"
+rigAssert "the dialog names the uncommitted file first" \
+	"$( rigShown ASKED | LC_ALL=C grep -c -F 'Uncommitted work, stashed where it is in the way:' ):$( rigShown ASKED | LC_ALL=C grep -c -F 'src/changed.txt' )" "1:1"
+
 echo "-- 12. Hosts lists each deploy host with its projects --"
 rigCase hosts
 rigScript deploy <<'RIGSCRIPT'
@@ -370,7 +409,7 @@ rigAssert "a selected host names the projects that deploy to it" \
 
 echo "-- 12b. Check now asks the host and says what it answered --"
 rigCase hostcheck
-printf 'host-check\trig.example:2222\treached\t1790000000\n' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-host-check rig.example:2222"
+printf 'host-check\trig.example:2222\treached\t1790000000\t1790000000\n' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-host-check rig.example:2222"
 rigScript deploy <<'RIGSCRIPT'
 at @deploy-hosts
 wait list 30
@@ -385,6 +424,31 @@ show CHECK
 RIGSCRIPT
 rigAssert "c checks the selected host and marks it reached" \
 	"$( grep -c -F -- '--manager-deploy-host-check rig.example:2222' "$MANAGER_SCREEN_RIG/calls" ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^CHECK|' | LC_ALL=C grep -c -F 'reached' )" "1:2"
+
+echo "-- 12c. a host that gave no answer to its last check stands in Needs Attention --"
+rigCase hostneed
+printf 'block alpha Alpha_Block 1\n' > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
+printf 'host-check\trig.example:2222\treached\t1790000000\t1790000000\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
+printf 'host-check\tother.example:22\tunknown\t1790000000\t1789900000\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
+printf 'host-check\tgone.example:22\tunknown\t1790000000\t\n' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
+rigScript deploy <<'RIGSCRIPT'
+at @dashboard
+turn
+wait list 30
+wait also 30
+show d
+keys DOWN
+turn
+keys ENTER
+turn
+wait list 30
+get SILENT
+show PAGE
+RIGSCRIPT
+rigAssert "the Dashboard counts the silent host that a project still names" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^d|' | LC_ALL=C grep -c -E 'Silent Hosts\.\.\. +1' )" 1
+rigAssert "Enter on the need opens Hosts on that host" "$( rigVal SILENT.selected )" "other.example:22"
+rigAssert "its page says when it was asked and when it last answered" \
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^PAGE|' | LC_ALL=C grep -c -E 'last check.*2026-09-21 14:13' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^PAGE|' | LC_ALL=C grep -c -E 'last answer.*2026-09-20 10:26' )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN DEPLOY TARGETS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2

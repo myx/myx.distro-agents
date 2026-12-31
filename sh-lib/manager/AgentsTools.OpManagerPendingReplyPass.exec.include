@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpManagerPendingReplyPass.exec.include -- the operation `--manager-pending-reply-pass`, sourced by AgentsTools.ManagerPendingReply.decl.include with the operation's arguments.
+## One open question passed on to another person from the console, with an optional reason. One row.
+		local passerOp="$1" passerSyntax="--id <pending-id> --to <contact>|human-owner [--reason <text>]" passerTo="" passerReason="" passerRecord="" passerAccount passerOut="" passerRc=0
+		shift
+		AgentsToolsManagerPendingReplyRecord "$passerOp" "$passerSyntax" "$@" || { set +e ; return 1 ; }
+		type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
+		AgentsToolsAuthorityFlags ${managerPendingRest[@]+"${managerPendingRest[@]}"} || { set +e ; return 1 ; }
+		set -- ${agentsAuthorityRest[@]+"${agentsAuthorityRest[@]}"}
+		while [ $# -ge 2 ] ; do
+			case "$1" in
+				--to) passerTo="$2" ;;
+				--reason) passerReason="$2" ;;
+				*) break ;;
+			esac
+			shift 2
+		done
+		if [ $# -gt 0 ] || [ -z "$passerTo" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $passerOp: syntax is $passerSyntax, got: ${1:-no --to}" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsManagerPendingReplyOpen "$passerOp" || { set +e ; return 1 ; }
+		## Whoever may answer it may pass it on: it gives somebody else the right to answer, so it takes the authority of an answer.
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		AgentsToolsSessionStoreSessionRunRecordInto passerRecord "$( AgentsToolsEscalation "$managerPendingFile" session-id )" || :
+		AgentsToolsAuthorityGate "pass question $managerPendingId on to $passerTo" "$managerPendingId" "$passerRecord" "$managerPendingFile" console \
+			"$passerOp" --id "$managerPendingId" --to "$passerTo" --reason "$passerReason" || :
+		AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
+		passerAccount="$( AgentsToolsManagerPendingReplyAccount )"
+		passerOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberPendingReply.exec.include" \
+			--manager-pending-reply-pass "$passerAccount" "$managerPendingId" --to "$passerTo" --reason "$passerReason" )" || passerRc=$?
+		case "$passerRc:$passerOut" in
+			0:*"PASSED $managerPendingId "*)
+				printf 'passed\t%s\t%s\tconsole:%s\t%s\n' "$managerPendingId" "${passerOut##*"PASSED $managerPendingId "}" "$passerAccount" "$( printf '%s' "${passerReason:--}" | LC_ALL=C tr '\t\r\n' '   ' )"
+				return 0
+			;;
+		esac
+		set +e ; return 1

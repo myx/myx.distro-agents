@@ -148,8 +148,9 @@ rigAssert "the root lists the live epic and the live plan, plus its Epics and sp
 	"$( rigSorted "$( rigIds ids )" )" "$( rigSorted ".. epics plans goals backlogs proposals sketches archive epic-blueprint-20261001T0000Z-rig-live.md planning-20261003T1000Z-rig-plan.md" )"
 rigAssert "the root excludes the closed epic, the unmarked epic and the closed plan" \
 	"$( rigIds ids | LC_ALL=C grep -c -F -e 'rig-closed.md' -e 'rig-unmarked.md' -e 'rig-plan-closed.md' || : )" "0"
-rigAssert "the root reads the typed list with no argument for each planning type" \
-	"$( rigLiveCalls '^--vault-item-list epic-blueprint$' where ) $( rigLiveCalls '^--vault-item-list planning$' where )" "1 1"
+rigAssert "the root reads the typed list with its titles for each planning type" \
+	"$( rigLiveCalls '^--vault-item-list epic-blueprint --with-title$' where ) $( rigLiveCalls '^--vault-item-list planning --with-title$' where )" "1 1"
+rigAssert "the root names the live epic by its title, never by the name of its file" "$( rigLiveHolds where "The rig's live epic" ) $( LC_ALL=C grep -c '^show|.*rig-live' "$rigTmp/screen-where.out" )" "yes 0"
 rigAssert "the root also reads the old epic list" "$( rigLiveCalls '^--epic-list$' where )" "1"
 rigAssert "the root shows the live epic's main point" "$( rigLiveHolds where 'Rig live feature (2 open)' )" "yes"
 

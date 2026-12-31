@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalDeployRead.exec.include -- the command `deploy-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name"} answers the frame `deploy-facts` (AgentsRigPortalDeploys.awk), what a deploy of one project stands on. No host is asked, and a setting comes by its name alone.
-local deployName deployRows
+local deployName deployRows deployCheckout=""
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
 deployName="$( AgentsToolsRigPortalField arguments.name )"
 ## the tooling reads names that may be unset
@@ -14,4 +14,6 @@ deployRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.M
 	echo "no such project" >&2
 	return 1
 }
-DEPLOY_NAME="$deployName" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDeploys.awk" <<< "$deployRows"
+## a sync takes a project that is a checkout of its own
+[ ! -d "$MMDAPP/source/$deployName/.git" ] || deployCheckout=1
+DEPLOY_NAME="$deployName" DEPLOY_CHECKOUT="$deployCheckout" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDeploys.awk" <<< "$deployRows"

@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpPassPendingReply.exec.include -- the operation `--manager-pending-reply-pass`, sourced by AgentsTools.MemberPendingReply.exec.include with the operation's arguments.
+## One open question passed on to another person, who alone may then answer it. Both callers, the console and the rig portal, have checked that whoever passes it on may answer it.
+## The first word is the account at the console, or `portal:<contact>[/<role>]`. Prints `PASSED <id> <addressee>`, or refuses with `is not passed on: <reason>`.
+		local passOp="$1" passWho="${2:-}" passId="${3:-}" passTo="" passName="" passReason="" passBy passBlock="console-passed" passFile="" passRefused="" passMoment passLine passKind="" passRequest="" passHolder="" passOwner="" passChannel="" passThread="" passNote passSent
+		shift 3 2> /dev/null || shift $#
+		MDSC_CMD="$MDSC_CMD $passOp"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+		while [ $# -ge 2 ] ; do
+			case "$1" in
+				--to) passTo="$2" ;;
+				--reason) passReason="$2" ;;
+				*) break ;;
+			esac
+			shift 2
+		done
+		if [ $# -gt 0 ] || [ -z "$passWho" ] || [ -z "$passId" ] || [ -z "$passTo" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <account> <pending-id> --to <person> [--reason <text>]" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		AgentsToolsActingMemberCheck magic-coordinator "${passOp#--}" || { set +e ; return 1 ; }
+		type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+		AgentsToolsPendingPathsRecordPathInto passFile "$passId" || { echo "$MDSC_CMD: ⛔ ERROR: no pending-reply record $passId" >&2 ; set +e ; return 1 ; }
+		passBy="console:$passWho"
+		case "$passWho" in portal:*) passBy="$passWho" ; passWho="${passWho#portal:}" ; passBlock="portal-passed" ;; esac
+		passName="$passTo"
+		if [ "$passTo" != human-owner ] ; then
+			type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+			AgentsToolsContactsRecord "$passOp" || { set +e ; return 1 ; }
+			if ! AgentsToolsContactsRecordSlug "$passTo" || ! AgentsToolsContactsRecordPersonRead "$contactsPersons/$passTo.md" ; then
+				passRefused="there is no such person"
+			elif [ "$crSuspended" = yes ] ; then
+				passRefused="that person is suspended"
+			else
+				passName="${crName:-$passTo}"
+				## a question to the owner of the rig waits for `human-owner`, never for a contact
+				[ "$crTier:$crOwner" != tier-owner:yes ] || passTo="human-owner"
+			fi
+		fi
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		## under the one claim of an answer, so an answer being applied never meets another addressee
+		[ -n "$passRefused" ] || AgentsToolsEscalationClaim "$passFile" || passRefused="it is closed, or an answer to it is being taken"
+		if [ -z "$passRefused" ] ; then
+			while IFS= read -r passLine ; do
+				case "$passLine" in
+					'kind: '*) passKind="${passLine#kind: }" ;;
+					'request-of: '*) passRequest="${passLine#request-of: }" ;;
+					'address-to: '*) passHolder="${passLine#address-to: }" ;;
+					'owner: '*) passOwner="${passLine#owner: }" ;;
+					'channel: '*) passChannel="${passLine#channel: }" ;;
+					'thread-ts: '*) passThread="${passLine#thread-ts: }" ;;
+					'# '*) break ;;
+				esac
+			done < "$passFile"
+			case "$passKind" in ''|question|decision|readback) ;; *) passRefused="only a question, a decision or a readback is passed on" ;; esac
+			[ -z "$passRequest" ] || passRefused="a request for the authority over a run has addressees of its own"
+			[ "$passHolder" != "$passTo" ] || passRefused="it waits for that person already"
+			if [ -z "$passRefused" ] ; then
+				passMoment="$( date +%s )"
+				## `addressees` names the new person alone, so a late reply of the one before is no answer. The person was told now, so the first reminder is not due.
+				AgentsToolsEscalationUpsert "$passFile" address-to "$passTo" addressees "$passTo" blocked-on "reply from $passTo" rerouted-from "$passBy" reroute-reason "$passReason" answerer-session "" \
+					forward-channel "" forward-ts "" forward-addressees "" forwarded-by "" reminder-30m "$passMoment" reassessed-at "" reminder-short "" escalation-none "" \
+					|| passRefused="its record could not be written"
+			fi
+			AgentsToolsEscalationClaimGive
+		fi
+		if [ -n "$passRefused" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: $passId is not passed on: $passRefused" >&2
+			set +e ; return 1
+		fi
+		## Said once in the question's own thread. The record is the delivery: a line that cannot be posted is a warning.
+		if [ -n "$passChannel" ] && [ -n "$passThread" ] ; then
+			passNote="$( ASKP_F_by="$passWho" ASKP_F_person="$passName" ASKP_F_reason="$passReason" AgentsToolsEscalationNote "Ask/$passBlock" )" || passNote=""
+			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+			if passSent="$( printf '%s\n' "$passNote" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$passOwner" "$passChannel:$passThread" --identity-bot --address-to "$passTo" --from-stdin 2>&1 )" ; then
+				## the accounts the post reached are the ones whose reply in the thread answers
+				case "$passSent" in *SENT_MESSAGE_ADDRESSEES=?*)
+					passSent="${passSent##*SENT_MESSAGE_ADDRESSEES=}"
+					AgentsToolsEscalationUpsert "$passFile" addressees "${passSent%%$'\n'*}" || echo "⚠️ WARNING: $MDSC_CMD: $passId is passed on, but a reply of $passTo in its thread is not taken as an answer" >&2
+				;; esac
+			else
+				## no one Slack account stands for the person: nobody is addressed, and no reminder can reach them
+				printf '%s\n' "$passNote" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$passOwner" "$passChannel:$passThread" --identity-bot --from-stdin > /dev/null 2>&1 \
+					&& AgentsToolsEscalationUpsert "$passFile" reminder-short "$passMoment" escalation-none "$passMoment" \
+					|| echo "⚠️ WARNING: $MDSC_CMD: $passId is passed on, but the line that says so was not posted in its thread" >&2
+			fi
+		fi
+		printf 'PASSED %s %s\n' "$passId" "$passTo"
+		return 0

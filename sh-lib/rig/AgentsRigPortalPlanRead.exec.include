@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalPlanRead.exec.include -- the command `plan-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name"} answers the frame `plan-text`, {name, text}: one epic or plan of the team, without the fields at its head. No other document of the team is read by it.
+local planName planText
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+planName="$( AgentsToolsRigPortalField arguments.name )"
+case "$planName" in
+	*/*) planName="" ;;
+	epic-blueprint-*.md|planning-*.md) ;;
+	*) planName="" ;;
+esac
+[ -n "$planName" ] || { echo "no such plan" >&2 ; return 1 ; }
+## the tooling reads names that may be unset
+set +u
+planText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpGetVaultItem.exec.include" --get-vault-item magic-coordinator "$planName" )" || {
+	## the reader ends with 1 for a document there is not and for one it cannot read: only the first is a refusal
+	planText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpVaultItemList.exec.include" --vault-item-list magic-coordinator "${planName%%-[0-9]*}" )" || return 2
+	case $'\n'"$planText" in *$'\n'"$planName"$'\t'*) return 2 ;; esac
+	echo "no such plan" >&2
+	return 1
+}
+PLAN_NAME="$planName" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPlanRead.awk" <<< "$planText"

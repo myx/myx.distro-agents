@@ -541,7 +541,7 @@ rigBoxHolds(){ ## tag, text -- how many lines of that box hold the text
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigActCalls(){ ## how the stand-in was started for anything but a read, each start between its own brackets
-	LC_ALL=C grep -v -e '^\[--read-pending-reply\]' -e '^\[--manager-pending-reply-read\]' -e '^\[--manager-place-list\]$' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
+	LC_ALL=C grep -v -e '^\[--read-pending-reply\]' -e '^\[--manager-pending-reply-read\]' -e '^\[--manager-place-list\]$' -e '^\[--manager-team-data-contacts\]$' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 
 echo "-- a question is selected: its keys in the status line, in the left window and in the menu, only where its row says they apply --"
@@ -574,13 +574,13 @@ keys ESC TAB
 turn
 cells sView 39 0 120
 RIGSCRIPT
-rigAssert "a plain question: Enter answers, d dismisses, o shows the link, and it takes no reject" "[$( rigVal s3 )]" "[ ENTER Answer  d Dismiss  o Link  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
+rigAssert "a plain question: Enter answers, d dismisses, o shows the link, and it takes no reject" "[$( rigVal s3 )]" "[ ENTER Answer  d Dismiss  p Pass on  o Link  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help]"
 rigAssert "the left window names no keys of its own: the status line alone names them" "[$( rigVal k3 | sed -n 's/^\(keys:\).*/\1/p' )]" "[]"
 rigAssert "a permission with no link: it takes a reject, and no key shows a link" "[$( rigVal s2 )]" "[ ENTER Answer  j Reject  d Dismiss  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
-rigAssert "a decision: no reject of its own"                          "[$( rigVal s1 )]" "[ ENTER Answer  d Dismiss  o Link  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
-rigAssert "the menu Question holds the four, with their keys"         "$( rigVal menu.menu ) $( rigBoxHolds qm '│ Answer         ENTER │' ) $( rigBoxHolds qm '│ Reject             j │' ) $( rigBoxHolds qm '│ Dismiss            d │' ) $( rigBoxHolds qm '│ Show the link      o │' )" "question:answer 1 1 1 1"
+rigAssert "a decision: no reject of its own"                          "[$( rigVal s1 )]" "[ ENTER Answer  d Dismiss  p Pass on  o Link  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help]"
+rigAssert "the menu Question holds the five, with their keys"         "$( rigVal menu.menu ) $( rigBoxHolds qm '│ Answer         ENTER │' ) $( rigBoxHolds qm '│ Reject             j │' ) $( rigBoxHolds qm '│ Dismiss            d │' ) $( rigBoxHolds qm '│ Pass on            p │' ) $( rigBoxHolds qm '│ Show the link      o │' )" "question:answer 1 1 1 1 1"
 rigAssert "and the one that does not apply to this question is greyed there" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^qr|' | sed -n '4p' | LC_ALL=C cut -c18-23 )" "xxxxxx"
-rigAssert "with the keys in the left window the status line names none of them, and that window's own key" "[$( rigVal sView )]" "[ y Answer  d Dismiss  o Link  a Active  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
+rigAssert "with the keys in the left window the status line names none of them, and that window's own key" "[$( rigVal sView )]" "[ y Answer  d Dismiss  p Pass on  o Link  a Active  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
 
 echo "-- Enter on a decision: the dialog of its answer, a digit chooses, words go with it, one call --"
 rigCase answer three.asks rows
@@ -725,6 +725,38 @@ rigAssert "Enter rejects: its success in the status line; the reject is one call
 rigAssert "d asks for the confirmation of the dismissal, with a field for its reason" "[$( rigVal dis.dialog )] [$( rigVal dis.dialogTitle )] $( rigBoxHolds dbox '║   Reason, or none' ) $( rigBoxHolds dbox ' »Dismiss« ▅   Cancel  ▅' )" "[dismiss:words|] [Dismiss the permission of magic-librarian] 1 1"
 rigAssert "the operation refuses: what it wrote stands whole in a box" "[$( rigVal dfail.dialogTitle )] [$( rigVal dfail.dialogHolds )]" "[The dismissal failed] [operation: --manager-pending-reply-dismiss --id $rigAskPermission --reason no need / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
 rigAssert "j on a question that takes no reject opens no confirmation: the status line says why" "[$( rigVal norej.dialog )] [$( rigVal norej.notice )]" "[] [Reject: this decision has no negative answer of its own: answer it, or dismiss it]"
+
+echo "-- p passes a question on: whom to is picked among the people the team knows, and the reason is typed --"
+rigCase pass three.asks rows
+rigActs "$rigAskPlain" - -
+printf 'organisation\tacme\tAcme Works\t-\ncontact\tada\tAda Contact\tacme\t-\ttier-contact\t-\t-\ncontact\tbea\tBea Buyer\tacme\t-\ttier-client\t-\t-\n' > "$MANAGER_SCREEN_RIG/rows.--manager-team-data-contacts"
+printf 'passed\t%s\tbea\tconsole:rig\tshe knows\n' "$rigAskPlain" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-pass"
+rigScriptActs <<'RIGSCRIPT'
+size 120 40
+turn
+keys 2
+wait list 30
+keys DOWN
+wait acts 30
+turn
+keys p
+wait list 30
+turn
+turn
+get who
+box wbox
+keys DOWN DOWN TAB s h e SPACE k n o w s ENTER
+wait action 30
+get done
+keys DOWN
+wait acts 30
+turn
+keys p
+get nopass
+RIGSCRIPT
+rigAssert "p opens a dialog that names the question, the people and a field for the reason" "[$( rigVal who.dialogTitle )] [$( rigVal who.dialogOptions )] $( rigBoxHolds wbox 'Bea Buyer' ) $( rigBoxHolds wbox 'Reason, or none' ) $( rigBoxHolds wbox 'Pass on  ▅' )" "[Pass on the question of magic-tester] [who=,ada,bea] 1 1 1"
+rigAssert "the pass is one call with the person and the reason, and the status line says whom it waits for now" "[$( rigVal done.notice )] $( rigActCalls )" "[passed on, still open: it waits for bea now] [--manager-pending-reply-pass][--id][$rigAskPlain][--to][bea][--reason][she knows]"
+rigAssert "a permission is passed to nobody: the status line says why" "[$( rigVal nopass.dialog )] [$( rigVal nopass.notice )]" "[] [Pass on: a permission is granted by the one it was asked of, and is passed to nobody]"
 
 echo "-- the row Pending Questions shows how many asks wait: the count is read at the root, whatever is shown --"
 rigScriptCount(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time of day and the size; the list of the sessions is out of the table, the count of the asks is read as the screen reads it

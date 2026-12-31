@@ -52,6 +52,16 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
   - Re-propose content the human-owner rejected. Only he reopens it.
   - Retry a guess at where a change belongs. One wrong placement ends the attempt: say what is unknown and ask which file.
 
+# Spawning: one call starts a run
+
+A run starts by naming only what to run. No preset, CLI service, model or tier is named for an ordinary start.
+
+- A member task: `AgentDispatcherTools --spawn-run <member>`, the task on stdin.
+- A routine: `AgentDispatcherTools --spawn-run --routine <selector> [<member>...]`.
+- A plain agent: `DistroAgentsDispatcher --spawn-plain-agent`, the dispatch on stdin or `--from-file <path>`.
+
+Each runs on the team's tier settings (`SPAWN_TIER_*`), which pick the preset. A preset, a CLI service or a model is named only where the task asks to try one. A failed call states what to do or what to read.
+
 # Terminology: coordination
 
 - `roster-note` — the team roster cache: member, domain and posture rows, plus each member's persona fields. Read with `--get-roster`, written with `--roster-upsert`. The members' own `SKILL.md` and `.basic.md` stay the source of truth.
@@ -97,7 +107,7 @@ Steps:
    - work out every place, in every workspace, and every tool, for every member the work involves. Take them from the brief's `access:` line and its targets.
    - ask it once with `--request-permission-set`, on the dispatch's item: one `--entry` per place, one `--participant` per planned member.
    - read what those members already hold with `--list-permissions --member <member>` (`DistroAgentsGrants`), and ask only for what that lacks.
-4. **spawn-launch**: Spawn with the team `Agent` tool (`mcp__myx_distro__Agent` in a native client), never a client's in-process subagent. Further members join by the session id the first spawn printed. `--spawn-session` starts a routine's own session with its executors in one call. Name the likely members, permissions and tools on it with `--participants`, `--likely-permission` and `--likely-tool`.
+4. **spawn-launch**: Start the run by the one call of "Spawning: one call starts a run". No preset, CLI service or model is named unless the task asks to try one.
 5. **spawn-record-dispatch**: For board-tracked work, move the item to `board-running` if it is not there, and record the spawn's receipt as its `execution-receipt`.
 6. **spawn-dismiss**: A spawned member never ends on its own: it hands back, then waits (**wait-never-quit**). Its handback puts its item into `board-review`. Settle it with `magic-team.handback-review.routine`, whose verdicts end or continue the session. A session spawned with `--wait` ends itself when its pass is done. `TaskStop` only for one that does not respond. The spawning routine names when. By hand: `SendMessage` to the session thread its spawn receipt names, `address_to` naming it, message `DISMISSED`. Where the receipt names no thread, dismiss where the brief says the member's report travels. With no `address_to` it dismisses no one. For a death, the control thread asks the item's reviewer to decide (`resume`, `fresh`, `close`, `kill`). No reviewer, no question. `kill` ends every live run of that session. `resume`/`fresh` start the member again in the same session.
 

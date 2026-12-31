@@ -7,7 +7,7 @@
 
 ## ---- the planning documents of the vault: `Planning and Progress` ----
 
-## The levels of a `planning-items` read: one TAB row per vault document, `name type status done total count points...`.
+## The levels of a `planning-items` read: one TAB row per vault document, `name type status done total count points... [title]`.
 def planningItemLevels(readKey, level, text):
     rows = []
     for line in text.splitlines():
@@ -18,7 +18,8 @@ def planningItemLevels(readKey, level, text):
         if len(fields) < 6 + pointCount:
             continue
         itemName = fields[0]
-        row = newRow(itemName, itemName[:-3] if itemName.endswith(".md") else itemName, "planning-item", False, fields[:6])
+        itemTitle = fields[6 + pointCount] if len(fields) > 6 + pointCount else ""
+        row = newRow(itemName, itemTitle or (itemName[:-3] if itemName.endswith(".md") else itemName), "planning-item", False, fields[:6])
         row["planning"] = {"name": itemName, "type": fields[1], "status": fields[2], "done": fields[3],
                            "total": fields[4], "count": pointCount, "points": fields[6:6 + pointCount]}
         rows.append(row)
@@ -178,9 +179,9 @@ registerPlugin({
     "integrates": {"markdown": {"on": ("planning:planning-item", "planning/epics:planning-item", "planning/plans:planning-item", "planning/goals:planning-item", "planning/backlogs:planning-item", "planning/proposals:planning-item", "planning/sketches:planning-item", "planning/archive:planning-item", "planning/archive:planning-file-item")}},
     "reads": {
         ## The live list, one read for each planning type; their rows feed both this root and its epics subsection.
-        "list:planning": {"operation": ["--vault-item-list", "epic-blueprint"], "rows": "planning-items", "kind": "planning-blueprint",
+        "list:planning": {"operation": ["--vault-item-list", "epic-blueprint", "--with-title"], "rows": "planning-items", "kind": "planning-blueprint",
                           "also": ("list:planning/plans", "list:planning/epics", "list:@teamdata/board")},
-        "list:planning/plans": {"operation": ["--vault-item-list", "planning"], "rows": "planning-items", "kind": "planning-plans"},
+        "list:planning/plans": {"operation": ["--vault-item-list", "planning", "--with-title"], "rows": "planning-items", "kind": "planning-plans"},
         "list:planning/epics": {"operation": ["--epic-list"], "rows": "epics", "kind": "epics",
                                "also": ("list:planning", "list:planning/plans")},
         "list:planning/goals": {"operation": ["--list-inbox-items", "--of", "magic-coordinator", "--type", "note",

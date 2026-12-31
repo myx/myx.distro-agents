@@ -253,7 +253,7 @@ Session route:
 - The task goes to one member in a standalone session, or to several in a coworking session.
 - It has a board item and a handback, and a review unless its routine disables review.
 - Its dispatch has seven parts, once each, in this order: goal, work, facts, tests, floors, boundary, handback (`magic-coordinator.armed.md`, "The run-dispatch brief").
-- A member that spawns may name the preset its dispatch runs on, and a named preset wins. A preset's own name stands in the rig's settings and its `MAGIC.md`, never in the skillset.
+- A session runs on the preset the team's `SPAWN_TIER_*` settings pick. A preset, a CLI service or a model is named only where the task asks to try one, and a named one wins.
 
 A dispatch to a member, on either route:
 - Its reader holds its armed text, its tools and the Knowledge tool, and can read the team data.

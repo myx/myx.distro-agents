@@ -11,6 +11,6 @@
 --get-my-board-items	1	-	-	board-read	-
 --list-inbox-items	0	--type=state,--of=name,--include-processed=flag,--grep=text	--team-member	inbox-read	-
 --get-inbox-item	1	--include-processed=flag,--start-line=number,--end-line=number	--team-member	inbox-read	item
---vault-item-list	1	-	--team-member	vault-read	-
+--vault-item-list	1	--with-title=flag	--team-member	vault-read	-
 --get-vault-item	1	--start-line=number,--end-line=number	--team-member	vault-read	item
 --get-audit-item	1	--start-line=number,--end-line=number	--team-member	audit-read	item

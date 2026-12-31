@@ -181,6 +181,12 @@ rigAssert "the planning list ends 0" "$rigRc" 0
 rigAssert "the planning row is exact" "$rigOut" \
 	"$( printf 'planning-20261103T0000Z-rig-plan.md\tplanning\tpreparing\t2\t4\t2\tQ1. First open question? Interview.\tQ3. Second open question? Assessment.' )"
 
+rigRun --vault-item-list planning --with-title --team-member magic-developer
+rigAssert "with its title asked for, the row ends with the first heading of the document" "$rigOut" \
+	"$( printf 'planning-20261103T0000Z-rig-plan.md\tplanning\tpreparing\t2\t4\t2\tQ1. First open question? Interview.\tQ3. Second open question? Assessment.\tThe rig planning' )"
+rigRun --vault-item-list planning --with-titles --team-member magic-developer
+rigAssert "another word after the type is refused" "$rigRc $rigOut" "1 "
+
 echo "-- 3. the tracking row lists the numbered steps of Next, and has no done measure --"
 rigRun --vault-item-list tracking --team-member magic-developer
 rigAssert "the tracking list ends 0" "$rigRc" 0

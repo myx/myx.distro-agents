@@ -13,8 +13,9 @@ AgentsToolsManagerConsoleIdentity(){
 	AgentsToolsConsoleAccount
 }
 
-## The same, which a kill is recorded under: `unknown` where the system gives none.
+## The same, which a kill and a join are recorded under: `unknown` where the system gives none, and a person of the rig portal by the name below.
 AgentsToolsManagerConsoleIdentityUser(){
+	[ -z "${managerPortalAccount:-}" ] || { printf 'user-portal-%s\n' "$managerPortalAccount" ; return 0 ; }
 	AgentsToolsManagerConsoleIdentity || printf 'unknown\n'
 }
 

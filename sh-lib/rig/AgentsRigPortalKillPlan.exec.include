@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalKillPlan.exec.include -- the command `kill-plan` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `kill-plan`, what a kill of one session would end, dismiss and close (AgentsRigPortalKillPlanFrame.awk).
+## It writes, marks and signals nothing.
+local planDevice planRows
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+planDevice="$( AgentsToolsRigPortalField arguments.device )"
+case "$planDevice" in ''|[-.]*|*[!A-Za-z0-9._-]*) echo "no such session" >&2 ; return 1 ;; esac
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+AgentsToolsSessionStoreSessionKnown "$planDevice" || { echo "no such session" >&2 ; return 1 ; }
+planRows="$( set -- --manager-session-kill --session-id "$planDevice" --plan ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSession.exec.include" )" || return 2
+LC_ALL=C awk -v sessionId="$planDevice" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalKillPlanFrame.awk" <<< "$planRows" || return 2
