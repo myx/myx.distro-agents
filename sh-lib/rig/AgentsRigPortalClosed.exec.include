@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalClosed.exec.include -- the command `closed-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `closed-sessions`, 40 lines of the closed index a page, newest first (AgentsRigPortalClosedFrame.awk).
-## tier-owner and tier-admin of the team see all. Anyone else, and either of them in the role of one product, sees the sessions with a product held, so a page may hold fewer.
+## tier-owner and tier-admin of the team see all. Anyone else, and either of them in the role of products, sees the sessions with a product held, so a page may hold fewer.
 local closedPage closedRole closedAll="" closedHeld="" closedAccount closedMap closedRows=""
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
 closedPage="$( AgentsToolsRigPortalField arguments.page )"
@@ -14,7 +14,7 @@ closedRole="$( AgentsToolsRigPortalField role )"
 ## the source tooling reads names that may be unset, and the product map would lose its projects without a word
 set +u
 case "$( AgentsToolsRigPortalField person.tier ):$closedRole" in
-	tier-owner:|tier-admin:) closedAll=yes ;;
+	tier-owner:|tier-admin:|tier-owner:team|tier-admin:team) closedAll=yes ;;
 	*)
 		closedAccount="$( AgentsToolsRigPortalField person.account )"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2

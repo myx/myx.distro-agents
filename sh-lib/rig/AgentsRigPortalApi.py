@@ -4,11 +4,11 @@
 ## A frame, both ways, is one JSON object: {"sequence": n, "command": "...", "arguments": {...}}. A reply has the sequence of its request, a notification has 0, and a failure is `notify-error` with `message` and `detail`.
 ## What a rig knows and does comes from programs, each run with bash and answering one JSON object on its standard output. Exit 1 is a refusal, its last error line the reason; any other failure is a fault:
 ##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": [], "notices": [], "addresses": []}. `addresses` has each address a contact holds, and goes to nobody
-##   the tool program      `<program> <command>`, with {"person", "role", "keywordRole", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`. `role` is the product the window acts for, `keywordRole` a role of `roles` below, and both are empty for the whole rig
+##   the tool program      `<program> <command>`, with {"person", "role", "keywordRole", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`. `role` is `team` for the tier of the team, or the products the role is held for, with a space between. `keywordRole` is a role by keyword, and `role` is empty then
 ##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", "tiers": {<product>: <tier>}, "roles": {<role:id>: <title>}, "hidden": {<role>: [<feature>]}, ...}
-##                         `hidden` has the features of the Hub that are not there in a role: under an empty name for the whole rig, under `product` for the role of any product. It decides what is offered and sent, and goes to nobody
-## A window acts in one role: the whole rig (empty), a product the person stands in, or a role by keyword. It is named as `role` in `restore-session`, `sign-in-verify` and `act-as`, and one that is not held gives the first. All three answer `session-data`, all that the role shows.
-## `user` in it says what the page may draw: `role` with its tier as `type`, the `roles` {id, tier, title}, the `lists` of rig-portal-lists.list and the commands the role `offers`. A change goes to each window apart, for its role, and a command that is not offered is refused.
+##                         `hidden` has the features of the Hub that are not there in a role: under an empty name for a role by tier, under `role:<id>` for that role by keyword. It decides what is offered and sent, and goes to nobody
+## A window acts in one role, and shows nothing of the others: a tier for all it is held for (`<tier>:*`) or for one product (`<tier>:product-<id>`), or a role by keyword (`role-<id>:*`). It is named as `role` in `restore-session`, `sign-in-verify` and `act-as`, and one that is not held gives the first. All three answer `session-data`, all that the role shows.
+## `user` in it says what the page may draw: `role` with its tier as `type`, the `roles` {id, keyword, tier, title, groups}, the `lists` of rig-portal-lists.list and the commands the role `offers`. A change goes to each window apart, for its role, and a command that is not offered is refused.
 ## A peer that read the tasks (`tasks-read`) gets `notify-tasks` with the lines, the changed `tasks` and the `gone` ones. One that read an output (`task-output`) gets each next piece as `notify-task-text`, to its end.
 ## It follows one output, that of its last ask. After a new connection it asks from the `next` it had, and misses nothing.
 ## `setup-read` answers `setup-data` before any sign-in: the look of the Hub for everyone, out of `setup.json` in the state folder, and its `stamp`. Who names the stamp it has, or got that setup on this connection, gets the stamp alone.
@@ -245,10 +245,10 @@ class PortalApi:
         return dict(runProgram([self.toolProgram, commandName], inputData, TOOL_SECONDS)["arguments"], looker={"account": lookerData["account"], "name": lookerData.get("name", ""), "tier": lookerData["tier"]})
 
     def showPerson(self, apiPeer, personData):
-        ## the caller holds the lock of the peer. A look begins in the first role of the person, and its end gives the own role back
+        ## the caller holds the lock of the peer. A look at a role begins in it, one at a person in their first role, and its end gives the own role back
         roleName = apiPeer.sentUser["role"]
         if "looker" in personData and "looker" not in apiPeer.personData:
-            apiPeer.ownRole, roleName = roleName, ""
+            apiPeer.ownRole, roleName = roleName, personData["account"].replace(":", "-", 1) + ":*"
         elif "looker" in apiPeer.personData and "looker" not in personData:
             roleName = apiPeer.ownRole
         apiPeer.personData = personData
@@ -304,23 +304,30 @@ class PortalApi:
             self.openRole(apiPeer, roleName, sequenceNumber)
 
     def userData(self, personData, roleName):
-        ## a role that is not held gives the first. Who has no tier in the team, but another role, has none for the whole rig
+        ## a role is `<tier, or role-<id>>:<scope>`: `*` for all it is held for, or one product. One that is not held gives the first
         productNames = {groupData.get("id"): groupData.get("name", "") for groupData in self.modelData["groups"] if groupData.get("kind") == "product"}
-        roleList = [{"id": memberData["group"], "tier": personData.get("tiers", {}).get(memberData["group"].partition(":")[2], personData["tier"]), "title": productNames[memberData["group"]]}
-                    for memberData in self.modelData["members"] if memberData.get("account") == personData["account"] and memberData.get("group") in productNames]
-        roleList += [{"id": roleId, "tier": personData["tier"], "title": roleTitle} for roleId, roleTitle in personData.get("roles", {}).items()]
-        if personData["tier"] != "tier-moot" or not roleList:
-            roleList.insert(0, {"id": "", "tier": personData["tier"], "title": ""})
+        teamTier, tierGroups, keywordRoles = personData["tier"], {}, personData.get("roles", {})
+        for memberData in self.modelData["members"]:
+            if memberData.get("account") == personData["account"] and memberData.get("group") in productNames:
+                tierGroups.setdefault(personData.get("tiers", {}).get(memberData["group"].partition(":")[2], teamTier), []).append(memberData["group"])
+        ## who has no tier in the team, but another role, has none for the whole team
+        roleList = [{"id": teamTier + ":*", "keyword": teamTier, "tier": teamTier, "title": "", "groups": []}] if teamTier != "tier-moot" or not (tierGroups or keywordRoles) else []
+        for heldTier, groupIds in sorted(tierGroups.items(), key=lambda heldPair: heldPair[0] != teamTier):
+            if heldTier != teamTier and len(groupIds) > 1:
+                roleList.append({"id": heldTier + ":*", "keyword": heldTier, "tier": heldTier, "title": "", "groups": groupIds})
+            roleList += [{"id": "%s:product-%s" % (heldTier, groupId.partition(":")[2]), "keyword": heldTier, "tier": heldTier, "title": productNames[groupId], "groups": [groupId]} for groupId in groupIds]
+        ## a keyword opens its features, and nothing of a tier above that of a contact
+        roleList += [{"id": roleId.replace(":", "-", 1) + ":*", "keyword": roleId, "tier": min(teamTier, "tier-contact", key=TIER_RANKS.get), "title": roleTitle, "groups": []} for roleId, roleTitle in keywordRoles.items()]
         actingRole = next((roleData for roleData in roleList if roleData["id"] == roleName), roleList[0])
-        isProduct = actingRole["id"] in productNames
-        hiddenFeatures = set(personData.get("hidden", {}).get("product" if isProduct else actingRole["id"], ()))
-        if not isProduct and personData["tier"] in ("tier-owner", "tier-admin"):
+        isProduct, isKeyword = bool(actingRole["groups"]), actingRole["keyword"].startswith("role:")
+        hiddenFeatures = set(personData.get("hidden", {}).get(actingRole["keyword"] if isKeyword else "", ()))
+        if not isProduct and not isKeyword and teamTier in ("tier-owner", "tier-admin"):
             ## who manages the people always has their list
             hiddenFeatures.discard("hub-people")
 
         def isOpen(minimumTier, concernWord, featureWord):
             ## a tier held for a product opens nothing of the whole rig, and in its role nothing of the rig is there that needs an admin
-            return (featureWord not in hiddenFeatures and TIER_RANKS.get(personData["tier"] if concernWord == "rig" else actingRole["tier"], -1) >= TIER_RANKS[minimumTier]
+            return (featureWord not in hiddenFeatures and TIER_RANKS.get(teamTier if concernWord == "rig" and not isKeyword else actingRole["tier"], -1) >= TIER_RANKS[minimumTier]
                     and not (isProduct and concernWord == "rig" and TIER_RANKS[minimumTier] >= TIER_RANKS["tier-admin"]))
 
         userAnswer = {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": actingRole["tier"], "role": actingRole["id"], "roles": roleList,
@@ -355,19 +362,23 @@ class PortalApi:
             self.modelMoment = startMoment
 
     def shownGroups(self, personData, shownUser):
-        ## the groups whose rows the role shows: a product itself alone, for an admin all of them, else those the person stands in
-        if shownUser["role"] != "" and not shownUser["role"].startswith("role:"):
-            return {shownUser["role"]}
-        if personData["tier"] in ("tier-owner", "tier-admin"):
+        ## the groups whose rows the role shows: those it is held for, for an admin of the team all of them, else those the person stands in. The tier of the team leaves out what is held at another tier
+        actingRole = next(roleData for roleData in shownUser["roles"] if roleData["id"] == shownUser["role"])
+        if actingRole["groups"]:
+            return set(actingRole["groups"])
+        isKeyword = actingRole["keyword"].startswith("role:")
+        if not isKeyword and personData["tier"] in ("tier-owner", "tier-admin"):
             return {groupData.get("id") for groupData in self.modelData["groups"]}
-        return {memberData.get("group") for memberData in self.modelData["members"] if memberData.get("account") == personData["account"]}
+        otherGroups = () if isKeyword else {groupId for roleData in shownUser["roles"] if roleData["tier"] != actingRole["tier"] for groupId in roleData["groups"]}
+        return {memberData.get("group") for memberData in self.modelData["members"] if memberData.get("account") == personData["account"] and memberData.get("group") not in otherGroups}
 
     def visibleModel(self, personData, shownUser):
         ## what the role shows. A list it does not have gives no rows, and the rows of the others carry no ID of one
         modelData, accessRows, shownLists, groupIds = self.modelData, [], shownUser["lists"], self.shownGroups(personData, shownUser)
-        isProduct = shownUser["role"] != "" and not shownUser["role"].startswith("role:")
+        actingRole = next(roleData for roleData in shownUser["roles"] if roleData["id"] == shownUser["role"])
+        isProduct = bool(actingRole["groups"])
         mayPause = "execute-action:pause" in shownUser["offers"]
-        if not isProduct and personData["tier"] in ("tier-owner", "tier-admin"):
+        if not isProduct and actingRole["tier"] in ("tier-owner", "tier-admin"):
             with self.apiLock:
                 accessRows = [{"id": "access:" + hashToken(requestAddress)[:16], "account": personData["account"], "kind": "access", "name": requestAddress, "note": requestData["provider"], "text": requestData["note"], "device": "", "since": requestData["since"], "item": ""}
                               for requestAddress, requestData in self.accessMap.items() if "dropped" not in requestData]
@@ -542,7 +553,9 @@ class PortalApi:
                 if personData is None or sentModel is None:
                     self.expectAccount(apiPeer, "sign in", sequenceNumber)
                     return
-                countedTier = personData["tier"] if concernWord == "rig" else shownUser["type"]
+                actingRole = next(roleData for roleData in shownUser["roles"] if roleData["id"] == shownUser["role"])
+                isKeyword = actingRole["keyword"].startswith("role:")
+                countedTier = personData["tier"] if concernWord == "rig" and not isKeyword else shownUser["type"]
                 ## the tier held for a product can only lower what is done to what is of that product
                 groupIds = ({str(argumentData.get("group"))} if concernWord == "group" else {linkData["group"] for linkData in self.modelData["links"] if linkData.get("device") == argumentData.get("device")} & self.shownGroups(personData, shownUser)
                             if concernWord == "device" else ())
@@ -563,8 +576,7 @@ class PortalApi:
                 if commandName == "task-output":
                     with apiPeer.peerLock:
                         apiPeer.followedOutput, apiPeer.outputSequence = None, sequenceNumber
-                isKeyword = shownUser["role"].startswith("role:")
-                threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": dict(personData, tier=countedTier), "role": "" if isKeyword else shownUser["role"], "keywordRole": shownUser["role"] if isKeyword else "", "arguments": argumentData},
+                threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": dict(personData, tier=countedTier), "role": "" if isKeyword else " ".join(actingRole["groups"]) or "team", "keywordRole": actingRole["keyword"] if isKeyword else "", "arguments": argumentData},
                                                             None if windowWord == "own" else (shownUser["account"], shownUser["role"])), daemon=True).start()
             elif commandName == "setup-read":
                 try:

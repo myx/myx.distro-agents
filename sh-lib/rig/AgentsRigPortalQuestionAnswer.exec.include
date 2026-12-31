@@ -52,7 +52,7 @@ askAnswer="$( AgentsToolsRigPortalField arguments.answer )"
 [ -n "$askAnswer" ] || { echo "no answer is given" >&2 ; return 1 ; }
 askRole="$( AgentsToolsRigPortalField role )"
 askError="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.exec.include" \
-	--manager-pending-reply-answer "$askStanding" "$askId" "$askAnswer" "$( AgentsToolsRigPortalField arguments.comment )" "portal:$askAccount${askRole:+/$askRole}" 2>&1 )" || {
+	--manager-pending-reply-answer "$askStanding" "$askId" "$askAnswer" "$( AgentsToolsRigPortalField arguments.comment )" "portal:$askAccount${askRole:+/${askRole// /,}}" 2>&1 )" || {
 	case "$askError" in
 		*'is not an answer of'*) echo "that is no answer of this question" >&2 ; return 1 ;;
 		*'VERDICT-REASON: '*) askError="${askError##*VERDICT-REASON: }" ; echo "${askError%%$'\n'*}" >&2 ; return 1 ;;

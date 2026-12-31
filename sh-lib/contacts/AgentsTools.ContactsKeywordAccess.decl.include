@@ -7,7 +7,7 @@
 ## A project of `myx/myx.`, or one the setting MDAT_ACCESS_PROJECTS names, is read as `projects`, every other one as `limited`, after them, and only while approved (AgentsTools.ContactsProjects.decl.include).
 ##
 
-## --access-read <contact id> [--role role:<id>|product:<id>] [--seen-by <tier>], --access-why <contact id> <keyword>, --access-card <contact id>, --access-change <contact id> give|take <keyword>, --access-giver <keyword> and --access-holders <keyword, or its start with a colon at the end>: the rows of LocalPartsAccess.awk. A role as `role:<id>` in place of the contact is somebody at tier-contact who has it alone, and `tier:<tier>` for --access-read somebody at that tier with nothing else. A file of a trusted project that cannot be read counts as it was last read. rc 1 for no such contact, a role the contact does not hold, or declarations that cannot be read.
+## --access-read <contact id> [--role role:<id>|team|product:<id>] [--seen-by <tier>], --access-why <contact id> <keyword>, --access-card <contact id>, --access-change <contact id> give|take <keyword>, --access-giver <keyword> and --access-holders <keyword, or its start with a colon at the end>: the rows of LocalPartsAccess.awk. A role as `role:<id>` in place of the contact is somebody at tier-contact who has it alone, and `tier:<tier>` for --access-read somebody at that tier with nothing else. A file of a trusted project that cannot be read counts as it was last read. rc 1 for no such contact, a role the contact does not hold, or declarations that cannot be read.
 AgentsToolsContactsKeywordAccess(){ ## the operation, contact id or keyword, its words
 	local keyOp="$1" keyRole="" keySeen="" keyWhy="" keyGiver="" keyHolders="" keyCard="" keyChange="" keyWord="" keyPeople keyTier keyRows="" keyProject keyFile keyLists=()
 	case "$keyOp:$#:${3:-}" in
@@ -29,7 +29,7 @@ AgentsToolsContactsKeywordAccess(){ ## the operation, contact id or keyword, its
 		--access-giver:*|--access-holders:*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <keyword>" >&2 ; return 1 ;;
 		--access-change:*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id> give|take <keyword>" >&2 ; return 1 ;;
 		--access-card:*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id>" >&2 ; return 1 ;;
-		*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id> [--role role:<id>|product:<id>] [--seen-by <tier>]" >&2 ; return 1 ;;
+		*) echo "$MDSC_CMD: ⛔ ERROR: $keyOp: syntax is <contact id> [--role role:<id>|team|product:<id>] [--seen-by <tier>]" >&2 ; return 1 ;;
 	esac
 	if [ -n "$keyHolders" ] ; then
 		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || return 1

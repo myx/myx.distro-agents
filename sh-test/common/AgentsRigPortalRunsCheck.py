@@ -116,6 +116,9 @@ check("and the last after them", (runsOf(manyLast), manyLast["more"]), (["box-ma
 adminData = readRuns("ivy", "tier-admin")
 check("an admin sees every product, and no failed run that names no session", (runsOf(adminData)[:3], [runName for runName in runsOf(adminData) if "none" in runName], adminData["more"]), (["box-fail", "box-dead", "box-zeta"], [], True))
 check("and is told how many of those of 7 days name none", adminData.get("unnamed"), 1)
+check("in the role of the team its admin sees the same, and a person of one product none of it", (readRuns("ivy", "tier-admin", "team"), runsOf(readRuns(*ADA, "team"))), (adminData, []))
+bothData = readRuns("ivy", "tier-admin", "product:rmm2 product:zeta")
+check("in the role of two products both are seen, and no number of the rest", (runsOf(bothData), sorted(bothData)), (["box-fail", "box-dead", "box-zeta"], ["items", "more"]))
 check("an owner is told so too", readRuns("boss", "tier-owner", state="done").get("unnamed"), 1)
 
 wordsTold = json.dumps([failData] + [readRuns(*ADA, state=stateName) for stateName in ("", "failed", "done", "open")])

@@ -41,6 +41,7 @@ place-read	tool	tier-admin	rig	look	hub-places
 deploy-list	tool	tier-admin	rig	look	hub-deploy
 deploy-read	tool	tier-admin	rig	look	hub-deploy
 deploy-start	tool	tier-admin	rig	own	hub-deploy
+deploy-host-check	tool	tier-admin	rig	own	hub-deploy
 build-start	tool	tier-admin	rig	own	hub-deploy
 outside-search	tool	tier-admin	rig	look	hub-outside
 outside-read	tool	tier-admin	rig	look	hub-outside

@@ -228,7 +228,7 @@
 			else at tier-contact where it belongs to an organisation and has no tier. With `--item` the scope words of
 			the board item are added: its projects and the products those declare. It reads only.
 
-		--access-read <contact-id>|role:<id>|tier:<tier> [--role role:<id>|product:<id>] [--seen-by <tier>]
+		--access-read <contact-id>|role:<id>|tier:<tier> [--role role:<id>|team|product:<id>] [--seen-by <tier>]
 			What one contact has, a row each with a TAB between: `tier <team or scope> <tier>`, `held <project> <tier>`,
 			`meta <text>`, `role <id> <title>`, `keyword <keyword>` and
 			`feature <id> <open|shown|hidden> <project> <title> <purpose>`. The keywords come from the contact itself and from
@@ -237,13 +237,15 @@
 			depth. `role:<id>` gives a role, and `feature:<id>`, `show:feature:<id>` and `hide:feature:<id>` open, show and
 			hide a feature, a `*` at the end naming all that begin so. What stands on the contact counts before its roles,
 			the most open role before the others, and the default of the project last. A default of `everyone` is open in each
-			role until a keyword hides it, and without `--role` a row `hides <-|product|role:<id>> <feature id>` names where it
-			is not open: in the whole rig, in the role of any product, or in that role. With `--role` only what that role
-			gives counts, beside what stands on the contact. As `product:<id>` no role counts, and a project without that
-			product is held at `-` with its features hidden. rc 1 for a `role:<id>` the contact does not hold. In place of the
-			contact, `role:<id>` is somebody at `tier-contact` who has that role alone, and
-			`tier:<tier>` somebody at that tier with nothing else. With `--seen-by` a keyword that this
-			tier may not give is left out, with each role that brings it, and a feature it opens is `shown`. It reads only.
+			role until a keyword hides it, and without `--role` a row `hides <-|role:<id>> <feature id>` names where it is not
+			open: in the tiers of the contact, or in that role. With `--role` only what that role gives counts, beside what
+			stands on the contact. As `role:<id>` each project is held at `tier-contact` at most, and rc is 1 where the contact
+			does not hold that role. As `product:<id>`, or several of them in one argument with a space between, no role counts,
+			and a project of no such product is held at `-` with its features hidden. As `team` no role counts either, and a
+			product held at another tier than that of the team is left out. In place of the contact, `role:<id>` is somebody at
+			`tier-contact` who has that role alone, and `tier:<tier>` somebody at that tier with nothing else. With `--seen-by`
+			a keyword that this tier may not give is left out, with each role that brings it, and a feature it opens is
+			`shown`. It reads only.
 
 		--access-why <contact-id> <keyword>
 			The ways one keyword came to a contact: `way <keyword> <projects|directory|rig> <source> <holders>`, and

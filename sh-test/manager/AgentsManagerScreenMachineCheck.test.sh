@@ -37,10 +37,10 @@ rigCase(){ ## name -- a fresh rig whose operation prints the two panels
 	mkdir -p "$MANAGER_SCREEN_RIG"
 	{
 		printf 'block\tmachine\tThe_Machine\t2\n'
-		printf 'figure\tmachine\tload-1\tLoad_One_Minute\t17.50\t-\twarn\t175\n'
+		printf 'figure\tmachine\tload-1\tLoad_One_Minute\t17.50\t-\twarn\t175\t10\t10\t20\n'
 		printf 'figure\tmachine\tprocessors\tProcessors_Online\t10\tcount\t-\t-\n'
 		printf 'block\tdisk\tDisk_Space\t1\n'
-		printf 'figure\tdisk\tworkspace-used\tWorkspace_Volume_Used\t672126955520\tbytes\tok\t71\n'
+		printf 'figure\tdisk\tworkspace-used\tWorkspace_Volume_Used\t672126955520\tbytes\tok\t71\t946660500000\t804661425000\t899327475000\n'
 	} > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read machine disk"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words" ; echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
@@ -66,6 +66,7 @@ turn
 wait list 10
 rowids rows
 show r
+roles q
 keys DOWN DOWN DOWN
 wait focus 10
 turn
@@ -75,6 +76,8 @@ RIGSCRIPT
 rigAssert "the root holds the folder of the Local AI, then a row for each panel, The Machine then Disk Space" "$( rigVal rows )" ".. local-ai machine disk"
 rigAssert "the section shows both panels, each by its label with its figures" "$( rigHolds r 'The Machine' ) $( rigHolds r 'Disk Space' ) $( rigHolds r 'Load One Minute' ) $( rigHolds r 'Processors Online' ) $( rigHolds r 'Workspace Volume Used' )" "2 2 1 1 1"
 rigAssert "a load past the processors says its true share, and one below 100 its own" "$( rigHolds r ' 175%' ) $( rigHolds r ' 71%' )" "1 1"
+rigAssert "what has a limit says it after its value, in the same unit, and a figure with none says its value alone" "$( rigHolds r '17.50 / 10 ' ) $( rigHolds r '626.0G / 881.6G ' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^r|.*Processors Online' | grep -c -F ' / ' || : )" "1 1 0"
+rigAssert "the empty part of a bar has a cell in the look of warn where warn begins, and one of bad where bad begins; a bar that is full has none" "$( printf '%s\n' "$rigOut" | awk '/^r[|]/ { showNo++ ; if ( / 71%/ ) diskLine = showNo ; if ( / 175%/ ) loadLine = showNo ; } /^q[|]/ { roleNo++ ; if ( roleNo == diskLine && match( $0, /k+[DWX]+/ ) ) print substr( $0, RSTART, RLENGTH ) ; if ( roleNo == loadLine ) print gsub( /X/, "" ) ; }' | tr '\n' ' ' )" "0 kkkkkkkkkkkkkkkkkkkkkkkkkkkDDDDDWDDDXD "
 rigAssert "a panel selected shows that panel alone" "$( rigVal second.selectedLabel ) $( rigHolds s 'Workspace Volume Used' ) $( rigHolds s 'Load One Minute' )" "Disk Space 1 0"
 rigAssert "the two panels were read by the one operation of the Dashboard, by their names, once" "$( rigCalled '--manager-dashboard-read machine disk' )" "1"
 

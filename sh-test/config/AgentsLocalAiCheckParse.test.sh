@@ -399,6 +399,41 @@ rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" install chat-engine && 
 rigAssert "install on FreeBSD asks pkg for ollama, and for no other chat package" "$rigRc $( grep -c -x 'pkg install -y ollama' "$rigLog/order.calls" ) $( grep -c -e 'llama-cpp' -e 'llama\.cpp' "$rigLog/order.calls" || : )" "0 1 0"
 mv "$rigStubs/ollama.away" "$rigStubs/ollama"
 
+echo "-- 16. the package's sh-scripts commands use the installed local AI --"
+rigCommandFiles="$rigTmp/command-files"
+rigCommandLog="$rigTmp/command.calls"
+rigCommandStdin="$rigTmp/command.stdin"
+mkdir -p "$rigCommandFiles/local-ai"
+cat > "$rigCommandFiles/local-ai/mdci-local-ai" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$RIG_CMD_LOG"
+case "$1" in
+	list) printf 'chat-a\n' ;;
+	ask) cat > "$RIG_CMD_STDIN" ; printf 'answer for chat-a\n' ;;
+	transcribe) printf 'hello from speech\n' ;;
+esac
+EOF
+chmod +x "$rigCommandFiles/local-ai/mdci-local-ai"
+: > "$rigCommandLog" ; : > "$rigCommandStdin"
+printf 'say hello\n' > "$rigTmp/prompt.txt"
+: > "$rigTmp/prompt.wav"
+rigAssert "the package declares its PascalCase sh-scripts commands" "$( grep -c -F 'custom-commands-path:sh-scripts' "$rigFeature/project.inf" )" "1"
+
+rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiList.fn.sh" && rigRc=0 || rigRc=$?
+rigAssert "LocalAiList prints the installed model list" "$rigRc $( cat "$rigTmp/out" ) $( cat "$rigCommandLog" )" "0 chat-a list"
+
+rigRun "$rigTmp/prompt.txt" env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiAsk.fn.sh" chat-a && rigRc=0 || rigRc=$?
+rigAssert "LocalAiAsk takes the prompt on stdin and prints the answer" "$rigRc $( cat "$rigTmp/out" ) $( LC_ALL=C grep -c -F 'say hello' "$rigCommandLog" || : ) $( cat "$rigCommandStdin" )" "0 answer for chat-a 0 say hello"
+
+rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiAsk.fn.sh" chat-a --from-file "$rigTmp/prompt.txt" && rigRc=0 || rigRc=$?
+rigAssert "LocalAiAsk --from-file reads the prompt from the file" "$rigRc $( cat "$rigTmp/out" )" "0 answer for chat-a"
+
+rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiTranscribe.fn.sh" "$rigTmp/prompt.wav" && rigRc=0 || rigRc=$?
+rigAssert "LocalAiTranscribe sends the given file and prints the transcript" "$rigRc $( cat "$rigTmp/out" ) $( tail -n 1 "$rigCommandLog" )" "0 hello from speech transcribe $rigTmp/prompt.wav"
+
+rigRun /dev/null env MDCI_FILES_PATH="$rigTmp/no-command" "$rigFeature/sh-scripts/LocalAiAsk.fn.sh" chat-a && rigRc=0 || rigRc=$?
+rigAssert "a missing installed tool is one error line and exit 1" "$rigRc $( grep -c '⛔ ERROR:' "$rigTmp/err" )" "1 1"
+
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ LOCAL AI CHECK PARSE FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

@@ -93,6 +93,8 @@ check("nor in a number", pick(adaRows.get(BASE), "holds"), (2,))
 check("the own question of the client has its text, the others have none", [pick(adaRows.get(rowId), "name", "waits") for rowId in (ASK_ADA, ASK_ONE, ASK_DROP)], [("Which address do you prefer?", ""), ("", ""), ("", "")])
 roleData = readStuck("ivy", "tier-admin", "product:zeta")
 check("an admin in the role of a product sees that product alone", (sorted(rowsById(roleData)), [wordText for wordText in ("rmm2", "s-idle", BASE) if wordText in json.dumps(roleData)]), (sorted([ASK_ZETA, ZTOP, ZHID, "s-zfail"]), []))
+check("in the role of the team its admin sees all, and a client of one product the own question alone", [sorted(rowsById(readStuck(accountName, tierName, "team"))) for accountName, tierName in (("ivy", "tier-admin"), ("ada", "tier-contact"))], [sorted(ownerRows), [ASK_ADA]])
+check("in the role of two products the rows of both are seen, and an item of one held by the other is in the chain behind it", sorted(rowsById(readStuck("ivy", "tier-admin", "product:rmm2 product:zeta"))), sorted(ownerRows))
 check("and is told neither the question nor the words of the wait", [pick(rowData, "name", "waits") for rowData in roleData["items"] if rowData["id"] in (ASK_ZETA, ZHID)], [("", ""), ("Zebra own wait", "")])
 
 

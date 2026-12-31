@@ -135,6 +135,7 @@ check("a find says who, when, in which session and what, quotes whole", runTool(
       {"command": "talk-found", "arguments": {"query": "quokka fed", "entries": [{"device": "s-one", "member": "keeper-x", "since": "2026-11-20T10:05:00Z", "text": "The \"Quokka\" of the\nhall is fed at night"}], "more": False}})
 check("the newest stands first, and a session the rig no longer lists is not searched", talkOf("QUOKKA night"), [("s-two", "magic-devops"), ("s-one", "keeper-x")])
 check("in the role of one product, the sessions of that product", talkOf("quokka", PRODUCT), [("s-one", "keeper-x")])
+check("in the role of two products those of both, and in the role of the team every session", (talkOf("quokka", PRODUCT + " product:none"), len(talkOf("quokka", "team"))), ([("s-one", "keeper-x")], 2))
 check("in the role of the workspace, every session", len(talkOf("quokka", WORKSPACE)), 2)
 check("in the role of an organisation, none", talkOf("quokka", ACME), [])
 wombatFrame = runTool("talk-search", "tier-owner", {"query": "wombat"})["arguments"]

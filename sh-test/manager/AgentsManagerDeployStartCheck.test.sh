@@ -164,7 +164,18 @@ rigAssert "the change since the last deploy names the step that was removed" \
 	"$( awk -F'\t' '$1 == "deploy-compare" { print $2 ; } $1 == "deploy-change" && $2 == "removed" && $3 == "step" { print $4 ; }' "$rigTmp/out" )" \
 	"changed"$'\n'"step host/install/app.1.txt (from rigrepo/bb-app)"
 
-echo "-- 7. the help pair names it --"
+echo "-- 7. a check now reaches a host, or says unknown where it cannot --"
+rigRun --manager-deploy-host-check one.example:2222
+rigAssert "the check reaches a host that answers its ssh" \
+	"$rigRc $( awk -F'\t' '$1 == "host-check" { print $1, $2, $3 ; }' "$rigTmp/out" )" \
+	"0 host-check one.example:2222 reached"
+echo one.example > "$rigTmp/down"
+rigRun --manager-deploy-host-check one.example:2222
+rigAssert "a host that does not answer is unknown, never well" \
+	"$rigRc $( awk -F'\t' '$1 == "host-check" { print $1, $2, $3 ; }' "$rigTmp/out" )" \
+	"0 host-check one.example:2222 unknown"
+
+echo "-- 8. the help pair names it --"
 rigHelp="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools"
 rigAssert "the syntax is echoed and documented once each" \
 	"$( grep -c -x -F -e 'echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-start <project> files|steps|full <plan>" >&2' "$rigHelp.exec.include" ) $( grep -c -x -F -e '📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-start <project> files|steps|full <plan>' "$rigHelp.help.md" )" "1 1"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on `--access-read <contact id> [--role role:<id>|product:<id>]` and `--access-why <contact id> <keyword>`: what a contact has and the way it came. The rules are read from the program on rows made here, a case each, and the
+## Behavioural check on `--access-read <contact id> [--role role:<id>|team|product:<id>]` and `--access-why <contact id> <keyword>`: what a contact has and the way it came. The rules are read from the program on rows made here, a case each, and the
 ## operations in a rig, with a contact written by the store's own writer and projects that declare their rows. Held:
 ##   1. a chain of any depth, a circle, a holder of two projects, tier-moot alone, the tiers of the team, a product and a project
 ##   2. a feature: the default, the person before the roles, the most open role, one role alone, the role of a product, fewer steps, the later layer, the whole word before a star, hide before show before open, an id from before
@@ -105,6 +105,11 @@ rigHeldIn(){ ## role, scope tiers: the tiers an admin of the team holds for both
 rigAssert "in the role of a product its projects are held at the tier for that product alone, and every other project at none" "$( rigHeldIn product:alpha "alpha=tier-contact, beta=tier-client" )$( rigHeldIn product:beta "alpha=tier-contact" )$( rigHeldIn product:gamma "farm/one=tier-owner, farm/two=tier-owner" )" \
 	"held farm/one tier-contact|held farm/two -|held farm/one tier-admin|held farm/two -|held farm/one -|held farm/two -|"
 rigAssert "there too the entry for the project itself counts first" "$( rigHeldIn product:alpha "farm/one=tier-moot, alpha=tier-owner" )" "held farm/one tier-moot|held farm/two -|"
+rigAssert "a role may be of several products" "$( rigHeldIn "product:gamma product:beta" "alpha=tier-owner, beta=tier-client" )" "held farm/one tier-client|held farm/two -|"
+rigAssert "in the tier of the team, what is held at another tier alone is not there" "$( rigHeldIn team "alpha=tier-contact, beta=tier-owner" )$( rigHeldIn team "alpha=tier-owner" )$( rigHeldIn team "" )" \
+	"held farm/one -|held farm/two tier-admin|held farm/one tier-admin|held farm/two tier-admin|held farm/one tier-admin|held farm/two tier-admin|"
+rigAssert "in a role by keyword nothing is held above the lowest tier" "$( rigPerson tier-admin "alpha=tier-owner" role:tight role:tight "" "held:farm/one held:farm/two" )$( rigPerson tier-moot "alpha=tier-client" role:tight role:tight "" "held:farm/one held:farm/two" )" \
+	"held farm/one tier-contact|held farm/two tier-contact|held farm/one tier-contact|held farm/two tier-moot|"
 
 mkdir -p "$rigTmp/named" || exit 1
 for rigNamed in "$rigTmp/rows/"* ; do sed -e 's/tier-moot/level-a/g' -e 's/tier-contact/level-b/g' -e 's/tier-client/level-c/g' -e 's/tier-admin/level-d/g' -e 's/tier-owner/level-e/g' "$rigNamed" > "$rigTmp/named/${rigNamed##*/}" ; done
@@ -144,6 +149,7 @@ rigAssert "in one role its keywords and those on the person are there, and no ot
 rigAssert "a role that comes through another role can be the one" "$( rigFeature role:support role:reader reset )" "shown"
 rigAssert "in the role of a product a feature of another one is hidden, whatever stands on the person" "$( rigFeature feature:list product:alpha list ) $( rigFeature feature:list product:gamma list ) $( rigFeature "" product:gamma list )" "open hidden hidden"
 rigAssert "in the role of a product the words on the person count, and those of no role" "$( rigPerson tier-client "" "role:tight, x:user-id:7, feature:power" product:alpha "" "role keyword feature:power" )" "role tight tight|keyword x:user-id:7|keyword feature:power|feature power open farm/one Power For admins|"
+rigAssert "in the tier of the team the words on the person count, and those of no role" "$( rigPerson tier-client "" "role:support, x:user-id:7, feature:power" team "" "keyword feature:power feature:reset" )" "keyword x:user-id:7|keyword feature:power|feature reset hidden farm/one Reset Starts a device anew|feature power open farm/one Power For admins|"
 rigAssert "a role nobody gave is refused" "$( rigPerson tier-client "" "role:tight" role:support "" "role keyword feature tier" )" ""
 rigAssert "fewer steps count before more" "$( rigFeature role:support "" reset )" "open"
 rigAssert "of equal words hiding counts first, then showing" "$( rigFeature role:strict "" list ) $( rigFeature "show:feature:list, feature:list" "" list )" "hidden shown"
@@ -288,11 +294,11 @@ rigAssert "the owner suspends one, who then has what a person with no tier has, 
 echo "-- 10. a feature that everyone has --"
 rigAssert "it is open to whoever signs in, in the role of a product too, and a word on the person closes it there" \
 	"$( rigPerson tier-moot "" "" "" "" feature:hall )$( rigFeature "" product:alpha hall ) $( rigFeature hide:feature:hall product:alpha hall )" "feature hall open farm/two Hall The hall|open hidden"
-rigAssert "a role that hides it does so in the whole rig and in that role, and not in another one or in that of a product" "$( rigPerson tier-client "" "role:quiet, role:tight" "" "" hides )" "hides - hall|hides role:quiet hall|"
-rigAssert "a word on the person hides it in every role" "$( rigPerson tier-client "" "role:tight, hide:feature:hall" "" "" hides )" "hides - hall|hides role:tight hall|hides product hall|"
-rigAssert "the word for a group is that of the caller, and with none there is no role of a group" "$( rigGroups=crew rigPerson tier-client "" "role:tight, hide:feature:hall" "" "" hides )$( rigGroups="" rigPerson tier-client "" "role:tight, hide:feature:hall" "" "" hides )$( rigGroups=crew rigPerson tier-client "alpha=tier-admin" "" crew:alpha "" held )" "hides - hall|hides role:tight hall|hides crew hall|hides - hall|hides role:tight hall|held farm/one tier-admin|held farm/two -|"
-rigAssert "a star hides all of them" "$( rigPerson tier-client "" role:shut "" "" hides )" "hides - hall|hides - yard|hides role:shut hall|hides role:shut yard|"
-rigAssert "a card says it too, and a read in one role does not" "$( ACCESS_CARD=1 rigPerson tier-client "" role:quiet "" "" hides )$( rigPerson tier-client "" role:quiet role:quiet "" hides )" "hides - hall|hides role:quiet hall|"
+rigAssert "a role that hides it does so in that role, and not in another one or in a tier" "$( rigPerson tier-client "" "role:quiet, role:tight" "" "" hides )" "hides role:quiet hall|"
+rigAssert "a word on the person hides it in every tier and role" "$( rigPerson tier-client "" "role:tight, hide:feature:hall" "" "" hides )" "hides - hall|hides role:tight hall|"
+rigAssert "the word for a group is that of the caller, and with none there is no role of a group" "$( rigGroups=crew rigPerson tier-client "alpha=tier-admin" "" crew:alpha "" held )$( rigGroups="" rigPerson tier-client "alpha=tier-admin" "" crew:alpha "" held )" "held farm/one tier-admin|held farm/two -|held farm/one -|held farm/two -|"
+rigAssert "a star hides all of them" "$( rigPerson tier-client "" role:shut "" "" hides )" "hides role:shut hall|hides role:shut yard|"
+rigAssert "a card says it too, and a read in one role does not" "$( ACCESS_CARD=1 rigPerson tier-client "" role:quiet "" "" hides )$( rigPerson tier-client "" role:quiet role:quiet "" hides )" "hides role:quiet hall|"
 
 echo "-- 11. a limited project --"
 rigRows projects lead 'feature\tdoor\tnobody\ttier-client\tDoor\tThe door

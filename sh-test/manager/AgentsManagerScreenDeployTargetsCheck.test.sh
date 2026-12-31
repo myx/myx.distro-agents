@@ -361,6 +361,24 @@ rigAssert "no host is called well until a check answers" \
 rigAssert "a selected host names the projects that deploy to it" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^PICKED|' | LC_ALL=C grep -c -F 'rigrepo/aa-app' )" 1
 
+echo "-- 12b. Check now asks the host and says what it answered --"
+rigCase hostcheck
+printf 'host-check\trig.example:2222\treached\t1790000000\n' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-host-check rig.example:2222"
+rigScript deploy <<'RIGSCRIPT'
+at @deploy-hosts
+wait list 30
+keys DOWN
+wait focus 30
+turn
+keys c
+turn
+wait action 30
+turn
+show CHECK
+RIGSCRIPT
+rigAssert "c checks the selected host and marks it reached" \
+	"$( grep -c -F -- '--manager-deploy-host-check rig.example:2222' "$MANAGER_SCREEN_RIG/calls" ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^CHECK|' | LC_ALL=C grep -c -F 'reached' )" "1:2"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN DEPLOY TARGETS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2
 	exit 1

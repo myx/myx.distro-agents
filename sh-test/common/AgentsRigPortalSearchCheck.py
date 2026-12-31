@@ -48,6 +48,8 @@ check("an owner who acts in one product finds in that product", sourcesOf(search
 check("a client of one product finds its documents alone, and none of the team's own", sourcesOf(search("ada", "tier-contact", "quokka")), documentsOf("web-one"))
 check("a client of the team finds in every product, and in no project without one", sourcesOf(search("hal", "tier-client", "quokka")), documentsOf("web-one", "web-two"))
 check("in the role of one product, in that one", sourcesOf(search("hal", "tier-client", "quokka", "product:zeta")), documentsOf("web-two"))
+check("in the role of the team its owner finds all, a client what is held at that tier, and a client of one product nothing", [sourcesOf(search(accountName, tierName, "quokka", "team")) for accountName, tierName in (("boss", "tier-owner"), ("hal", "tier-client"), ("ada", "tier-contact"))], [ownerSources, documentsOf("web-one", "web-two"), []])
+check("in the role of two products, in both", sourcesOf(search("hal", "tier-client", "quokka", "product:rmm2 product:zeta")), documentsOf("web-one", "web-two"))
 check("a lower tier for a product counts before the team tier", sourcesOf(search("gil", "tier-client", "quokka")), documentsOf("web-two"))
 benFound = search("ben", "tier-contact", "quokka")
 check("a contact with no product finds nothing, and is not told that there is more", (benFound["entries"], benFound["more"]), ([], False))

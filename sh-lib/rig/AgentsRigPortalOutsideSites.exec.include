@@ -5,7 +5,7 @@
 ## It is for whom `outside-read` is for, and asks nothing of the sites.
 local outsideKey outsideSite outsideSites=()
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
-case "$( AgentsToolsRigPortalField role )" in ''|workspace) ;; *) echo "the sites are those of the whole rig, not of one product" >&2 ; return 1 ;; esac
+case "$( AgentsToolsRigPortalField role )" in ''|team|workspace) ;; *) echo "the sites are those of the whole rig, not of one product" >&2 ; return 1 ;; esac
 ## the source tooling reads names that may be unset
 set +u
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2

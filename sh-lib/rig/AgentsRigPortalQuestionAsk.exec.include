@@ -7,11 +7,11 @@ local askRole askAccount
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
 askAccount="$( AgentsToolsRigPortalField person.account )"
 [ -n "$askAccount" ] || return 2
-## a role of a product is in `role`, a role by keyword in `keywordRole`
+## a role of products is in `role`, a role by keyword in `keywordRole`
 askRole="$( AgentsToolsRigPortalField role )"
 [ -n "$askRole" ] || askRole="$( AgentsToolsRigPortalField keywordRole )"
 ## the source tooling reads names that may be unset
 set +u
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 type AgentsToolsRigAskWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskWrite.decl.include" || return 2
-AgentsToolsRigAskWrite "$askAccount" "$( AgentsToolsRigPortalField person.tier )" "$askRole" "$( AgentsToolsRigPortalField arguments.text )"
+AgentsToolsRigAskWrite "$askAccount" "$( AgentsToolsRigPortalField person.tier )" "${askRole// /, }" "$( AgentsToolsRigPortalField arguments.text )"

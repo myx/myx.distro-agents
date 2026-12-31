@@ -100,6 +100,7 @@ check("the program knows the tiers by their row alone: others in all it reads gi
 check("so it does for an admin of the team, whatever tier the service names", [partsOf("kim", tierName)["gauge"] for tierName in ("tier-admin", "tier-owner")], [GAUGE["gauge"]] * 2)
 check("an admin of one product has its part whole, and no part of another", partsOf("ada", "tier-contact"), {"gauge": ["home", "set", "reset"], **NOTES})
 check("a role in one product shows the parts of that product alone", [partsOf("hal", "tier-client", "product:zeta"), partsOf("boss", "tier-owner", "product:rmm2")], [METER, {"gauge": ["home", "set", "reset"]}])
+check("in the role of the team an admin of one product has nothing of that product, and in the role of two products the parts of both are there", [partsOf("ada", "tier-contact", "team"), partsOf("hal", "tier-client", "product:rmm2 product:zeta")], [NOTES, {**GAUGE, **METER}])
 check("a contact with no product opens the part for contacts, and nobody asks for one the rig does not know", [partsOf("ben", "tier-contact"), partsOf("stranger", "tier-owner")[0]], [NOTES, 2])
 
 LAMP_FEATURES = {"lamp-see": ("See the lamp", "Shows it"), "lamp-dim": ('Dim the "lamp"', "Makes it darker"), "lamp-log": ("Log", "Who dimmed it")}
@@ -113,15 +114,16 @@ def lampOf(accountName, roleName=""):
 
 
 check("a call opens by its feature, one with a feature nobody declares by none, and a hidden feature is not named", lampOf("hal"), [("home", ["home"], {"lamp-see": "open"}, [])])
-check("a role by keyword opens what it gives, and a field that needs another feature is cut out", lampOf("lil", "role:lighting"), [("home", ["home", "dim"], {"lamp-see": "open", "lamp-dim": "open"}, ["level"])])
+check("a role by keyword opens what it gives, and a field that needs another feature is cut out", lampOf("ida", "role:bench"), [("home", ["home", "dim"], {"lamp-see": "open", "lamp-dim": "open"}, ["level"])])
+check("what is open from a client up is not there in a role by keyword that does not give it", lampOf("lil", "role:lighting"), [("dim", ["dim"], {"lamp-dim": "open"}, ["level"])])
 check("in another role it does not", lampOf("lil", "role:shopper"), [("", [], {"lamp-dim": "shown"}, [])])
 check("with no role chosen the most open word of the roles counts, and one that hides counts before the default", lampOf("lil"), [("dim", ["dim"], {"lamp-dim": "open"}, ["level"])])
 check("a part with nothing but a feature that is shown stands there, so the person can ask for it", lampOf("sam"), [("", [], {"lamp-dim": "shown"}, [])])
 check("in the role of a product a part of no product is not there", lampOf("boss", "product:rmm2"), [])
 check("a call of a feature that is shown or hidden is refused as one that is not there", [callPart("sam", "tier-client", "lamp", "dim"), callPart("hal", "tier-owner", "lamp", "dim"), callPart("lil", "tier-client", "lamp", "dim", {}, "role:shopper")], [(1, "the part has no such call")] * 3)
 check("a value for a field that was cut out is refused", callPart("lil", "tier-client", "lamp", "dim", {"level": "3", "timer": "9"}), (1, "the call has no such field: timer"))
-lampGiven = callPart("lil", "tier-client", "lamp", "home", {"line": "a \\ \"b\""}, "role:lighting")["given"]
-check("the program gets the person with keywords, features and what is said of them, the role and the values", lampGiven, {"person": {"account": "lil", "name": "Lil", "tier": "tier-client", "keywords": ["role:lighting", "feature:lamp-dim", "x:lamp:7"], "meta": ["Desk 4"], "features": {"lamp-see": "open", "lamp-dim": "open", "lamp-log": "hidden"}}, "role": "role:lighting", "arguments": {"part": "lamp", "call": "home", "values": {"line": "a \\ \"b\""}}})
+lampGiven = callPart("ida", "tier-client", "lamp", "home", {"line": "a \\ \"b\""}, "role:bench")["given"]
+check("the program gets the person with keywords, features and what is said of them, the role and the values", lampGiven, {"person": {"account": "ida", "name": "Ida", "tier": "tier-client", "keywords": ["role:bench", "role:lighting", "feature:lamp-see", "feature:lamp-dim", "x:lamp:7"], "meta": ["Desk 4"], "features": {"lamp-see": "open", "lamp-dim": "open", "lamp-log": "hidden"}}, "role": "role:bench", "arguments": {"part": "lamp", "call": "home", "values": {"line": "a \\ \"b\""}}})
 PRICE_TABLE = {"kind": "table", "columns": ["Lamp", "Unit price"], "rows": [["desk", 5], {"cells": ["hall", 7], "menu": []}]}
 NAMED_TABLE = {"kind": "table", "columns": [{"name": "lamp"}, {"name": "price", "kind": "number"}], "rows": [{"cells": {"lamp": "desk", "price": 5}}, {"lamp": "hall", "price": 7}]}
 LAMP_RECORD = {"kind": "message", "text": "Sold", "detail": {"kind": "record", "fields": [["Unit price", 5], ["Place", "hall"], {"name": "price"}, {"name": "parts", "kind": "rows", "fields": [{"name": "part"}, {"name": "price"}]}], "values": {"price": 5, "parts": [{"part": "bulb", "price": 1}, ["wire", 2]]}}}
@@ -131,7 +133,7 @@ def lampBlocks(accountName, roleName=""):
     return callPart(accountName, "tier-client", "lamp", "home", {"line": "please-give", "blocks": [PRICE_TABLE, NAMED_TABLE, LAMP_RECORD]}, roleName)["blocks"]
 
 
-check("who has the feature gets every column of an answer", lampBlocks("lil", "role:lighting"), [PRICE_TABLE, NAMED_TABLE, LAMP_RECORD])
+check("who has the feature gets every column of an answer", lampBlocks("ida", "role:bench"), [PRICE_TABLE, NAMED_TABLE, LAMP_RECORD])
 check("anyone else gets a table without the columns that need it, whether its rows are lists or name them", lampBlocks("hal")[:2], [
     {"kind": "table", "columns": ["Lamp"], "rows": [["desk"], {"cells": ["hall"], "menu": []}]},
     {"kind": "table", "columns": [{"name": "lamp"}], "rows": [{"cells": {"lamp": "desk"}}, {"lamp": "hall"}]}])
@@ -147,7 +149,7 @@ CALL_BLOCKS = [
     {"kind": "message", "text": "Sold", "detail": {"kind": "form", "call": "dim"}},
     {"kind": "form", "call": "dim"},
     {"kind": "menu", "items": [DIM_ITEM, {"name": "Other", "call": "not-declared"}]}]
-callAnswers = [callPart(accountName, "tier-client", "lamp", "home", {"line": "please-give", "blocks": CALL_BLOCKS, "entries": [{"id": "one", "name": "One", **DIM_ITEM, "values": {"level": 1}}]}, roleName) for accountName, roleName in (("lil", "role:lighting"), ("hal", ""))]
+callAnswers = [callPart(accountName, "tier-client", "lamp", "home", {"line": "please-give", "blocks": CALL_BLOCKS, "entries": [{"id": "one", "name": "One", **DIM_ITEM, "values": {"level": 1}}]}, roleName) for accountName, roleName in (("ida", "role:bench"), ("hal", ""))]
 check("who may make a call gets every button, page and form that leads to it, without a page of a call that is closed", callAnswers[0]["blocks"], [*CALL_BLOCKS[:2], {"kind": "tabs", "pages": CALL_BLOCKS[2]["pages"][:2]}, *CALL_BLOCKS[3:]])
 check("anyone else gets none of them, and what is data stays", callAnswers[1]["blocks"], [
     {"kind": "record", "fields": [], "values": {}, "commands": [HOME_ITEM]},

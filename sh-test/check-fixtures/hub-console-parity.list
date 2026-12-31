@@ -22,6 +22,7 @@ act	--manager-contact-keyword	hub	person-keyword
 act	--manager-contact-save	hub	person-save
 act	--manager-contact-suspend	hub	person-suspend
 act	--manager-contact-tier	hub	person-save
+act	--manager-deploy-host-check	hub	deploy-host-check
 act	--manager-deploy-start	hub	deploy-start
 act	--manager-feature-ask	missing
 act	--manager-feature-preset	missing

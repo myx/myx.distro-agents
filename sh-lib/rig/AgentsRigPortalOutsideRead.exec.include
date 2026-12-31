@@ -21,7 +21,7 @@ case "$outsideSource" in
 	;;
 	*) echo "no such source" >&2 ; return 1 ;;
 esac
-case "$( AgentsToolsRigPortalField role )" in ''|workspace) ;; *) echo "$outsideSource is read for the whole rig, not for one product" >&2 ; return 1 ;; esac
+case "$( AgentsToolsRigPortalField role )" in ''|team|workspace) ;; *) echo "$outsideSource is read for the whole rig, not for one product" >&2 ; return 1 ;; esac
 ## the source tooling reads names that may be unset
 set +u
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2

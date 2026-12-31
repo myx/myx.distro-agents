@@ -12,7 +12,7 @@ outsideText="$( AgentsToolsRigPortalField arguments.query )"
 case "$outsideText" in *$'\n'*) echo "the search is one line" >&2 ; return 1 ;; esac
 if [ "${#outsideText}" -lt 3 ] || [ "${#outsideText}" -gt 200 ] ; then echo "the search takes 3 to 200 characters" >&2 ; return 1 ; fi
 case "$( AgentsToolsRigPortalField role )" in
-	''|workspace)
+	''|team|workspace)
 		outsideAsked="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalQuestion.awk" <<< "$outsideText" )" || return 2
 		outsideQuery="$( LC_ALL=C awk -v sourceName="$outsideSource" -v joinWord="${outsideAsked:+OR}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalOutsideAsk.awk" <<< "${outsideAsked:-$outsideText}" )" || return 2
 		[ -n "$outsideQuery" ] || { echo "the search has no word in it" >&2 ; return 1 ; }

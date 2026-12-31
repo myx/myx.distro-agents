@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalTalk.exec.include -- the command `talk-search` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"query"} answers the frame `talk-found` (AgentsRigPortalTalkFound.awk).
-## It searches what was said in the sessions the portal lists. In the role of one product those of that product, in the role of the workspace all, and in any other role none. What is said in a session is internal to the team, so the command is for tier-owner: of the team, or of the one product whose role is named.
+## It searches what was said in the sessions the portal lists. In the role of products those of these products, in that of the team or of the workspace all, and in any other role none. What is said in a session is internal to the team, so the command is for tier-owner: of the team, or of the products whose role is named.
 local talkText talkRole talkRows="" talkFound=""
 ## the reads of the rig take names that may be unset
 set +u
@@ -14,7 +14,7 @@ talkRole="$( AgentsToolsRigPortalField role )"
 case "$talkRole:$( AgentsToolsRigPortalField person.tier )" in product:*|*:tier-owner) ;; *) echo "choose the role of one project to search what was said there" >&2 ; return 1 ;; esac
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 case "$talkRole" in
-	''|workspace|product:*)
+	''|team|workspace|product:*)
 		type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
 		talkRows="$( AgentsToolsManagerSessionRows --manager-session-list active )" || return 2
 	;;
@@ -22,7 +22,7 @@ esac
 case "$talkRole" in
 	product:*)
 		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
-		talkRows="$( AgentsToolsContactsProductSessions --product-sessions --product "${talkRole#product:}" )"$'\n'"$talkRows" || return 2
+		talkRows="$( AgentsToolsContactsProductSessions --product-sessions )"$'\n'"$talkRows" || return 2
 	;;
 esac
 type AgentsToolsSessionChatFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatFind.decl.include"

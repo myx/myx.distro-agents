@@ -42,9 +42,10 @@ check("a lower tier gets none, and neither does one that is no tier", [readPanel
 sessionPanel = adminPanels.get("sessions", {})
 sessionFigures = dict((figureData["name"], figureData) for figureData in sessionPanel.get("figures", []))
 check("a panel has its label in words", sessionPanel.get("label"), "Sessions And Agents")
-check("a figure has its label, its value, its unit and its level, and no share where it is no part of a whole", sessionFigures.get("sessions-unclosed"), {"name": "sessions-unclosed", "label": "Sessions Unclosed", "value": "0", "unit": "count", "level": "ok", "share": None})
+check("a figure has its label, its value, its unit and its level, and no share where it is no part of a whole", sessionFigures.get("sessions-unclosed"), {"name": "sessions-unclosed", "label": "Sessions Unclosed", "value": "0", "unit": "count", "level": "ok", "share": None, "limit": None, "warnFrom": None, "badFrom": None})
 diskFigures = [figureData for figureData in adminPanels.get("disk", {}).get("figures", []) if figureData["name"] == "workspace-used"]
 check("a part of a whole has its share as a number", [(figureData["unit"], type(figureData["share"]).__name__, 0 <= figureData["share"] <= 100) for figureData in diskFigures], [("bytes", "int", True)])
+check("what has a limit comes with it and with where its two levels begin, as numbers in the unit of its value", [0 < figureData.get("warnFrom", 0) < figureData.get("badFrom", 0) < figureData.get("limit", 0) >= int(figureData["value"]) for figureData in diskFigures], [True])
 check("a panel with nothing to count yet comes with its words", (adminPanels.get("pending", {}).get("figures"), adminPanels.get("pending", {}).get("words", "")[:41]), ([], "Nobody has asked anything here yet. A que"))
 check("a figure that is a text keeps its path whole", [figureData["value"] for figureData in ownerPanels.get("team-data", {}).get("figures", []) if figureData["name"] == "root"], [os.path.join(rigFolder, "ws-here/.local/agents/team-data-root")])
 

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalRuns.exec.include -- the command `runs-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `runs`, the last runs by how they ended (AgentsRigPortalRunsRows.awk, AgentsRigPortalRunsFrame.awk).
-## tier-owner and tier-admin of the team see all. Anyone else, and either of them in the role of one product, sees the runs of sessions with a product held.
+## tier-owner and tier-admin of the team see all. Anyone else, and either of them in the role of products, sees the runs of sessions with a product held.
 local runsRole runsAll="" runsHeld="" runsState runsAccount runsMap runsRows runsPart runsStatus=0
 ## the source tooling reads names that may be unset, and the product map would lose its projects without a word
 set +u
@@ -17,7 +17,7 @@ runsRole="$( AgentsToolsRigPortalField role )"
 type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include" || return 2
 runsRows="$( AgentsToolsManagerSessionRows --manager-session-list )" || return 2
 case "$( AgentsToolsRigPortalField person.tier ):$runsRole" in
-	tier-owner:|tier-admin:) runsAll=yes ;;
+	tier-owner:|tier-admin:|tier-owner:team|tier-admin:team) runsAll=yes ;;
 	*)
 		runsAccount="$( AgentsToolsRigPortalField person.account )"
 		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" || return 2

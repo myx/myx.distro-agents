@@ -21,9 +21,9 @@ askRole="$( AgentsToolsRigPortalField role )"
 askAccount="$( AgentsToolsRigPortalField person.account )"
 [ -n "$askAccount" ] || return 2
 case "$askTier:$askRole" in
-	tier-owner:|tier-admin:) askBy="$askTier of the team" ;;
-	*:) askBy="an admin of a product of this item" ;;
-	*) askBy="an admin of $askRole" ;;
+	tier-owner:|tier-admin:|tier-owner:team|tier-admin:team) askBy="$askTier of the team" ;;
+	*:|*:team) askBy="an admin of a product of this item" ;;
+	*) askBy="an admin of ${askRole// /, }" ;;
 esac
 if [ "$askKind" = give ] ; then
 	## with no role chosen the service lets an admin of any one product through

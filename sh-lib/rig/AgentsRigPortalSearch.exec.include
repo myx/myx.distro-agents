@@ -3,7 +3,7 @@
 
 ## AgentsRigPortalSearch.exec.include -- the command `knowledge-search` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"query"} answers the frame `knowledge-found`, {query, words, entries, more}, each entry {source, store, section, snippet}.
 ## A question in plain words is looked up by its own words, and `words` lists them: its entries are the sections that hold most of them, the best first. Any other text finds what holds every word of it.
-## tier-owner and tier-admin find in every document, the board and the vault. Anyone else, and either of them in the role of one product, finds in the projects of the products held. Below tier-admin only README.md and docs/ are found: MAGIC.md is the team’s own.
+## tier-owner and tier-admin find in every document, the board and the vault. Anyone else, and either of them in the role of products, finds in the projects of the products held. Below tier-admin only README.md and docs/ are found: MAGIC.md is the team’s own.
 local searchTier searchAccount searchRole searchText searchHeld="" searchWord searchWords=() searchAsked="" searchArgs=( --add-source-docs ) searchFound=""
 ## the source tooling reads names that may be unset: under `set -u` the lookup ends, and the product map loses its projects without a word
 set +u
@@ -14,7 +14,7 @@ if [ "${#searchText}" -lt 3 ] || [ "${#searchText}" -gt 200 ] ; then echo "the s
 searchTier="$( AgentsToolsRigPortalField person.tier )" searchAccount="$( AgentsToolsRigPortalField person.account )" searchRole="$( AgentsToolsRigPortalField role )"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 case "$searchTier:$searchRole" in
-tier-owner:|tier-admin:) searchArgs+=( --add-board-items --add-vault-items ) ;;
+tier-owner:|tier-admin:|tier-owner:team|tier-admin:team) searchArgs+=( --add-board-items --add-vault-items ) ;;
 *)
 	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
 	searchHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2

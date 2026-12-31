@@ -116,6 +116,8 @@ check("and the rest of them on the next page", pageOf(readClosed(*ADA, page=1)),
 for personWords in (BOSS, ("ivy", "tier-admin")):
     check("in the role of a product %s sees that product alone" % personWords[0], pageOf(readClosed(*personWords, "product:zeta")), (numbered(range(39, 0, -2)), True, 0))
 check("an admin of the team sees all", pageOf(readClosed("ivy", "tier-admin")), (numbered(range(40, 0, -1)), True, 0))
+check("in the role of the team its owner and its admin see all, and a person of one product none of it", [pageOf(readClosed(*personWords, "team")) for personWords in (BOSS, ("ivy", "tier-admin"), ADA)], [(numbered(range(40, 0, -1)), True, 0)] * 2 + [([], True, 0)])
+check("in the role of two products both are seen", pageOf(readClosed("ivy", "tier-admin", "product:rmm2 product:zeta")), (numbered(range(40, 0, -1)), True, 0))
 check("a person whose product closed nothing is told nothing, and may page on", pageOf(readClosed("pam", "tier-contact")), ([], True, 0))
 wordsTold = json.dumps([readClosed(*ADA), readClosed(*ADA, page=1)])
 check("a client is told no session of another product", [sessionId for sessionId in numbered(range(1, 40, 2)) if sessionId in wordsTold], [])
@@ -140,6 +142,8 @@ check("the owner is shown its checklist and its transcript, an admin the checkli
 check("a session of another product is none to a person of one", openSession(ADA, "s-39"), NO_SESSION)
 check("in the role of a product nobody opens one of another", [cardsOf(openSession(("ivy", "tier-admin"), sessionId, "product:zeta")) for sessionId in ("s-39", "s-40")], [["steps"], NO_SESSION])
 check("a lower tier held for its product counts", [cardsOf(openSession(("lou", "tier-owner"), sessionId)) for sessionId in ("s-39", "s-40")], [["steps", "said"], []])
+check("in the role of the team it counts too, and a product held at another tier opens nothing", [openedWords if openedWords == NO_SESSION else cardsOf(openedWords) for openedWords in (openSession(("lou", "tier-owner"), "s-39", "team"), openSession(("lou", "tier-owner"), "s-40", "team"), openSession(ADA, "s-40", "team"))], [["steps", "said"], [], NO_SESSION])
+check("in the role of two products the sessions of both open", [cardsOf(openSession(("ivy", "tier-admin"), sessionId, "product:rmm2 product:zeta")) for sessionId in ("s-39", "s-40")], [["steps"]] * 2)
 check("a name that is no session", [openSession(BOSS, sessionId) for sessionId in ("", "../ws", "s 1", "-")], [NO_SESSION] * 4)
 check("one the rig keeps nothing of is told to who sees all, and is none to others", [openSession(personWords, "s-none") for personWords in (BOSS, ADA)], [(1, "nothing is kept of this session any more"), NO_SESSION])
 

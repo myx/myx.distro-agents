@@ -196,6 +196,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-project-read <project>
+📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-host-check <host>
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-start <project> files|steps|full <plan>
 📘 syntax: DistroAgentsTools.fn.sh --manager-build-start ingest|index|distro
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-list
@@ -3751,7 +3752,7 @@
 			naming the row. An absent value reads `-`, and a value's own
 			whitespace reads `_`, as in a registry.
 			`block <block> <label> <figures>`
-			`figure <block> <figure> <label> <value> <unit> <level> <share>`
+			`figure <block> <figure> <label> <value> <unit> <level> <share> [<limit> <warn-from> <bad-from>]`
 			`group <group> <label> <panels>`
 			`lead <block> <place> <words>`
 			A block row is followed by its figures, which it counts, and
@@ -3769,7 +3770,10 @@
 			number from 0 to 100 where the figure is a part of a whole,
 			for a bar, and `-` where it is none. That of a load is what
 			it asks of the processors, and passes 100 where they are too
-			few. The blocks have one
+			few. A load, the memory in use and what is used of a volume
+			end with three fields more, in the unit of <value>: <limit>,
+			and where the levels `warn` and `bad` begin. The limit of a
+			volume is what is used and free together. The blocks have one
 			declaration, the list file: a reader takes a block or a figure
 			it does not know as one more box or one more line. The
 			Dashboard itself ends with a `group` row for each submenu that
@@ -4369,6 +4373,13 @@
 			source file that differs from what was ingested.
 			No host is asked. Exit 1, nothing printed, for a name that is
 			no project and for a wrong count of words.
+		--manager-deploy-host-check <host>
+			One of the console's own operations (see Notes). Checks by ssh
+			that the named deploy host answers. Prints one TAB-separated
+			row on stdout, `host-check <host> reached|unknown <epoch seconds>`.
+			A host that does not answer is unknown, never well. Exit 1,
+			nothing printed, for a name that is no deploy host and for a
+			wrong count of words.
 		--manager-deploy-start <project> files|steps|full <plan>
 			One of the console's own operations (see Notes). Deploys one
 			project to every host it names: its files, its install steps,

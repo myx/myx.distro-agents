@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## AgentsRigPortalDeployCheck -- the deploy projects of the workspace in the Hub: the projects that name a host are listed, one is read with what a deploy of it stands on, its settings by name alone, one is deployed after its plan, and the source is taken in.
-## The cases are in AgentsRigPortalDeployCheck.py, beside this file. This part makes the workspace: a project with two hosts, one it requires, and one with nothing to deploy. A stand-in for ssh keeps its words, and no host is contacted.
+## AgentsRigPortalDeployCheck -- the deploy projects of the workspace in the Hub: the projects that name a host are listed, one is read with what a deploy of it stands on, its settings by name alone, one is deployed after its plan, a host is asked whether it answers, and the source is taken in.
+## The cases are in AgentsRigPortalDeployCheck.py, beside this file. This part makes the workspace: a project with two hosts, one it requires, and one with nothing to deploy. A stand-in for ssh keeps its words and lets one host fail a check, and no host is contacted.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -32,7 +32,7 @@ rigDistroProject "$rigWs" rigrepo cc-plain ''
 : > "$rigWs/output/deploy/rigrepo/bb-app/deploy-script.full.txt"
 mkdir -p "$rigWs/source/rigrepo/aa-base/host/install" "$rigWs/source/rigrepo/bb-app/host/install" || exit 1
 for rigStep in aa-base/host/install/base.1.txt bb-app/host/install/app.1.txt bb-app/host/install/app.9.txt ; do echo 'echo step' > "$rigWs/source/rigrepo/$rigStep" ; done
-printf '%s\n' '#!/bin/sh' "printf '%s\\n' \"\$*\" >> '$rigTmp/ssh.calls'" 'cat > /dev/null' > "$rigTmp/stub/ssh"
+printf '%s\n' '#!/bin/sh' "printf '%s\\n' \"\$*\" >> '$rigTmp/ssh.calls'" 'case "$*" in *two.example*" true") exit 255 ;; esac' 'cat > /dev/null' > "$rigTmp/stub/ssh"
 chmod +x "$rigTmp/stub/ssh"
 : > "$rigTmp/ssh.calls"
 rigPath="$( rigDistroPath )" || rigRefuse "no myx.common on PATH, which the source scan needs"

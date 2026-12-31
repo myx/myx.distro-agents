@@ -61,8 +61,11 @@ check "the answer is the output, after exactly one request" "$( grep -c 'RIG-LOC
 check "the request names the larger model by default" "$( grep -c '^{"model":"qwen3.5-9b-q8_0"' "$rigScn/req.1" )" 1
 check "and goes to the local server's own address" "$( grep -c -F '127.0.0.1:8181/v1' "$rigTmp/curl.argv" )" 1
 echo "-- a start whose preset asks for a model the server lacks --"
-rigRc="$( cd "$rigTmp/work" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" \
-	HARNESS_ENDPOINT_URL=http://rig-missing-model.invalid/v1 HARNESS_MODEL_MAIN=qwen3.8-27b-q8_0 \
+rigPresetRoot="$rigTmp/preset-ws"
+mkdir -p "$rigPresetRoot/.local/.agents"
+printf 'PRESET_CLI_SERVICE=standard-v1\nPRESET_MODEL_OR_MACRO=qwen3.8-27b-q8_0\n' > "$rigPresetRoot/.local/.agents/preset-mdv-gpu001-qwen.agent.env"
+rigRc="$( cd "$rigTmp/work" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	HARNESS_ENDPOINT_URL=http://rig-missing-model.invalid/v1 HARNESS_MODEL_MAIN=qwen3.8-27b-q8_0 MMDAPP="$rigPresetRoot" \
 	bash "$leg" --access-root "$rigTmp/work" "rig prompt" > "$rigTmp/missing.out" 2> "$rigTmp/missing.err" ; echo $? )"
 check "the start refuses and names the preset that carries the asked model" \
 	"$rigRc:$( grep -q -F 'presets that carry it: mdv-gpu001-qwen' "$rigTmp/missing.err" && echo yes || echo no )" "1:yes"

@@ -1,6 +1,6 @@
 ## AgentsRigPortalPerson.awk -- five lines, the account, name, email, credential and keywords (`a, b`) of a person, then the rows of `--access-read` for them, as the one JSON object a sign-in program of the rig portal answers.
 ## `tier` is the one held for the team, `tiers` has every other scope with its tier, and `roles` each role by keyword, as `role:<id>`, with its title. No other row counts but `hides`:
-## `hidden` has the features of everyone that are not open: under an empty name those of the whole rig, under `product` those of the role of any product, and under `role:<id>` those of that role. A name with none is left out.
+## `hidden` has the features of everyone that are not open: under an empty name those of the roles by tier, and under `role:<id>` those of that role. A name with none is left out.
 ## Use as `LC_ALL=C awk -f AgentsRigJsonEmit.awk -f AgentsRigPortalPerson.awk`.
 BEGIN { FS = "\t" ; split( "account name email credential", personFields, " " ) ; personTier = "tier-moot" ; }
 NR <= 4 { printf "%s\"%s\":\"", ( NR == 1 ? "{" : "," ), personFields[NR] ; emitText( $0 ) ; printf "\"" ; next ; }

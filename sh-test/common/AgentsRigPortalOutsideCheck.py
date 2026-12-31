@@ -149,6 +149,8 @@ check("an answer that is no document", readDocument("jira", "RMM-7", ["odd"])[:2
 ownSite = "https://" + siteKeys["JIRA_SITE"]
 check("the sites of the rig are named, and nothing is asked of them", askSite("outside-sites", {}, None, 200, True, ""), (0, {"command": "outside-sites", "arguments": {"jira": ownSite, "confluence": ownSite}}, []))
 check("a rig with no account names none", askSite("outside-sites", {}, None, 200, False, ""), (0, {"command": "outside-sites", "arguments": {"jira": "", "confluence": ""}}, []))
+check("in the role of the team all four answer as with no role chosen", (search("jira", "lamp", issueAnswer, roleName="team"), readDocument("jira", "RMM-7", openIssue, roleName="team"), readPicture("confluence", "42", "lamp%201.png", pngBytes, foundFile, roleName="team"), askSite("outside-sites", {}, None, 200, True, "team")),
+      (search("jira", "lamp", issueAnswer), readDocument("jira", "RMM-7", openIssue), readPicture("confluence", "42", "lamp%201.png", pngBytes, foundFile), askSite("outside-sites", {}, None, 200, True, "")))
 check("in the role of one product they are not named", askSite("outside-sites", {}, None, 200, True, "product:rmm2"), (1, "the sites are those of the whole rig, not of one product", []))
 
 print("AgentsRigPortalOutsideCheck: %d passed, %d failed" % (caseCounts["PASS"], caseCounts["FAIL"]))

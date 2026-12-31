@@ -1017,6 +1017,7 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 - `AgentsRigPortalModel.sh` gives what the rig holds now, and `AgentsRigPortalTool.sh` carries out one command. Both are programs run once for a call.
 - `rig-portal-lists.list`, `rig-portal-commands.list` and `rig-portal-features.list` declare the lists, the commands and the features. The header of each explains its fields. A command with no row is refused, and one of the kind `later` is not built.
 - `rig-portal-panels.list` gives each panel of the console Dashboard its lowest tier for the command `dashboard-read`. A panel with no row is never sent. The figures come from `--manager-dashboard-read` and the list `dashboard-panels.list` of this package. Planned: the joined list of all installed packages.
+- A figure with a limit carries `limit`, `warnFrom` and `badFrom` in the unit of its value. They are the last three fields of a row `figure`, all of them or none.
 - A row `chart <name> <lowest tier>` of the same list opens a chart, which is a panel of the Hub alone. `AgentsRigPortalDashboard.exec.include` reads it by its name from the owner of its figures. The tokens by day and member come from `AgentsToolsDispatcherStatsTokenTrend`. It counts all four kinds of tokens, as the list of sessions does. The service names the nine greatest and sends the others as one sum a day, because the page never gets more than it draws.
 
 **How a command is added**
@@ -1030,7 +1031,11 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 **Who sees what**
 
 - Three things decide in this order: the tier of the person for the role they act in, the feature, and the products the person stands in. The filter runs in the service, before anything is sent.
-- In the role of a product no list or command from tier-admin up is there, unless it concerns that product.
+- A window acts in one role and gets nothing of the others. `userData` of `AgentsRigPortalApi.py` makes the list of roles, and `shownGroups` says which groups the chosen one shows.
+- The ID of a role is `<tier or role-<id>>:<scope>`, with the scope `*` or `product-<id>`. The part before the colon is what is held, and the scope is what it is held for.
+- A tool gets `role` as `team`, or as the products of the role with a space between. A role by keyword comes in `keywordRole`, and `role` is empty then. A reader that tests `role` for an empty word alone takes the role of the team for one of a product.
+- A role by keyword counts at the tier of a contact at most, also for a list or a command that concerns the rig.
+- In the role of products no list or command from tier-admin up is there, unless it concerns those products.
 - A keyword gives or hides a feature, for a person or for a role. The answer of `person-access` names each way an entry came.
 - An act on an admin waits until more than half of the admins and owners agree, or one owner does. The tool decides that, not the page.
 - A window in which an admin looks as another person sends no command of the kind `own`.
@@ -1054,7 +1059,7 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 - Talk: `talk-search` is for `tier-owner` alone. It looks in the sessions the rig lists, not in closed ones, and gives the newest 30 finds.
 - A question in plain words is looked up by its words without the common ones. A section answers when it holds at least half of them. No text is composed.
 - `question-words` asks the local model for at most eight words to search by. The model gets the question alone and writes no answer.
-- Jira and Confluence are read by the account of the rig, which sees more than a person may. So only `tier-owner` and `tier-admin` of the team search them, and never in the role of one product.
+- Jira and Confluence are read by the account of the rig, which sees more than a person may. So only `tier-owner` and `tier-admin` of the team search them, and never in the role of products.
 - The board: who sees the whole of it is told what an item waits for and who accepts it. Anyone else gets the items of their products without that. Who may not open an item is not told whether it exists.
 - Runs: a run shows its measured state, never the status word of its record, which is the same for a clean end and for a death. With no state named, the failed ones of the last 7 days come.
 - Closed sessions come 40 lines of the index a page. A person of one product may get an empty page that still says there is more.

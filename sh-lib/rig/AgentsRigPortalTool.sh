@@ -15,6 +15,7 @@
 ##   deploy-list        the projects of the workspace that name a host to deploy to (AgentsRigPortalDeployList.exec.include)
 ##   deploy-read        what a deploy of one such project stands on, its settings by name alone (AgentsRigPortalDeployRead.exec.include)
 ##   deploy-start       one deploy of such a project after the plan that was read, as a task under the name of the person (AgentsRigPortalDeployStart.exec.include)
+##   deploy-host-check  whether one host that such a project names answers by ssh, asked now (AgentsRigPortalDeployHostCheck.exec.include)
 ##   build-start        the ingest, the index or the whole build, as a task under the name of the person (AgentsRigPortalBuildStart.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
 ##   dispatch-open      the text of one board item, from tier-admin of the team or of its product (AgentsRigPortalDispatchOpen.exec.include)
@@ -118,6 +119,7 @@ case "${1:-}" in
 	deploy-list) ToolInclude --deploy-list AgentsRigPortalDeployList.exec.include ;;
 	deploy-read) ToolInclude --deploy-read AgentsRigPortalDeployRead.exec.include ;;
 	deploy-start) ToolWrite AgentsRigPortalDeployStart.exec.include "$1" name way ;;
+	deploy-host-check) ToolWrite AgentsRigPortalDeployHostCheck.exec.include "$1" name ;;
 	build-start) ToolWrite AgentsRigPortalBuildStart.exec.include "$1" - way ;;
 	question-words) ToolInclude --question-words AgentsRigPortalQuestionWords.exec.include ;;
 	outside-search) ToolInclude --outside-search AgentsRigPortalOutside.exec.include ;;

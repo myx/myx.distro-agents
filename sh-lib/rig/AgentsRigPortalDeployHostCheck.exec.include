@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalDeployHostCheck.exec.include -- the command `deploy-host-check` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name"} asks one deploy host by ssh whether it answers. Answers the frame `deploy-host` {"state", "at"}, where `state` is `reached` or `unknown`.
+local checkHost checkRows checkState="" checkMoment=""
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+checkHost="$( AgentsToolsRigPortalField arguments.name )"
+## the tooling reads names that may be unset
+set +u
+checkRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-host-check "$checkHost" )" || {
+	## the check ends with 1 for a name it does not know and for targets it cannot read: only the first is a refusal
+	checkRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-target-list )" || return 2
+	case "$checkRows" in *$'\t'"$checkHost"$'\t'*) return 2 ;; esac
+	echo "no such host" >&2
+	return 1
+}
+IFS=$'\t' read -r _ _ checkState checkMoment <<< "$checkRows"
+printf '{"command":"deploy-host","arguments":{"state":"%s","at":%d}}\n' "$checkState" "$checkMoment"

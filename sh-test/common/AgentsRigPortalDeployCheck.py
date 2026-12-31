@@ -95,6 +95,13 @@ with open(sys.argv[2], encoding="utf-8") as callFile:
     callText = callFile.read()
 check("each host was called once", [callText.count(hostName) for hostName in ("one.example", "two.example")], [1, 1])
 
+checkFrames = [runTool("deploy-host-check", {"name": hostName}) for hostName in hostNames]
+check("a host that answers is reached, and one that does not is unknown, each with the moment", [(checkFrame["command"], checkFrame["arguments"]["state"], 0 <= time.time() - checkFrame["arguments"]["at"] < 600) if isinstance(checkFrame, dict) else checkFrame for checkFrame in checkFrames], [("deploy-host", "reached", True), ("deploy-host", "unknown", True)])
+with open(sys.argv[2], encoding="utf-8") as callFile:
+    checkCalls = callFile.read()[len(callText):]
+check("each is asked once, and runs nothing there", [(hostName in callLine, callLine.endswith(" true")) for hostName, callLine in zip(("one.example", "two.example"), checkCalls.splitlines())], [(True, True)] * 2)
+check("a host that no project names is refused, and is not asked", ([runTool("deploy-host-check", {"name": hostName}) for hostName in ("one.example", "other.example:22", "")], open(sys.argv[2], encoding="utf-8").read()[len(callText):] == checkCalls), ([(1, "no such host")] * 3, True))
+
 buildFrame = runTool("build-start", {"way": "ingest"})
 buildTask = buildFrame["arguments"].get("task", "") if isinstance(buildFrame, dict) else ""
 check("the start of an ingest is the frame build-task, and names its task alone", (isinstance(buildFrame, dict) and buildFrame["command"], list(buildFrame["arguments"]) if isinstance(buildFrame, dict) else buildFrame, buildTask.startswith("action-")), ("build-task", ["task"], True))
@@ -106,7 +113,7 @@ subprocess.run([sys.executable, "-B", os.path.join(rigPackage, "../myx.distro-so
 check("nor does one start while a deploy is under way", (runTool("build-start", {"way": "ingest"}), len(runRunner("--task-list")) - taskCount), ((1, "a deploy is under way, and it sends what is built: ask again when the line deploy is empty"), 1))
 
 commandRows = dict((rowText.split("\t")[0], rowText.rstrip("\n").split("\t")[1:]) for rowText in open(os.path.join(rigPackage, "sh-lib/rig/rig-portal-commands.list"), encoding="utf-8") if rowText.startswith(("deploy-", "build-")))
-check("all are for who administers the rig, and have a feature of their own, and only an own window starts one", commandRows, dict((commandName, ["tool", "tier-admin", "rig", windowKind, "hub-deploy"]) for commandName, windowKind in (("deploy-list", "look"), ("deploy-read", "look"), ("deploy-start", "own"), ("build-start", "own"))))
+check("all are for who administers the rig, and have a feature of their own, and only an own window starts one", commandRows, dict((commandName, ["tool", "tier-admin", "rig", windowKind, "hub-deploy"]) for commandName, windowKind in (("deploy-list", "look"), ("deploy-read", "look"), ("deploy-start", "own"), ("deploy-host-check", "own"), ("build-start", "own"))))
 check("the feature is declared", [rowText.split("\t")[2:4] for rowText in open(os.path.join(rigPackage, "sh-lib/rig/rig-portal-features.list"), encoding="utf-8") if rowText.startswith("feature\thub-deploy\t")], [["everyone", "tier-admin"]])
 
 if failCount:

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalDispatch.exec.include -- the command `dispatch-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"state", "after"} answers the frame `dispatch-items` (AgentsRigPortalDispatchFrame.awk), the newest items first.
-## An empty state is every open one. `after` is the last item of the page before, empty for the first page. tier-owner and tier-admin of the team see the whole board. Anyone else, and either of them in the role of one product, sees the items of the products held.
+## An empty state is every open one. `after` is the last item of the page before, empty for the first page. tier-owner and tier-admin of the team see the whole board. Anyone else, and either of them in the role of products, sees the items of the products held.
 ## It is asked when the screen opens, never polled: it reads the whole board.
 local dispatchState dispatchTier dispatchRole dispatchAll="" dispatchHeld="" dispatchMap dispatchRows dispatchKind dispatchStamp dispatchItemState dispatchName dispatchRest dispatchPath dispatchPaths=() dispatchLimit=50
 ## the source tooling reads names that may be unset, and the product map would lose its projects without a word
@@ -15,7 +15,7 @@ dispatchTier="$( AgentsToolsRigPortalField person.tier )" dispatchRole="$( Agent
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
 case "$dispatchTier:$dispatchRole" in
-	tier-owner:|tier-admin:)
+	tier-owner:|tier-admin:|tier-owner:team|tier-admin:team)
 		dispatchAll=yes
 		dispatchRows="$( AgentsToolsContactsProductItems --product-items )" || return 2
 	;;

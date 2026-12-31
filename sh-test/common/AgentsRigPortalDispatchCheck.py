@@ -89,6 +89,9 @@ halBoard = readBoard("hal", "tier-client")
 check("a client of the team sees every product, and not the own work of the team", namesOf(halBoard), [BOTH, ZETA, FLEET])
 check("and never what the team wrote of the wait", [wordText for wordText in ("secret-word", "secret-body", "magic-tester", INNER) if wordText in json.dumps(halBoard)], [])
 check("a lower tier for a product counts before the team tier", namesOf(readBoard("gil", "tier-client")), [BOTH, ZETA])
+check("in the role of the team its owner and its admin see all, and anyone else what is held at the tier of the team", [namesOf(readBoard(accountName, tierName, roleName="team")) for accountName, tierName in (("boss", "tier-owner"), ("ivy", "tier-admin"), ("hal", "tier-client"), ("gil", "tier-client"), ("ada", "tier-contact"))],
+      [[BOTH, INNER, ZETA, FLEET]] * 2 + [[BOTH, ZETA, FLEET], [BOTH, ZETA], []])
+check("in the role of two products both are seen, and nothing of no product", namesOf(readBoard("ivy", "tier-admin", roleName="product:rmm2 product:zeta")), [BOTH, ZETA, FLEET])
 check("a contact with no product sees nothing, no number either", [readBoard(accountName, tierName)[fieldName] for accountName, tierName in (("ben", "tier-contact"), ("stranger", "tier-moot")) for fieldName in ("items", "counts")], [[], {}, [], {}])
 check("a state that is no open one is refused", [readBoard("boss", "tier-owner", stateName) for stateName in ("processed", "../vault")], [(1, "no such state of the board")] * 2)
 
@@ -100,6 +103,8 @@ check("the owner and an admin of the team open the text of an item, with no head
 check("nobody else opens it, nor an admin in the role of another product", [openItem(accountName, tierName, FLEET, roleName) for accountName, tierName, roleName in (("hal", "tier-client", ""), ("ada", "tier-contact", ""), ("ivy", "tier-admin", "product:zeta"))],
       [(1, "the text of an item is open to the team alone")] * 3)
 check("an admin of one product opens the items of that product, in any role that shows them", [isinstance(openItem("kim", "tier-contact", itemName, roleName), dict) for itemName, roleName in ((FLEET, ""), (BOTH, ""), (FLEET, "product:rmm2"), (ZETA, ""), (INNER, ""), (BOTH, "product:zeta"))], [True, True, True, False, False, False])
+check("in the role of the team its admin opens every item, and an admin of one product none", [isinstance(openItem(accountName, tierName, itemName, "team"), dict) for accountName, tierName, itemName in (("ivy", "tier-admin", INNER), ("kim", "tier-contact", FLEET))], [True, False])
+check("in the role of two products the items of both open", isinstance(openItem("ivy", "tier-admin", ZETA, "product:rmm2 product:zeta"), dict), True)
 check("an item repeats nothing that the offers of the role say", [sorted(readBoard(accountName, tierName)["items"][0]) for accountName, tierName in (("boss", "tier-owner"), ("kim", "tier-contact"))],
       [["blockedBy", "date", "id", "owner", "products", "reviewBy", "state", "title", "type", "waits"]] * 2)
 check("who may not open an item is not told whether it is there", openItem("kim", "tier-contact", "task-none"), (1, "the text of an item is open to the team alone"))
@@ -127,6 +132,9 @@ check("an item is asked back", [bodyOf(itemText) for itemText in askWork("boss",
       ["# Work asked back in the Hub\n\nAsked by: the contact boss, tier-owner of the team.\nBoard item: " + ZETA + "\n" + answerLine() + "Not needed"])
 check("with no role chosen an admin of one product asks about its item, and gives no work to the team", [(askAnswer, len(askItems)) for askAnswer, askItems in (askWork("kim", "tier-contact", ask="order", item=FLEET, text="Before the others"), askWork("kim", "tier-contact", ask="give", member="", text="Light the hall"))],
       [((0, "", ""), 1), ((1, "", "choose the role this work is for"), 0)])
+check("who asks is named by the role: the tier of the team, or each of its products", [[bodyOf(itemText).splitlines()[2] for itemText in askWork("ivy", "tier-admin", roleName, ask="give", member="", text="Light the hall")[1]] for roleName in ("team", "product:rmm2 product:zeta")],
+      [["Asked by: the contact ivy, tier-admin of the team."], ["Asked by: the contact ivy, an admin of product:rmm2, product:zeta."]])
+check("in the role of the team an admin of one product gives no work", askWork("kim", "tier-contact", "team", ask="give", member="", text="Light the hall"), ((1, "", "choose the role this work is for"), []))
 check("who may not open an item asks nothing about it", [askWork(accountName, tierName, roleName, ask="withdraw", item=itemName, text="Not needed") for accountName, tierName, roleName, itemName in (("kim", "tier-contact", "product:rmm2", ZETA), ("ivy", "tier-admin", "product:zeta", FLEET))],
       [((1, "", "the text of an item is open to the team alone"), [])] * 2)
 check("a wrong ask, member or item, and one with no words, leave nothing", [askWork("boss", "tier-owner", **askedValues) for askedValues in (

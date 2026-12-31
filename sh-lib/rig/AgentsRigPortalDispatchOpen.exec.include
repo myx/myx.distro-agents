@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalDispatchOpen.exec.include -- the command `dispatch-open` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"item"} answers the frame `dispatch-item` (AgentsRigPortalDispatchItem.awk).
-## The text of an item is the team’s own, so it opens from tier-admin: of the team, or of a product of the item, and in the role of one product of that one.
+## The text of an item is the team’s own, so it opens from tier-admin: of the team, or of a product of the item, and in the role of products of one of those.
 local openItem openState openPath openAll="" openMap openHeld openRows
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 openItem="$( AgentsToolsRigPortalField arguments.item )"
@@ -11,7 +11,7 @@ case "$openItem" in ''|.*|*[!A-Za-z0-9._-]*) echo "no such item" >&2 ; return 1 
 set +u
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-case "$( AgentsToolsRigPortalField person.tier ):$( AgentsToolsRigPortalField role )" in tier-owner:|tier-admin:) openAll=yes ;; esac
+case "$( AgentsToolsRigPortalField person.tier ):$( AgentsToolsRigPortalField role )" in tier-owner:|tier-admin:|tier-owner:team|tier-admin:team) openAll=yes ;; esac
 for openState in $agentsBoardOpenStates ; do
 	AgentsToolsBoardStatesStatePathInto openPath "$openState" "$openItem.md" || return 2
 	[ -f "$openPath" ] || continue

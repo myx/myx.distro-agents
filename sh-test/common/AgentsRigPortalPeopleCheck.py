@@ -289,7 +289,7 @@ check("a call from a shell suspends nobody, whatever variable it carries", (cont
 print("-- 13. a feature that everyone has, hidden by a role --")
 with open(os.path.join(os.environ["MMDAPP"], "source/farm/web-lamp/data/access.list"), "a", encoding="utf-8") as accessStream:
     accessStream.write("feature\tshelf\teveryone\ttier-admin\tShelf\tThe shelf\nrole:night\ttitle\tNight\nrole:night\trequires\thide:feature:shelf\n")
-check("the person comes with what each role hides, and with nothing where none does", [lookedAt("olga", personId, "hidden") for personId in ("role:night", "hal")], [[{"": ["shelf"], "role:night": ["shelf"]}], [{}]])
+check("the person comes with what each role hides, and with nothing where none does", [lookedAt("olga", personId, "hidden") for personId in ("role:night", "hal")], [[{"role:night": ["shelf"]}], [{}]])
 
 print("-- 14. the rig’s own settings of a role --")
 
@@ -315,7 +315,7 @@ nightCard = accessOf("ivy", id="role:night")
 check("an admin reads the card of a role, with what its project says and no tier", ([nightCard.get(fieldName) for fieldName in ("id", "name", "mayChange", "asksOthers", "tiers", "roles")], wordsOf(nightCard)), (["role:night", "Night", True, False, [], []], [["hide:feature:shelf", "Shelf", False, [["projects", "farm/web-lamp", ["role:night"], False]]]]))
 touchedBefore = contactsTouched()
 check("an admin hides a list for a role, and the log names the role", logOf("person-keyword", "ivy", id="role:lighting", keyword="hide:feature:shelf", act="give"), [[stateWord, "ivy", "-", "-", "person-keyword", "role:lighting", "give hide:feature:shelf"] for stateWord in ("asked", "done")])
-check("whoever has the role has it hidden, and is read anew at the next call", (hiddenOf("hal"), hiddenOf("role:lighting"), contactsTouched() > touchedBefore), ([{"": ["shelf"], "role:lighting": ["shelf"]}], [{"": ["shelf"], "role:lighting": ["shelf"]}], True))
+check("whoever has the role has it hidden, and is read anew at the next call", (hiddenOf("hal"), hiddenOf("role:lighting"), contactsTouched() > touchedBefore), ([{"role:lighting": ["shelf"]}], [{"role:lighting": ["shelf"]}], True))
 check("the card says that it is a setting of the rig", [wordData for wordData in wordsOf(accessOf("ivy", id="role:lighting")) if wordData[2]], [["hide:feature:shelf", "Shelf", True, [["rig", "settings", ["role:lighting"], False]]]])
 SHELF_OPENS, SHELF_HIDES = [["feature", "shelf", "hidden", "open", "Shelf", "The shelf"]], [["feature", "shelf", "open", "hidden", "Shelf", "The shelf"]]
 check("before a setting of a role is taken back, the rig says what that opens", planOf("role:lighting", "hide:feature:shelf", "take"), SHELF_OPENS)
@@ -325,7 +325,7 @@ check("before a role is given, it says what that hides, and writes nothing", (pl
 check("a keyword that nobody declares changes nothing", planOf("hal", "x:nobody", "give"), [])
 check("no such person, no such act and a keyword of a wrong form are refused", [planOf(*planWords) for planWords in (("nobody", "role:night", "give"), ("../persons/hal", "role:night", "give"), ("hal", "role:night", "keep"), ("hal", "role night", "give"))],
       [(1, "", "no such person")] * 2 + [(1, "", "a keyword is given or taken"), (1, "", "a keyword is letters, digits and : . _ @ / -, and one of features may end with *")])
-check("a setting lies over what the project says, which counts again without it", (keyword("ivy", "role:night", "feature:shelf"), hiddenOf("role:night"), keyword("ivy", "role:night", "feature:shelf", "take"), hiddenOf("role:night")), (DONE, [{}], DONE, [{"": ["shelf"], "role:night": ["shelf"]}]))
+check("a setting lies over what the project says, which counts again without it", (keyword("ivy", "role:night", "feature:shelf"), hiddenOf("role:night"), keyword("ivy", "role:night", "feature:shelf", "take"), hiddenOf("role:night")), (DONE, [{}], DONE, [{"role:night": ["shelf"]}]))
 check("what the project says is no setting to take", keyword("ivy", "role:night", "hide:feature:shelf", "take"), NOT_SET)
 check("a role that brings what the owner alone gives, and such a keyword for another role, wait for the others", (keyword("ivy", "role:power", "hide:feature:shelf"), keyword("ivy", "role:lighting", "feature:lamp-power"), [accessOf("ivy", id="role:power").get(fieldName) for fieldName in ("mayChange", "asksOthers")], hiddenOf("role:power")), ("open", "open", [True, True], [{}]))
 check("an owner does it alone, and the admins together", (keyword("olga", "role:power", "hide:feature:shelf"), keyword("ivy", "role:power", "hide:feature:shelf", "take", {"answers": "ivy=yes ian=yes ada-new=yes una-new=yes"}), hiddenOf("role:power")), (DONE, DONE, [{}]))
@@ -333,6 +333,8 @@ roleStamp = act("person-keyword", "ivy", id="role:power", keyword="hide:feature:
 check("a yes to one state of the settings counts for no other", (keyword("olga", "role:power", "hide:feature:lamp-dim"), keyword("ivy", "role:power", "hide:feature:shelf", "give", {**AGREED, "stamp": roleStamp}), keyword("olga", "role:power", "hide:feature:lamp-dim", "take")), (DONE, (1, "", "the role was changed after this was asked"), DONE))
 check("in the role of a product an admin reads the own card alone, with nothing to give or change", [act("person-access", "ivy", {"role": "product:lamps"}, id=readId) for readId in ("hal", "role:night")] + [act("person-access", accountName, {"role": "product:lamps"})[fieldName] for accountName in ("ivy", "olga") for fieldName in ("mayChange", "asksOthers", "offers")],
       [(1, "", "no such person"), NO_ROLE, False, False, [], False, False, []])
+check("in the role of the team an admin reads the card of another", act("person-access", "ivy", {"role": "team"}, id="hal"), act("person-access", "ivy", id="hal"))
+check("in a role by keyword an admin reads the own card alone", [act("person-access", "ivy", {"keywordRole": "role:night"}, id=readId) for readId in ("hal", "role:night")] + [act("person-access", "ivy", {"keywordRole": "role:night"})[fieldName] for fieldName in ("id", "mayChange", "offers")], [(1, "", "no such person"), NO_ROLE, "ivy", False, []])
 check("in a look nothing can be changed, and what the person reads stays", [(cardData["id"], cardData["mayChange"], cardData["asksOthers"], cardData["offers"] != []) for cardData in (act("person-access", "ivy", requestFields, id="hal") for requestFields in ({}, {"person": {"account": "ivy", "tier": "tier-admin", "looker": {"account": "olga", "tier": "tier-owner"}}}))],
       [("hal", True, False, True), ("hal", False, False, True)])
 check("nobody below tier-admin reads or changes a role", [answerOf(accountName) for answerOf in (lambda accountName: act("person-access", accountName, id="role:night"), lambda accountName: keyword(accountName, "role:night", "feature:shelf")) for accountName in ("hal", "kim")], [NO_ROLE] * 2 + [(1, "", NOT_YOURS)] * 2)
@@ -342,7 +344,7 @@ check("nobody changes a role they have, together with others neither", (keyword(
 with open(os.path.join(os.environ["MMDAPP"], "source/farm/web-lamp/data/access.list"), "a", encoding="utf-8") as accessStream:
     accessStream.write("role:Shift/2.a\ttitle\tShift two\nrole:Shift/2.a\trequires\trole:lighting x:lamp-id:2\n")
 shiftCard = accessOf("ivy", id="role:Shift/2.a")
-check("a role may be named by letters, a dot and a slash, and its card tells of the roles it brings", (shiftCard["roles"], keyword("ivy", "role:Shift/2.a", "hide:feature:shelf"), hiddenOf("role:Shift/2.a")), ([{"keyword": "role:lighting", "title": "Lighting"}], DONE, [{"": ["shelf"], "role:Shift/2.a": ["shelf"]}]))
+check("a role may be named by letters, a dot and a slash, and its card tells of the roles it brings", (shiftCard["roles"], keyword("ivy", "role:Shift/2.a", "hide:feature:shelf"), hiddenOf("role:Shift/2.a")), ([{"keyword": "role:lighting", "title": "Lighting"}], DONE, [{"role:Shift/2.a": ["shelf"]}]))
 keyword("boss", "boss", "role:night")
 check("the owner of the rig does", (keyword("boss", "role:night", "feature:shelf"), keyword("boss", "role:night", "feature:shelf", "take")), (DONE, DONE))
 
