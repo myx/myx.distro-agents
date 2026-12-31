@@ -15,6 +15,10 @@
 ##   plan-read          the text of one of them (AgentsRigPortalPlanRead.exec.include)
 ##   routine-list       the routines the members carry, and whether each can be started (AgentsRigPortalRoutineList.exec.include)
 ##   routine-read       the text of one of them, with who its places can take (AgentsRigPortalRoutineRead.exec.include)
+##   member-read        one team member: what it is for, what it may touch, and its files (AgentsRigPortalMemberRead.exec.include)
+##   member-file-read   the text of one of those files (AgentsRigPortalMemberFileRead.exec.include)
+##   schedule-read      when the team works, what holds now, and who is away (AgentsRigPortalScheduleRead.exec.include)
+##   schedule-flag      a vacation of a member or an overtime, set up to a moment or ended (AgentsRigPortalScheduleFlag.exec.include)
 ##   place-list         the workspaces and the folders of the machine that the tooling knows by name (AgentsRigPortalPlaceList.exec.include)
 ##   place-read         one such place, with what stands in it, its members and its commands (AgentsRigPortalPlaceRead.exec.include)
 ##   deploy-list        the projects of the workspace that name a host to deploy to (AgentsRigPortalDeployList.exec.include)
@@ -125,6 +129,10 @@ case "${1:-}" in
 	plan-read) ToolInclude --plan-read AgentsRigPortalPlanRead.exec.include ;;
 	routine-list) ToolInclude --routine-list AgentsRigPortalRoutineList.exec.include ;;
 	routine-read) ToolInclude --routine-read AgentsRigPortalRoutineRead.exec.include ;;
+	member-read) ToolInclude --member-read AgentsRigPortalMemberRead.exec.include ;;
+	member-file-read) ToolInclude --member-file-read AgentsRigPortalMemberFileRead.exec.include ;;
+	schedule-read) ToolInclude --schedule-read AgentsRigPortalScheduleRead.exec.include ;;
+	schedule-flag) ToolWrite AgentsRigPortalScheduleFlag.exec.include "$1" member flag act until ;;
 	place-list) ToolInclude --place-list AgentsRigPortalPlaceList.exec.include ;;
 	place-read) ToolInclude --place-read AgentsRigPortalPlaceRead.exec.include ;;
 	deploy-list) ToolInclude --deploy-list AgentsRigPortalDeployList.exec.include ;;
@@ -132,6 +140,9 @@ case "${1:-}" in
 	deploy-start) ToolWrite AgentsRigPortalDeployStart.exec.include "$1" name way ;;
 	deploy-sync) ToolWrite AgentsRigPortalDeploySync.exec.include "$1" name ;;
 	deploy-host-check) ToolWrite AgentsRigPortalDeployHostCheck.exec.include "$1" name ;;
+	subsystem-list) ToolInclude --subsystem-list AgentsRigPortalSubsystemList.exec.include ;;
+	subsystem-read) ToolInclude --subsystem-read AgentsRigPortalSubsystemRead.exec.include ;;
+	subsystem-run) ToolWrite AgentsRigPortalSubsystemRun.exec.include "$1" name act ;;
 	build-start) ToolWrite AgentsRigPortalBuildStart.exec.include "$1" - way ;;
 	question-words) ToolInclude --question-words AgentsRigPortalQuestionWords.exec.include ;;
 	outside-search) ToolInclude --outside-search AgentsRigPortalOutside.exec.include ;;

@@ -1,6 +1,6 @@
 ## The panels of the Dashboard that the Hub sends, a row a panel, four fields with a TAB between them: `panel <group> <name> <minimum tier>`.
 ## A panel is declared for the console in sh-lib/config/dashboard-panels.list, by its group and its name. One with no row here is never sent.
-## The figures count the whole rig, so none goes below tier-admin. What names a folder of the machine or tells what the work costs is for the owner alone.
+## The figures count the whole rig, so none goes below tier-admin. The data of the team and what the work costs are for the owner alone. A fact that is a folder of the machine is never sent.
 ## A chart is a panel of the Hub alone, a row `chart <name> <minimum tier>`: AgentsRigPortalDashboard.exec.include reads it by its name.
 panel	root	sessions	tier-admin
 panel	root	pending	tier-admin

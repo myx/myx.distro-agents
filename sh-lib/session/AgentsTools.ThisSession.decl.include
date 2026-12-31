@@ -48,15 +48,21 @@ AgentsToolsThisSessionUninvited(){ ## the operation's arguments (none)
 	return 0
 }
 
-## --get-session-channel-id: the thread of the session, <channel>:<ts>.
+## --get-session-channel-id: the session's channel id: its thread, or printback:<session>.
 AgentsToolsThisSessionChannelId(){ ## the operation's arguments (none)
 	if [ $# -gt 0 ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: --get-session-channel-id: syntax is --get-session-channel-id, and takes no argument" >&2
 		return 1
 	fi
-	local channelThread
-	AgentsToolsThisSessionNeedThread --get-session-channel-id channelThread || return 1
-	printf '%s\n' "$channelThread"
+	local channelId
+	AgentsToolsThisSessionNeedSession --get-session-channel-id || return 1
+	type AgentsToolsCommsPrintbackSessionOwnTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintbackSessionOwnTarget.decl.include" || return 1
+	channelId="$( AgentsToolsCommsPrintbackSessionOwnTarget 2> /dev/null )" || channelId=""
+	if [ -z "$channelId" ] ; then
+		AgentsToolsThisSessionNeedThread --get-session-channel-id > /dev/null
+		return 1
+	fi
+	printf '%s\n' "$channelId"
 }
 
 ## --post-session-channel: the team's Slack send to the session thread alone, so the first word is text.

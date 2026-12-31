@@ -4,8 +4,9 @@
 ## name, and the names of the existing tools still answer as they did. Held, run and not read:
 ##   1. NOTHING IS RENAMED. DistroAgentsSession.fn.sh answers none of the names that already belong to Wait or to the Slack send, and
 ##      those still answer in DistroAgentsTools.fn.sh.
-##   2. --get-session-channel-id prints the thread of the session (<channel>:<ts>), the one the session-current alias names; refused,
-##      with a plain line, where the session has none, or the call has no session.
+##   2. --get-session-channel-id prints the channel id of the session, the one the session-current alias names: the thread
+##      (<channel>:<ts>), or printback:<session> for a printback session; refused, with a plain line, where it has none,
+##      or the call has no session.
 ##   3. --post-session-channel posts to the session thread and to nowhere else: it takes no target, the first word is text, and the
 ##      send is the team's own (recorded in the session chat file first, from the member, to the addressees it names). Refused, and
 ##      nothing posted, where the call has no member, no session, or the session has no thread.

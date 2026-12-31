@@ -233,6 +233,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		AgentsHarnessOwnPostRecord "$harnessScratch/send.out"
 	}
 	[ "$sendRc" != "0" ] || ! grep -q '^SENT_MESSAGE_TS=' "$harnessScratch/send.out" || printf 'slack\n' > "$harnessScratch/send.delivered"
+	[ "$sendRc" != "0" ] || ! grep -q -F '# printback: printback:' "$harnessScratch/send.out" || printf 'printback\n' > "$harnessScratch/send.delivered"
 	## a NEXT: line only for SendMessage and PostHandback; a tool that asks waits itself
 	[ "$sendRc" = "0" ] && [ -n "$toolNext" ] || return 0
 	if [ "$toolNext" = "handback" ] ; then

@@ -47,7 +47,7 @@ diskFigures = [figureData for figureData in adminPanels.get("disk", {}).get("fig
 check("a part of a whole has its share as a number", [(figureData["unit"], type(figureData["share"]).__name__, 0 <= figureData["share"] <= 100) for figureData in diskFigures], [("bytes", "int", True)])
 check("what has a limit comes with it and with where its two levels begin, as numbers in the unit of its value", [0 < figureData.get("warnFrom", 0) < figureData.get("badFrom", 0) < figureData.get("limit", 0) >= int(figureData["value"]) for figureData in diskFigures], [True])
 check("a panel with nothing to count yet comes with its words", (adminPanels.get("pending", {}).get("figures"), adminPanels.get("pending", {}).get("words", "")[:41]), ([], "Nobody has asked anything here yet. A que"))
-check("a figure that is a text keeps its path whole", [figureData["value"] for figureData in ownerPanels.get("team-data", {}).get("figures", []) if figureData["name"] == "root"], [os.path.join(rigFolder, "ws-here/.local/agents/team-data-root")])
+check("a folder of the machine is no fact of a panel, and the owner gets none either", (rigFolder in ownerText, [figureData["name"] for figureData in ownerPanels.get("team-data", {}).get("figures", [])][:2]), (False, ["mode", "present"]))
 
 def addRun(runName, runMember, runDay, tokensRead, moreHeaders=""):
     agentsFolder = os.path.join(rigFolder, "ws-here/.local/agents")

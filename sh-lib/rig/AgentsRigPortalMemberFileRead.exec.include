@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalMemberFileRead.exec.include -- the command `member-file-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name", "file"} answers the frame `member-text` {name, file, text}: one file of the skillset folder of a team member, as `member-read` names it.
+local memberName fileName fileText
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+memberName="$( AgentsToolsRigPortalField arguments.name )"
+case "$memberName" in ""|[-.]*|*[!A-Za-z0-9._-]*) echo "no such member" >&2 ; return 1 ;; esac
+fileName="$( AgentsToolsRigPortalField arguments.file )"
+[ -n "$fileName" ] || { echo "no such file" >&2 ; return 1 ; }
+## the tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+fileText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include" --manager-team-member-files "$memberName" "$fileName" 2> /dev/null )" || {
+	## asked again for its reason, since a note of the tooling must not get into the text of a file
+	fileText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include" --manager-team-member-files "$memberName" "$fileName" 2>&1 )" || :
+	case "$fileText" in
+		*" is set up in no workspace that can be reached from "*) echo "no such member" >&2 ; return 1 ;;
+		*" is no file of the skillset folder of "*) echo "no such file" >&2 ; return 1 ;;
+		*" is no text: it is not shown"*) echo "this file is no text" >&2 ; return 1 ;;
+	esac
+	echo "$fileText" >&2
+	return 2
+}
+MEMBER_NAME="$memberName" FILE_NAME="$fileName" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalMemberFileRead.awk" <<< "$fileText"

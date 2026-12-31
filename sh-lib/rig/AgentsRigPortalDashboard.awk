@@ -35,7 +35,8 @@ $1 == "block" || $1 == "chart" {
 	closePanel() ; isOpen = 1
 	printf "%s{\"name\":\"%s\",", ( panelCount++ ? "," : "" ), $2 ; emitField( "label", $3 ) ; printf ",\"figures\":["
 }
-$1 == "figure" {
+## the console names folders of its machine, which say nothing to a person at a page
+$1 == "figure" && $5 !~ /^\// {
 	printf "%s{\"name\":\"%s\",", ( figureCount++ ? "," : "" ), $3
 	emitField( "label", $4 ) ; printf "," ; emitField( "value", $5 ) ; printf "," ; emitField( "unit", $6 ) ; printf "," ; emitField( "level", $7 )
 	printf ",\"share\":%s,\"limit\":%s,\"warnFrom\":%s,\"badFrom\":%s}", numberOf( $8 ), numberOf( $9 ), numberOf( $10 ), numberOf( $11 )

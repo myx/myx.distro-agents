@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalSubsystemList.exec.include -- the command `subsystem-list` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the frame `subsystem-names` (AgentsRigPortalSubsystems.awk), the subsystems of the tooling and what may be done with each.
+local subsystemRows managerConsoleSubsystem=agents runnerMissing=""
+[ -f "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/runner/SourceRunner.py" ] || runnerMissing=yes
+## the tooling reads names that may be unset
+set +u
+subsystemRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerSubsystem.include" --manager-subsystem-list )" || return 2
+RUNNER_MISSING="$runnerMissing" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalSubsystems.awk" <<< "$subsystemRows"

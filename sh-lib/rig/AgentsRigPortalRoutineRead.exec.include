@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalRoutineRead.exec.include -- the command `routine-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name"} answers the frame `routine-text` (AgentsRigPortalRoutineRead.awk): the text of one routine, and the members each of its places can take.
-local routineName routineText routinePlaces
+local routineName routineFile routineText routinePlaces
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
 routineName="$( AgentsToolsRigPortalField arguments.name )"
 case "$routineName" in
@@ -14,7 +14,9 @@ esac
 ## the tooling reads names that may be unset
 set +u
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
-routineText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerRoutineText.exec.include" --manager-routine-text "$routineName" )" || { echo "no such routine" >&2 ; return 1 ; }
+type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include" || return 2
+routineFile="$( AgentsToolsSpawnRoutineResolve "$routineName" 2> /dev/null )" || { echo "no such routine" >&2 ; return 1 ; }
+routineText="$( < "$routineFile" )" || return 2
 ## a routine that breaks its contract has no places, and its text is still read
 routinePlaces="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerRoutineSlots.exec.include" --manager-routine-slots "$routineName" )" || routinePlaces=""
 ROUTINE_NAME="$routineName" ROUTINE_PLACES="$routinePlaces" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalRoutineRead.awk" <<< "$routineText"

@@ -4,7 +4,7 @@
 ##   state   hub: the Hub does it. missing: it does not yet. terminal: it has no sense in a browser
 ##   text    for hub the lists of rig-portal-lists.list and the commands of rig-portal-commands.list that do it, for terminal the reason
 ## A row that turns from missing to hub lowers the limit in the same change. The limit never goes up.
-limit	missing	102
+limit	missing	94
 act	--agents-config-option	missing
 act	--manager-access-project-approve	hub	project-approve
 act	--manager-access-project-drop	hub	project-drop
@@ -34,7 +34,7 @@ act	--manager-pending-reply-pass	hub	question-pass
 act	--manager-request-answer no	hub	person-request-answer
 act	--manager-request-answer yes	hub	person-request-answer
 act	--manager-request-drop	hub	access-request-drop feature-request-drop person-request-drop
-act	--manager-schedule-override-flag	missing
+act	--manager-schedule-override-flag	hub	schedule-flag
 act	--manager-schedule-set-weekend	missing
 act	--manager-schedule-set-worktime	missing
 act	--manager-scope-clear	missing
@@ -94,11 +94,11 @@ command	resume	hub	execute-action:resume
 command	routine-history	missing
 command	routine-text	hub	routine-read
 command	run	terminal	it gives the terminal to another console
-command	schedule-flag	missing
+command	schedule-flag	hub	schedule-flag
 command	stop	hub	execute-action:stop
 command	stuckmember	hub	stuck-read people
 command	stuckopen	hub	stuck-read
-command	subsystem	missing
+command	subsystem	hub	subsystem-run
 command	tokenschart	hub	chart-read
 command	tokensmode	missing
 command	tokensstack	missing
@@ -189,7 +189,7 @@ read	--manager-routine-frontmatter	missing
 read	--manager-routine-list	hub	routine-list
 read	--manager-routine-slots	hub	routine-read
 read	--manager-routine-text	hub	routine-read
-read	--manager-schedule-read	missing
+read	--manager-schedule-read	hub	schedule-read
 read	--manager-scope-list	missing
 read	--manager-scope-read	missing
 read	--manager-scope-reveal	missing
@@ -208,8 +208,8 @@ read	--manager-stats-tokens preset	hub	chart-read
 read	--manager-stats-tokens routine	hub	chart-read
 read	--manager-stats-tokens weekday	missing
 read	--manager-stuck-list	hub	stuck-read
-read	--manager-subsystem-list	missing
-read	--manager-subsystem-read	missing
+read	--manager-subsystem-list	hub	subsystem-list
+read	--manager-subsystem-read	hub	subsystem-read
 read	--manager-task-list	hub	tasks-read
 read	--manager-task-read	hub	task-output
 read	--manager-team-data-contacts	hub	people person-read
@@ -220,9 +220,9 @@ read	--manager-team-data-read board	hub	dispatch-read dispatch-open
 read	--manager-team-data-read inboxes magic-coordinator	missing
 read	--manager-team-data-read vault	missing
 read	--manager-team-data-rig-clients	missing
-read	--manager-team-member-files	missing
+read	--manager-team-member-files	hub	member-read member-file-read
 read	--manager-team-member-list	hub	people
-read	--manager-team-member-read	missing
+read	--manager-team-member-read	hub	member-read
 read	--manager-wizard-read	missing
 read	--manager-wizard-read git-settings	missing
 read	--manager-workspace-read	missing

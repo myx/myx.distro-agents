@@ -39,6 +39,10 @@ dashboard-read	tool	tier-admin	rig	look	hub-dashboard
 chart-read	tool	tier-admin	rig	look	hub-dashboard
 plan-list	tool	tier-admin	rig	look	hub-plans
 plan-read	tool	tier-admin	rig	look	hub-plans
+schedule-read	tool	tier-admin	rig	look	hub-schedule
+schedule-flag	tool	tier-admin	rig	own	hub-schedule
+member-read	tool	tier-admin	rig	look	hub-members
+member-file-read	tool	tier-admin	rig	look	hub-members
 routine-list	tool	tier-admin	rig	look	hub-routines
 routine-read	tool	tier-admin	rig	look	hub-routines
 place-list	tool	tier-admin	rig	look	hub-places
@@ -49,6 +53,9 @@ deploy-start	tool	tier-admin	rig	own	hub-deploy
 deploy-host-check	tool	tier-admin	rig	own	hub-deploy
 deploy-sync	tool	tier-admin	rig	own	hub-deploy
 build-start	tool	tier-admin	rig	own	hub-deploy
+subsystem-list	tool	tier-admin	rig	look	hub-subsystems
+subsystem-read	tool	tier-admin	rig	look	hub-subsystems
+subsystem-run	tool	tier-owner	rig	own	hub-subsystems
 outside-search	tool	tier-admin	rig	look	hub-outside
 outside-read	tool	tier-admin	rig	look	hub-outside
 outside-picture	tool	tier-admin	rig	look	hub-outside

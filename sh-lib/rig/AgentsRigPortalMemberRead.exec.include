@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalMemberRead.exec.include -- the command `member-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name"} answers the frame `member-record` (AgentsRigPortalMemberRead.awk): what a team member is for, what it may touch, and its files.
+local memberName memberRows memberFiles
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+memberName="$( AgentsToolsRigPortalField arguments.name )"
+case "$memberName" in ""|[-.]*|*[!A-Za-z0-9._-]*) echo "no such member" >&2 ; return 1 ;; esac
+## the tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+memberRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include" --manager-team-member-read "$memberName" 2>&1 )" || {
+	case "$memberRows" in
+		*": no team member is named '"*) echo "no such member" >&2 ; return 1 ;;
+		*" is set up in no workspace that can be reached from "*) echo "this member is set up in a workspace that cannot be reached" >&2 ; return 1 ;;
+	esac
+	echo "$memberRows" >&2
+	return 2
+}
+memberFiles="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include" --manager-team-member-files "$memberName" )" || return 2
+LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalMemberRead.awk" <<< "$memberRows"$'\n'"$memberFiles"

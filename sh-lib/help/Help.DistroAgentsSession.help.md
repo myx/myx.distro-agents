@@ -67,8 +67,9 @@
 			input scan run now.
 
 		--get-session-channel-id
-			The thread of the session, `<channel>:<ts>`, the one the session-current
-			alias names. Takes no argument.
+			The channel id of the session, the one the session-current alias names:
+			its thread, `<channel>:<ts>`, or `printback:<session>` for a printback
+			session. Takes no argument.
 
 		--post-session-channel [--address-to <team-member>]... [--identity-bot] (<text...>|--from-stdin)
 			A post to the session's thread and to nowhere else: the team's Slack

@@ -150,6 +150,26 @@ rigAssert "its review-reason is handback"                  "$( grep -c -x 'revie
 rigAssert "one Decisions handback line"                    "$( rigDecisions "$rigData/board/review/dispatch-20261008T1200Z-hb.md" 'handback: handback: rig work done' )" 1
 rigAssert "one transcript REVIEW line"                     "$( grep -c ' REVIEW item=dispatch-20261008T1200Z-hb kind=handback ' "$rigData/tr-rig-child-1.log" )" 1
 
+printf '%s ' "$( date +%s )" ; echo "-- 1p. a printback handback, with no message ts, still moves its review item --"
+rigRecord rig-par-pb spawn-started "" rig-par-pb
+rigOwnerSessionFolder rig-par-pb
+printf 'none\n' > "$rigWs/.local/agents/sessions/rig-par-pb/root-session.kind"
+rigLive rig-par-pb
+rigRecordParent=rig-par-pb rigRecord rig-child-pb spawn-started "" dispatch-20261008T1200Z-hp rig-child-pb 'parent-session-id: rig-par-pb
+'
+rigRecordParent=
+rigOwnerSessionFolder rig-child-pb
+printf 'none\n' > "$rigWs/.local/agents/sessions/rig-child-pb/root-session.kind"
+rigItem running dispatch-20261008T1200Z-hp rig-child-pb
+rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-pb )
+rigTool "$rigTmp/h1p" PostHandback '{"outcome":"printback work done","task":"rig"}'
+rigEnv=()
+rigAssert "the handback is sent on the printback channel"     "$( grep -c -F "Sent to printback:rig-par-pb" "$rigTmp/h1p" )" 1
+rigAssert "the printback handback is served"                "$( grep -c '^ERROR' "$rigTmp/h1p" )" 0
+rigAssert "the item moved running -> review"               "$( rigLoc dispatch-20261008T1200Z-hp )" review
+rigAssert "Decisions records the handback"                 "$( rigDecisions "$rigData/board/review/dispatch-20261008T1200Z-hp.md" 'handback: handback: printback work done' )" 1
+rigAssert "no Slack post is made for the printback handback" "$( rigPosts )" 0
+
 printf '%s ' "$( date +%s )" ; echo "-- 1b. a handback delivered to an inbox (no Slack DM) moves the item too; a failed delivery moves nothing --"
 rigRecord rig-child-ib spawn-started "" dispatch-20261008T1200Z-ib rig-child-ib
 rigItem running dispatch-20261008T1200Z-ib rig-child-ib

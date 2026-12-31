@@ -149,6 +149,9 @@ rigAssert "a free prompt to a member runs no routine" "$rigStatus $( rigKindSaid
 rigKindEnds
 rigKind '"kind": "work-duty", "member": "keeper-x", "goal": ""'
 rigAssert "a duty needs no goal, and runs the duty routine of the member" "$rigStatus $( rigKindSaid )" "0 keeper-x magic-team.work-duty.routine.md same;"
+## a duty that ends with no handback is started again until it is stopped
+rigAct "{\"action\": \"stop\", \"device\": \"$rigDevice\"}"
+rigAssert "a duty is ended by a stop" "$rigStatus [$rigAnswer]" "0 []"
 rigKindEnds
 rigKind '"kind": "standalone", "member": "keeper-x", "goal": " "'
 rigAssert "any other start with nothing to do is refused" "$rigStatus $( tail -n 1 "$rigTmp/err" ) [$rigNew]" "1 the goal is empty []"
@@ -183,6 +186,10 @@ for rigName in keeper-x.none.routine.md ../keeper-x.sweep.routine.md keeper-x.ar
 	rigAct "{\"name\": \"$rigName\"}" routine-read
 	rigAssert "a routine by the name '$rigName' is not read" "$rigStatus $( tail -n 1 "$rigTmp/err" )" "1 no such routine"
 done
+rigShut="$( find "$rigTmp" -name keeper-x.sweep.routine.md -type f | sed -n 1p )" ; chmod 000 "$rigShut"
+rigAct '{"name": "keeper-x.sweep.routine.md"}' routine-read
+rigAssert "one whose file cannot be read is a fault, not a routine that nobody has" "$rigStatus $( grep -c 'no such routine' "$rigTmp/err" ) [$rigAnswer]" "2 0 []"
+chmod 644 "$rigShut"
 rigKind '"kind": "routine", "routine": "keeper-x.sweep.routine.md", "member": "", "goal": "", "name": "The \"sweep\""'
 rigId="$rigDevice" ; rigAssert "a routine that names who runs it starts with nothing told to it" "$rigStatus $( rigKindSaid )$( rigHeader session-comment | sed "s/ (${rigId%%-*})$//" )" '0 keeper-x keeper-x.sweep.routine.md same;The "sweep"'
 rigKindEnds

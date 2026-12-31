@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalScheduleRead.exec.include -- the command `schedule-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: answers the frame `schedule-record` (AgentsRigPortalScheduleRead.awk): when the team works, what holds now, and who is away.
+local scheduleRows
+## the tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+scheduleRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSchedule.exec.include" --manager-schedule-read )" || return 2
+LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalScheduleRead.awk" <<< "$scheduleRows"

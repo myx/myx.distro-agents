@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalScheduleFlag.exec.include -- the command `schedule-flag` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"flag", "member", "act", "until"} sets or ends the vacation of one member, or the overtime of one member or of the team, up to a moment in epoch seconds, 0 for none. Answers the frame `schedule-set`.
+local flagName flagMember flagAct flagUntil flagArgs=() flagAnswer
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+flagName="$( AgentsToolsRigPortalField arguments.flag )"
+case "$flagName" in vacation|overtime) ;; *) echo "no such flag" >&2 ; return 1 ;; esac
+flagMember="$( AgentsToolsRigPortalField arguments.member )"
+case "$flagName:$flagMember" in vacation:|*:[-.]*|*:*[!A-Za-z0-9._-]*) echo "no such member" >&2 ; return 1 ;; esac
+flagAct="$( AgentsToolsRigPortalField arguments.act )"
+case "$flagAct" in
+	set)
+		flagUntil="$( AgentsToolsRigPortalField arguments.until )"
+		case "$flagUntil" in *[!0-9]*) echo "the end is no moment" >&2 ; return 1 ;; esac
+		flagArgs=( "$flagName" )
+		if [ "${flagUntil:-0}" != 0 ] ; then
+			flagUntil=$(( 10#$flagUntil - $( date +%s ) ))
+			[ "$flagUntil" -gt 0 ] || { echo "the end has passed" >&2 ; return 1 ; }
+			flagArgs+=( "$flagUntil" )
+		fi
+	;;
+	end) flagArgs=( --no "$flagName" ) ;;
+	*) echo "no such act" >&2 ; return 1 ;;
+esac
+## the tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+if [ -n "$flagMember" ] ; then
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 2
+	case $'\n'"$( AgentsToolsTeamRegistryDirectoryText )" in *$'\n'"$flagMember"$'\t'*) ;; *) echo "no such member" >&2 ; return 1 ;; esac
+	flagArgs+=( --member "$flagMember" )
+fi
+flagAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSchedule.exec.include" --manager-schedule-override-flag "${flagArgs[@]}" 2>&1 )" || { echo "$flagAnswer" >&2 ; return 2 ; }
+printf '{"command":"schedule-set","arguments":{}}\n'
