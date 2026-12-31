@@ -47,7 +47,7 @@ rigAssert "a console that names nothing is a fault" "$( rigFaults "limit\tmissin
 
 ## The real two.
 PYTHONDONTWRITEBYTECODE=1 XDG_CACHE_HOME="$rigTmp" python3 -B "$rigPackage/sh-test/check-fixtures/manager-registry.py" "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py" > "$rigTmp/units" || rigRefuse "the console did not name what it has"
-rigCompare "$rigPackage/sh-test/check-fixtures/hub-console-parity.list" "$rigTmp/units" "$rigPackage/sh-lib/rig/rig-portal-lists.list" "$rigPackage/sh-lib/rig/rig-portal-commands.list" > "$rigTmp/result" || rigRefuse "the two could not be compared"
+rigCompare "$rigPackage/sh-lib/rig/hub-console-parity.list" "$rigTmp/units" "$rigPackage/sh-lib/rig/rig-portal-lists.list" "$rigPackage/sh-lib/rig/rig-portal-commands.list" > "$rigTmp/result" || rigRefuse "the two could not be compared"
 rigAssert "the console and the Hub are paired whole" "$( grep '^FAULT' "$rigTmp/result" )" ""
 awk -F '\t' '$1 == "MISSING" || $1 == "TERMINAL" { print "  " tolower($1) "  " $2 ; } $1 == "COUNT" { print "  The console has " $2 ": the Hub does " $3 ", " $4 " are missing, " $5 " stay in a terminal." ; }' "$rigTmp/result"
 [ "$rigFails" = 0 ] || { echo "HUB_CONSOLE_PARITY: FAILED ($rigFails of $(( rigFails + rigPasses )))" ; exit 1 ; }

@@ -212,7 +212,7 @@ rigAssert "transcribe with no speech server: refused, said, and no silence left 
 printf '#!/bin/sh\nexit 0\n' > "$rigStubs/whisper-server" ; chmod +x "$rigStubs/whisper-server"
 : > "$rigLog/curl.args"
 rigRun /dev/null "$rigTool" transcribe && rigRc=0 || rigRc=$?
-rigAssert "transcribe with the speech server up: one second of silence is sent and removed, and the answer is the server's" "$rigRc $( cat "$rigTmp/out" ) $( grep -c -F -- 'file=@' "$rigLog/curl.args" || : ) $( ls "$rigData/run" | grep -c . || : )" '0 {"text":" hello"} 1 0'
+rigAssert "transcribe with the speech server up: one second of silence is sent and removed, the answer is the server's, and the wait is 900 seconds" "$rigRc $( cat "$rigTmp/out" ) $( grep -c -F -- 'file=@' "$rigLog/curl.args" || : ) $( ls "$rigData/run" | grep -c . || : ) $( grep -c -F -- '--max-time 900' "$rigLog/curl.args" || : )" '0 {"text":" hello"} 1 0 1'
 printf 'RIFFrig' > "$rigTmp/speech.wav"
 : > "$rigLog/curl.args"
 rigRun /dev/null "$rigTool" transcribe "$rigTmp/speech.wav" && rigRc=0 || rigRc=$?
@@ -409,8 +409,11 @@ cat > "$rigCommandFiles/local-ai/mdci-local-ai" <<'EOF'
 printf '%s\n' "$*" >> "$RIG_CMD_LOG"
 case "$1" in
 	list) printf 'chat-a\n' ;;
-	ask) cat > "$RIG_CMD_STDIN" ; printf 'answer for chat-a\n' ;;
-	transcribe) printf 'hello from speech\n' ;;
+	ask) cat > "$RIG_CMD_STDIN" ; printf '{"choices":[{"message":{"content":"answer for chat-a"}}]}\n' ;;
+	transcribe) printf '{"text":"hello from speech"}\n' ;;
+	check) printf 'local-ai: installed\n' ;;
+	start|stop|restart|status) printf 'local-ai: %s %s\n' "$1" "${2:-}" ;;
+	install|uninstall) printf 'local-ai: %s %s\n' "$1" "${2:-}" ;;
 esac
 EOF
 chmod +x "$rigCommandFiles/local-ai/mdci-local-ai"
@@ -428,8 +431,32 @@ rigAssert "LocalAiAsk takes the prompt on stdin and prints the answer" "$rigRc $
 rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiAsk.fn.sh" chat-a --from-file "$rigTmp/prompt.txt" && rigRc=0 || rigRc=$?
 rigAssert "LocalAiAsk --from-file reads the prompt from the file" "$rigRc $( cat "$rigTmp/out" )" "0 answer for chat-a"
 
+rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiAsk.fn.sh" chat-a --from-file "$rigTmp/prompt.txt" --json && rigRc=0 || rigRc=$?
+rigAssert "LocalAiAsk --json leaves the server's object as it is" "$rigRc $( grep -c -F '"choices"' "$rigTmp/out" )" "0 1"
+
 rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiTranscribe.fn.sh" "$rigTmp/prompt.wav" && rigRc=0 || rigRc=$?
 rigAssert "LocalAiTranscribe sends the given file and prints the transcript" "$rigRc $( cat "$rigTmp/out" ) $( tail -n 1 "$rigCommandLog" )" "0 hello from speech transcribe $rigTmp/prompt.wav"
+
+rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiCheck.fn.sh" --run && rigRc=0 || rigRc=$?
+rigAssert "LocalAiCheck passes its check options to the installed model command" \
+	"$rigRc $( sed -n 1p "$rigTmp/out" ) $( tail -n 1 "$rigCommandLog" )" "0 local-ai: installed check --run"
+
+rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiService.fn.sh" status stt && rigRc=0 || rigRc=$?
+rigAssert "LocalAiService passes a service action and part to the installed command" \
+	"$rigRc $( sed -n 1p "$rigTmp/out" ) $( tail -n 1 "$rigCommandLog" )" "0 local-ai: status stt status stt"
+
+: > "$rigCommandLog"
+rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiService.fn.sh" restart nowhere && rigRc=0 || rigRc=$?
+rigAssert "LocalAiService refuses an unknown part before calling the installed command" \
+	"$rigRc $( grep -c '⛔ ERROR:' "$rigTmp/err" ) $( wc -l < "$rigCommandLog" | LC_ALL=C tr -d ' ' )" "1 1 0"
+
+rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiInstall.fn.sh" chat-a && rigRc=0 || rigRc=$?
+rigAssert "LocalAiInstall passes a part to the installed command" \
+	"$rigRc $( sed -n 1p "$rigTmp/out" ) $( tail -n 1 "$rigCommandLog" )" "0 local-ai: install chat-a install chat-a"
+
+rigRun /dev/null env MDCI_FILES_PATH="$rigCommandFiles" RIG_CMD_LOG="$rigCommandLog" RIG_CMD_STDIN="$rigCommandStdin" "$rigFeature/sh-scripts/LocalAiUninstall.fn.sh" chat-a && rigRc=0 || rigRc=$?
+rigAssert "LocalAiUninstall passes a part to the installed command" \
+	"$rigRc $( sed -n 1p "$rigTmp/out" ) $( tail -n 1 "$rigCommandLog" )" "0 local-ai: uninstall chat-a uninstall chat-a"
 
 rigRun /dev/null env MDCI_FILES_PATH="$rigTmp/no-command" "$rigFeature/sh-scripts/LocalAiAsk.fn.sh" chat-a && rigRc=0 || rigRc=$?
 rigAssert "a missing installed tool is one error line and exit 1" "$rigRc $( grep -c '⛔ ERROR:' "$rigTmp/err" )" "1 1"

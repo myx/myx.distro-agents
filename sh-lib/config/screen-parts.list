@@ -18,6 +18,7 @@ AgentsManagerScreen.Products.py
 AgentsManagerScreen.Outside.py
 AgentsManagerScreen.Search.py
 AgentsManagerScreen.Grants.py
+AgentsManagerScreen.Roles.py
 AgentsManagerScreen.Tools.py
 AgentsManagerScreen.ToolPlaces.py
 AgentsManagerScreen.Routines.py

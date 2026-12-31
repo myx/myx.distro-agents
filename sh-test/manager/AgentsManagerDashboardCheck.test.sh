@@ -308,10 +308,19 @@ rigAssert "the git state is a block of its own, printed only where it is named: 
 
 echo "-- 6c. the submenu Agents: Tokens, and the hosts where no CLI service is set up --"
 rigRun "$rigRead" --group tokens ; rigRc=$?
-rigAssert "the group prints its own two panels: the longer Session Tokens, and the sessions that took the most, the most first: the one that finished long ago and took the most (5000) is not ranked, nor the one that left a control thread (20); the one not whole ends in +" "$rigRc $( rigTroubles ) $( rigBlocks ) | $( rigBlock tokens )$( rigBlock top-sessions )" \
-	"0 0 tokens top-sessions | block tokens Session_Tokens 7/figure tokens running Running_Sessions_Tokens 1000 count - -/figure tokens running-sessions Running_Sessions_Counted 1 count - -/figure tokens running-average Average_Per_Running_Session 1000 count - -/figure tokens finished-today Finished_Today_Tokens 100 count - -/figure tokens finished-today-sessions Finished_Today_Sessions_Counted 1 count - -/figure tokens finished-today-average Average_Per_Finished_Session 100 count - -/figure tokens not-whole Sessions_Not_Whole 1 count - -/block top-sessions Top_Sessions_By_Tokens 2/figure top-sessions top-1 run-one+ 1000 count - -/figure top-sessions top-2 s-today 100 count - -/"
+rigAssert "the group prints its own two panels: the longer Session Tokens, and the sessions that took the most, the most first: the one that finished long ago and took the most (5000) is not ranked, nor the one that left a control thread (20); the one not whole ends in +, and each has its share of all that count" "$rigRc $( rigTroubles ) $( rigBlocks ) | $( rigBlock tokens )$( rigBlock top-sessions )" \
+	"0 0 tokens top-sessions | block tokens Session_Tokens 7/figure tokens running Running_Sessions_Tokens 1000 count - -/figure tokens running-sessions Running_Sessions_Counted 1 count - -/figure tokens running-average Average_Per_Running_Session 1000 count - -/figure tokens finished-today Finished_Today_Tokens 100 count - -/figure tokens finished-today-sessions Finished_Today_Sessions_Counted 1 count - -/figure tokens finished-today-average Average_Per_Finished_Session 100 count - -/figure tokens not-whole Sessions_Not_Whole 1 count - -/block top-sessions Top_Sessions_By_Tokens 2/figure top-sessions top-1 run-one+ 1000 count - 91/figure top-sessions top-2 s-today 100 count - 9/"
 rigRun "$rigRead" --group tokens top-sessions ; rigRc=$?
 rigAssert "named in the group, a panel alone" "$rigRc $( rigBlocks )" "0 top-sessions"
+for rigOne in 1 2 3 4 5 ; do
+	printf 't-more%s s-more%s - %s magic-rig spawn-succeeded 0 sp-more%s - - ws-here 2026-10-13_08:00_+0000 2026-10-13_09:00_+0000 - - -\n' "$rigOne" "$rigOne" "$rigHost" "$rigOne" >> "$rigAgents/spawned-sessions.registry"
+	mkdir -p "$rigAgents/sessions/sp-more$rigOne" && printf '0 0 0 %s00\n' "$rigOne" > "$rigAgents/sessions/sp-more$rigOne/tokens"
+done
+printf 't-long s-long - %s magic-rig spawn-succeeded 0 sp-long - - ws-here 2026-10-13_08:00_+0000 2026-10-13_09:00_+0000 aЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ - -\n' "$rigHost" >> "$rigAgents/spawned-sessions.registry"
+mkdir -p "$rigAgents/sessions/sp-long" && printf '0 0 0 2400\n' > "$rigAgents/sessions/sp-long/tokens"
+rigRun "$rigRead" --group tokens top-sessions
+rigAssert "past five sessions the others stand as one sum, with their share and how many they are; a long name is cut between two letters" "$( rigBlock top-sessions )" \
+	"block top-sessions Top_Sessions_By_Tokens 7/figure top-sessions top-1 aЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ 2400 count - 48/figure top-sessions top-2 run-one+ 1000 count - 20/figure top-sessions top-3 s-more5 500 count - 10/figure top-sessions top-4 s-more4 400 count - 8/figure top-sessions top-5 s-more3 300 count - 6/figure top-sessions rest Other_Sessions_Tokens 400 count - 8/figure top-sessions rest-sessions Other_Sessions_Counted 3 count - -/"
 rigRun "$rigRead" --group tokens sessions ; rigRc=$?
 rigAssert "a panel of the Dashboard is no panel of the group: refused, rc 1, nothing on stdout, the line lists the panels of the group" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: a word given is none of its blocks -- nothing was printed. Its blocks: tokens, top-sessions" )" "1 0 1"
 rigRun "$rigRead" --group no-such-group ; rigRc=$?

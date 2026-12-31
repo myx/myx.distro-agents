@@ -20,6 +20,7 @@ rigLift="$( awk -v fnName=AgentsToolsCommsSlackReadBounded -f "$MDLT_ORIGIN/myx/
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackReadBoundedPollCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
+agentsLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 eval "$rigLift"
 rigCount="$rigTmp/ps.count"
 ps(){ printf 'x' >> "$rigCount" ; command ps "$@" ; }

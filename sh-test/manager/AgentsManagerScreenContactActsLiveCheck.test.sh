@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the acts on a person at the console’s Contacts, run rather than read, through the real dispatcher, the real service of the Hub and its real programs.
-## Held: a contact is added, changed, suspended, let in and removed on the page, each after its plan, and the record says so after each; what a person has stands with the way it came, and so do the holders of a keyword;
+## Held: a contact is added, changed, suspended, let in and removed on the page, each after its plan, and the record says so after each; what a person has stands with the way it came, and so do the holders of a keyword; what a person or a role sees in the Hub stands too;
 ## an act on an admin waits for the other admins as a request of the Hub; what is not to be done is refused with its reason; no value of a person stands in the words of a call; and with no service the page stays readable.
 ## Offline: a rig workspace and team-data store of this check’s own, and no session of this machine.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
@@ -96,9 +96,19 @@ rigAssert "a keyword of the contact is chosen, and its holders stand with the wa
 rigDrive nobody kay 'keys h\nturn\nkeys r o l e : n i g h t ENTER\nturn\nwait plan 120\nturn 3\nshow BOX\n'
 rigAssert "one that nobody has says so" "$( rigLines nobody '^BOX[|].*Nobody has it' )" "1"
 
+mkdir -p "$rigWs/source/farm/shed"
+printf 'Name: farm/shed\nDeclares: magic-team:product:shed\n' > "$rigWs/source/farm/shed/project.inf"
+rigContacts --collect-contact --id zoe-new --name "Zoe New" --organisation acme --reached-by magic-tester --scope-tier shed=tier-client
+rigDrive equal ian 'keys l\nturn\nwait plan 120\nturn 3\nshow BOX\n'
+rigAssert "one whose tier is not below that of this account is refused with the reason" "$( rigLines equal '^BOX[|].*It is not known: the tier of the person is not below yours' )" "1"
+rigDrive seen zoe-new 'keys l\nturn\nwait plan 120\nturn 3\nget BOX\nshow BOX\n'
+rigAssert "what a person of a lower tier sees opens at once, with the tier, the role shown and the others, the lists, the workspaces and the people" "$( rigLiveVal BOX dialog seen | cut -d: -f1 ) $( rigLines seen '^BOX[|].*Tier: tier-contact' ) $( rigLines seen '^BOX[|].*Role shown: Contact: < All >' ) $( rigLines seen '^BOX[|].*Other roles: Client: shed' ) $( rigLines seen '^BOX[|].*Lists: .*sessions' ) $( rigLines seen '^BOX[|].*\(organisation:acme\)' ) $( rigLines seen '^BOX[|].*Zoe New \(zoe-new\)' )" "contact-look 1 1 1 1 1 1"
+
 rigContacts --collect-contact --id zoe-new --name "Zoe New" --organisation acme --reached-by magic-tester --keyword role:barn-hand
 rigDrive role zoe-new 'keys v\nturn\nwait plan 120\nturn 3\nshow BOX\n'
 rigAssert "a role stands with its title, and the feature it opens with the chain it came by" "$( rigLines role '^BOX[|].*Role Hand of the barn \(role:barn-hand\)' ) $( rigLines role '^BOX[|].*Feature See the barn: open' ) $( rigLines role '^BOX[|].*feature:barn-see: role:barn-hand' )" "1 1 1"
+rigDrive rolelook zoe-new 'keys l\nturn\nget WHICH\nkeys DOWN SPACE ENTER\nturn\nwait plan 120\nturn 3\nget BOX\nshow BOX\n'
+rigAssert "with a role held it asks which, the person first, and shows what the role alone sees" "$( rigLiveVal WHICH dialog rolelook | cut -d: -f1 ) $( rigLiveVal BOX dialog rolelook | cut -d: -f1 ) $( rigLines rolelook '^BOX[|].*contact +role:barn-hand' ) $( rigLines rolelook '^BOX[|].*It is not known' )" "contact-view contact-look 1 0"
 rigAssert "a feature that no keyword decided says from which tier it opens" "$( rigLines access '^BOX[|].*by default it opens from the tier tier-client' )" "1"
 
 echo "-- 6. what is refused, and what waits --"

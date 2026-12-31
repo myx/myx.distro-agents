@@ -1,10 +1,10 @@
-## hub-console-parity.list -- what the manager console can do, and what the Hub has for it: a row an entry, four fields with a TAB between them. Read by AgentsHubConsoleParityCheck.
+## hub-console-parity.list -- what the manager console can do, and what the Hub has for it: a row an entry, four fields with a TAB between them. Read by AgentsRigRoleOpens.awk, for what a role chosen in the console shows there, and by AgentsHubConsoleParityCheck.
 ##   kind    as manager-registry.py prints it: read, act, command or level
 ##   name    the operation with its plain words, the command, or the level
 ##   state   hub: the Hub does it. missing: it does not yet. terminal: it has no sense in a browser
 ##   text    for hub the lists of rig-portal-lists.list and the commands of rig-portal-commands.list that do it, for terminal the reason
 ## A row that turns from missing to hub lowers the limit in the same change. The limit never goes up.
-limit	missing	120
+limit	missing	115
 act	--agents-config-option	missing
 act	--manager-access-project-approve	hub	project-approve
 act	--manager-access-project-drop	hub	project-drop
@@ -62,6 +62,7 @@ command	clinew	missing
 command	configure	missing
 command	contact-access	hub	person-access
 command	contact-holders	hub	access-holders
+command	contact-look	hub	look-at
 command	credential	missing
 command	feature	missing
 command	featureset	missing
@@ -96,7 +97,7 @@ command	stop	hub	execute-action:stop
 command	stuckmember	hub	stuck-read people
 command	stuckopen	hub	stuck-read
 command	subsystem	missing
-command	tokenschart	missing
+command	tokenschart	hub	chart-read
 command	tokensmode	missing
 command	tokensstack	missing
 command	toolentry	hub	part-call
@@ -142,6 +143,7 @@ read	--manager-console-list	terminal	it lists what is started in a terminal
 read	--manager-contact-access	hub	person-access
 read	--manager-contact-holders	hub	access-holders
 read	--manager-contact-keyword	hub	keyword-plan
+read	--manager-contact-look	hub	look-at
 read	--manager-contact-read	hub	person-read
 read	--manager-contact-tier	missing
 read	--manager-dashboard-read	hub	dashboard-read
@@ -179,6 +181,8 @@ read	--manager-product-read	hub	product-read
 read	--manager-project-list	missing
 read	--manager-project-read	missing
 read	--manager-request-list	hub	questions
+command	act-as	hub	act-as
+read	--manager-role-list	hub	act-as
 read	--manager-routine-frontmatter	missing
 read	--manager-routine-list	missing
 read	--manager-routine-slots	missing
@@ -195,11 +199,11 @@ read	--manager-session-read	hub	try-manage session-open
 read	--manager-session-transcript-read	hub	try-manage
 read	--manager-stats-routines	missing
 read	--manager-stats-tokens credential	missing
-read	--manager-stats-tokens day	missing
+read	--manager-stats-tokens day	hub	chart-read
 read	--manager-stats-tokens hour	missing
-read	--manager-stats-tokens member	missing
-read	--manager-stats-tokens preset	missing
-read	--manager-stats-tokens routine	missing
+read	--manager-stats-tokens member	hub	chart-read
+read	--manager-stats-tokens preset	hub	chart-read
+read	--manager-stats-tokens routine	hub	chart-read
 read	--manager-stats-tokens weekday	missing
 read	--manager-stuck-list	hub	stuck-read
 read	--manager-subsystem-list	missing

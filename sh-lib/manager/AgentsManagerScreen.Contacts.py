@@ -345,6 +345,19 @@ def contactHoldersLines(rows):
     return holderLines or ["Nobody has it."]
 
 
+## What `--manager-contact-look` printed: the tier the person or role has in the Hub, their roles, and by name all that a window of the first one holds.
+def contactLookLines(rows):
+    lookLines = ["Tier: %s" % fields[3] for fields in rows if fields[0] == "person"]
+    for lookState, lookTitle in (("shown", "Role shown"), ("held", "Other roles")):
+        lookLines.append("%s: %s" % (lookTitle, ", ".join(roleLabel(*fields[2:4]) for fields in rows if fields[:2] == ["role", lookState]) or "none"))
+    for lookKind, lookTitle in (("list", "Lists"), ("offer", "Commands")):
+        lookLines.append("%s: %s" % (lookTitle, ", ".join(fields[1] for fields in rows if fields[0] == lookKind) or "none"))
+    for lookKind, lookTitle in (("group", "Workspaces"), ("member", "People"), ("session", "Sessions")):
+        lookNames = ["    %s (%s)" % (fields[2] or "no name", fields[1]) for fields in rows if fields[0] == lookKind]
+        lookLines += [lookTitle + ":"] + lookNames if lookNames else [lookTitle + ": none"]
+    return lookLines
+
+
 ## A box that only reads: it opens at once, and its lines come with the answer.
 def openContactRead(state, about, readName):
     state.plans.pop("full:" + readName, None)
@@ -355,6 +368,7 @@ def openContactRead(state, about, readName):
 
 for contactRead, contactReadTitle, contactReadLines in (
         ("contact-access", "What this person has", contactAccessLines),
+        ("contact-look", "What they see in the Hub", contactLookLines),
         ("contact-holders", "Who has it", contactHoldersLines)):
     PLAN_FORMS[contactRead] = formRow(contactRead, lambda contactReadText: contactReadText, "reading-dialog")
     DIALOGS[contactRead] = {"title": contactReadTitle, "feeds": "contactaccess", "reads": ("full:{kind}",), "controls": ({"name": "about", "kind": "text"},), "buttons": (("cancel", "Close"),)}
@@ -385,6 +399,28 @@ def submitContactHolders(state, dialog, button):
 def askContactAccess(state, row):
     openContactRead(state, row["contact"], "contact-access")
     return ""
+
+
+DIALOGS["contact-view"] = {"title": "See the Hub their way", "feeds": "contactlook", "first": "viewer",
+                           "controls": ({"name": "viewer", "kind": "radios", "label": "As"},), "buttons": (("ok", "Show"), ("cancel", "Cancel"))}
+
+
+## A contact with roles is asked which to look as; one with none is looked at as the person.
+def askContactLook(state, row):
+    lookRoles = [(wordText, wordText) for wordText in row["contact"]["keywords"] if wordText.startswith("role:")]
+    if lookRoles:
+        openDialog(state, "contact-view", {"viewer": {"options": [(row["id"], row["contact"]["name"])] + lookRoles, "value": row["id"]}})
+    else:
+        openContactRead(state, row["contact"], "contact-look")
+    return ""
+
+
+def submitContactLook(state, dialog, button):
+    lookId = dialogValue(dialog, "viewer")
+    lookName = dict(dialogControl(dialog, "viewer")["options"])[lookId]
+    closeDialog(state)
+    openContactRead(state, {"id": lookId, "name": lookName}, "contact-look")
+    return None
 
 
 ## The act, its title and button, and what it does, in the words of the Hub.
@@ -500,9 +536,11 @@ def submitContactForm(state, dialog, button):
 DIALOG_FILLS["contact-save"] = fillContactForm
 DIALOG_HANDLERS["contact-add"] = DIALOG_HANDLERS["contact-save"] = submitContactForm
 DIALOG_HANDLERS["contact-word"] = submitContactHolders
+DIALOG_HANDLERS["contact-view"] = submitContactLook
 ACTION_HANDLERS["contactadd"] = lambda state, row: askContactForm(state, row, "contact-add")
 ACTION_HANDLERS["contactsave"] = lambda state, row: askContactForm(state, row, "contact-save")
 ACTION_HANDLERS["contactaccess"] = askContactAccess
+ACTION_HANDLERS["contactlook"] = askContactLook
 ACTION_HANDLERS["contactholders"] = askContactHolders
 ACTION_HANDLERS["contactsuspend"] = lambda state, row: askContactAct(state, row, "contact-admit" if row["contact"]["tier"] == "suspended" else "contact-suspend")
 ACTION_HANDLERS["contactdrop"] = lambda state, row: askContactAct(state, row, "contact-drop")
@@ -525,8 +563,9 @@ CONTACTS_READS = {
     ## The plan of a tier's write and of a keyword's, asked while its dialog is open; it writes nothing.
     "full:contact-tier-plan": {"operation": ["--manager-contact-tier"], "rows": "contact-tier-plan", "kind": "plan", "demand": True},
     "full:contact-keyword-plan": {"operation": ["--manager-contact-keyword"], "rows": "contact-keyword-plan", "kind": "plan", "demand": True},
-    ## What a person has, who has a keyword, and the details for the form, asked while the box is open.
+    ## What a person has and sees, who has a keyword, and the details for the form, asked while the box is open.
     "full:contact-access": {"operation": ["--manager-contact-access"], "rows": "contact-access", "kind": "plan", "demand": True},
+    "full:contact-look": {"operation": ["--manager-contact-look"], "rows": "contact-look", "kind": "plan", "demand": True},
     "full:contact-holders": {"operation": ["--manager-contact-holders"], "rows": "contact-holders", "kind": "plan", "demand": True},
     "full:contact-save": {"operation": ["--manager-contact-read"], "rows": "contact-save", "kind": "plan", "demand": True},
     "full:contact-suspend-plan": {"operation": ["--manager-contact-access"], "rows": "contact-suspend-plan", "kind": "plan", "demand": True},
@@ -553,6 +592,8 @@ registerPlugin({
          "does": ("action", "contactkeyword"), "calls": ("contact-keyword",)},
         {"name": "contact-access", "keys": ("v",), "menu": ("view", 3), "label": "~V~iew the access", "status": "Access", "window": "list",
          "views": ("contacts",), "for": "a contact", "on": ("contacts:contact",), "only": True, "says": "access", "does": ("action", "contactaccess")},
+        {"name": "contact-look", "keys": ("l",), "menu": ("view", 3), "label": "See the Hub ~t~heir way...", "status": "Their view", "window": "list",
+         "views": ("contacts",), "for": "a contact", "on": ("contacts:contact",), "does": ("action", "contactlook")},
         {"name": "contact-holders", "keys": ("h",), "menu": ("view", 3), "label": "W~h~o has a keyword...", "status": "Holders", "window": "list",
          "views": ("contacts",), "for": "a contact", "on": ("contacts:contact",), "does": ("action", "contactholders")},
         {"name": "contact-add", "keys": ("n",), "menu": ("view", 3), "label": "Add a co~n~tact...", "status": "Add", "window": "list",

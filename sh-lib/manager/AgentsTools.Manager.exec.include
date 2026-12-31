@@ -166,6 +166,24 @@ case "$1" in
 		return 0
 	;;
 
+	## [<role>]: the roles of the person at this console, and what one of them opens and shows. With none asked for it prints nothing where no Hub runs or the account names no contact.
+	--manager-role-list)
+		[ $# -le 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is --manager-role-list [<role>]" >&2 ; set +e ; return 1 ; }
+		local managerRoleAccount="" managerRoleRows=""
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
+		managerRoleAccount="$( AgentsToolsConsoleAccount )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the system names no account" >&2 ; set +e ; return 1 ; }
+		managerRoleRows="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalConsole.py" "$MMDAPP/.local/agents/rig-portal/state" "$managerRoleAccount" role "${@:2}" 2>&1 )" || {
+			[ -n "${2:-}" ] || return 0
+			echo "$MDSC_CMD: ⛔ ERROR: $1: $managerRoleRows" >&2 ; set +e ; return 1
+		}
+		if [ -z "${2:-}" ] ; then
+			printf '%s\n' "$managerRoleRows"
+			return 0
+		fi
+		RIG_ROLE="$2" awk -F '\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigRoleOpens.awk" rowSource=role - rowSource=pair "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/hub-console-parity.list" rowSource=panel "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-portal-panels.list" <<< "$managerRoleRows"
+		return $?
+	;;
+
 	## What the names, the documents, the talk or the commands of the rig hold on some words.
 	--manager-search)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSearch.exec.include"
@@ -316,7 +334,7 @@ case "$1" in
 	;;
 
 	## The details and the access of a contact, who holds a keyword, and the acts on a person. The service of the Hub does each, with the rights of the person at this console.
-	--manager-contact-read|--manager-contact-access|--manager-contact-holders|--manager-contact-add|--manager-contact-save|--manager-contact-suspend|--manager-contact-admit|--manager-contact-drop)
+	--manager-contact-read|--manager-contact-access|--manager-contact-look|--manager-contact-holders|--manager-contact-add|--manager-contact-save|--manager-contact-suspend|--manager-contact-admit|--manager-contact-drop)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerContactPerson.exec.include"
 		return $?
 	;;

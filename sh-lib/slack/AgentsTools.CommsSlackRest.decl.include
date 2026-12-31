@@ -157,8 +157,8 @@ AgentsToolsCommsSlackReadBounded(){ ## output file, error file, then the command
 			boundRound=$(( boundRound + 1 ))
 			if [ -n "$boundCaller" ] && [ $(( boundRound % 5 )) -eq 0 ] && [ "$( ps -o ppid= -p $$ 2> /dev/null | LC_ALL=C tr -d ' ' )" != "$boundCaller" ] ; then
 				boundWhy="a Slack read was ended because the process that asked for it has gone, so its answer had nobody to reach. Nothing was read."
-			elif [ $(( SECONDS - boundStart )) -ge "${MDAT_SLACK_READ_BOUND_SECONDS:-120}" ] ; then
-				boundWhy="a Slack read was ended at its bound of ${MDAT_SLACK_READ_BOUND_SECONDS:-120} s without finishing. Nothing is known from this call: the read did not complete."
+			elif [ $(( SECONDS - boundStart )) -ge "${MDAT_SLACK_READ_BOUND_SECONDS:-900}" ] ; then
+				boundWhy="a Slack read was ended at its bound of ${MDAT_SLACK_READ_BOUND_SECONDS:-900} s without finishing. Nothing is known from this call: the read did not complete."
 			fi
 			[ -n "$boundWhy" ] || continue
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $boundWhy" >&2

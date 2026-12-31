@@ -147,10 +147,10 @@ AgentsToolsDispatcherStatsHistory(){ ## the operation, its arguments...
 	tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C sort -t $'\t' -k6,6r -k1,1r | awk -F'\t' -v wantMember="$historyMember" -v wantRoutine="$historyRoutine" -v wantSince="$historySince" -v wantLimit="$historyLimit" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsHistoryRows.awk"
 }
 
-## The tokens of the last thirty days by day and member, as the rows of a chart (AgentsDispatcherStatsTokenTrend.awk); nothing where none are counted.
-AgentsToolsDispatcherStatsTokenTrend(){
+## The tokens of the last thirty days by day and member, as the rows of a chart (AgentsDispatcherStatsTokenTrend.awk); nothing where none are counted. With an argument, an empty one too, it is the chart those lines ask for, with what may be asked.
+AgentsToolsDispatcherStatsTokenTrend(){ ## [lines `<field> TAB <value>`]
 	AgentsToolsDispatcherStatsEnsure || return 1
-	tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | awk -v wantToday="$( date '+%Y-%m-%d' )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsTokenTrend.awk"
+	tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | CHART_ASKED="${1:-}" awk -v wantFields="${1+1}" -v wantToday="$( date '+%Y-%m-%d' )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsTokenTrend.awk"
 }
 
 ## A date given to a filter is YYYY-MM-DD, or none.

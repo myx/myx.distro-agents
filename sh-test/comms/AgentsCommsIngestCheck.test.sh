@@ -180,7 +180,7 @@ rigFloorZero="$( ( cd "$rigWs" && env -i MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin
 	MDAT_SLACK_READ_BOUND_SECONDS=0 PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1" ; AgentsToolsCommsIngestCommsIngestSlackTs "$2"' _ "$rigInclude" "$rigFloorId" ) 2> /dev/null )"
 rigAssert "the control: with the bound at nought the floor is the id's own second" "$( printf '%s' "$rigFloorZero" | LC_ALL=C cut -d. -f1 )" 1793793600
 rigAssert "with the bound at 120 the floor is 120 seconds earlier, so the window is re-read" "$( printf '%s' "$rigFloorStepped" | LC_ALL=C cut -d. -f1 )" 1793793480
-rigAssert "and unset, the floor takes the read's own default of 120" "$( printf '%s' "$rigFloorPlain" | LC_ALL=C cut -d. -f1 )" 1793793480
+rigAssert "and unset, the floor takes the read's own default of 900" "$( printf '%s' "$rigFloorPlain" | LC_ALL=C cut -d. -f1 )" 1793792700
 
 echo "-- 4. a second pass with nothing new writes not one line --"
 printf 'quiet\n' > "$rigScn/pass"

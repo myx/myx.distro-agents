@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalChart.exec.include -- the command `chart-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"chart", "askedFor"} answers the frame `chart-figures`, which is that chart as one panel (AgentsRigPortalDashboard.awk), with what may be asked of it.
+## rig-portal-panels.list opens a chart to a tier, here as on the Dashboard.
+local chartName chartRows chartAsked chartRecord
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+chartName="$( AgentsToolsRigPortalField arguments.chart )"
+case "$chartName" in ''|*[!a-z0-9-]*) echo "no such chart" >&2 ; return 1 ;; esac
+case $'\n'"$( VIEWER_TIER="$( AgentsToolsRigPortalField person.tier )" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPanelNames.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-portal-panels.list" )"$'\n' in
+	*$'\n'"chart: $chartName"$'\n'*) ;;
+	*) echo "no such chart" >&2 ; return 1 ;;
+esac
+chartRecord="$( LC_ALL=C awk -v readMode=raw -v jsonPath=arguments.askedFor -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$toolInput" )" || return 2
+case "$chartRecord" in \{*) ;; *) chartRecord="{}" ;; esac
+[ "${#chartRecord}" -le 4000 ] || { echo "too much is asked of the chart" >&2 ; return 1 ; }
+chartAsked="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalChartAsked.awk" <<< "$toolInput" )" || return 2
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+## the tooling reads names that may be unset
+set +u
+case "$chartName" in
+	token-trend)
+		type AgentsToolsDispatcherStats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherStats.decl.include" || return 2
+		chartRows="$( AgentsToolsDispatcherStatsTokenTrend "$chartAsked" )" || { echo "The statistics of the runs could not be read." >&2 ; return 1 ; }
+	;;
+	*) return 2 ;;
+esac
+CHART_RECORD="$chartRecord" LC_ALL=C awk -v frameName=chart-figures -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDashboard.awk" <<< $'chart\t'"$chartName"$'\tTokens_By_Day_And_Member\n'"$chartRows"

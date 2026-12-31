@@ -807,6 +807,34 @@ try:
     check("who asked sees that it is the own one, and the own answer", [[rowData["mine"], rowData["answer"]] for rowData in consoleRows("ivy", "person-request") if rowData["name"] == "p7"], [["yes", "yes"]])
     check("below tier-admin nothing is told, nor to an account that names nobody", [askConsole(accountName, "list")[:2] + (askConsole(accountName, "list")[2] != "",) for accountName in ("dan", "nobody")], [(1, "", True)] * 2)
     check("the reason is said", askConsole("dan", "list")[2], "this needs tier-admin")
+
+    def consoleRole(accountName, *roleWords):
+        ## what a console is told of the roles of its person, a row a line, and of the role asked for
+        roleRows = [rowLine.split("\t") for rowLine in askConsole(accountName, "role", *roleWords)[1].splitlines()]
+        return {rowKind: [rowFields[1:] for rowFields in roleRows if rowFields[0] == rowKind] for rowKind in ("role", "list", "offer", "shown")}
+
+    kayUser = signIn(portNumber, "kay")[1]["arguments"]["user"]
+    calFrame = signIn(portNumber, "cal", "tier-client:product-p2")[1]
+    check("a console is told the roles of its person, below tier-admin too, and with none asked for it is told no more", (consoleRole("cal"), consoleRole("kay")["role"]),
+          ({"role": [["tier-admin:product-p1", "tier-admin", "tier-admin", "Lamps", "part"], ["tier-client:product-p2", "tier-client", "tier-client", "Doors", "part"], ["role-support:*", "role:support", "tier-moot", "Support line", "part"]], "list": [], "offer": [], "shown": []},
+           [[roleData["id"], roleData["keyword"], roleData["tier"], roleData["title"], "whole" if roleData["id"] == "tier-admin:*" else "part"] for roleData in kayUser["roles"]]))
+    calRole = consoleRole("cal", "tier-client:product-p2")
+    check("the role asked for gives what a window in it has", ([[rowFields[0] for rowFields in calRole[rowKind]] for rowKind in ("list", "offer")], sorted(calRole["shown"])),
+          ([calFrame["arguments"]["user"][listName] for listName in ("lists", "offers")], sorted([[shownKind, shownId] for shownKind, shownIds in zip(("group", "person", "session", "ask"), (shownIn(calFrame)[fieldIndex] for fieldIndex in (2, 3, 4, 6))) for shownId in shownIds])))
+    check("one that is not held is refused, and nothing is told", askConsole("cal", "role", "tier-owner:*"), (1, "", "the role is not held now"))
+    adaData, callCount = signIn(portNumber, "ada")[1]["arguments"], len(toolCalls())
+    ## the part on looks leaves it there
+    os.remove(scratchPath("look.refused"))
+    lookRun = askConsole("kay", "look", "ada")
+    lookRows = [rowLine.split("\t") for rowLine in lookRun[1].splitlines()]
+    check("an admin is told what another person sees, as the own window of that person has it", (lookRun[::2], [rowFields[1:3] for rowFields in lookRows if rowFields[0] == "person"], [rowFields[1] for rowFields in lookRows if rowFields[0] == "list"], *(sorted(rowFields[1:3] for rowFields in lookRows if rowFields[0] == rowKind) for rowKind in ("group", "member", "session"))),
+          ((0, ""), [["ada", adaData["user"]["name"]]], adaData["user"]["lists"], *([list(rowPair) for rowPair in sorted({(rowData[fieldName], rowData.get("name", "")) for rowData in adaData[listName]})] for listName, fieldName in (("groups", "id"), ("members", "account"), ("links", "device")))))
+    check("the look names each role the person holds, and the one a window opens in", [rowFields[1:] for rowFields in lookRows if rowFields[0] == "role"],
+          [["shown" if roleData["id"] == adaData["user"]["role"] else "held", roleData["keyword"], roleData["title"]] for roleData in adaData["user"]["roles"]])
+    check("some of each kind stands there, and the look is one call for the log under the name of who looks", ([any(rowFields[0] == rowKind for rowFields in lookRows) for rowKind in ("group", "member", "session")], [toolCall.split(" ", 1)[0] for toolCall in toolCalls()[callCount:]], lastInput()["person"]["account"], lastInput()["arguments"]), ([True] * 3, ["look-at"], "kay", {"person": "ada"}))
+    writeJson("look.refused", {})
+    check("below tier-admin nobody is looked at, and a refusal comes with its reason", [askConsole(accountName, "look", "ada") for accountName in ("dan", "kay")], [(1, "", "this needs tier-admin"), (1, "", "no such person")])
+    os.remove(scratchPath("look.refused"))
     requestName = [rowData["id"] for rowData in consoleRows("kay", "person-request") if rowData["name"] == "p7"][0]
     check("an answer that is none, a request that is not there and one of another kind are refused", [askConsole("kay", "answer", *answerWords)[::2] for answerWords in ((requestName, "maybe"), ("person-request:0", "yes"), (consoleRows("kay", "feature-request")[0]["id"], "yes"))],
           [(1, "the answer is yes or no"), (1, "no such request"), (1, "it is dismissed, or done where the people are")])

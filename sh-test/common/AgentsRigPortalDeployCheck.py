@@ -49,7 +49,7 @@ os.rename(os.path.join(keyFolder, "away.key"), os.path.join(keyFolder, "client.k
 check("what it requires", appFacts.get("requires"), [{"name": "aa-base"}])
 check("with no deploy from here there is nothing to compare with", (appFacts.get("compare"), appFacts.get("changes"), appFacts.get("files")), ("none", [], []))
 
-check("a project with nothing to deploy has every group, each empty", runTool("deploy-read", {"name": "rigrepo/cc-plain"}), {"command": "deploy-facts", "arguments": {"name": "rigrepo/cc-plain", "plan": "", "compare": "", "hosts": [], "folders": [], "steps": [], "settings": [], "scripts": [], "runs": [], "keys": [], "requires": [], "changes": [], "files": [], "uningested": []}})
+check("a project with nothing to deploy has every group, each empty", runTool("deploy-read", {"name": "rigrepo/cc-plain"}), {"command": "deploy-facts", "arguments": {"name": "rigrepo/cc-plain", "plan": "", "compare": "", "commit": "", "hosts": [], "folders": [], "steps": [], "settings": [], "scripts": [], "runs": [], "keys": [], "requires": [], "changes": [], "files": [], "uningested": [], "uncommitted": []}})
 check("a project there is not, a path and no name are refused", [runTool("deploy-read", {"name": projectName}) for projectName in ("rigrepo/none", "../ws/source/rigrepo/bb-app", "")], [(1, "no such project")] * 3)
 
 
@@ -85,10 +85,14 @@ appRuns = runTool("deploy-read", {"name": "rigrepo/bb-app"})["arguments"].get("r
 check("the project then names that deploy, with its task and the moment it ended", [(runData.pop("task"), 0 <= time.time() - runData.pop("at") < 600, runData) for runData in appRuns], [(startedTask, True, startedRun)])
 sameFacts = runTool("deploy-read", {"name": "rigrepo/bb-app"})["arguments"]
 check("right after a deploy nothing has changed", (sameFacts.get("compare"), sameFacts.get("changes"), sameFacts.get("files")), ("same", [], []))
+check("a project in no git checkout says so, and names no file", (sameFacts.get("commit"), sameFacts.get("uncommitted")), ("none", []))
+for gitWords in (["init"], ["add", "-A"], ["commit", "-m", "rig"]):
+    subprocess.run(["git", "-C", os.path.join(os.environ["MMDAPP"], "source/rigrepo"), "-c", "user.name=rig", "-c", "user.email=rig@example.org"] + gitWords, check=True, capture_output=True)
 with open(os.path.join(os.environ["MMDAPP"], "source/rigrepo/bb-app/lamp.txt"), "w", encoding="utf-8") as lampFile:
     lampFile.write("lit\n")
 changedFacts = runTool("deploy-read", {"name": "rigrepo/bb-app"})["arguments"]
 check("a file added since then is named as a change, and as one not taken in yet", (changedFacts.get("compare"), changedFacts.get("files"), {"file": "lamp.txt"} in changedFacts.get("uningested", [])), ("changed", [{"change": "added", "path": "lamp.txt"}], True))
+check("and as one not committed yet", (changedFacts.get("commit"), changedFacts.get("uncommitted")), ("changed", [{"change": "added", "path": "lamp.txt"}]))
 listEntry = runTool("deploy-list", {})["arguments"]["entries"][0]
 check("and the list names it as the last one", (0 <= time.time() - listEntry.get("last", {}).pop("at", 0) < 600, listEntry), (True, {"name": "rigrepo/bb-app", "targets": 2, "last": startedRun}))
 with open(sys.argv[2], encoding="utf-8") as callFile:

@@ -249,7 +249,7 @@ def scriptRun(module):
                     state.reading = dict((kind, key) for kind, key in state.reading.items() if kind != own)
 
     def testedReads(readKeys):
-        return ",".join(sorted(key for key in readKeys if key not in ("count:projects", "count:requests") and not key.endswith("/" + module.TEAM_DATA_HERE)))
+        return ",".join(sorted(key for key in readKeys if key not in ("count:projects", "count:requests", "role:held") and not key.endswith("/" + module.TEAM_DATA_HERE)))
 
     def setRows(level, rows):
         state.rows[level] = rows

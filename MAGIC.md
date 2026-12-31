@@ -609,7 +609,6 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 18. Slack
 
-
 - `slack-library-include`: Non-member Slack code is in `sh-lib/slack/AgentsTools.CommsSlack.decl.include`, a library run through `AgentsToolsCommsSlackRun`. `--intern-op-slack-call` installs and clears its own `EXIT` trap, so its callers install none.
 - `slack-event-track-member-send`: A member's send into the event-track channel drains the channel's queue and waits out the 7 s window first; `AgentsEventTrackMemberSendCheck` guards it.
 - `slack-target-resolver`: `AgentsToolsCommsResolveTargetAddress` is the one resolver of target grammar. A bare conversation id (9 or more uppercase letters and digits, first a letter) posts at top level and is never repaired. Any other unknown word fails the send.
@@ -641,7 +640,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `slack-unreachable-members-line`: Both send paths print `SENT_MESSAGE_UNREACHABLE_MEMBERS=<member>...` for addressees with no live run. The post still stands.
 - `slack-dm-cache-dir`: A direct conversation's cache folder carries the reading account (`slack-bot-<dm id>`, `slack-<account user id>-<dm id>`). Resolve it with `AgentsToolsCommsCacheSlackDir`; `AgentsToolsCommsCacheDir` drops the account and names a folder no reader opens.
 - `slack-cache-state-identity`: A cache folder's conversation and thread come from its `.state.txt` lines (`slack-conversation <target>`, `slack-thread <channel>:<thread ts>`), never from its folder name.
-- `slack-voice-clip-state`: A voice clip is transcribed once, only where the local AI command is installed; otherwise the annotation is `[voice: untranscribed]`. The words or that state are kept at `.local/agents/schedule/voice/<member>/<file-id>`.
+- `slack-voice-clip-state`: A voice clip is transcribed once, only where the local AI command is installed; otherwise the annotation is `[voice: untranscribed: <reason>]`, and a missing install says `no voice tools installed`. The words or that state are kept at `.local/agents/schedule/voice/<member>/<file-id>`.
 - `slack-send-default-target`: With no target, a send goes to the session's channel by its kind: `full` the session thread, `track` the tooling thread, `none` the printback channel. A `magic-team` target from a member goes to its session thread unless `--told` is given or it is a work-duty's day-first greeting.
 - `slack-send-outsider-thread`: A send to a person outside the team goes into the thread of their newest message to this member, noted within three times `MDAT_OWED_REPLY_SECONDS`. `AgentsToolsInternContact` refuses an unknown person.
 - `slack-send-type-from-api`: Only a `U…` target is typed by its id. Every other type comes from `conversations.info`, because a modern mpim carries a `C…` id.
@@ -1019,6 +1018,8 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 - `rig-portal-panels.list` gives each panel of the console Dashboard its lowest tier for the command `dashboard-read`. A panel with no row is never sent. The figures come from `--manager-dashboard-read` and the list `dashboard-panels.list` of this package. Planned: the joined list of all installed packages.
 - A figure with a limit carries `limit`, `warnFrom` and `badFrom` in the unit of its value. They are the last three fields of a row `figure`, all of them or none.
 - A row `chart <name> <lowest tier>` of the same list opens a chart, which is a panel of the Hub alone. `AgentsRigPortalDashboard.exec.include` reads it by its name from the owner of its figures. The tokens by day and member come from `AgentsToolsDispatcherStatsTokenTrend`. It counts all four kinds of tokens, as the list of sessions does. The service names the nine greatest and sends the others as one sum a day, because the page never gets more than it draws.
+- The command `chart-read {chart, askedFor}` gives one chart after the settings a person asks for, in the frame `chart-figures`. The same row of that list opens it to a tier. `AgentsDispatcherStatsTokenTrend.awk` alone says what may be asked and what counts. A field or a value it does not offer counts as not asked, so an old address still opens. `askedFor` goes back as it came, because the page keeps settings of its own in it.
+- The names of credentials in the statistics hold the beginning of the key. No chart of the Hub offers or sends them.
 
 **How a command is added**
 
@@ -1026,7 +1027,7 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 - its line in the header and in the dispatch of `AgentsRigPortalTool.sh`.
 - one `AgentsRigPortal<Name>.exec.include` for the work, and an awk program for its frame, on `AgentsRigJsonEmit.awk`.
 - a check `AgentsRigPortal<Name>Check` on a made-up workspace, with a person who may and one who may not.
-- the same act in the Manager Console. `AgentsHubConsoleParityCheck` compares the two, and its list `hub-console-parity.list` names what the Hub still lacks. Its limit only goes down.
+- the same act in the Manager Console. `AgentsHubConsoleParityCheck` compares the two, and its list `sh-lib/rig/hub-console-parity.list` names what the Hub still lacks. Its limit only goes down. The console reads the same list to say what a role opens.
 
 **Who sees what**
 
@@ -1037,8 +1038,12 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 - A role by keyword counts at the tier of a contact at most, also for a list or a command that concerns the rig.
 - In the role of products no list or command from tier-admin up is there, unless it concerns those products.
 - A keyword gives or hides a feature, for a person or for a role. The answer of `person-access` names each way an entry came.
+- The console acts in a role too. `--manager-role-list` asks the service what a role is shown, and `AgentsRigRoleOpens.awk` adds what it opens, from the lists of the Hub and `hub-console-parity.list`. `AgentsManagerScreen.Roles.py` filters the screen by the answer.
+- A role for some products opens no panel and no number in the console, because those count the whole rig. No role is the whole console.
 - An act on an admin waits until more than half of the admins and owners agree, or one owner does. The tool decides that, not the page.
 - A window in which an admin looks as another person sends no command of the kind `own`.
+- The console shows that look as text. `--manager-contact-look` asks `look-read` of the console socket, which goes through the same `look-at` and its refusals. It holds what a window in the first role of that person has.
+- With no window open the service reads its model once a minute. A look reads it anew after six seconds, as a window that opens does.
 - Every write goes through the tool, which logs it under the name of the person.
 
 **One writer**

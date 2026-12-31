@@ -109,6 +109,28 @@ rigAssert "the changed source files are named as not ingested" \
 	"$( awk -F'\t' '$1 == "deploy-not-ingested" && ($2 == "fresh.txt" || $2 == "host/install/app.1.txt") { print $2 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ',' )" \
 	"fresh.txt,host/install/app.1.txt,"
 
+echo "-- 2a. what is not committed --"
+rigCommitRows(){ ## the rows of the read on what is not committed, in one line
+	rigRun --manager-deploy-project-read "$rigProject"
+	awk -F'\t' '$1 == "deploy-commit" { print $2 ; } $1 == "deploy-uncommitted" { print $2, $3 ; }' "$rigTmp/out" | LC_ALL=C sort | tr '\n' ','
+}
+rigGit(){ HOME="$rigHome" git -C "$rigWs/source/rigrepo" -c user.name=rig -c user.email=rig@example.org "$@" > /dev/null 2>&1 || rigRefuse "git $1 failed in the rig" ; }
+rigAssert "a project in no git checkout says so" "$( rigCommitRows )" "none,"
+rigGit init
+rigGit add -A
+rigGit commit -m rig
+rigAssert "a project with everything committed says so" "$( rigCommitRows )" "same,"
+printf 'echo again\n' >> "$rigWs/source/$rigProject/host/install/app.1.txt"
+mkdir -p "$rigWs/source/$rigProject/data" && printf 'new\n' > "$rigWs/source/$rigProject/data/two words.txt"
+printf 'new\n' > "$rigWs/source/$rigProject/data/имя.txt"
+printf 'staged\n' > "$rigWs/source/$rigProject/staged.txt"
+rigGit add bb-app/staged.txt
+mv "$rigWs/source/$rigProject/fresh.txt" "$rigTmp/fresh.kept"
+printf 'elsewhere\n' > "$rigWs/source/rigrepo/cc-plain/other.txt"
+rigAssert "each file that differs from the last commit is named with its state, by its path in the project, and none of another project" \
+	"$( rigCommitRows )" "added data/two words.txt,added data/имя.txt,added staged.txt,changed,changed host/install/app.1.txt,removed fresh.txt,"
+mv "$rigTmp/fresh.kept" "$rigWs/source/$rigProject/fresh.txt"
+
 echo "-- 3. a host that did not take it --"
 echo two.example > "$rigTmp/down"
 rigRun --manager-deploy-start "$rigProject" steps "$( rigPlan "$rigProject" )"

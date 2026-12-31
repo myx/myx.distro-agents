@@ -236,8 +236,8 @@ AgentsToolsCommsIngestCommsIngestAppend(){ ## the cache folder, the rows
 ## ran is otherwise behind a floor taken at its end and never read again. The window is re-read, and an event the store
 ## already holds is not written twice. An id already in Slack's own form is printed as it is.
 AgentsToolsCommsIngestCommsIngestSlackTs(){ ## the last id seen
-	local tsBound="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
-	case "$tsBound" in ''|*[!0-9]*) tsBound=120 ;; esac
+	local tsBound="${MDAT_SLACK_READ_BOUND_SECONDS:-900}"
+	case "$tsBound" in ''|*[!0-9]*) tsBound=900 ;; esac
 	case "$1" in
 		[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-*) ;;
 		*) printf '%s\n' "$1" ; return 0 ;;

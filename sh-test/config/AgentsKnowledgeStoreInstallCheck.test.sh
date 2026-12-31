@@ -67,7 +67,7 @@ rigTree(){ ## folder -- what stands below it, sorted, one line
 	( cd "$1" && find . -mindepth 1 | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )
 }
 rigLocalTree(){ ## folder -- as rigTree, the scope folder of the settings left out
-	rigTree "$1" | sed -e 's| *\./\.agents[^ ]*||g;s/^ *//;s/ *$//'
+	rigTree "$1" | sed -e 's| *\./\.agents[^ ]*||g' -e 's| *\./agents/common-options[^ ]*||g' -e 's| *\./agents||g' -e 's/^ *//;s/ *$//'
 }
 rigCalls(){ ## -- how many times the feature was called
 	grep -c '^CALL' "$rigDir/feature.log" || :

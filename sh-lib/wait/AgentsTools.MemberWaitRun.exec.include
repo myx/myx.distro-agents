@@ -63,7 +63,7 @@ if [ -n "$waitNapFifo" ] && [ -n "$waitSessionId" ] ; then
 	waitNapPointer="$MMDAPP/.local/temp/mdat-member-wait.$memberName/nap.run.${waitSessionId:-${waitDir##*/}}"
 	{ mkdir -p "${waitNapPointer%/*}" && printf '%s\n' "$waitDir/nap.fifo" > "$waitNapPointer" ; } 2> /dev/null || waitNapPointer=""
 fi
-local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
+local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-900}"
 case "$waitReadBoundBase" in ''|*[!0-9]*) waitReadBoundBase=120 ;; esac
 local waitRound=0 waitOutcome="TIMEOUT" waitHits="" waitWakeReread=""
 local waitCacheOnly="" waitProbedDirty="" waitProbedFlushedAt=""

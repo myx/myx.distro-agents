@@ -291,28 +291,17 @@ AgentsToolsManagerDashboardTokensLong(){
 	return 0
 }
 
-## THE SESSIONS THAT TOOK THE MOST TOKENS, from the same rows of the list of sessions (agentsManagerDashboardTopSessions
-## of them, the most first): those that count in the panel above, the sessions that have not ended and those that ended
-## today, finished or failed, as the rows are measured (AgentsToolsManagerDashboard). Each is a figure named by the session, its name where
-## it has one, else its id, and the total of its runs; a total that is less than the session used ends its label with `+`.
-## A session with no known figures is not ranked. Left out as the shorter panel is.
-agentsManagerDashboardTopSessions=5
+## THE SESSIONS THAT TOOK THE MOST TOKENS, the most first, from the same rows of the list of sessions: those that count in
+## the panel above, each a figure named by the session with its share of all of them (AgentsManagerDashboardTopSessions.awk).
+## Left out as the shorter panel is.
 AgentsToolsManagerDashboardTopSessions(){
-	local topTokens topLabel topPlace=0
+	local topName topLabel topTokens topShare
 	AgentsToolsManagerDashboardCliSet || return 0
 	AgentsToolsManagerDashboardSessionCounts
 	[ "$dashboardSessions" = "read" ] || return 0
-	while IFS=$'\t' read -r topTokens topLabel ; do
-		[ -n "$topLabel" ] || continue
-		topPlace=$(( topPlace + 1 ))
-		LocalToolsManagerDashboardFigure top-sessions "top-$topPlace" "$topLabel" "$topTokens" count - ""
-	done <<< "$( printf '%s\n' "$dashboardSessionRows" | LC_ALL=C awk -F'\t' -v todayDate="$dashboardToday" '
-		$1 == "session" && $12 ~ /^[0-9]+[+]?$/ && ( ( $4 != "finished" && $4 != "failed" ) || substr($6, 1, 10) == todayDate ) {
-			labelText = ( $3 == "-" || $3 == "" ) ? $2 : $3 ; gsub(/[ \t]/, "_", labelText ) ; labelText = substr(labelText, 1, 40) ;
-			figureText = $12 ; if (sub(/[+]$/, "", figureText)) labelText = labelText "+" ;
-			printf "%s\t%s\n", figureText, labelText ;
-		}
-	' | LC_ALL=C sort -t $'\t' -k1,1nr -s | LC_ALL=C sed -n "1,${agentsManagerDashboardTopSessions}p" )"
+	while IFS='|' read -r topName topLabel topTokens topShare ; do
+		[ -z "$topName" ] || LocalToolsManagerDashboardFigure top-sessions "$topName" "$topLabel" "$topTokens" count - "$topShare"
+	done <<< "$( printf '%s\n' "$dashboardSessionRows" | LC_ALL=C awk -v todayDate="$dashboardToday" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardTopSessions.awk" )"
 	return 0
 }
 

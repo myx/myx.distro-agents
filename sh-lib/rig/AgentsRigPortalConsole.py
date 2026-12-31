@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-## AgentsRigPortalConsole.py <state folder> <login account> list | answer <request> yes|no | drop <request> | person <command> -- the waiting requests of the Hub and the acts on a person, for a console of this host. It asks the running service (AgentsRigPortalService.py),
+## AgentsRigPortalConsole.py <state folder> <login account> list | answer <request> yes|no | drop <request> | person <command> | role [<role>] | look <person> -- the waiting requests of the Hub, the acts on a person, and what a role or another person is shown, for a console of this host. It asks the running service (AgentsRigPortalService.py),
 ## which knows the person by the login account and decides what that person may see and do. It writes nothing itself.
 ##   list     a line for each request: `row`, then the fields of ROW_FIELDS, `mine` (yes for one the person asked for) and `arguments`, the values of the act as JSON, for a feature the ones that give it. Each field is the inside of a JSON string
 ##            what a terminal would obey is left out of every text: a stranger wrote some of them
@@ -7,6 +7,9 @@
 ##   drop     dismisses a request for access or for a feature, and takes an own one about a person back: `done`
 ##   person   a command of the Hub on a person, its arguments on stdin, a line `<name>=<value>` each; of a contact that is saved, what is not given stays. It gives `done`, `waits<TAB><state>` where the admins decide together, or what a read answers:
 ##            a line for each value, `<name><TAB><value>`, for a list one for each entry with the values of that entry, and after an entry a line `way<TAB><its first value><TAB><values>` for each way it came
+##   role     a line for each role of the person: `role<TAB><role><TAB><keyword><TAB><tier><TAB><title><TAB>` and `whole` for the tier in the whole team, else `part`. With a role, also what a window in it has: `list<TAB><name>`, `offer<TAB><command>` and
+##            `shown<TAB><kind><TAB><id>`, whose kind is group, person, session or ask
+##   look     what a contact, or a role as `role:<id>`, has in a window of their own: `person<TAB><account><TAB><name><TAB><tier>`, `role<TAB><shown, for the one a window opens in, or held><TAB><keyword><TAB><title>` for each role, `list` and `offer` as of a role, and a line for each `group`, `member` and `session`: its kind of row, ID and name
 ## Exit 1 with the reason. Standard library only.
 
 import json
@@ -83,6 +86,31 @@ if consoleAct == "person":
             printRow(valueName, *(entryValue for entryValue in entryValues if entryValue is not entryWays))
             for wayHeld in entryWays:
                 printRow("way", entryValues[0], *wayHeld.values())
+    sys.exit(0)
+if consoleAct == "role":
+    shownData = askService("role-read", {"role": "".join(sys.argv[4:5])})["arguments"]
+    for roleData in shownData["user"]["roles"]:
+        printRow("role", *(roleData[fieldName] for fieldName in ("id", "keyword", "tier", "title")), "part" if roleData["groups"] or roleData["keyword"].startswith("role:") else "whole")
+    if sys.argv[4:]:
+        for rowKind, listName in (("list", "lists"), ("offer", "offers")):
+            for shownName in shownData["user"][listName]:
+                printRow(rowKind, shownName)
+        for shownKind, shownIds in shownData["shown"].items():
+            for shownId in shownIds:
+                printRow("shown", shownKind, shownId)
+    sys.exit(0)
+if consoleAct == "look":
+    shownData = askService("look-read", {"person": sys.argv[4]})["arguments"]
+    printRow("person", *(shownData["user"][fieldName] for fieldName in ("account", "name", "type")))
+    for roleData in shownData["user"]["roles"]:
+        printRow("role", "shown" if roleData["id"] == shownData["user"]["role"] else "held", roleData["keyword"], roleData["title"])
+    for rowKind, listName in (("list", "lists"), ("offer", "offers")):
+        for shownName in shownData["user"][listName]:
+            printRow(rowKind, shownName)
+    ## one that stands in several workspaces is told once
+    for rowKind, listName, fieldName in (("group", "groups", "id"), ("member", "members", "account"), ("session", "links", "device")):
+        for shownPair in dict.fromkeys((rowData[fieldName], rowData.get("name", "")) for rowData in shownData[listName]):
+            printRow(rowKind, *shownPair)
     sys.exit(0)
 requestRows = askService("requests-read", {})["arguments"]["requests"]
 if consoleAct == "list":

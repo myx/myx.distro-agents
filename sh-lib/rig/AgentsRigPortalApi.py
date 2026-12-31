@@ -22,7 +22,9 @@
 ## the tier in `person`. Such a window sends no command of an `own` window, until `look-end` or a session that is opened again. `look-check` asks the tool for the person again, and a refusal ends the look.
 ## The tool program keeps the log of every write. For an act that others answer it gets who answers as `actor` {account, role}. What the API writes itself, a request asked for, taken back or dismissed, it is told of by a call of that same command.
 ## A console of this host gives its frames to PortalApi.handleConsole, each with the login `account` beside its command. The console program, `<program> check - console` with {"account"} on stdin, answers the person as a sign-in program does.
-## `requests-read` answers `requests-found`, the waiting requests as they stand in the inbox of that person, and CONSOLE_COMMANDS are run with the rights of that person. No other command is served there.
+## `requests-read` answers `requests-found`, the waiting requests as they stand in the inbox of that person, and CONSOLE_COMMANDS are run with the rights of that person.
+## `role-read` {role} answers `role-shown` {user, shown}: what a window in that role has, with the IDs it shows by their kind. An empty role is the first one, and one that is not held now is refused.
+## `look-read` {person} answers `look-shown` {user, groups, members, links}: what that person, or a role as `role:<id>`, has in a window of their own. No other command is served there.
 ## Imported by AgentsRigPortalService.py; it runs nothing itself. Standard library only.
 ##
 
@@ -658,25 +660,39 @@ class PortalApi:
         try:
             frameData = json.loads(frameText)
             accountName, commandName, sequenceNumber = frameData["account"], frameData["command"], frameData["sequence"]
+            roleName = frameData["arguments"]["role"] if commandName == "role-read" else ""
+            lookedName = frameData["arguments"]["person"] if commandName == "look-read" else ""
         except (ValueError, KeyError, TypeError):
             apiPeer.sendFrame("notify-error", {"message": "", "detail": "a frame of a console names its account and a command"})
             return
         try:
-            if commandName != "requests-read" and commandName not in CONSOLE_COMMANDS:
+            if commandName not in ("requests-read", "role-read", "look-read") and commandName not in CONSOLE_COMMANDS:
                 raise ApiRefusal("the command is not served")
             personData = runProgram([self.consoleProgram, "check", "-", "console"], {"account": accountName}, 20)
-            ## with no window open nobody reads the model, and it is what drops the address that a contact holds by now
-            if time.time() - self.modelMoment > CHECK_SECONDS:
+            ## with no window open nobody reads the model, and it is what drops the address that a contact holds by now. A look shows what a window opened now would
+            if time.time() - self.modelMoment > (2 * READ_SECONDS if lookedName else CHECK_SECONDS):
                 self.readModel()
             with apiPeer.peerLock:
-                apiPeer.personData, apiPeer.sentUser = personData, self.userData(personData, "")
+                apiPeer.personData, apiPeer.sentUser = personData, self.userData(personData, roleName)
                 apiPeer.sentModel = self.visibleModel(personData, apiPeer.sentUser)
-            if "person-request-answer" not in apiPeer.sentUser["offers"]:
+            if roleName and apiPeer.sentUser["role"] != roleName:
+                raise ApiRefusal("the role is not held now")
+            if commandName != "role-read" and "person-request-answer" not in apiPeer.sentUser["offers"]:
                 raise ApiRefusal("this needs tier-admin")
+            if lookedName:
+                ## without the looker, so the commands are those of the person and not of one who only looks
+                lookedData = dict(self.lookedPerson("look-at", {"person": personData, "role": "team", "keywordRole": "", "arguments": {"person": lookedName}}))
+                del lookedData["looker"]
+                lookedUser = self.userData(lookedData, lookedName.replace(":", "-", 1) + ":*")
         except ApiRefusal as refusalError:
             apiPeer.sendFrame("notify-error", {"message": commandName, "detail": str(refusalError)}, sequenceNumber)
             return
-        if commandName == "requests-read":
+        if commandName == "look-read":
+            lookedModel = self.visibleModel(lookedData, lookedUser)
+            apiPeer.sendFrame("look-shown", dict({listName: lookedModel[listName] for listName in ("groups", "members", "links")}, user=lookedUser), sequenceNumber)
+        elif commandName == "role-read":
+            apiPeer.sendFrame("role-shown", {"user": apiPeer.sentUser, "shown": {shownKind: [rowData[fieldName] for rowData in apiPeer.sentModel[listName]] for shownKind, listName, fieldName in (("group", "groups", "id"), ("person", "members", "account"), ("session", "links", "device"), ("ask", "inbox", "id"))}}, sequenceNumber)
+        elif commandName == "requests-read":
             apiPeer.sendFrame("requests-found", {"requests": [rowData for rowData in apiPeer.sentModel["inbox"] if rowData.get("kind") in REQUEST_KINDS]}, sequenceNumber)
         else:
             self.handleText(apiPeer, frameText)

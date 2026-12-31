@@ -160,7 +160,7 @@ rm -rf "$rigWs/.local/agents/schedule/voice"
 : > "$rigScenario/calls"
 : > "$RIG_FEATURE_LOG"
 rigOut="$( rigRead "$rigOriginIn" "$rigInstallOut" )" || rigOut="$rigOut"
-rigAssert "the message is marked untranscribed though the staged command stands" "$( rigHas "$rigOut" '[voice: untranscribed]' )" yes
+rigAssert "the message names no voice tools installed though the staged command stands" "$( rigHas "$rigOut" '[voice: untranscribed: no voice tools installed' )" yes
 rigAssert "no words are claimed for it" "$( rigHas "$rigOut" '[voice transcript:' )" no
 rigAssert "the clip is not fetched" "$( rigCount "$rigScenario/calls" 'download https://files.slack.com/FVOICE01' )" 0
 rigAssert "the speech-to-text command is not asked" "$( rigCount "$RIG_FEATURE_LOG" 'transcribe' )" 0
@@ -172,7 +172,7 @@ rm -rf "$rigWs/.local/agents/schedule/voice"
 : > "$rigScenario/calls"
 : > "$RIG_FEATURE_LOG"
 rigOut="$( rigRead "$rigOriginIn" "$rigInstallBroken" )" || rigOut="$rigOut"
-rigAssert "the message is marked untranscribed" "$( rigHas "$rigOut" '[voice: untranscribed]' )" yes
+rigAssert "the message is marked untranscribed with the reason" "$( rigHas "$rigOut" '[voice: untranscribed: local-ai: transcribe:' )" yes
 rigAssert "the command was asked, once" "$( rigCount "$RIG_FEATURE_LOG" 'transcribe' )" 1
 rigAssert "and one line carries the reason the install gave" \
 	"$( grep -c 'the speech endpoint 127.0.0.1:8182 does not answer' "$rigTmp/stderr" )" 1
@@ -182,7 +182,7 @@ echo "-- where the install is absent, the message stays marked untranscribed --"
 rm -rf "$rigWs/.local/agents/schedule/voice"
 : > "$rigScenario/calls"
 rigOut="$( rigRead "$rigOriginIn" "$rigInstallOut" )" || rigOut="$rigOut"
-rigAssert "the message is marked untranscribed" "$( rigHas "$rigOut" '[voice: untranscribed]' )" yes
+rigAssert "the message says no voice tools installed and why" "$( rigHas "$rigOut" '[voice: untranscribed: no voice tools installed' )" yes
 rigAssert "and one line says why, where the rendering does not" \
 	"$( grep -c 'setup.feature-local-ai is not installed on this machine' "$rigTmp/stderr" )" 1
 
@@ -190,7 +190,7 @@ rigAssert "and one line says why, where the rendering does not" \
 ## The state is kept beside the clip, as a transcript is, so a poll that hands the same message over again looks nothing up.
 : > "$rigScenario/calls"
 rigOut="$( rigRead "$rigOriginIn" "$rigInstallOut" )" || rigOut="$rigOut"
-rigAssert "the message is still marked untranscribed" "$( rigHas "$rigOut" '[voice: untranscribed]' )" yes
+rigAssert "the message is still marked untranscribed with the same reason" "$( rigHas "$rigOut" '[voice: untranscribed: no voice tools installed' )" yes
 rigAssert "and Slack was not asked about the clip again" "$( rigCount "$rigScenario/calls" 'files.info FVOICE01' )" 0
 
 if [ "$rigFails" -ne 0 ] ; then

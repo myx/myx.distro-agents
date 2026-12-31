@@ -259,6 +259,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-asked-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-asked-seen <ask-id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-asked-ask [give [<member>]|order <item>|withdraw <item>]
+📘 syntax: DistroAgentsTools.fn.sh --manager-role-list [<role>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-request-list [--count]
 📘 syntax: DistroAgentsTools.fn.sh --manager-request-answer <request> yes|no
 📘 syntax: DistroAgentsTools.fn.sh --manager-request-drop <request>
@@ -278,6 +279,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-keyword <id> give|take <keyword> [--plan]
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-read <contact>
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-access <contact>
+📘 syntax: DistroAgentsTools.fn.sh --manager-contact-look <contact>|role:<role>
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-holders <keyword>
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-add
 📘 syntax: DistroAgentsTools.fn.sh --manager-contact-save <contact>
@@ -3824,7 +3826,8 @@
 			for each of the five sessions that took the most of those the
 			list of sessions measures for it (not closed, or closed today),
 			named by the session or its id, ending in `+` where its total is
-			less than it used.
+			less than it used, with its share of all of them. Past five, `rest`
+			is the sum of the others and `rest-sessions` how many they are.
 			`team`, Team Members: `members`, the members the machine
 			knows, the team itself not counted; `startable`, how many of
 			them can be started here, which a member with no folder and
@@ -4371,6 +4374,11 @@
 			`deploy-file changed|added|removed <path>` names each source
 			file that differs. `deploy-not-ingested <path>` names each
 			source file that differs from what was ingested.
+			Last `deploy-commit changed|same|none`: whether a source
+			file differs from its last commit; `none` says that git
+			reads no checkout there. After `changed`,
+			`deploy-uncommitted changed|added|removed <path>` names
+			each such file of the project.
 			No host is asked. Exit 1, nothing printed, for a name that is
 			no project and for a wrong count of words.
 		--manager-deploy-host-check <host>
@@ -5820,6 +5828,20 @@
 			before. New work is asked for by an owner or an admin of the team.
 			An item is asked about by who may open it in the rig portal.
 
+		--manager-role-list [<role>]
+			One of the console's own operations (see Notes): the roles of the
+			person at this console, as the rig portal of this host gives them, a
+			row a role, with a TAB between the fields: `role <role> <keyword>
+			<tier> <title> <whole|part>`. `whole` is the tier in the whole team.
+			It prints nothing where no rig portal runs, or where the login
+			account names no contact. With a role it says also what that role
+			has in the console, and fails where the role is not held now. One
+			row is `acting <role> <all|some>`, `some` for a role whose rows
+			are narrowed. `opens <kind> <name>` names a read, an act, a
+			command or a level of the console, and `closes panel <name>` a
+			panel of the Dashboard the role does not see. `shown <kind> <id>`
+			names a group, a person, a session or an ask.
+
 		--manager-request-list [--count]
 			One of the console's own operations (see Notes): the requests that
 			wait in the rig portal of this host for the person at this
@@ -6014,6 +6036,16 @@
 			<by>`, and `words <keyword> <title> <recorded>`, with a line
 			`way <keyword> <layer> <source> <holders> <taken>` after it for
 			each way it came. `offers` names what may be given.
+
+		--manager-contact-look <contact>|role:<role>
+			One of the console's own operations (see Notes): what a contact,
+			or a role alone, sees in the rig portal, a line for each entry,
+			with a TAB between the fields: `person <id> <name> <tier>`,
+			`role <shown|held> <keyword> <title>`, where the rest is what
+			the role shown opens, `list <list>`, `offer <command>`,
+			`group <id> <name>`, `member <account> <name>` and
+			`session <id> <name>`. It needs `tier-admin`, and every tier of
+			the one looked at must be below yours. It changes nothing.
 
 		--manager-contact-holders <keyword>
 			One of the console's own operations (see Notes): who has a
@@ -8880,7 +8912,7 @@
 			**A read ends with the run that asked for it.** A call
 			whose asking process has gone is not started, and one
 			still running when its asker goes is ended. No read runs
-			longer than `MDAT_SLACK_READ_BOUND_SECONDS` (120 by
+			longer than `MDAT_SLACK_READ_BOUND_SECONDS` (900 by
 			default); past that it fails and says so, never a quiet
 			empty result.
 

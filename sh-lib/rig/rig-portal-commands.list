@@ -36,6 +36,7 @@ help-read	tool	tier-admin	rig	look	hub-actions
 manual-list	tool	tier-admin	rig	look	hub-actions
 manual-read	tool	tier-admin	rig	look	hub-actions
 dashboard-read	tool	tier-admin	rig	look	hub-dashboard
+chart-read	tool	tier-admin	rig	look	hub-dashboard
 place-list	tool	tier-admin	rig	look	hub-places
 place-read	tool	tier-admin	rig	look	hub-places
 deploy-list	tool	tier-admin	rig	look	hub-deploy

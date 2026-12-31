@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the Deploy Targets root of the deploy console: the screen of the deploy app carries
-## the root, reads --manager-deploy-target-list for it, and shows one row a target from what that operation
+## Behavioural check on the Hosts root of the deploy console: the screen of the deploy app carries
+## the root, reads --manager-deploy-target-list for it, and shows one row a host from what that operation
 ## printed. The rows here are the stand-in's; the manager operation itself is exercised by its own check.
 ## Offline: the screen driver and its stand-in dispatcher.
 set -u
@@ -44,36 +44,37 @@ rigScript(){ ## the app, then the commands of the driver on standard input; rigO
 }
 rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p ; }
 
-echo "-- 1. the deploy app has the Deploy Targets root --"
+echo "-- 1. the deploy app has Hosts, not a duplicate Deploy Targets root --"
 rigCase root
 rigScript deploy <<'RIGSCRIPT'
 rowids ids
 RIGSCRIPT
-rigAssert "the deploy app lists Deploy Targets among its roots" "$( rigVal ids | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x targets )" 1
+rigAssert "the deploy app does not list Deploy Targets among its roots" "$( rigVal ids | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x targets )" 0
+rigAssert "the deploy app lists Hosts among its roots" "$( rigVal ids | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x hosts )" 1
 rigAssert "the deploy app lists Deploy Projects among its roots" "$( rigVal ids | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x projects )" 1
 rigAssert "the driver reports no failure" "$( printf '%s\n' "$rigOut" | grep -c 'DRIVER-FAILED\|Traceback\|PluginError' )" 0
 
-echo "-- 2. the root reads --manager-deploy-target-list and shows its targets --"
+echo "-- 2. Hosts reads --manager-deploy-target-list and shows its hosts --"
 rigCase shows
 rigScript deploy <<'RIGSCRIPT'
-at @deploy-targets
+at @deploy-hosts
 wait list 30
 rowids ids
 show screen
 RIGSCRIPT
-rigAssert "one row a target the operation printed, the up row first" "$( rigVal ids )" ".. rigrepo/aa-app/rig.example:2222 rigrepo/bb-app/other.example:22"
-rigAssert "the left pane names the columns and counts the targets" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'PROJECT' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '2 targets.' )" "1:1"
+rigAssert "one row a host the operation printed, in the operation's order" "$( rigVal ids )" ".. rig.example:2222 other.example:22"
+rigAssert "the left pane names its columns and counts the hosts" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'HOST' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '2 hosts.' )" "1:1"
 rigAssert "the operations called include the deploy target list once" "$( grep -c -x -F -- '--manager-deploy-target-list' "$MANAGER_SCREEN_RIG/calls" )" 1
 
 echo "-- 3. an empty list is said, not left blank --"
 rigCase empty
 printf '' > "$MANAGER_SCREEN_RIG/rows.--manager-deploy-target-list"
 rigScript deploy <<'RIGSCRIPT'
-at @deploy-targets
+at @deploy-hosts
 wait list 30
 show screen
 RIGSCRIPT
-rigAssert "the empty answer says that no deploy target is declared" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'No deploy target is declared in this workspace.' )" 1
+rigAssert "the empty answer names no deploy host" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'No deploy host is named by an ssh target in this workspace.' )" 1
 
 echo "-- 4. Deploy Projects groups the targets by project --"
 rigCase projects
@@ -97,16 +98,17 @@ rigAssert "a project deployed from here says how its last deploy ended and when,
 rigAssert "the list says which project has source that changed since its ingest" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -E 'rigrepo/aa-app .*yes' )" 1
 rigAssert "the selected project's focus names its target count" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'targets' )" 1
 
-echo "-- 5. a selected target shows its ssh options in the left pane --"
+echo "-- 5. a selected host shows its projects and their ssh options in the left pane --"
 rigCase focus
 rigScript deploy <<'RIGSCRIPT'
-at @deploy-targets
+at @deploy-hosts
 wait list 30
 keys DOWN
 wait focus 30
 show screen
 RIGSCRIPT
-rigAssert "the selected target's focus names its project and ssh options" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'ssh options' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '1.2.3.4' )" "1:1"
+rigAssert "the selected host's focus names its project and ssh options" \
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'ssh options' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'rigrepo/aa-app' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '1.2.3.4' )" "1:2:1"
 
 echo "-- 6. a selected project shows what a deploy of it stands on, from a read of its own --"
 rigCase project
@@ -145,7 +147,8 @@ rigAssert "an answer that names another project is not shown as its own" "$( rig
 echo "-- 6b. what changed since its last deploy stands on the page --"
 rigCase changes
 printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' \
-	'deploy-compare	changed' 'deploy-change	added	step	host/install/app.2.txt (from rigrepo/aa-app)' 'deploy-file	changed	src/app.txt' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+	'deploy-compare	changed' 'deploy-change	added	step	host/install/app.2.txt (from rigrepo/aa-app)' 'deploy-file	changed	src/app.txt' \
+	'deploy-commit	changed' 'deploy-uncommitted	removed	src/old name.txt' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
 rigScript deploy <<'RIGSCRIPT'
 size 120 60
 at @deploy-projects
@@ -159,10 +162,12 @@ rigAssert "a changed plan heads what changed and names the added step" \
 	"$( rigShown one | LC_ALL=C grep -c -F 'What changed since its last deploy from here' ):$( rigShown one | LC_ALL=C grep -c -F 'host/install/app.2.txt (from rigrepo/aa-app)' )" "1:1"
 rigAssert "a changed source file stands beside the changed plan" \
 	"$( rigShown one | LC_ALL=C grep -c -E 'changed +file +src/app\.txt' )" 1
+rigAssert "a source file that is not committed stands under its own head, with its state" \
+	"$( rigShown one | grep -c -F 'Not yet committed' ):$( rigShown one | grep -c -E 'removed +src/old name\.txt' )" "1:1"
 
 echo "-- 6c. no change, and no deploy from here to compare with, are said --"
 rigCase unchanged
-printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-compare	same' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-compare	same' 'deploy-commit	same' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
 rigScript deploy <<'RIGSCRIPT'
 at @deploy-projects
 wait list 30
@@ -173,8 +178,9 @@ show one
 RIGSCRIPT
 rigAssert "an unchanged plan says that nothing has changed since its last deploy from here" \
 	"$( rigShown one | LC_ALL=C grep -c -F 'Nothing has changed in what it deploys since its last deploy from here.' )" 1
+rigAssert "and that everything is committed" "$( rigShown one | grep -c -F 'Everything in its source is committed.' )" 1
 rigCase never
-printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-compare	none' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
+printf '%s\n' 'deploy-project	rigrepo/aa-app' 'deploy-host	rig.example:2222' 'deploy-compare	none' 'deploy-commit	none' >> "$MANAGER_SCREEN_RIG/rows.--manager-deploy-project-read"
 rigScript deploy <<'RIGSCRIPT'
 at @deploy-projects
 wait list 30
@@ -185,6 +191,7 @@ show one
 RIGSCRIPT
 rigAssert "a project never deployed from here says there is nothing to compare" \
 	"$( rigShown one | LC_ALL=C grep -c -F 'No deploy has been started from here, so there is nothing to compare.' )" 1
+rigAssert "and that its source is in no checkout" "$( rigShown one | grep -c -F 'Its source is in no git checkout that can be read here.' )" 1
 
 echo "-- 6d. a failed deploy of the last set stands in Needs Attention --"
 rigCase deployneed
@@ -359,7 +366,7 @@ rigAssert "the host table counts its projects and names both hosts" \
 rigAssert "no host is called well until a check answers" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^HOSTS|' | LC_ALL=C grep -c -F 'unknown' )" 2
 rigAssert "a selected host names the projects that deploy to it" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^PICKED|' | LC_ALL=C grep -c -F 'rigrepo/aa-app' )" 1
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^PICKED|' | LC_ALL=C grep -c -F 'rigrepo/aa-app' )" 2
 
 echo "-- 12b. Check now asks the host and says what it answered --"
 rigCase hostcheck
