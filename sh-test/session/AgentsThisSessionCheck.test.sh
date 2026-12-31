@@ -169,6 +169,11 @@ rigAssert "a session with no thread: a plain line, nothing printed" "$rigRc:$( w
 printf '%s\n' "$rigThread" > "$rigChat/session.thread"
 rigCall id-5 rig-member none --get-session-channel-id
 rigAssert "a call with no session: a plain line"                    "$rigRc:$( rigErrHolds 'no session' )" "1:1"
+rigScene idprintback
+rm -f "$rigChat/session.thread"
+printf 'none\n' > "$rigChat/root-session.kind"
+rigCall id-6 rig-member executor --get-session-channel-id
+rigAssert "a printback session names its printback channel"       "$rigRc:$( cat "$rigOut" )" "0:printback:$rigSession"
 
 echo "-- 3. --post-session-channel --"
 rigScene post

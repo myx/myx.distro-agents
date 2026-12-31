@@ -11,6 +11,7 @@ feature	hub-tasks	everyone	tier-admin	Tasks and lines	What runs and what waits i
 feature	hub-actions	everyone	tier-admin	Actions	The lists of all operations that may be run
 feature	hub-dashboard	everyone	tier-admin	Dashboard	The figures of the sessions, the questions, the team and the machine
 feature	hub-plans	everyone	tier-admin	Plans	The epics and plans of the team, how far each is, and what is open in it
+feature	hub-routines	everyone	tier-admin	Routines	The routines of the team, what each one does, and the start of one
 feature	hub-places	everyone	tier-admin	Places	The workspaces and folders of the machine, with what stands in each
 feature	hub-deploy	everyone	tier-admin	Deploys	The projects that go to a host, and what a deploy of each stands on
 feature	hub-knowledge	everyone	tier-admin	Knowledge	What a search finds in the documents of the team

@@ -159,5 +159,46 @@ rigAssert "a prompt to nobody starts a plain agent: no session, and no record of
 rigLeft=60 ; while ! grep -q "bare-spawn ended" "$rigWs/.local/agents/bare-spawn.log" 2> /dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "the plain agent ends by itself, and its log says so" "$( grep -c "bare-spawn ended" "$rigWs/.local/agents/bare-spawn.log" )" 1
 
+## The routines of the team: the list, one of them with who its places take, and its start.
+rigRoutine(){ ## file name, executors, participants or none given, title
+	printf -- '---\nexecutors: %s\n%smaintainers: magic-coordinator\nrequires-session-kind: %s\n---\n# %s\n\nThe steps of "it".\n' "$2" "${3:+participants: $3$'\n'}" "$( [ -n "$3" ] && echo coworking || echo standalone )" "$4" > "$rigSkills/keeper-x/$1"
+}
+rigRoutine keeper-x.sweep.routine.md keeper-x "" "The sweep"
+rigRoutine keeper-x.choice.routine.md 'keeper-?' keeper-ref "The choice"
+rigRoutine keeper-x.any.routine.md magic-team "" "Any of us"
+rigRoutine keeper-x.ghost.routine.md keeper-gone "" "The ghost"
+rigFrame(){ ## a Python expression over the arguments of the answer, as `told`
+	printf '%s\n' "$rigAnswer" | python3 -c 'import json, sys
+told = json.load(sys.stdin)["arguments"]
+print(eval(sys.argv[1]))' "$1" 2>&1 | tail -n 1
+}
+rigAct '{}' routine-list
+rigAssert "the routines of the team are listed, each with its title, its member and whether it can be started" "$rigStatus $( rigFrame 'sorted((row["name"].split(".")[1], row["title"], row["member"], row["state"]) for row in told["entries"] if row["member"] == "keeper-x")' )" \
+	"0 [('any', 'Any of us', 'keeper-x', 'members'), ('choice', 'The choice', 'keeper-x', 'members'), ('ghost', 'The ghost', 'keeper-x', 'closed'), ('sweep', 'The sweep', 'keeper-x', 'ready')]"
+rigAssert "one that cannot be started says why, and one that can has no reason" "$( rigFrame '["keeper-gone" in row["reason"] if row["name"] == "keeper-x.ghost.routine.md" else row["reason"] for row in told["entries"] if row["name"] in ("keeper-x.ghost.routine.md", "keeper-x.sweep.routine.md")]' )" "[True, '']"
+rigAct '{"name": "keeper-x.choice.routine.md"}' routine-read
+rigAssert "one is read as it is, without the fields at its head, and with the members each of its places can take" "$rigStatus $( rigFrame '(told["name"], told["text"], [(row["side"], row["entry"], row["how"], [name for name in row["members"] if name in ("keeper-x", "keeper-y")]) for row in told["places"]][:1])' )" \
+	"0 ('keeper-x.choice.routine.md', '# The choice\\n\\nThe steps of \"it\".', [('executors', 'keeper-?', 'choose', ['keeper-x', 'keeper-y'])])"
+for rigName in keeper-x.none.routine.md ../keeper-x.sweep.routine.md keeper-x.armed.md sweep '' ; do
+	rigAct "{\"name\": \"$rigName\"}" routine-read
+	rigAssert "a routine by the name '$rigName' is not read" "$rigStatus $( tail -n 1 "$rigTmp/err" )" "1 no such routine"
+done
+rigKind '"kind": "routine", "routine": "keeper-x.sweep.routine.md", "member": "", "goal": "", "name": "The \"sweep\""'
+rigId="$rigDevice" ; rigAssert "a routine that names who runs it starts with nothing told to it" "$rigStatus $( rigKindSaid )$( rigHeader session-comment | sed "s/ (${rigId%%-*})$//" )" '0 keeper-x keeper-x.sweep.routine.md same;The "sweep"'
+rigKindEnds
+rigKind '"kind": "routine", "routine": "keeper-x.choice.routine.md", "member": "keeper-y", "goal": "Light the hall"'
+rigAssert "one with a place to fill starts with the member that was picked, and the coordinator every shared session has" "$rigStatus $( rigKindSaid | tr ';' '\n' | sort | tr '\n' ';' )" "0 keeper-y keeper-x.choice.routine.md same;magic-coordinator keeper-x.choice.routine.md same;"
+rigKindEnds
+rigKind '"kind": "routine", "routine": "keeper-x.choice.routine.md", "member": "", "goal": "Light the hall"'
+rigAssert "and does not start while the place is empty" "$rigStatus [$rigNew]" "1 []"
+rigKind '"kind": "routine", "routine": "keeper-x.sweep.routine.md", "member": "", "also": "keeper-y;id", "goal": ""'
+rigAssert "a participant that is no name is refused" "$rigStatus $( tail -n 1 "$rigTmp/err" ) [$rigNew]" "1 no such member []"
+rigKind '"kind": "routine", "routine": "../keeper-x.sweep.routine.md", "member": "", "goal": ""'
+rigAssert "and so is a routine by a path" "$rigStatus $( tail -n 1 "$rigTmp/err" ) [$rigNew]" "1 no such routine []"
+
+## a run says it is done a moment before its console ends
+rigLeft=60 ; while pgrep -f "$rigWs/DistroAgentsConsole.sh" > /dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigAssert "no run of these starts is left going" "$( pgrep -f "$rigWs/DistroAgentsConsole.sh" | grep -c . || : )" "0"
+
 echo "AgentsRigPortalLaunchCheck: $rigPasses passed, $rigFails failed"
 [ "$rigFails" = 0 ]

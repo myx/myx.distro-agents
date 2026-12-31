@@ -13,6 +13,8 @@
 ##   chart-read         one chart of the Dashboard after the settings the person asks for, with what may be asked (AgentsRigPortalChart.exec.include)
 ##   plan-list          the epics and the plans of the team, with the state of each and what is open in it (AgentsRigPortalPlanList.exec.include)
 ##   plan-read          the text of one of them (AgentsRigPortalPlanRead.exec.include)
+##   routine-list       the routines the members carry, and whether each can be started (AgentsRigPortalRoutineList.exec.include)
+##   routine-read       the text of one of them, with who its places can take (AgentsRigPortalRoutineRead.exec.include)
 ##   place-list         the workspaces and the folders of the machine that the tooling knows by name (AgentsRigPortalPlaceList.exec.include)
 ##   place-read         one such place, with what stands in it, its members and its commands (AgentsRigPortalPlaceRead.exec.include)
 ##   deploy-list        the projects of the workspace that name a host to deploy to (AgentsRigPortalDeployList.exec.include)
@@ -121,6 +123,8 @@ case "${1:-}" in
 	chart-read) ToolInclude --chart-read AgentsRigPortalChart.exec.include ;;
 	plan-list) ToolInclude --plan-list AgentsRigPortalPlanList.exec.include ;;
 	plan-read) ToolInclude --plan-read AgentsRigPortalPlanRead.exec.include ;;
+	routine-list) ToolInclude --routine-list AgentsRigPortalRoutineList.exec.include ;;
+	routine-read) ToolInclude --routine-read AgentsRigPortalRoutineRead.exec.include ;;
 	place-list) ToolInclude --place-list AgentsRigPortalPlaceList.exec.include ;;
 	place-read) ToolInclude --place-read AgentsRigPortalPlaceRead.exec.include ;;
 	deploy-list) ToolInclude --deploy-list AgentsRigPortalDeployList.exec.include ;;
@@ -153,7 +157,7 @@ case "${1:-}" in
 	question-ask) ToolWrite AgentsRigPortalQuestionAsk.exec.include "$1" ;;
 	asks-read) ToolInclude --asks-read AgentsRigPortalAsks.exec.include ;;
 	ask-seen) ToolInclude --ask-seen AgentsRigPortalAskSeen.exec.include ;;
-	execute-action) ToolWrite AgentsRigPortalSessionAct.exec.include "$1" device action member run kind also ;;
+	execute-action) ToolWrite AgentsRigPortalSessionAct.exec.include "$1" device action member run kind also routine ;;
 	account-keys) ToolInclude --account-keys AgentsRigPortalKeys.exec.include ;;
 	account-save) ToolWrite AgentsRigPortalAccountSave.exec.include "$1" ;;
 	account-key-add) ToolWrite AgentsRigPortalAccountKey.exec.include "$1" - name ;;

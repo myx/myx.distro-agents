@@ -45,7 +45,7 @@ AgentsToolsSpawnProxyLaunchCliKind(){
 		[ -n "$kindFile" ] || continue
 		grep -q '^HARNESS_PROVIDER_NAME=' "$kindFile" || continue
 		printf 'harness' ; return 0
-	done < <( shopt -s nocaseglob ; compgen -G "$agentsLib/harness/Agents${kindName}Harness.sh" )
+	done < <( shopt -s nocaseglob ; compgen -G "$agentsLib/harness/Agent[s]${kindName}Harness.sh" ) # the [s] makes it a glob: a name with no wildcard ignores nocaseglob
 	printf 'native'
 	return 0
 }

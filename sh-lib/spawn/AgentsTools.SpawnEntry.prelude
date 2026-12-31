@@ -365,7 +365,7 @@ AgentsToolsPresetCredentialKeys(){
 		env -i "$BASH" -c "$legAssign"' ; printf "%s\n" "$HARNESS_CREDENTIAL_NAMES"' 2> /dev/null | LC_ALL=C tr ' \t' '\n\n' \
 		| LC_ALL=C awk '/^[A-Z][A-Z0-9_]*$/ { printf "%s%s", joinText, $0 ; joinText = " " ; } END { print "" ; }'
 		return 0
-	done < <( shopt -s nocaseglob ; compgen -G "$agentsLib/harness/Agents${legName//-/}Harness.sh" )
+	done < <( shopt -s nocaseglob ; compgen -G "$agentsLib/harness/Agent[s]${legName//-/}Harness.sh" ) # the [s] makes it a glob: a name with no wildcard ignores nocaseglob
 	return 0
 }
 AgentsToolsPresetEffective(){

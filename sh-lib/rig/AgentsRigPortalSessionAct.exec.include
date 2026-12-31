@@ -10,20 +10,29 @@
 ##   {action: control, device}         the thread that watches the runs of the session is started where it is gone, and `outcome` says what became of it: started, alive or not-needed
 ##   {action: launch, kind, member, also, goal, name}    a new session, whose id is answered as `device`; `kind` is one of `--manager-spawn-member` and coworking where none is given, `also` the further members, separated by commas.
 ##                                     A free prompt with no member starts a plain agent, which has no session, so `device` is empty.
+##                                     With `kind` `routine` it is the start of the one named by `routine`: `member` holds who was picked for its executors, `also` the participants it is to invite, as its places name them.
 ## Nothing is printed for another act that is done. The operations take the person from `managerPortalAccount` (AgentsToolsManagerConsoleIdentityMember).
-local actName actDevice="" actMember actText actRun="" actKind actAlso actTitle actRows managerPortalAccount
+local actName actDevice="" actMember actText actRun="" actKind actAlso actTitle actRoutine="" actRows managerPortalAccount
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 actName="$( AgentsToolsRigPortalField arguments.action )"
 case "$actName" in
 	launch)
 		actKind="$( AgentsToolsRigPortalField arguments.kind )"
-		case "${actKind:=coworking}" in coworking|standalone|work-duty|free) ;; *) echo "no such kind of start" >&2 ; return 1 ;; esac
+		case "${actKind:=coworking}" in coworking|standalone|work-duty|free|routine) ;; *) echo "no such kind of start" >&2 ; return 1 ;; esac
 		actMember="$( AgentsToolsRigPortalField arguments.member )"
-		case "$actKind:$actMember" in free:) ;; *:|*:[-.]*|*:*[!A-Za-z0-9._-]*) echo "no such member" >&2 ; return 1 ;; esac
 		actAlso="$( AgentsToolsRigPortalField arguments.also )"
-		case ",$actAlso" in *,[-.]*|*[!A-Za-z0-9._,-]*) echo "no such member" >&2 ; return 1 ;; esac
+		if [ "$actKind" = routine ] ; then
+			actRoutine="$( AgentsToolsRigPortalField arguments.routine )"
+			case "$actRoutine" in [-.]*|*[!A-Za-z0-9._-]*) actRoutine="" ;; *.routine.md) ;; *) actRoutine="" ;; esac
+			[ -n "$actRoutine" ] || { echo "no such routine" >&2 ; return 1 ; }
+			case ",$actMember" in *,[-.]*|*[!A-Za-z0-9._,-]*) echo "no such member" >&2 ; return 1 ;; esac
+			case ",$actAlso" in *,[-.]*|*[!A-Za-z0-9._,*-]*) echo "no such member" >&2 ; return 1 ;; esac
+		else
+			case "$actKind:$actMember" in free:) ;; *:|*:[-.]*|*:*[!A-Za-z0-9._-]*) echo "no such member" >&2 ; return 1 ;; esac
+			case ",$actAlso" in *,[-.]*|*[!A-Za-z0-9._,-]*) echo "no such member" >&2 ; return 1 ;; esac
+		fi
 		actText="$( AgentsToolsRigPortalField arguments.goal )"
-		case "$actKind:$actText" in work-duty:*|*:*[![:space:]]*) ;; *) echo "the goal is empty" >&2 ; return 1 ;; esac
+		case "$actKind:$actText" in work-duty:*|routine:*|*:*[![:space:]]*) ;; *) echo "the goal is empty" >&2 ; return 1 ;; esac
 		actTitle="$( AgentsToolsRigPortalField arguments.name )"
 	;;
 	message|pause|resume|stop|restart|join|kill|control)
@@ -47,7 +56,20 @@ set +u
 if [ "$actName" = launch ] ; then
 	export MDAT_SPAWN_STARTED_BY="user-portal-$managerPortalAccount"
 	## the last line on stderr of either operation is the reason nothing was started
-	if [ -z "$actMember" ] ; then
+	if [ -n "$actRoutine" ] ; then
+		type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include" || return 2
+		actRows="$( AgentsToolsSpawnRoutineResolve "$actRoutine" )" || { echo "no such routine" >&2 ; return 1 ; }
+		actRows="$( AgentsToolsSpawnRoutineContractCheck "$actRows" )" || { echo "this routine cannot be started: its head breaks the rules of a routine" >&2 ; return 1 ; }
+		IFS= read -r actRows <<< "$( AgentsToolsSpawnRoutineContractExecutorsInvitees "$actRows" )"
+		[ -n "$actMember" ] || AgentsToolsSpawnRoutineExecutorsRoster "$actRows" > /dev/null || { echo "pick who runs this routine" >&2 ; return 1 ; }
+		set -- --spawn-session --routine "$actRoutine"
+		[ -z "$actTitle" ] || set -- "$@" --session-name-or-comment "$actTitle"
+		[ -z "$actAlso" ] || set -- "$@" --participants "$actAlso"
+		## the names hold no blank and no pattern: the list of them is split at its commas
+		IFS=, ; set -- "$@" $actMember ; unset IFS
+		actRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSession.exec.include" <<< "$actText" )" || return 1
+		actDevice=$'\n'"$actRows" ; actDevice="${actDevice#*$'\n'SESSION_ID=}" ; actDevice="${actDevice%%$'\n'*}"
+	elif [ -z "$actMember" ] ; then
 		set -- --manager-spawn-agent --from-stdin
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSpawnAgent.exec.include" > /dev/null <<< "$actText" || return 1
 	else

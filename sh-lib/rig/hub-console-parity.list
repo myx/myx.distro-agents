@@ -4,7 +4,7 @@
 ##   state   hub: the Hub does it. missing: it does not yet. terminal: it has no sense in a browser
 ##   text    for hub the lists of rig-portal-lists.list and the commands of rig-portal-commands.list that do it, for terminal the reason
 ## A row that turns from missing to hub lowers the limit in the same change. The limit never goes up.
-limit	missing	106
+limit	missing	102
 act	--agents-config-option	missing
 act	--manager-access-project-approve	hub	project-approve
 act	--manager-access-project-drop	hub	project-drop
@@ -92,7 +92,7 @@ command	presetnew	missing
 command	restart	hub	execute-action:restart
 command	resume	hub	execute-action:resume
 command	routine-history	missing
-command	routine-text	missing
+command	routine-text	hub	routine-read
 command	run	terminal	it gives the terminal to another console
 command	schedule-flag	missing
 command	stop	hub	execute-action:stop
@@ -186,9 +186,9 @@ read	--manager-request-list	hub	questions
 command	act-as	hub	act-as
 read	--manager-role-list	hub	act-as
 read	--manager-routine-frontmatter	missing
-read	--manager-routine-list	missing
-read	--manager-routine-slots	missing
-read	--manager-routine-text	missing
+read	--manager-routine-list	hub	routine-list
+read	--manager-routine-slots	hub	routine-read
+read	--manager-routine-text	hub	routine-read
 read	--manager-schedule-read	missing
 read	--manager-scope-list	missing
 read	--manager-scope-read	missing

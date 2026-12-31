@@ -67,10 +67,10 @@ printf '%s\n' \
 		'sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include|3|"$$"|no file name: the pid of the lock holder, written in the lock and compared with it' \
 		'sh-lib/schedule/AgentsTools.ReleaseCandidateAdd.exec.include|1|"$$"|no file name: the pid of the lock holder, written into the lock it just made and probed by the next taker' \
 		'sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|pid=$$|no file name: said in a log line' \
-		'sh-lib/slack/AgentsTools.CommsSlack.decl.include|2|-p $$|no file name: the pid of this shell handed to ps, which reads its real parent now, before and during a bound Slack read' \
+		'sh-lib/slack/AgentsTools.CommsSlackRest.decl.include|2|-p $$|no file name: the pid of this shell handed to ps, which reads its real parent now, before and during a bound Slack read' \
 		'sh-lib/slack/AgentsTools.InternOpSlackCall.exec.include|2|mdat-slack-call.$$.$RANDOM$RANDOM|taken under noclobber with a retry, so two calls of one shell never share it, and no mktemp process on the Slack call path' \
 		'sh-lib/harness/AgentsHarnessToolsBash.decl.include|1| $$ |no file name: the pid of this shell' \
-		'sh-lib/member/AgentsTools.ActingMember.decl.include|1|no-session-$$|no file name: a session label for a refusal record' \
+		'sh-lib/lazy/AgentsToolsCallerRefusalId.include|1|no-session-$$|no file name: a session label for a refusal record' \
 		'sh-lib/event-track/AgentsTools.EventTrackPost.decl.include|2|$( date +%s )$$|no file name: a queue number' \
 		'sh-lib/session/AgentsTools.SessionTranscriptLoop.decl.include|2|"$$"|no file name: the pid of the harness run' \
 		'sh-lib/session/AgentsTools.ToolTask.decl.include|1|callSelf="$$"|no file name: the pid of the shell the call runs in, read at the top of its process; a call in a subshell reads its child’s parent instead' \
@@ -92,12 +92,14 @@ printf '%s\n' \
 		'../myx.distro-.local/sh-lib/places/LocalTools.Places.include|3|$sharedFile.tmp.$$|under the lock of the places registry of the machine' \
 		'../myx.distro-.local/sh-lib/places/LocalTools.Places.include|2|"$$" > "$1.lock/pid"|no file name: the pid of the lock holder, written into the lock so its next taker can tell whether the holder lives' \
 		'sh-lib/run/AgentsTools.RunLeft.decl.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
-		'sh-lib/run/AgentsTools.RunProcesses.decl.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
+		'sh-lib/lazy/AgentsToolsRunProcesses.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
 		'sh-lib/run/AgentsTools.RunLeft.decl.include|3|$keepFile.$$.aside|the file of one run, named by its spawn id: a stop or a kill of one run is one call at a time' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|2|$addDir/tokens.$$|inside the store of one session id, added to by its one harness process, a round after another' \
 		'sh-lib/common/AgentsTools.GitGuardMake.decl.include|1|ps -o command= -p $$|no file name: the pid of this shell handed to ps, which reads its own command line' \
 		'sh-lib/common/AgentsTools.ToolingCall.decl.include|1|$$" ; export MDAT_GIT_GUARD_TOOLING|no file name: the pid of this call in the tooling-workspace guard token' \
 		'sh-lib/rig/AgentsRigPortalDispatchAsk.exec.include|1|portal-$askAccount-$$.md|no file name: the pid separates a second ask of the same portal account' \
+		'sh-lib/rig/AgentsTools.RigAskWrite.decl.include|1|portal-$askAccount-$$.md|no file name: the pid separates a second ask of the same portal account, in the inquiry name the rig portal writes' \
+		'sh-lib/harness/AgentsHarnessToolsBash.decl.include|1|"$$" > "$4"|no file name: the pid of the tool-run subshell, written into its task script file' \
 		'sh-lib/wait/AgentsTools.MemberWait.decl.include|1|sweepSelf="$$"|no file name: the pid of the shell that sweeps the stale wait folders, read at the top of its process; a call in a subshell reads its child’s parent instead' > "$rigTmp/list"
 ## Prints a line for every $$ the list does not hold, and for every line of the list that stands
 ## another number of times than it says.
@@ -127,7 +129,7 @@ while IFS='|' read -r rigMadeFile rigMadeName ; do
 	[ "$( LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigLib"/*/"$rigMadeFile" "$rigLib"/../../myx.distro-.local/sh-lib/*/"$rigMadeFile" 2> /dev/null | sed -n '1p' )" | grep -c -F -- "$rigMadeName" || : )" = "1" ] || rigMade="$rigMade [$rigMadeFile $rigMadeName]"
 done <<< 'AgentsTools.ApprovalCascade.decl.include|mktemp "$MMDAPP/.local/temp/mdat-approval-cascade.XXXXXX"
 AgentsTools.ClientComms.decl.include|mktemp "$MMDAPP/.local/temp/mdat-snapshot.XXXXXX"
-AgentsTools.EventTrackThread.decl.include|mktemp "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX"
+AgentsToolsEventTrackThreadPost.include|mktemp "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX"
 AgentsTools.InternOpBoardRename.exec.include|mktemp "$renameItem.XXXXXX"
 AgentsTools.InternOpBoardUpsertMoveEdit.exec.include|mktemp "$MMDAPP/.local/temp/mdat-intern-op-headers.XXXXXX"
 AgentsTools.InternOpInboxToProcessed.exec.include|mktemp "$MMDAPP/.local/temp/mdat-inbox-to-processed-headers.XXXXXX"
@@ -137,14 +139,14 @@ AgentsTools.InternOpMemberInboxUpsert.exec.include|mktemp "$MMDAPP/.local/temp/m
 AgentsTools.InternOpPendingReplyClose.exec.include|mktemp "$MMDAPP/.local/temp/mdat-pending-reply-ops.XXXXXX"
 AgentsTools.InternOpPendingReplyClarify.exec.include|mktemp "$MMDAPP/.local/temp/mdat-pending-reply-clarify-ops.XXXXXX"
 AgentsTools.InternOpPendingReplyRevise.exec.include|mktemp "$MMDAPP/.local/temp/mdat-pending-reply-revise-ops.XXXXXX"
-AgentsTools.PendingReplyCollect.decl.include|mktemp "$MMDAPP/.local/temp/mdat-pending-reply-mark.XXXXXX"
+AgentsToolsPendingReplyMarkEnded.include|mktemp "$MMDAPP/.local/temp/mdat-pending-reply-mark.XXXXXX"
 AgentsTools.PendingReplyRemind.decl.include|mktemp "$MMDAPP/.local/temp/mdat-pending-reply-remind.XXXXXX"
 AgentsTools.InternOpSweepInputScan.exec.include|mktemp -d "$MMDAPP/.local/temp/mdat-magic-sweep-clients.$callingMember.XXXXXX"
 AgentsTools.MemberCommsEmail.decl.include|mktemp "$MMDAPP/.local/temp/mdat-comms-email-message.XXXXXX"
 AgentsTools.InternOpCommsSlackFileInfo.exec.include|mktemp "$MMDAPP/.local/temp/mdat-slack-file-info-diag.XXXXXX"
 AgentsTools.InternOpCommsSlackDelete.exec.include|mktemp "$MMDAPP/.local/temp/mdat-slack-delete-diagText.XXXXXX"
 AgentsTools.InternOpCommsSlackFileShare.exec.include|mktemp "$MMDAPP/.local/temp/mdat-slack-share-stdin.XXXXXX"
-AgentsTools.LocalLock.decl.include|mktemp "$lockPath.stale.XXXXXX"'
+AgentsTools.LocalLockLazy.decl.include|mktemp "$lockPath.stale.XXXXXX"'
 rigAssert "each place that could be shared makes its name by mktemp, once" "${rigMade:-each by mktemp}" "each by mktemp"
 
 ## Two calls at once from one shell, as a member's one command makes them (--intern-mcp-execute).
@@ -288,8 +290,11 @@ printf '%s\n' \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessPermissionCheck.test.sh|2|rm -rf $rigNoTmpRoot/rig  x|data: the text of a command the permission hook records, never run" \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessPermissionCheck.test.sh|1|rm -rf $rigNoTmpRoot/rig x|data: the text of a command the permission hook records, never run" \
 		"myx.distro-agents/sh-test/harness/AgentsWireStreamDiffCheck.test.sh|1|\"input_json_delta\",\"partial_json\"|data: a path inside a streamed tool call of a fixture, never a place written" \
-		"myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include|1|$rigNoTmpVar=\"\$embeddedBase/tmp\"|data: the temp-dir variable handed to uv's own process, set to the tmp folder of .local/embedded-python so that uv never writes in the system's" \
+		"myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include|2|$rigNoTmpVar=\"\$embeddedBase/tmp\"|data: the temp-dir variable handed to uv's own process, set to the tmp folder of .local/embedded-python so that uv never writes in the system's" \
 		"myx.distro-agents/sh-test/session/AgentsSessionChatFloorForkCheck.test.sh|1|/ { procCount++ ; } END { print procCount + 0 ; }|data: a word an awk pattern counts in a trace, never a call" \
+		"myx.distro-agents/sh-lib/rig/AgentsRigPortalPartRun.py|1|$rigNoTmpVar|data: a name in the short list of settings passed on, no path taken from one" \
+		"myx.distro-agents/sh-test/common/AgentsRigPortalPartsCheck.py|1|$rigNoTmpVar|data: a name in the short list of settings passed on, no path taken from one" \
+		"myx.distro-agents/sh-test/manager/AgentsManagerScreenDeployTargetsCheck.test.sh|2|$rigNoTmpRoot/rig/|data: a path a fixture hands the deploy-targets screen, read and never written" \
 		"myx.distro-agents/sh-test/mcp/AgentsMcpServerEndsHandlersCheck.test.sh|1|$rigNoTmpVar=\"\$runDir\" bash|data: the temp-dir variable handed to one spawned server, set to its own run folder under the rig's tmp so it never writes in the system's" > "$rigTmp/notmp-list"
 ## Rule 1: the root temp folder as a path of its own, also under /private or /var, or the variable's name.
 rigNoTmpPattern="(^|[^A-Za-z0-9_.})])$rigNoTmpRoot([^A-Za-z0-9_]|\$)|/private$rigNoTmpRoot([^A-Za-z0-9_]|\$)|/var$rigNoTmpRoot([^A-Za-z0-9_]|\$)|(^|[^A-Za-z0-9_])$rigNoTmpVar([^A-Za-z0-9_]|\$)"

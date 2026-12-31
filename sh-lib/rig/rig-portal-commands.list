@@ -39,6 +39,8 @@ dashboard-read	tool	tier-admin	rig	look	hub-dashboard
 chart-read	tool	tier-admin	rig	look	hub-dashboard
 plan-list	tool	tier-admin	rig	look	hub-plans
 plan-read	tool	tier-admin	rig	look	hub-plans
+routine-list	tool	tier-admin	rig	look	hub-routines
+routine-read	tool	tier-admin	rig	look	hub-routines
 place-list	tool	tier-admin	rig	look	hub-places
 place-read	tool	tier-admin	rig	look	hub-places
 deploy-list	tool	tier-admin	rig	look	hub-deploy

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalRoutineList.exec.include -- the command `routine-list` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the frame `routine-names` (AgentsRigPortalRoutineList.awk), the routines the members carry.
+local routineRows
+## the tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+routineRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerRoutineList.exec.include" --manager-routine-list --facts-only )" || return 2
+LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalRoutineList.awk" <<< "$routineRows"
