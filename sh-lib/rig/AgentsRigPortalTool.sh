@@ -153,7 +153,7 @@ case "${1:-}" in
 	question-ask) ToolWrite AgentsRigPortalQuestionAsk.exec.include "$1" ;;
 	asks-read) ToolInclude --asks-read AgentsRigPortalAsks.exec.include ;;
 	ask-seen) ToolInclude --ask-seen AgentsRigPortalAskSeen.exec.include ;;
-	execute-action) ToolWrite AgentsRigPortalSessionAct.exec.include "$1" device action member run ;;
+	execute-action) ToolWrite AgentsRigPortalSessionAct.exec.include "$1" device action member run kind also ;;
 	account-keys) ToolInclude --account-keys AgentsRigPortalKeys.exec.include ;;
 	account-save) ToolWrite AgentsRigPortalAccountSave.exec.include "$1" ;;
 	account-key-add) ToolWrite AgentsRigPortalAccountKey.exec.include "$1" - name ;;

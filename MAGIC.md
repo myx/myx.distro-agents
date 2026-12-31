@@ -1075,6 +1075,8 @@ Audience: whoever adds a list or a command to the Hub, or changes who sees what.
 **What a person asks for**
 
 - `question-ask` and `dispatch-ask` file an inquiry in the inbox of `magic-coordinator`, from `user-portal-<contact>`. No inbox is made for a person.
+- A start (`execute-action:launch`) takes `kind`, `member`, `also`, `goal` and `name`, and passes them to `--manager-spawn-member`. With no `kind` it is a coworking session. `also` holds the further members of that session, separated by commas. The text goes in on stdin, never on a command line. A `free` start with no member calls `--manager-spawn-agent`: a plain agent has no session, so the answer has an empty `device`.
+- `control` in a row of `status` is `gone` where a session goes on and no control thread watches its runs. Only who may act on the session is told. `execute-action:control` starts the thread, and its `outcome` is `started`, `alive` or `not-needed`.
 - A session is ended at once (`execute-action:kill`) by the owner of the rig alone: a contact of `tier-owner` with the owner mark. The operation itself reads that from the contact’s record, because the service runs under an account that is nobody’s. A console call cannot claim it: the console drops `managerPortalAccount` at its start.
 - `AgentsToolsInquiryCloseAnswerWrite` writes every answer, as a document of its own beside the ask. The ask keeps the words of the person.
 - The rig keeps which answers a person has read, by the id of each ask. The Hub and the console use the same marks.

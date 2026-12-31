@@ -4,7 +4,7 @@
 ##   members  {group, account, kind, name, tier, note}. A contact stands in its organisation; in a product where its tier for that product is tier-client or higher; in the workspace where its team tier is tier-admin or higher.
 ##            For a product its own entry counts, even where it is lower than the team tier. A team member stands in the workspace, and in a product where it has a run in a session of it. `note` of a contact is `suspended` where it is, and nothing waits for one who is.
 ##   links    {group, device, name}: a session, in the workspace and in each product it records
-##   status   {device, state, member, members, started, chapter, waiting, pause}: one a session. `pause` is `asked` where a pause of the session is set and its runs still go on, `held` where they hold, and else empty
+##   status   {device, state, member, members, started, chapter, waiting, pause, control}: one a session. `pause` is `asked` where a pause of the session is set and its runs still go on, `held` where they hold, and else empty. `control` is `gone` where the session goes on and no control thread watches its runs, and else empty
 ##   inbox    {id, account, kind, name, note, device, since, item}: what waits for one contact, in no order. `item` is the board item of a question to the human-owner, and empty for every other entry: names of items are the team's own words. A question to the human-owner, and a session that waits for its acceptance, wait for every contact at tier-owner.
 ##            A limited project that waits for its approval, or changed since, is an entry of kind `project` for each owner of the team: its name in `name`, `waiting` or `changed` in `note`. An ID holds no slash, so the one of the name is a colon there.
 ##   notices  {id}: what holds for the whole rig. `team-disabled` stands while the team services are disabled on this host
@@ -49,7 +49,7 @@ $1 == "pause" { sessionPaused[$2] = 1 ; next ; }
 $1 == "notice" { noticeIds[++noticeCount] = $2 ; next ; }
 $1 == "member" { addMember( "workspace", "member:" $2, "member", $2, "", ( $11 == "running" ? "running" : "" ) ) ; next ; }
 $1 == "session" {
-	sessionIds[++sessionCount] = $2 ; sessionName[$2] = plainText( $3 ) ; sessionState[$2] = $4 ; sessionStarted[$2] = plainText( $5 ) ; sessionChapter[$2] = plainText( $15 )
+	sessionIds[++sessionCount] = $2 ; sessionName[$2] = plainText( $3 ) ; sessionState[$2] = $4 ; sessionStarted[$2] = plainText( $5 ) ; sessionChapter[$2] = plainText( $15 ) ; sessionControl[$2] = $11
 	next
 }
 $1 == "run" && $4 != "-" {
@@ -104,8 +104,9 @@ END {
 		objectValues[1] = sessionId ; objectValues[2] = sessionState[sessionId] ; objectValues[3] = sessionFounder[sessionId] ; objectValues[4] = sessionMembers[sessionId]
 		objectValues[5] = sessionStarted[sessionId] ; objectValues[6] = sessionChapter[sessionId] ; objectValues[7] = askWaiting[sessionId] + 0
 		objectValues[8] = ( ! ( sessionId in sessionPaused ) ? "" : sessionState[sessionId] == "paused" ? "held" : "asked" )
+		objectValues[9] = ( ( sessionControl[sessionId] == "gone" || sessionControl[sessionId] == "none" ) && sessionState[sessionId] != "finished" ? "gone" : "" )
 		if ( sessionIndex > 1 ) { printf "," ; }
-		emitObject( "device state member members started chapter waiting pause", objectValues )
+		emitObject( "device state member members started chapter waiting pause control", objectValues )
 	}
 	printf "],\"groups\":["
 	for ( groupIndex = 1 ; groupIndex <= groupCount ; groupIndex++ ) {

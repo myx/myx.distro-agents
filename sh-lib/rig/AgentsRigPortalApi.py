@@ -405,7 +405,7 @@ class PortalApi:
             "groups": [groupData for groupData in modelData["groups"] if groupData.get("id") in groupIds] if "groups" in shownLists else [],
             "members": memberRows if "people" in shownLists else [],
             "links": linkRows if "sessions" in shownLists else [],
-            "status": [statusData if mayPause else {fieldName: fieldValue for fieldName, fieldValue in statusData.items() if fieldName != "pause"} for statusData in modelData["status"] if statusData.get("device") in deviceIds] if "sessions" in shownLists else [],
+            "status": [statusData if mayPause else {fieldName: fieldValue for fieldName, fieldValue in statusData.items() if fieldName not in ("pause", "control")} for statusData in modelData["status"] if statusData.get("device") in deviceIds] if "sessions" in shownLists else [],
             "inbox": [dict(actionData, **blankFields) for actionData in modelData["inbox"] if actionData.get("account") == personData["account"] and (actionData.get("kind") != "project" or "project-read" in shownUser["offers"]) and (not isProduct or not actionData.get("device") or actionData["device"] in deviceIds)] + accessRows,
             "notices": modelData["notices"] if shownUser["type"] != "tier-moot" else [],
         }

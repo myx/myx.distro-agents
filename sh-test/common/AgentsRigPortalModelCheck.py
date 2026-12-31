@@ -64,6 +64,10 @@ check("a session whose pause is asked and does not hold yet says so, another one
 check("who may not pause is not told of it", ["pause" in statusRow for statusRow in seen("hal", "tier-client")["status"]], [False])
 heldResult = subprocess.run(["awk", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalModel.awk")], input="session\ts-held\tHeld\tpaused\npause\ts-held\nsession\ts-run\tRun\tpaused\n", capture_output=True, text=True, env=dict(os.environ, LC_ALL="C"))
 check("one whose runs all hold says that, and one held by its run alone has no pause to end", {statusRow["device"]: statusRow.get("pause") for statusRow in json.loads(heldResult.stdout)["status"]}, {"s-held": "held", "s-run": ""})
+threadRows = "".join("session\ts-%s\tOne\t%s%s\t%s\n" % (controlWord, stateWord, "\t-" * 6, controlWord.partition("-")[0]) for stateWord, controlWord in (("running", "alive"), ("running", "gone"), ("waiting", "none"), ("finished", "gone-over")))
+threadResult = subprocess.run(["awk", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalModel.awk")], input=threadRows, capture_output=True, text=True, env=dict(os.environ, LC_ALL="C"))
+check("a session that goes on with nothing to watch its runs says so, and one that is over does not", {statusRow["device"]: statusRow.get("control") for statusRow in json.loads(threadResult.stdout)["status"]}, {"s-alive": "", "s-gone": "gone", "s-none": "gone", "s-gone-over": ""})
+check("who may not start the watcher is not told that it is gone", ["control" in statusRow for tierName, personId in (("tier-owner", "boss"), ("tier-client", "hal")) for statusRow in seen(personId, tierName)["status"][:1]], [True, False])
 check("a team member stands in the workspace", [memberData["kind"] for memberData in ownerView["members"] if (memberData["group"], memberData["account"]) == (WORKSPACE, "member:keeper-x")], ["member"])
 
 check("an admin of the team sees every group and session", (groupsOf(seen("ivy", "tier-admin")), sessionsOf(seen("ivy", "tier-admin"))), (groupsOf(ownerView), ["s-one", "s-two"]))

@@ -17,17 +17,19 @@ rigTmp="$( rigTempDir AgentsRigPortalLaunchCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigWs="$rigTmp/ws" ; rigSkills="$rigWs/.local/agents/members" ; rigSc="$rigTmp/sc"
 trap ': > "$rigSc/release" ; rigProcSignalKept KILL "$rigSc"/began.* ; rigControlThreadsEnd "$rigTmp" ; chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" 2> /dev/null || { sleep 3 ; rm -rf -- "$rigTmp" ; }' EXIT
-mkdir -p "$rigTmp/bin" "$rigSc" "$rigTmp/data/board" "$rigTmp/home/.agents/magic-team" "$rigWs/.local/.agents" "$rigSkills/magic-team" "$rigSkills/magic-coordinator" "$rigSkills/keeper-x" "$rigSkills/keeper-ref" || exit 1
+mkdir -p "$rigTmp/bin" "$rigSc" "$rigTmp/data/board" "$rigTmp/home/.agents/magic-team" "$rigWs/.local/.agents" "$rigSkills/magic-team" "$rigSkills/magic-coordinator" "$rigSkills/keeper-x" "$rigSkills/keeper-y" "$rigSkills/keeper-ref" || exit 1
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "the fake curl could not be placed"
 cp "$rigTest/check-fixtures/manager-spawn-member.console.stub.sh" "$rigWs/DistroAgentsConsole.sh" && chmod +x "$rigWs/DistroAgentsConsole.sh" || rigRefuse "the stand-in console could not be placed"
 cp "$rigTest/check-fixtures/rig-processes.include.sh" "$rigSc/rig-processes.include.sh" || rigRefuse "the process helper of the stand-in console could not be placed"
-for rigName in magic-team magic-coordinator keeper-x keeper-ref ; do
+for rigName in magic-team magic-coordinator keeper-x keeper-y keeper-ref ; do
 	printf -- '---\nname: %s\nstatus: %s\ninvocation_mode: auto\n---\n\n# %s\n' "$rigName" "$( [ "$rigName" = keeper-ref ] && echo reference-only || echo active )" "$rigName" > "$rigSkills/$rigName/SKILL.md"
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/$rigName/$rigName.basic.md"
 	printf '# rig armed\n' > "$rigSkills/$rigName/$rigName.armed.md"
 done
 printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\ninvitees: magic-team\nrequires-session-kind: coworking\n---\n# rig coworking routine fixture\n' > "$rigSkills/magic-team/magic-team.coworking.routine.md"
-printf '%s\t%s\tsource-symlink\tmyx/pkg/skillset/%s\t%s\n' keeper-x "$rigWs" keeper-x "$rigSkills/keeper-x" magic-coordinator "$rigWs" magic-coordinator "$rigSkills/magic-coordinator" > "$rigTmp/home/.agents/magic-team/members.registry"
+printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\nrequires-session-kind: standalone\n---\n# rig standalone routine fixture\n' > "$rigSkills/magic-team/magic-team.standalone.routine.md"
+printf -- '---\nexecutors: magic-team\nmaintainers: magic-coordinator\nrequires-session-kind: standalone\nreports-to: none\nreview-by: none\n---\n# rig work-duty routine fixture\n' > "$rigSkills/magic-team/magic-team.work-duty.routine.md"
+printf '%s\t%s\tsource-symlink\tmyx/pkg/skillset/%s\t%s\n' keeper-x "$rigWs" keeper-x "$rigSkills/keeper-x" keeper-y "$rigWs" keeper-y "$rigSkills/keeper-y" magic-coordinator "$rigWs" magic-coordinator "$rigSkills/magic-coordinator" > "$rigTmp/home/.agents/magic-team/members.registry"
 printf 'ws\t%s\n' "$rigWs" > "$rigTmp/home/.agents/magic-team/directories.registry"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigWs/.local/.agents/preset-rig-cli.agent.env"
@@ -80,10 +82,22 @@ rigAssert "the record names the member, its routine and the person" "$( rigHeade
 rigAct "{\"device\": \"$rigId\"}" kill-plan
 rigAssert "the plan of a kill names the run that works, whose own shell closes its record" "$rigStatus $rigAnswer" "0 {\"command\":\"kill-plan\",\"arguments\":{\"id\":\"$rigId\",\"runs\":[{\"run\":\"$rigId\",\"member\":\"keeper-x\",\"stays\":false}],\"questions\":[],\"records\":0}}"
 
+rigAct '{"action": "control", "device": "s-none"}'
+rigAssert "no watcher is started for a session no one has" "$rigStatus $( tail -n 1 "$rigTmp/err" )" "1 no such session"
+rigControlThreadsEnd "$rigTmp"
+rigAct "{\"action\": \"control\", \"device\": \"$rigId\"}"
+rigAssert "the watcher of a session that works is started where it is gone" "$rigStatus $rigAnswer" '0 {"command":"action-done","arguments":{"action":"control","device":"'"$rigId"'","outcome":"started"}}'
+rigAct "{\"action\": \"control\", \"device\": \"$rigId\"}"
+rigAssert "a watcher that is there is not started twice" "$rigStatus $rigAnswer" '0 {"command":"action-done","arguments":{"action":"control","device":"'"$rigId"'","outcome":"alive"}}'
+
 ## the run writes its close into the rig, so the rig is removed after it
 : > "$rigSc/release"
 rigLeft=60 ; while [ -n "$rigId" ] && [ "$( rigHeader status )" = spawn-started ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "the run closes by itself" "$( rigHeader status )" "spawn-succeeded"
+
+rigControlThreadsEnd "$rigTmp"
+rigAct "{\"action\": \"control\", \"device\": \"$rigId\"}"
+rigAssert "a session that is over needs no watcher" "$rigStatus $rigAnswer" '0 {"command":"action-done","arguments":{"action":"control","device":"'"$rigId"'","outcome":"not-needed"}}'
 
 rm -f "$rigSc/release"
 rigAct '{"action": "join", "device": "s-none"}'
@@ -97,6 +111,53 @@ rigAssert "its task names the person and the session" "$( grep -c -F "You are jo
 : > "$rigSc/release"
 rigLeft=60 ; while [ -n "$rigId" ] && [ "$( rigHeader status )" = spawn-started ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "the run of the coordinator closes by itself" "$( rigHeader status )" "spawn-succeeded"
+
+## The other kinds of a start. Each run that begins is let go at once, and is waited for before the next.
+rigKind(){ ## the arguments beside the action, as JSON
+	rigBefore="$( ls "$rigWs/.local/agents/spawned" 2> /dev/null )"
+	rigAct "{\"action\": \"launch\", $1}"
+	rigNew="$( ls "$rigWs/.local/agents/spawned" 2> /dev/null | grep -v -x -F -e "$rigBefore" || : )"
+	rigDevice="$( printf '%s\n' "$rigAnswer" | python3 -c 'import json, sys; print(json.load(sys.stdin)["arguments"]["device"])' 2> /dev/null )"
+}
+rigKindEnds(){
+	for rigId in $rigNew ; do
+		rigLeft=60 ; while [ "$( rigHeader status )" = spawn-started ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+	done
+}
+rigKindSaid(){ ## of each run that began: its member, its routine and whether it is in the session that was answered
+	for rigId in $rigNew ; do
+		printf '%s %s %s\n' "$( rigHeader owner )" "$( rigHeader routine )" "$( [ -n "$rigDevice" ] && [ "$( rigHeader session-id )" = "$rigDevice" ] && echo same )"
+	done | LC_ALL=C sort | tr '\n' ';'
+}
+rigKind '"kind": "together", "member": "keeper-x", "goal": "Light the hall"'
+rigAssert "a kind nobody knows starts nothing" "$rigStatus $( tail -n 1 "$rigTmp/err" ) [$rigNew]" "1 no such kind of start []"
+rigKind '"kind": "coworking", "member": "keeper-x", "also": "../keeper-y", "goal": "Light the hall"'
+rigAssert "a second member that is no name is refused, and nobody starts" "$rigStatus $( tail -n 1 "$rigTmp/err" ) [$rigNew]" "1 no such member []"
+rigKind '"kind": "coworking", "member": "keeper-x", "also": "keeper-ref", "goal": "Light the hall"'
+rigAssert "a second member that is a record only stops the whole start" "$rigStatus [$rigNew]" "1 []"
+rigKind '"kind": "coworking", "member": "keeper-x", "also": "keeper-y", "name": "The \"hall\" $(id)", "goal": "Light the hall"'
+rigAssert "two members begin together in one session" "$rigStatus $( rigKindSaid )" "0 keeper-x magic-team.coworking.routine.md same;keeper-y magic-team.coworking.routine.md same;"
+rigId="$rigDevice" ; rigAssert "the session has the name it was given, as it was typed" "$( rigHeader session-comment | sed "s/ (${rigId%%-*})$//" )" 'The "hall" $(id)'
+rigKindEnds
+rigKind '"kind": "standalone", "member": "keeper-x", "goal": "Light the hall"'
+rigAssert "a member alone runs the routine of one that is alone" "$rigStatus $( rigKindSaid )" "0 keeper-x magic-team.standalone.routine.md same;"
+rigKindEnds
+rigKind '"kind": "standalone", "member": "keeper-x", "also": "keeper-y", "goal": "Light the hall"'
+rigAssert "a start of one member takes no second" "$rigStatus [$rigNew]" "1 []"
+rigKind '"kind": "free", "member": "keeper-x", "goal": "Light the hall"'
+rigAssert "a free prompt to a member runs no routine" "$rigStatus $( rigKindSaid )" "0 keeper-x  same;"
+rigKindEnds
+rigKind '"kind": "work-duty", "member": "keeper-x", "goal": ""'
+rigAssert "a duty needs no goal, and runs the duty routine of the member" "$rigStatus $( rigKindSaid )" "0 keeper-x magic-team.work-duty.routine.md same;"
+rigKindEnds
+rigKind '"kind": "standalone", "member": "keeper-x", "goal": " "'
+rigAssert "any other start with nothing to do is refused" "$rigStatus $( tail -n 1 "$rigTmp/err" ) [$rigNew]" "1 the goal is empty []"
+rigKind '"kind": "standalone", "member": "", "goal": "Light the hall"'
+rigAssert "only a free prompt may go to nobody" "$rigStatus $( tail -n 1 "$rigTmp/err" ) [$rigNew]" "1 no such member []"
+rigKind '"kind": "free", "member": "", "goal": "Light the hall"'
+rigAssert "a prompt to nobody starts a plain agent: no session, and no record of a run" "$rigStatus $rigAnswer [$rigNew] $( grep -c 'bare-spawn started configured .* prompt 14 bytes' "$rigWs/.local/agents/bare-spawn.log" 2> /dev/null )" '0 {"command":"action-done","arguments":{"action":"launch","device":""}} [] 1'
+rigLeft=60 ; while ! grep -q "bare-spawn ended" "$rigWs/.local/agents/bare-spawn.log" 2> /dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigAssert "the plain agent ends by itself, and its log says so" "$( grep -c "bare-spawn ended" "$rigWs/.local/agents/bare-spawn.log" )" 1
 
 echo "AgentsRigPortalLaunchCheck: $rigPasses passed, $rigFails failed"
 [ "$rigFails" = 0 ]
