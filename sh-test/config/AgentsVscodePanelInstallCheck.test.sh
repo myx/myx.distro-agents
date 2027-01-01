@@ -138,6 +138,15 @@ rigRun
 rigAssert "it is reclaimed"                               "$( grep -c -F "$rigHomeSlot is a dangling symlink" "$rigTmp/err" )" 1
 rigAssert "and it resolves to the authoritative copy"     "$( rigHomeLinkResolves )" resolves
 
+echo "-- a link to an older managed panel is reclaimed --"
+rigOldPanel="$rigTmp/old-vscode-magic-team-panel"
+rm -rf "$rigOldPanel" ; cp -R "$rigHome" "$rigOldPanel"
+rm -f "$rigHomeSlot"
+ln -s "$rigOldPanel" "$rigHomeSlot"
+rigRun
+rigAssert "it is reclaimed"                               "$( grep -c -F "points to an older managed panel -- reclaiming the slot" "$rigTmp/err" )" 1
+rigAssert "and resolves to the current workspace copy"    "$( rigHomeLinkResolves )" resolves
+
 echo "-- real content in the home-folder slot is warned about, never removed --"
 rm -f "$rigHomeSlot"
 mkdir -p "$rigHomeSlot"

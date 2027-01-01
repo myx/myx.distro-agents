@@ -18,7 +18,7 @@ inHistory && $1 == "run" && $2 in runState {
 	print "row", $2, plainValue( $3 ), plainValue( $4 ), plainValue( $5 ), stateWord, plainValue( $7 ), ( stateWord == "going" ? "" : plainValue( $8 ) )
 	next
 }
-$1 == "run" { runState[$3] = $7 ; next ; }
+!inHistory && $1 == "run" { runState[$3] = $7 ; next ; }
 index( $1, "SESSION: " ) == 1 {
 	productTotal = split( $3, productList, "," )
 	for ( productAt = 1 ; productAt <= productTotal ; productAt++ ) { if ( productList[productAt] in heldProducts ) { heldSessions[$2] = 1 ; } }

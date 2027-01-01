@@ -131,6 +131,15 @@ for personWords in (("boss", "tier-owner"), ("ivy", "tier-admin")):
 check("one call builds the product map once for a person of one product or in its role, and never for the owner",
       [mapBuilds(lambda: readRuns(*personWords)) for personWords in (("boss", "tier-owner"), ADA, ("ivy", "tier-admin", "product:zeta"))], [0, 1, 1])
 
+historyOnly = "\n".join([
+    "history",
+    "\t".join(["run", "child-one", "parent-one", "magic-architect", "-", "spawn-succeeded", "2026-10-21 19:18 +0000", ""]),
+    "\t".join(["run", "parent-one", "parent-one", "magic-architect", "-", "spawn-succeeded", "2026-10-21 19:17 +0000", ""]),
+]) + "\n"
+historyAnswer = subprocess.run(["awk", "-v", "seesAll=yes", "-f", os.path.join(rigFolder, "AgentsRigPortalRunsRows.awk")],
+                               input=historyOnly, capture_output=True, text=True)
+check("a history child does not make its absent parent a going run", (historyAnswer.returncode, historyAnswer.stdout), (0, ""))
+
 
 def refused(runResult):
     return (runResult.returncode, runResult.stdout, runResult.stderr.strip())
