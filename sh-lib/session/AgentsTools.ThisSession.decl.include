@@ -74,8 +74,8 @@ AgentsToolsThisSessionPost(){ ## the send's arguments after its target
 		echo "$MDSC_CMD: ⛔ ERROR: --post-session-channel: syntax is [--address-to <team-member>]... (<text...>|--from-stdin), and the post is to the session thread alone" >&2
 		return 1
 	fi
-	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools --slack-send-message --team-member "$MDAT_SPAWN_AGENT" session-current "$@"
+	declare -F DistroAgentsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSlack.fn.sh"
+	DistroAgentsSlack --slack-send-message --team-member "$MDAT_SPAWN_AGENT" session-current "$@"
 }
 
 ## --post-tier-message: to the channel the session's security tier names, a pointer left on its thread.
@@ -433,7 +433,7 @@ AgentsToolsThisSessionSingleParticipant(){ ## routine file path
 }
 
 AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
-	local idleBound="" idleFile="" idleLine idleScan idleWord idleSources="" idleStore idleHeld idleTarget="" idleTail idleQuiet="" idleOpenNote=""
+	local idleBound="" idleFile="" idleLine idleScan idleWord idleSources="" idleStore idleHeld idleTarget="" idleTail idleQuiet="" idleOpenNote="" idleRunList="" idleRunCount=0 idleUnreadList="" idleUnreadCount=0
 	local idleBusy="" idleBusyCount=0 idleOpenCount=0 idleParentCount=0 idleMark idleSnapName idleSnapRest idleSignal="" idleGateList="" idleParents="" idleDeclared="" idleDutyOpen="" idleLeft="" idleSnaps="" idleDutyFile=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -514,6 +514,21 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 			printf 'CHECKLIST: %s pending. Work or close them, then run --idle-wait again -- it returns at once while an item is pending.%s\n%s\n' "$idleBusyCount" "$idleLeft" "$idleBusy"
 			return 0
 		fi
+	fi
+	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
+	AgentsHarnessProcessRunningInto idleRunList idleRunCount "$MDAT_SPAWN_SESSION_ID"
+	if [ "$idleRunCount" -gt 0 ] ; then
+		if [ "$idleRunCount" = 1 ] ; then
+			printf 'REFUSED: --idle-wait: 1 background job is still running:%s -- collect it with TaskOutput, or Wait sources=process:<handle>, before saying the run is all done. Nothing was waited on.\n' "$idleRunList"
+		else
+			printf 'REFUSED: --idle-wait: %s background jobs are still running:%s -- collect each with TaskOutput, or Wait sources=process:<handle>, before saying the run is all done. Nothing was waited on.\n' "$idleRunCount" "$idleRunList"
+		fi
+		return 0
+	fi
+	AgentsHarnessProcessUnreadInto idleUnreadList idleUnreadCount "$MDAT_SPAWN_SESSION_ID"
+	if [ "$idleUnreadCount" -gt 0 ] ; then
+		printf 'REFUSED: --idle-wait: %s finished background job(s) have not been read:%s -- collect each with TaskOutput before saying the run is all done. Nothing was waited on.\n' "$idleUnreadCount" "$idleUnreadList"
+		return 0
 	fi
 	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.SessionRoutineFileInto.decl.include"
@@ -658,8 +673,8 @@ AgentsToolsThisSessionChapterSet(){ ## --session-id <id> <text>
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 	chapterBy="$( AgentsToolsRunRouteMember "$chapterSession" )" || :
 	if [ -n "$chapterThread" ] && [ -n "$chapterBy" ] ; then
-		declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --slack-send-message --team-member "$chapterBy" "$chapterThread" "📖 Session chapter: $chapterText" > /dev/null 2>&1 || :
+		declare -F DistroAgentsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSlack.fn.sh"
+		DistroAgentsSlack --slack-send-message --team-member "$chapterBy" "$chapterThread" "📖 Session chapter: $chapterText" > /dev/null 2>&1 || :
 	fi
 	printf 'OK: --set-session-chapter: session %s does now: %s\n' "$chapterSession" "$chapterText"
 }

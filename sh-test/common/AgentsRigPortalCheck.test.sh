@@ -28,7 +28,9 @@ case "\$1" in
 	question-words) sleep 1 ; echo '{"command":"words-found","arguments":{"words":["lamp"]}}' ;;
 	tasks-read) case "\$toolInput" in *'"before"'*) cat "$rigTmp/tasks-older.json" ;; *) cat "$rigTmp/tasks.json" ;; esac ;;
 	parts-read) cat "$rigTmp/parts.json" ;;
+	asks-read) echo '{"command":"asks","arguments":{"items":[],"more":false}}' ;;
 	product-read) echo '{"command":"product-card","arguments":{"id":"product:p1","people":[{"account":"cal"}],"counts":{"dispatch":[],"sessions":2,"stuck":1}}}' ;;
+	schedule-read) echo '{"command":"schedule-record","arguments":{"flags":[{"name":"overtime","by":"boss"}],"away":[{"member":"cal","by":"boss"},{"member":"nobody-shown","by":"boss"}]}}' ;;
 	part-call) cat "$rigTmp/nodes.json" ;;
 	task-output) toolPosition="\${toolInput#*\"position\": }" ; cat "$rigTmp/output-\${toolPosition%%[!0-9]*}.json" 2> /dev/null || { echo "no such task" >&2 ; exit 1 ; } ;;
 	*) printf '{"command":"management-start","arguments":{"device":"s1"}}\n' ;;

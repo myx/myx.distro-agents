@@ -39,7 +39,8 @@ dashboard-read	tool	tier-admin	rig	look	hub-dashboard
 chart-read	tool	tier-admin	rig	look	hub-dashboard
 plan-list	tool	tier-admin	rig	look	hub-plans
 plan-read	tool	tier-admin	rig	look	hub-plans
-schedule-read	tool	tier-admin	rig	look	hub-schedule
+service-start	tool	tier-admin	rig	own	hub-dashboard
+schedule-read	tool	tier-contact	rig	look	hub-schedule
 schedule-flag	tool	tier-admin	rig	own	hub-schedule
 schedule-times	tool	tier-owner	rig	own	hub-schedule
 member-read	tool	tier-admin	rig	look	hub-members
@@ -52,7 +53,10 @@ deploy-list	tool	tier-admin	rig	look	hub-deploy
 deploy-read	tool	tier-admin	rig	look	hub-deploy
 deploy-start	tool	tier-admin	rig	own	hub-deploy
 deploy-host-check	tool	tier-admin	rig	own	hub-deploy
+routing-read	tool	tier-admin	rig	look	hub-deploy
+routing-apply	tool	tier-owner	rig	own	hub-deploy
 deploy-sync	tool	tier-admin	rig	own	hub-deploy
+deploy-setting-set	tool	tier-owner	rig	own	hub-deploy
 build-start	tool	tier-admin	rig	own	hub-deploy
 subsystem-list	tool	tier-admin	rig	look	hub-subsystems
 subsystem-read	tool	tier-admin	rig	look	hub-subsystems
@@ -101,6 +105,7 @@ account-key-add	tool	tier-contact	rig	own	-
 account-key-drop	tool	tier-contact	rig	own	-
 person-read	tool	tier-admin	rig	look	-
 person-access	tool	tier-moot	rig	look	-
+person-grants	tool	tier-owner	rig	look	-
 access-holders	tool	tier-admin	rig	look	-
 keyword-plan	tool	tier-admin	rig	look	-
 project-read	tool	tier-owner	rig	look	-
@@ -113,5 +118,6 @@ person-save:tier-owner	tool	tier-owner	rig	own	-
 person-drop	tool	tier-admin	rig	own	-
 person-keyword	tool	tier-admin	rig	own	-
 person-suspend	tool	tier-admin	rig	own	-
+person-grant-drop	tool	tier-owner	rig	own	-
 person-request-answer	tool	tier-admin	rig	own	-
 person-request-drop	tool	tier-admin	rig	own	-

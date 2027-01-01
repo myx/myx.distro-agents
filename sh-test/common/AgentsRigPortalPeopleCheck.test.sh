@@ -40,6 +40,10 @@ rigContacts --collect-contact --id ivy --name "Ivy Admin" --organisation acme --
 rigContacts --collect-contact --id ian --name "Ian Admin" --organisation acme --tier tier-admin --email ian@example.org --reached-by keeper-x
 rigContacts --collect-contact --id kim --name "Kim Project" --organisation acme --tier tier-contact --scope-tier rmm2=tier-admin --email kim@example.org --reached-by keeper-x
 rigContacts --collect-contact --id hal --name "Hal Client" --organisation acme --role Buyer --tier tier-client --scope-tier rmm2=tier-client --email hal@example.org --email hal.two@example.org --reached-by keeper-x
+## two standing permissions, written by the owner of the record, one with an end
+"${rigEnv[@]}" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include" \
+	&& AgentsToolsContactsAccessAllowAdd hal "contact:Read:$( AgentsToolsPermissionEscape "/rig/a, b/**" ):human-owner:20261223T000000Z" "/rig/a, b/**" \
+	&& AgentsToolsContactsAccessAllowAdd hal "contact:Edit:/rig/x/**:olga:20261223T010203Z:20270102T030405Z" "/rig/x/**"' > "$rigTmp/contacts.out" 2>&1 || rigRefuse "the permissions of the rig could not be written: $( < "$rigTmp/contacts.out" )"
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=nobody-on-this-rig\nMDAT_ACCESS_PROJECTS=farm/web-lamp\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 
 "${rigEnv[@]}" python3 -B "$rigPackage/sh-test/common/AgentsRigPortalPeopleCheck.py" "$rigPackage" "$rigTmp"

@@ -5,14 +5,14 @@
 ## order of its PARTS, and it is never run by itself. The part is plain text of the screen.
 ##
 ## IT RENDERS AND DECIDES NOTHING. `--manager-schedule-read` (AgentsTools.ManagerSchedule.exec.include) prints the rows: `now`, a `flag` row for each of the eight flags with its answer and what the
-## answer is from, the `switch` row (the seconds to the next change of a flag and what changes), and a `cell` row for each day and hour with the flag that stands there. The autorun table is the
+## answer is from, a `flag-by` row before one that a person set, the `switch` row (the seconds to the next change of a flag and what changes), and a `cell` row for each day and hour with the flag that stands there. The autorun table is the
 ## rows of `Routines` (their `runs-at` and `runs-after` as the listing gives them). The screen sums, derives and guesses none of it.
 ##
 
 SCHEDULE_DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 ## The flags a person sets by hand: the six that take an override, holding among them, and the two that are derived from a setting of their own.
 ## A row `vacation:<member>` or `overtime:<member>` is one member's own flag (its member after the colon): the base word before it is what the operation is given, the member after `--member`.
-SCHEDULE_OVERRIDABLE = ("holding", "emergency", "overtime", "holidays", "learning", "supervised", "idle-tasks", "vacation")
+SCHEDULE_OVERRIDABLE = ("holding", "emergency", "overtime", "holidays", "learning", "supervised", "idle-tasks", "planned-maintenance", "vacation")
 SCHEDULE_WRITE_SAYS = {
     "override": "Set stores the override, and Clear takes it out: the read gives its line afterwards.",
     "worktime": "The start and the until are HH:MM, the start first, and the days are workdays, weekend, daily, or a list such as mon,thu.",
@@ -29,12 +29,15 @@ SCHEDULE_LEAD = 5
 ## What `--manager-schedule-read` printed, as the rows of `Schedule` (a row for each flag, in the order the operation gave them), each carrying the whole picture (`schedule`) for the summary.
 def parseScheduleRows(readKey, level, text):
     held = {"now": None, "flags": [], "switch": None, "cells": {}, "ends": {}, "plan": {}}
+    setBy = {}
     for printed in text.split("\n"):
         fields = printed.split("\t")
         if fields[0] == "now" and len(fields) >= 4:
             held["now"] = (fields[2], fields[3], int(fields[1]) if fields[1].isdigit() else 0)
         elif fields[0] == "flag" and len(fields) >= 4:
             held["flags"].append((fields[1], fields[2], fields[3]))
+        elif fields[0] == "flag-by" and len(fields) >= 3:
+            setBy[fields[1]] = ", set by " + fields[2]
         elif fields[0] == "flag-end" and len(fields) >= 3 and fields[2].isdigit():
             held["ends"][fields[1]] = int(fields[2])
         elif fields[0] == "switch" and len(fields) >= 3:
@@ -48,7 +51,7 @@ def parseScheduleRows(readKey, level, text):
         row = newRow(name, name, "record", False)
         row["schedule"] = held
         row["flag"] = (name, answer, note)
-        row["tail"] = answer + ("" if note in ("", "-") else " " + note)
+        row["tail"] = answer + ("" if note in ("", "-") else " " + note) + setBy.get(name, "")
         row["look"] = BOLD if answer.startswith("yes") else DIM
         rows.append(row)
     return {level: rows}
@@ -184,8 +187,7 @@ def scheduleSummary(state, path, row, form):
     held = next((one["schedule"] for one in rows if one.get("schedule")), None)
     if held is None:
         return [looked("The operation listed no flag.", BOLD)]
-    lines = [looked("Flags now", BOLD)] + factLines([(name, answer + ("" if note in ("", "-") else " " + note), LEVEL_OK if answer.startswith("yes") else None)
-                                                    for name, answer, note in held["flags"]], state.viewWidth)
+    lines = [looked("Flags now", BOLD)] + factLines([(one["flag"][0], one["tail"], LEVEL_OK if one["flag"][1].startswith("yes") else None) for one in rows if one.get("flag")], state.viewWidth)
     if held["switch"]:
         lines.extend(factLines([("next switch", "%s in %s" % (held["switch"][1].replace("-", " "), shortSpan(held["switch"][0])))], state.viewWidth))
     lines.extend([""] + headingLines("The week") + scheduleGridLines(held, state.viewWidth) + [""] + headingLines("Starts by itself") + scheduleAutorunLines(state))

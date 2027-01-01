@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalRoutingRead.exec.include -- the command `routing-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name"} answers the frame `routing-facts` (AgentsRigPortalRouting.awk): the routers of the workspace, and of the one named what an apply would change. No router is asked, and no value of the file comes by it.
+local routingRows
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+## the tooling reads names that may be unset
+set +u
+routingRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-route-read "$( AgentsToolsRigPortalField arguments.name )" 2>&1 )" || {
+	case "$routingRows" in
+		*" -- nothing is read") routingRows="${routingRows##*--manager-deploy-route-read: }" ; echo "${routingRows% -- nothing is read}" >&2 ; return 1 ;;
+	esac
+	echo "$routingRows" >&2
+	return 2
+}
+LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig"/AgentsRigPortalRouting.awk <<< "$routingRows"

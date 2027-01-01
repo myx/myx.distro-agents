@@ -849,11 +849,11 @@ def askUnstarted(state, row):
     ], "information")
 
 
-## Startable members as dialog options; None until the team list is read.
+## Startable members as dialog options, one on vacation marked; None until the team list is read.
 def memberOptions(state):
     if pluginLevel("team") not in state.rows:
         return None
-    return [(row["member"]["name"], row["member"]["name"]) for row in state.rows[pluginLevel("team")]
+    return [(row["member"]["name"], row["member"]["name"] + (" (on vacation)" if row["member"]["isAway"] else "")) for row in state.rows[pluginLevel("team")]
             if row.get("member") and not memberRefusal(row["member"])]
 
 

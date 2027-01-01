@@ -252,9 +252,12 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-product-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-project-read <project>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-setting-set <project> <setting> <file digest>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-host-check <host>..." >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-sync <project> <project name typed again>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-start <project> files|steps|full <plan>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-route-read [<router project>]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-route-apply <router project> <router project typed again> <plan>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-build-start ingest|index|distro" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-read <place>" >&2
@@ -270,6 +273,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-schedule-read" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-schedule-override-flag [--no] <flag> [<ttl>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-schedule-set-worktime <start HH:MM> <until HH:MM> <days-of-week>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-schedule-set-weekend <days-of-week>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-service-start <schedule-thread|comms-reader>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-routine-text <selector>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-stats-tokens --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-stats-routines [<routine>]" >&2

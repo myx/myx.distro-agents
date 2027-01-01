@@ -133,12 +133,12 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		;;
 	esac
 
-	if [ ! -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] ; then
-		printf 'ERROR: the team tooling is not present at the origin this workspace resolves, %s, and no other send path exists here. Nothing was sent.\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; return 0
+	if [ ! -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSlack.fn.sh" ] ; then
+		printf 'ERROR: the team tooling is not present at the origin this workspace resolves, %s, and no other send path exists here. Nothing was sent.\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSlack.fn.sh" ; return 0
 	fi
 	## Built as argv so the optional flag is one token rather than a quoted fragment.
-	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	set -- DistroAgentsTools --slack-send-message --team-member "$harnessAgent" "$toolTarget"
+	declare -F DistroAgentsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSlack.fn.sh"
+	set -- DistroAgentsSlack --slack-send-message --team-member "$harnessAgent" "$toolTarget"
 	case "$toolAsBot" in
 		true|1|yes) set -- "$@" --identity-bot ;;
 	esac

@@ -18,13 +18,14 @@ case "$1" in
 	##   now     <epoch> <weekday> <HH:MM> <timezone, or `host`>
 	##   flag    <name> <yes|no> <note, or ->            the eight flags now, in the order of --current-flags, holding among them:
 	##                                                   a hold the screen did not show was one nobody saw or cleared there
+	##   flag-by <name> <who>                            who set a flag that holds, right before its `flag` row; none where nobody is known
 	##   switch  <seconds|-> <what>                      the nearest change of a flag that is planned or has a TTL: worktime-starts,
 	##                                                   worktime-ends, or <flag>-ends; `-` and `none` where nothing is planned
 	##   plan    worktime <start> <until> <days>, and plan weekend <days>: the two settings as they are kept, for the form that changes them
 	##   cell    <weekday> <hour 00-23> <flags, or ->    one row for each weekday (mon..sun) and hour, 168 rows
 	--manager-schedule-read)
 		local scheduleOp="$1" scheduleEpoch scheduleOffset scheduleDay scheduleSeconds scheduleName scheduleFlag scheduleLine scheduleZone
-		local scheduleWork scheduleWeekend scheduleStart scheduleUntil scheduleDays scheduleNext scheduleWhat="none" scheduleLeft scheduleOverride scheduleKey scheduleMember scheduleDir scheduleMemberFlag scheduleMemberLeft
+		local scheduleWork scheduleWeekend scheduleStart scheduleUntil scheduleDays scheduleNext scheduleWhat="none" scheduleLeft scheduleOverride scheduleKey scheduleMember scheduleDir scheduleMemberFlag scheduleMemberLeft scheduleBy
 		if [ $# -gt 1 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $scheduleOp: takes no argument, got: $2" >&2
 			set +e ; return 1
@@ -37,9 +38,17 @@ case "$1" in
 		type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
 		scheduleZone="$( AgentsToolsScheduleMemberFlags MDAT_SCHEDULE_TIMEZONE )"
 		printf 'now\t%s\t%s\t%02d:%02d\t%s\n' "$scheduleEpoch" "$scheduleName" "$(( scheduleSeconds / 3600 ))" "$(( scheduleSeconds % 3600 / 60 ))" "${scheduleZone:-host}"
-		for scheduleFlag in worktime weekend holidays holding emergency overtime learning supervised idle-tasks ; do
+		for scheduleFlag in worktime weekend holidays holding emergency overtime learning supervised idle-tasks planned-maintenance ; do
 			scheduleLine="$( AgentsToolsScheduleCommonFlagLine "$scheduleFlag" "$scheduleName" "$scheduleSeconds" "$scheduleEpoch" )"
 			scheduleLine="${scheduleLine#*: }"
+			case "$scheduleFlag:$scheduleLine" in
+				worktime:*|weekend:*) ;;
+				*:yes*)
+					AgentsToolsScheduleMemberFlagsUpperInto scheduleKey "$scheduleFlag" underscore
+					scheduleBy="$( AgentsToolsScheduleMemberFlags "MDAT_SCHEDULE_SET_BY_$scheduleKey" )"
+					[ -z "$scheduleBy" ] || printf 'flag-by\t%s\t%s\n' "$scheduleFlag" "$scheduleBy"
+				;;
+			esac
 			case "$scheduleLine" in
 				"yes "*|"no "*) printf 'flag\t%s\t%s\t%s\n' "$scheduleFlag" "${scheduleLine%% *}" "${scheduleLine#* }" ;;
 				*) printf 'flag\t%s\t%s\t-\n' "$scheduleFlag" "$scheduleLine" ;;
@@ -61,8 +70,11 @@ case "$1" in
 			case "$scheduleMember" in human-owner|magic-team) continue ;; esac
 			for scheduleMemberFlag in vacation overtime ; do
 				scheduleMemberLeft="$( AgentsToolsScheduleMemberFlagsMemberFlag "$scheduleMemberFlag" "$scheduleMember" "$scheduleEpoch" )"
+				[ -n "$scheduleMemberLeft" ] || continue
+				AgentsToolsScheduleMemberFlagsMemberKeyInto scheduleKey "$scheduleMemberFlag" "$scheduleMember"
+				scheduleBy="$( AgentsToolsScheduleMemberFlags "MDAT_SCHEDULE_SET_BY_${scheduleKey#MDAT_SCHEDULE_}" )"
+				[ -z "$scheduleBy" ] || printf 'flag-by\t%s:%s\t%s\n' "$scheduleMemberFlag" "$scheduleMember" "$scheduleBy"
 				case "$scheduleMemberLeft" in
-					'') ;;
 					on) printf 'flag\t%s:%s\tyes\t-\n' "$scheduleMemberFlag" "$scheduleMember" ;;
 					*) printf 'flag\t%s:%s\tyes\t(%s seconds left)\n' "$scheduleMemberFlag" "$scheduleMember" "$scheduleMemberLeft" ;;
 				esac

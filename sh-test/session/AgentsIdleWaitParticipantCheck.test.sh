@@ -140,6 +140,20 @@ rm -f "$rigStore/checkpoint.request" "$rigWs/.local/agents/spawned/rig/rig-a.che
 rigOp --idle-wait
 rigAssert "a session with no list waits as it should"                                   "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inquiries:rig-a board:running wake:rig-a"
 
+echo "-- 8. a background job still running holds the idle wait --"
+rigBind cowork ; rigHarnessRun yes
+mkdir -p "$rigStore/processes"
+printf '%s\n' "$$" > "$rigStore/processes/process-1.pid"
+rigOp --idle-wait
+rigAssert "a running job stops the all-done wait and is named"                          "$rigRc:$( rigIn "$rigOut" 'background job is still running' ):$( rigIn "$rigOut" 'process-1' ):$( [ -e "$rigStore/checkpoint.request" ] && echo request || echo none )" "0:yes:yes:none"
+rm -f "$rigStore/processes/process-1.pid"
+printf '0\n' > "$rigStore/processes/process-1.status"
+rigOp --idle-wait
+rigAssert "a finished job not yet read also stops the all-done wait"                    "$rigRc:$( rigIn "$rigOut" 'finished background job' ):$( rigIn "$rigOut" 'process-1' ):$( [ -e "$rigStore/checkpoint.request" ] && echo request || echo none )" "0:yes:yes:none"
+: > "$rigStore/processes/process-1.read"
+rigOp --idle-wait
+rigAssert "once the job is read, the idle wait proceeds"                                "$rigRc:$( rigIn "$rigOut" 'any message' ):$( rigRequests )" "0:yes:idle - signal scan:routine-coworking-session wake:rig-a"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ IDLE WAIT PARTICIPANT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

@@ -348,5 +348,19 @@ check("a role may be named by letters, a dot and a slash, and its card tells of 
 keyword("boss", "boss", "role:night")
 check("the owner of the rig does", (keyword("boss", "role:night", "feature:shelf"), keyword("boss", "role:night", "feature:shelf", "take")), (DONE, DONE))
 
+HAL_GRANTS = [{"tool": "Read", "target": "/rig/a, b/**", "by": "human-owner", "at": "2026-12-23T00:00:00Z", "ends": ""}, {"tool": "Edit", "target": "/rig/x/**", "by": "olga", "at": "2026-12-23T01:02:03Z", "ends": "2027-01-02T03:04:05Z"}]
+check("the owner reads the standing permissions of a contact, each with who gave it and its end", act("person-grants", "olga", id="hal"), {"id": "hal", "name": "Hal Client", "grants": HAL_GRANTS})
+check("a contact with none has an empty list", act("person-grants", "olga", id="ian"), {"id": "ian", "name": "Ian Admin", "grants": []})
+check("nobody below tier-owner reads or takes one back, whatever the frame says", [act(commandName, "ivy", id="hal", tool="Edit", target="/rig/x/**") for commandName in ("person-grants", "person-grant-drop")], [(1, "", "the permissions of a person are for the owner")] * 2)
+check("nobody is named who is not there", act("person-grants", "olga", id="nobody"), (1, "", "no such person"))
+check("one that is not held is not taken back", act("person-grant-drop", "olga", id="hal", tool="Read", target="/rig/x/**"), (1, "", "the person does not hold this permission"))
+personsFolder = os.path.join(scratchFolder, "data/contacts/persons")
+os.chmod(personsFolder, 0o555)
+check("a record that cannot be written is said to be that, and not a permission nobody holds", act("person-grant-drop", "olga", id="hal", tool="Edit", target="/rig/x/**"), (1, "", "the contact could not be changed: nothing is taken back"))
+os.chmod(personsFolder, 0o755)
+check("one is taken back, and the record and the log say who did", (logOf("person-grant-drop", "olga", id="hal", tool="Read", target="/rig/a, b/**"), any("olga -- revoked: Read /rig/a, b/** (standing)" in logLine for logLine in recordOf("hal")["log"])),
+      ([[stateWord, "olga", "-", "-", "person-grant-drop", "hal", "Read /rig/a, b/**"] for stateWord in ("asked", "done")], True))
+check("the others stay", act("person-grants", "olga", id="hal"), {"id": "hal", "name": "Hal Client", "grants": HAL_GRANTS[1:]})
+
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

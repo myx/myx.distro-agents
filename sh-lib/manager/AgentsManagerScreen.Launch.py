@@ -185,7 +185,7 @@ registerPlugin({
 })
 
 
-## `--manager-routine-slots <selector>` gives the members each entry of the routine's executors and participants can take, by the spawner's own rule: `slot <side> <entry> <choose|all|named|present> <member>...`, and `slot <side> <entry> none` for an entry nothing can fill; a `<type>-?` (`choose`) is a required select of its candidates with no choice made for the user even where one candidate stands, a `<type>-*` (`all`) is shown, read only, as the members it expands to, and the members chosen go to `--spawn-session` after the routine; the console sorts none of it out, the rows are drawn.
+## `--manager-routine-slots <selector>` gives the members each entry of the routine's executors and participants can take, by the spawner's own rule: `slot <side> <entry> <choose|all|named|present> <member>...`, and `slot <side> <entry> none` for an entry nothing can fill, then `away <member> vacation` for each of them on vacation; a `<type>-?` (`choose`) is a required select of its candidates with no choice made for the user even where one candidate stands, a `<type>-*` (`all`) is shown, read only, as the members it expands to, and the members chosen go to `--spawn-session` after the routine; the console sorts none of it out, the rows are drawn.
 ROUTINE_SLOTS_READ = "full:routine-slots"
 PLAN_FORMS["routine-slots"] = formRow("routine-slots", lambda planFormText: planFormText, "reading-dialog")
 DIALOGS["routine-slots-wait"] = {"title": "Start the routine", "reads": ("full:{kind}",),
@@ -194,13 +194,16 @@ DIALOGS["routine-slots-wait"] = {"title": "Start the routine", "reads": ("full:{
 readingDialogs("routine-slots-wait")
 
 
-## What `--manager-routine-slots` printed, as slots in the order given: {"side", "entry", "how", "members"}. A line of another name, and one too short, is left out.
+## What `--manager-routine-slots` printed, as slots in the order given: {"side", "entry", "how", "members", "away"}, the last the names of those on vacation. A line of another name, and one too short, is left out.
 def parseRoutineSlots(parseText):
     parseSlots = []
+    parseAway = set()
     for parsePrinted in parseText.split("\n"):
         parseFields = parsePrinted.split("\t")
+        if parseFields[0] == "away" and len(parseFields) >= 3:
+            parseAway.add(parseFields[1])
         if parseFields[0] == "slot" and len(parseFields) >= 4:
-            parseSlots.append({"side": parseFields[1], "entry": parseFields[2], "how": parseFields[3], "members": [parseMember for parseMember in parseFields[4:] if parseMember]})
+            parseSlots.append({"side": parseFields[1], "entry": parseFields[2], "how": parseFields[3], "members": [parseMember for parseMember in parseFields[4:] if parseMember], "away": parseAway})
     return parseSlots
 
 
@@ -274,7 +277,7 @@ def openRoutineSlotsForm(formState, formRow, formSlots):
             formName = "choose%d" % len(formChooses)
             formChooses.append((formName, formSlot))
             formControls.append({"name": formName, "kind": "list", "label": "%s: choose one" % formLabel, "required": "nothing is started: %s asks which member, and none is chosen" % formLabel})
-            formFill[formName] = {"options": [SLOT_CHOOSE_FIRST] + [(formMember, formMember) for formMember in formSlot["members"]], "value": ""}
+            formFill[formName] = {"options": [SLOT_CHOOSE_FIRST] + [(formMember, formMember + (" (on vacation)" if formMember in formSlot["away"] else "")) for formMember in formSlot["members"]], "value": ""}
         elif formSlot["how"] == "none" and formSlot["side"] != "executors":
             formLines.append((formLabel, "no member can take it, and it is left out of the start"))
         elif formSlot["how"] == "none":

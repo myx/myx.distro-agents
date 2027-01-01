@@ -554,6 +554,13 @@ rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" 
 "$rigTmp/bin/curl" control < /dev/null || :
 rigAssert "control: a request would have been logged" "$( rigWhole "$rigTmp/curl.calls" control )" "1"
 
+echo "-- who is on vacation --"
+rigRun "$rigListOp" ; rigRc=$?
+rigAssert "with nobody on vacation the list has no row of one" "$rigRc [$( rigRows away )]" "0 []"
+rigRun --manager-schedule-override-flag vacation --member keeper-rig || rigRefuse "the vacation of the rig could not be set: $( < "$rigTmp/err" )"
+rigRun "$rigListOp" ; rigRc=$?
+rigAssert "a member on vacation has a row of its own that says so, and the row of the member stands" "$rigRc [$( rigRows away )] $( rigRowOf member keeper-rig | awk '{ print $2 ; }' )" "0 [away keeper-rig vacation] keeper-rig"
+
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER TEAM MEMBER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

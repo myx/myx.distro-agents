@@ -158,6 +158,8 @@ AgentsToolsManagerTeamMemberListRows(){ ## the operation as it was called
 		[ -z "$placedRoot" ] || [ -f "$placedRoot/$listMember/SKILL.md" ] || continue
 		AgentsToolsManagerTeamMemberRow "$listMember" "${placedSetUp:-not-present}" "$placedRoot" "$placedWorkspace" "$listLive"
 	done <<< "$listDirectory"
+	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+	AgentsToolsScheduleMemberFlagsAwayRows "$listOwn$listSeen"
 	return 0
 }
 

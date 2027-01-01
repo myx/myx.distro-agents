@@ -70,7 +70,7 @@ AgentsToolsContactsAccessAllowRemove(){ ## id, tool, natural target
 	done
 	[ "$removeCount" != 0 ] || { AgentsToolsContactsRecordUnlock ; return 1 ; }
 	crAllows="$removeKept"
-	crLog="$crLog- $( date '+%Y-%m-%d %H:%M %z' ) -- ${removeBy:-human-owner} -- revoked: $2 $3 (standing)"$'\n'
+	crLog="$crLog- $( date '+%Y-%m-%d %H:%M %z' ) -- ${removeBy:-${contactsTiersGiver:-human-owner}} -- revoked: $2 $3 (standing)"$'\n'
 	AgentsToolsContactsRecordWriteFile allow-remove "$removeFile" AgentsToolsContactsRecordPersonText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
 	AgentsToolsContactsRecordUnlock
 }

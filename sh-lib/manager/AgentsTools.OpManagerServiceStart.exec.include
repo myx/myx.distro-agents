@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpManagerServiceStart.exec.include -- the operation `--manager-service-start <schedule-thread|comms-reader>`, sourced by AgentsTools.Manager.exec.include
+## with the operation's arguments. Asks the service's own start, and prints `service<TAB><name><TAB><started|runs>`. rc 1 with one line where it is not started.
+local serviceSaid=""
+case "$#:${2:-}" in
+	2:schedule-thread)
+		type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThreadAsk.decl.include" || { set +e ; return 1 ; }
+		serviceSaid="$( AgentsToolsScheduleThreadAsk )" || :
+	;;
+	2:comms-reader)
+		type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include" || { set +e ; return 1 ; }
+		serviceSaid="$( AgentsToolsSessionCommsStart )" || :
+	;;
+	*)
+		echo "⛔ ERROR: $1 wants one service: schedule-thread or comms-reader" >&2
+		set +e ; return 1
+	;;
+esac
+case "$serviceSaid" in
+	started\ *|recent\ *) printf 'service\t%s\tstarted\n' "$2" ;;
+	alive\ *|waiting|ending\ *) printf 'service\t%s\truns\n' "$2" ;;
+	*)
+		echo "⛔ ERROR: $1: $2 is not started: $serviceSaid" >&2
+		set +e ; return 1
+	;;
+esac
+return 0

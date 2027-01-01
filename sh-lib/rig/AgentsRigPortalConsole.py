@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-## AgentsRigPortalConsole.py <state folder> <login account> list | answer <request> yes|no | drop <request> | person <command> | role [<role>] | look <person> -- the waiting requests of the Hub, the acts on a person, and what a role or another person is shown, for a console of this host. It asks the running service (AgentsRigPortalService.py),
+## AgentsRigPortalConsole.py <state folder> <login account> list | asked | answer <request> yes|no | drop <request> | person <command> | role [<role>] | look <person> -- the waiting requests of the Hub, the acts on a person, and what a role or another person is shown, for a console of this host. It asks the running service (AgentsRigPortalService.py),
 ## which knows the person by the login account and decides what that person may see and do. It writes nothing itself.
 ##   list     a line for each request: `row`, then the fields of ROW_FIELDS, `mine` (yes for one the person asked for) and `arguments`, the values of the act as JSON, for a feature the ones that give it. Each field is the inside of a JSON string
 ##            what a terminal would obey is left out of every text: a stranger wrote some of them
+##   asked    what the person asked for that admins decide, a line for each as AgentsRigPortalAsksRows.awk gives an ask, then its outcome, the act on a person and the word of that act
 ##   answer   agrees with a request about a person or refuses it: `done` where the act was done, `waits<TAB><state>` where others have to answer too, or where it was refused
 ##   drop     dismisses a request for access or for a feature, and takes an own one about a person back: `done`
 ##   person   a command of the Hub on a person, its arguments on stdin, a line `<name>=<value>` each; of a contact that is saved, what is not given stays. It gives `done`, `waits<TAB><state>` where the admins decide together, or what a read answers:
@@ -17,6 +18,8 @@ import os
 import pwd
 import socket
 import sys
+import time
+from calendar import timegm
 
 ROW_FIELDS = ("id", "kind", "name", "note", "text", "since", "action", "state", "answer")
 WAIT_SECONDS = 150
@@ -111,6 +114,14 @@ if consoleAct == "look":
     for rowKind, listName, fieldName in (("group", "groups", "id"), ("member", "members", "account"), ("session", "links", "device")):
         for shownPair in dict.fromkeys((rowData[fieldName], rowData.get("name", "")) for rowData in shownData[listName]):
             printRow(rowKind, *shownPair)
+    sys.exit(0)
+if consoleAct == "asked":
+    for rowData in askService("requests-own", {})["arguments"]["requests"]:
+        ## the moments in the form of an inbox item, so that all asks stand in one order
+        for fieldName in ("asked", "answered"):
+            rowData[fieldName] = rowData[fieldName] and time.strftime("%Y-%m-%d %H:%M %z", time.localtime(timegm(time.strptime(rowData[fieldName], "%Y-%m-%dT%H:%M:%SZ"))))
+        rowFields = [plainText(rowData.get(fieldName, "")) for fieldName in ("id", "kind", "title", "text", "asked", "state", "answer", "answered", "by")] + ["yes"] + [plainText(rowData.get(fieldName, "")) for fieldName in ("outcome", "action", "act")]
+        print("\t".join(["row"] + [json.dumps(fieldText, ensure_ascii=False)[1:-1] for fieldText in rowFields]))
     sys.exit(0)
 requestRows = askService("requests-read", {})["arguments"]["requests"]
 if consoleAct == "list":

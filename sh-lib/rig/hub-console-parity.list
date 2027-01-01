@@ -4,7 +4,7 @@
 ##   state   hub: the Hub does it. missing: it does not yet. terminal: it has no sense in a browser
 ##   text    for hub the lists of rig-portal-lists.list and the commands of rig-portal-commands.list that do it, for terminal the reason
 ## A row that turns from missing to hub lowers the limit in the same change. The limit never goes up.
-limit	missing	88
+limit	missing	87
 act	--agents-config-option	missing
 act	--manager-access-project-approve	hub	project-approve
 act	--manager-access-project-drop	hub	project-drop
@@ -23,8 +23,10 @@ act	--manager-contact-save	hub	person-save
 act	--manager-contact-suspend	hub	person-suspend
 act	--manager-contact-tier	hub	person-save
 act	--manager-deploy-host-check	hub	deploy-host-check
+act	--manager-deploy-setting-set	hub	deploy-setting-set
 act	--manager-deploy-start	hub	deploy-start
 act	--manager-deploy-sync	hub	deploy-sync
+act	--manager-deploy-route-apply	hub	routing-apply
 act	--manager-feature-ask	missing
 act	--manager-feature-preset	missing
 act	--manager-feature-stt-test	missing
@@ -37,6 +39,7 @@ act	--manager-request-drop	hub	access-request-drop feature-request-drop person-r
 act	--manager-schedule-override-flag	hub	schedule-flag
 act	--manager-schedule-set-weekend	hub	schedule-times
 act	--manager-schedule-set-worktime	hub	schedule-times
+act	--manager-service-start	hub	service-start
 act	--manager-scope-clear	missing
 act	--manager-scope-delete	missing
 act	--manager-scope-new	missing
@@ -54,6 +57,7 @@ act	--manager-session-stop	hub	execute-action:stop
 act	--manager-spawn-agent	hub	execute-action:launch
 act	--manager-spawn-member	hub	execute-action:launch
 act	--manager-task-stop	hub	task-stop
+act	--revoke-permission	hub	person-grant-drop
 act	--spawn-session	missing
 command	askfilter	missing
 command	checkoutrun	missing
@@ -156,11 +160,12 @@ read	--manager-deploy-target-list	hub	deploy-list deploy-read
 read	--manager-feature-list	missing
 read	--manager-feature-models	missing
 read	--manager-feature-part	missing
-read	--manager-grants-read contact	missing
+read	--manager-grants-read contact	hub	person-grants
 read	--manager-grants-read session	missing
 read	--manager-grants-read workspace	missing
 read	--manager-harness-read	missing
 read	--manager-deploy-project-read	hub	deploy-read
+read	--manager-deploy-route-read	hub	routing-read
 read	--manager-help-read	hub	help-read
 read	--manager-keys-list	missing
 read	--manager-keys-read	missing

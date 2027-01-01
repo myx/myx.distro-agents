@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalServiceStart.exec.include -- the command `service-start` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: starts the stopped {"service"}
+## of the panel Services through `--manager-service-start`, and answers {"service", "state": "started"|"runs"}.
+local serviceName serviceAnswer
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+serviceName="$( AgentsToolsRigPortalField arguments.service )"
+case "$serviceName" in schedule-thread|comms-reader) ;; *) echo "no such service" >&2 ; return 1 ;; esac
+## the tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+serviceAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerServiceStart.exec.include" --manager-service-start "$serviceName" 2>&1 )" || { echo "$serviceAnswer" >&2 ; return 2 ; }
+printf '{"command":"service-state","arguments":{"service":"%s","state":"%s"}}\n' "$serviceName" "${serviceAnswer##*$'\t'}"

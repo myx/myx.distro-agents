@@ -3,6 +3,7 @@
 ## Held: with no contact named for the login account it says which keyword names one; with nothing asked it says so; it lists what that person asked in the rig portal, and nobody else’s, the newest first;
 ## the left window shows the kind, where it stands, when, who answered, and the words and the answer whole.
 ## An answer is new until this person says it was read, and `v` says so, in the rig portal too.
+## What the person asked for that admins decide in the Hub stands among them, with what came of it, and an act on a person is taken off with `d`.
 ## `n` asks the team: an empty question is not sent, one that is sent stands first in the list and in the rig portal, with its words as typed, and nobody asks for whom no contact is named.
 ## Offline: a rig workspace and team-data store of this check’s own, and no session of this machine.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
@@ -124,6 +125,30 @@ rigHold "with its words, waiting to be taken up" send 'Why "$x" ?' "Waiting to b
 rigAssert "the rig portal shows the same words, as typed, to the same person, and the team who asked" "$( cd "$rigWs" && "${rigEnv[@]}" bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" asks-read <<< '{"person":{"account":"ada","name":"ada","tier":"tier-contact"},"role":"","arguments":{}}' \
 	| python3 -c 'import json, sys ; print(json.load(sys.stdin)["arguments"]["items"][1]["text"])' )/$( grep -l -r -F 'Asked by: the contact ada, tier-contact of the team.' "$rigStore/inboxes/magic-coordinator" | wc -l | tr -d ' ' )" 'Why "$x" ?/4'
 
+echo "-- 6. what the admins decide --"
+mkdir -p "$rigWs/.local/agents/rig-portal/state"
+cat > "$rigTmp/hub-frame.json" <<'RIG_FRAME'
+{"person-request-drop": {"command": "command-done", "arguments": {}},
+"requests-read": {"command": "requests-found", "arguments": {"requests": [{"id": "person-request:1", "kind": "person-request", "name": "ben", "note": "ada", "account": "ada", "text": "the address is taken", "since": "2001-01-02T09:00:00Z", "action": "person-drop", "state": "failed", "answer": "yes", "arguments": {"id": "ben"}}]}},
+"requests-own": {"command": "requests-found", "arguments": {"requests": [
+{"id": "feature-request:1", "kind": "feature", "title": "Files of the rig", "text": "For the hall", "asked": "2099-01-02T09:00:00Z", "state": "open", "answer": "", "answered": "", "by": "", "outcome": "waiting"},
+{"id": "person-request:1", "kind": "person", "title": "ben", "text": "", "asked": "2001-01-02T09:00:00Z", "state": "answered", "answer": "the address is taken", "answered": "", "by": "", "outcome": "failed", "action": "person-drop", "act": ""}]}}}
+RIG_FRAME
+python3 -B "$rigPackage/sh-test/check-fixtures/rig-hub-console.py" "$rigWs/.local/agents/rig-portal/state" "$rigTmp/hub-frame.json" & rigHub=$!
+for _ in 1 2 3 4 5 6 7 8 9 10 ; do [ ! -S "$rigWs/.local/agents/rig-portal/state/console.sock" ] || break ; sleep 0.3 ; done
+rigDrive decided 'rowids IDS\nshow PAGE\nkeys DOWN\nturn\nshow WAITS\n'
+rigAssert "they stand among the asks by their moment" "$( rigIds decided IDS | awk '{ print $2, $NF ; }' )" "feature-request:1 person-request:1"
+rigHold "the table says what each is and what came of it" decided "New feature" "An admin decides" "Change of a person or a role" "It could not be done"
+rigHold "the one selected shows what was written for it" decided "Your words" "For the hall"
+rigDrive taken 'keys END\nturn\nshow PAGE\nkeys d\nturn\nget BOX\nkeys ENTER\nturn\nwait action 60\nturn\nshow DONE\n'
+rigHold "an act on a person says which, and why it failed" taken "Asks to remove the access of this person" "the address is taken"
+rigAssert "d takes it off the list, once that was confirmed" "$( rigIds taken BOX.dialog | cut -d: -f1 )/$( grep -c -x -F -- "$( id -un ) person-request-drop {\"request\": \"person-request:1\"}" "$rigTmp/hub-frame.json.asked" )" "request-drop/1"
+rigDrive kept 'keys DOWN\nturn\nkeys d\nturn\nget BOX\nshow PAGE\n'
+rigAssert "a feature is not taken back, and the key says so" "$( rigIds kept BOX.dialog )/$( rigLiveHolds kept "only a request about a person is taken off" )" "/yes"
+kill "$rigHub" ; wait "$rigHub" 2> /dev/null || :
+rm -f "$rigWs/.local/agents/rig-portal/state/console.sock"
+
+echo "-- 7. a question that cannot be left --"
 chmod 500 "$rigStore/inboxes/magic-coordinator/incoming"
 rigDrive refused 'keys n\nturn\nkeys S t a y TAB ENTER\nturn\nwait action 60\nturn\nbox SAID\nkeys ESC\nturn\nkeys n\nturn\nshow PAGE\n'
 chmod 700 "$rigStore/inboxes/magic-coordinator/incoming"

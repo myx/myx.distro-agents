@@ -174,7 +174,7 @@ def memberRefusal(member):
 MEMBER_COLUMNS = (
     ("MEMBER", lambda state, member: member["name"], "key"),
     ("RUN", lambda state, member: "running" if member["live"] == "running" else "", "enum"),
-    ("STATUS", lambda state, member: MEMBER_STATUS_SHORT.get(member["status"], member["status"]), "enum"),
+    ("STATUS", lambda state, member: "vacation" if member["isAway"] else MEMBER_STATUS_SHORT.get(member["status"], member["status"]), "enum"),
     ("KIND", lambda state, member: member["kind"], "enum"),
     ("WHERE", lambda state, member: projectPlace(state, member["folder"].rpartition("/skillset/")[0] or member["folder"] or "-",
                                                  placedShown(state)), "text"),
@@ -190,8 +190,11 @@ def memberTableLines(state, members):
 ## What `--manager-team-member-list` printed, as rows: `member` rows of TAB-separated fields in the order they come, this workspace's own members first, each by its icon and its name in a place as wide as the widest icon, and as a table in the left pane (memberTableLines); one with a live run stands out, one not started from here (status `reference-only` or workspace `not-present`) is dimmed; a row without the last two fields, the icon and the member's folder, is a member with none.
 def parseMemberRows(readKey, level, text):
     rows = []
+    awayNames = set()
     for line in text.splitlines():
         fields = line.split("\t")
+        if fields[0] == "away" and len(fields) >= 3:
+            awayNames.add(fields[1])
         if fields[0] != "member" or len(fields) < 11:
             continue
         member = {"name": fields[1], "mark": unspaced(fields[2]), "first": unspaced(fields[3]),
@@ -208,6 +211,7 @@ def parseMemberRows(readKey, level, text):
         rows.append(row)
     iconWidth = max([textWidth(row["member"]["icon"]) for row in rows] + [0])
     for row in rows:
+        row["member"]["isAway"] = row["member"]["name"] in awayNames
         row["lead"] = cutToCells(row["member"]["icon"], iconWidth) + " " if iconWidth else ""
     return {level: rows}
 

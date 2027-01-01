@@ -4,6 +4,7 @@
 ## Held: Pending Questions lists each open ask with its scope, holders, answers so far and quorum state, read by the console operation `--manager-pending-reply-read`; its filter box keeps the asks of a scope, a contact or a
 ## product and shows the closed ones with who answered; the page of a selected ask says the same of it. Products carries a table of tiers per product, a row a contact, from `--manager-product-list`. A session list names
 ## the workspace and the machine of each session. `G` on a contact or a session opens a box of its grants from `--manager-grants-read`.
+## `X` on a contact takes one of its standing grants back by `--revoke-permission`, and the others stay.
 ## Offline: a rig workspace and team-data store of this check’s own, the real dispatcher, and no session of this machine.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -188,6 +189,33 @@ turn
 DRIVE
 rigAssert "G on a session asked the grants of that session, once" "$( rigLiveCalls '^--manager-grants-read session rig-live-1$' grsession )" "1"
 rigAssert "a session with no grant says so" "$( rigLiveHolds grsession 'No grant is held.' )" "yes"
+
+echo "-- 5. a grant of a contact is taken back --"
+( cd "$rigWs" && env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigStore" \
+	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessAllowAdd ada "contact:Edit:/rig/x/**:human-owner:20261223T000000Z" "/rig/x/**"' ) > /dev/null \
+	|| rigRefuse "the second grant of the rig could not be written"
+rigDrive grrevoke <<'DRIVE'
+root magic-team
+turn
+at magic-team
+turn
+at @contacts
+waitrows 4 20
+select ada
+turn
+keys X
+turn
+wait plan 20
+turn
+get opened
+keys DOWN ENTER
+wait action 30
+get done
+DRIVE
+rigAssert "X on a contact offers its grants to pick from, and none is picked" "$( rigLiveHolds grrevoke 'Read /rig/x/**' ) $( rigLiveHolds grrevoke 'nothing picked yet' )" "yes yes"
+rigAssert "the one picked is taken back by one call that names its tool and target" "$( rigLiveCalls '^--revoke-permission --contact ada --tool Read --target /rig/x/' grrevoke )" "1"
+rigAssert "the record keeps the other grant alone" "$( grep '^allows:' "$rigStore/contacts/persons/ada.md" )" "allows: contact:Edit:/rig/x/**:human-owner:20261223T000000Z"
+rigAssert "the screen says what was taken back" "$( rigLiveHolds grrevoke 'taken back: Read /rig/x/**' )" "yes"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN AUTHORITY VIEWS LIVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

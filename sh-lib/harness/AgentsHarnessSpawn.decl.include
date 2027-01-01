@@ -260,12 +260,19 @@ AgentsHarnessRegistryRunLog(){ ## handle
 
 ## A helper's output, read with no effect on it, by an item or a session id: its state first, then the log window.
 AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
-	local toolHandle="$1" toolOffset="$2" toolLimit="$3" toolOutputFile="$4"
+	local toolHandle="$1" toolOffset="$2" toolLimit="$3" toolOutputFile="$4" readSession=""
 	local itemPath itemName itemStatus sessionId receiptId logPath="" logHow="" logCandidate auditRoot=""
 	local liveNow="unknown" logTotal registryRun registryState registryLive registryLine
 	## A task a long call returned (TASK-ID=process-N, AgentsTools.ToolTask.decl.include) is a session process: its output is the Bash read of its handle.
 	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
-	case "$toolHandle" in process-*) AgentsHarnessToolBash "" "" "" "" "$toolHandle" "" "$toolOffset" "$toolLimit" "" ; return 0 ;; esac
+	case "$toolHandle" in
+		process-*)
+			AgentsHarnessToolBash "" "" "" "" "$toolHandle" "" "$toolOffset" "$toolLimit" ""
+			readSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+			[ -z "$readSession" ] || : > "${MMDAPP:-/nonexistent}/.local/agents/sessions/$readSession/processes/$toolHandle.read" 2> /dev/null || :
+			return 0
+		;;
+	esac
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		printf 'ERROR: MDAT_DATA_ROOT is not set in this process, so the dispatch records naming a helper session cannot be located. Nothing was read, and no output is implied to be absent.\n' ; return 0
 	fi

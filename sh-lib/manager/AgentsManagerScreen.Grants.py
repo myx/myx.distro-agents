@@ -1,5 +1,5 @@
 ##
-## AgentsManagerScreen.Grants.py -- the box of the grants of one contact, one session or one workspace, shown on `G`. Read only: nothing is granted, extended or revoked here.
+## AgentsManagerScreen.Grants.py -- the box of the grants of one contact, one session or one workspace, shown on `G`, and the box that takes one standing grant of a contact back, on `X`. Nothing is granted or extended here.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself.
 ##
@@ -82,10 +82,57 @@ def fillGrants(state, dialog):
     dialogControl(dialog, "text")["lines"] = lines
 
 
+## `X`: one standing grant of a contact is picked and taken back.
+CALLS["grantrevoke"] = ["--revoke-permission", "--contact", "{id}"]
+GRANT_NONE = ("", "nothing picked yet")
+
+
+def askGrantRevoke(state, row):
+    state.answer = None
+    state.plans.pop("grants:contact", None)
+    state.forced.add("grants:contact")
+    openDialog(state, "grantrevoke", {"which": {"options": [("", GRANTS_SAYS["reading"])]}},
+               {"target": {"kind": "contact", "id": row["contact"]["id"]}, "viewKey": viewKeyOf(state), "filled": False}, "Take a permission back from %s" % row["contact"]["name"])
+    return ""
+
+
+## The grants to pick from, once they are read, each by its tool and target: a call takes back what every signer gave for the two.
+def fillGrantRevoke(state, dialog):
+    plan = state.plans.get("grants:contact")
+    if dialog["about"]["filled"] or plan is None or plan["words"] != readWords(READS["grants:contact"], state, {"id": dialog["about"]["target"]["id"]}, False):
+        return
+    dialog["about"]["filled"] = True
+    revokeList = [] if plan["error"] else [("%s\t%s" % (grant["tool"], grant["target"]), "%s %s" % (grant["tool"], grant["target"])) for grant in plan["rows"]["grants"]]
+    revokeFirst = ("", "%s %s" % (GRANTS_SAYS["failed"], plan["error"])) if plan["error"] else GRANT_NONE if revokeList else ("", GRANTS_SAYS["none"])
+    dialogControl(dialog, "which").update(options=[revokeFirst] + list(dict.fromkeys(revokeList)), value="", at=0)
+
+
+def submitGrantRevoke(state, dialog, button):
+    contactId = dialog["about"]["target"]["id"]
+    toolName, toolTarget = dialogValue(dialog, "which").split("\t")
+    askCall(state, "grantrevoke", contactId, callWords("grantrevoke", contactId) + ["--tool", toolName, "--target", toolTarget], None,
+            {"viewKey": dialog["about"]["viewKey"], "grantName": "%s %s" % (toolName, toolTarget)})
+    state.notice = "asked of the tooling"
+    state.noticeOf = None
+    return None
+
+
+def grantRevokeAnswer(text, about, width):
+    return "the permission", ["taken back: " + about["grantName"], "The next call that needs it is refused."], "taken back: " + about["grantName"]
+
+
+DIALOGS["grantrevoke"] = {"title": "Take a permission back", "feeds": "grantrevoke", "first": "which", "reads": ("grants:{kind}",),
+                          "controls": ({"name": "which", "kind": "list", "label": "Permission", "required": "nothing is taken back: no permission is picked"},),
+                          "buttons": (("ok", "Take back"), ("cancel", "Cancel"))}
+DIALOG_FILLS["grantrevoke"] = fillGrantRevoke
+DIALOG_HANDLERS["grantrevoke"] = submitGrantRevoke
+ACTION_HANDLERS["grantrevoke"] = askGrantRevoke
+ACTION_ANSWERS["grantrevoke"] = grantRevokeAnswer
+
 DIALOGS["grants"] = {"title": "Grants", "reads": ("grants:{kind}",),
                      "controls": ({"name": "text", "kind": "text"},),
                      "buttons": (("ok", "OK"),)}
-readingDialogs("grants")
+readingDialogs("grants", "grantrevoke")
 ACTION_HANDLERS["grants"] = askGrants
 ACTION_FITS["grants"] = grantsFits
 ACTION_REFUSALS["grants"] = lambda state, row: "grants are read of a contact, a session or a workspace"
@@ -103,5 +150,7 @@ registerPlugin({
     "commands": (
         {"name": "grants", "keys": ("G",), "menu": ("view", 9), "label": "Show the ~G~rants",
          "views": GRANTS_VIEWS, "for": "a contact, a session or a workspace", "on": GRANTS_ON, "does": ("action", "grants")},
+        {"name": "grantrevoke", "keys": ("X",), "menu": ("view", 9), "label": "Take a permission back...", "status": "Take back",
+         "views": ("@contacts",), "for": "a contact", "on": ("@contacts:contact",), "does": ("action", "grantrevoke"), "calls": ("grantrevoke",)},
     ),
 })

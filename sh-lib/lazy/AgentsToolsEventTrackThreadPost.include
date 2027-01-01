@@ -8,7 +8,7 @@ AgentsToolsEventTrackThreadPostFull(){ ## member, session id, [workspace,] --int
 	case "${1:-}" in --*) ;; *) postWs="${1:-}" ; shift ;; esac
 	agentsEventTrackThread="" ; agentsEventTrackPost="" ; agentsEventTrackError=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	[ -n "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null )" ] || { echo "⚠️ WARNING: ${MDSC_CMD:-event-track}: no event-track channel is configured, so no post was made" >&2 ; return 0 ; }
+	[ -n "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null )" ] || return 2
 	AgentsToolsEventTrackThreadHolderInto postHolder "$postId" "$postWs"
 	[ -n "$postHolder" ] || return 1
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"

@@ -298,6 +298,9 @@ try:
     check("the card of a product has the numbers of the lists of the role, and no other", [roleWindows[windowKey][0].ask("product-read", {"group": "product:p1"})["arguments"].get("counts") for windowKey in (("cal", "tier-admin:product-p1"), ("mia", "tier-client:product-p1"), ("mia", "role-night:*"))],
           [{"dispatch": [], "sessions": 2, "stuck": 1}, {"sessions": 2, "stuck": 1}, {"dispatch": [], "stuck": 1}])
     check("and its people where the role has the list of the people", [roleWindows[windowKey][0].ask("product-read", {"group": "product:p1"})["arguments"].get("people") for windowKey in (("cal", "tier-admin:product-p1"), ("kay", "tier-admin:product-p1"))], [[{"account": "cal"}], []])
+    scheduleParts = {windowKey: roleWindows[windowKey][0].ask("schedule-read", {})["arguments"] for windowKey in (("boss", ""), ("mia", ""), ("mia", "role-dim:*"))}
+    check("who may set a flag is told of everyone away, and who set it", (scheduleParts["boss", ""].get("flags"), scheduleParts["boss", ""].get("away")), ([{"name": "overtime", "by": "boss"}], [{"member": "cal", "by": "boss"}, {"member": "nobody-shown", "by": "boss"}]))
+    check("anyone else is told only of those the role shows, and never who set a flag", [(scheduleData.get("flags"), scheduleData.get("away")) for scheduleData in (scheduleParts["mia", ""], scheduleParts["mia", "role-dim:*"])], [([{"name": "overtime", "by": ""}], [{"member": "cal", "by": ""}]), ([{"name": "overtime", "by": ""}], [])])
     callCount = len(toolCalls())
     check("a product the role does not show is none there", errorOf(calWindow.ask("product-read", {"group": "product:p2"}))[2], "no such group")
     check("a question of another product is no question there", [errorOf(calWindow.ask(commandName, {"question": "q4"}))[2] for commandName in ("question-read", "question-answer")], ["no such question"] * 2)
@@ -730,6 +733,45 @@ try:
     gusClient.readNotices(1)
     os.unlink(scratchPath("person-gus.json"))
     check("a person who is suspended is signed out at once", (ivyClient.ask("person-suspend", {"id": "gus", "act": "suspend"})["command"], [noticeData["command"] for noticeData in gusClient.readNotices(8) if noticeData["command"] == "account-expected"]), ("command-done", ["account-expected"]))
+
+    print("-- 12b. what a person asked for, in one list --")
+    fayData = {"account": "fay", "name": "Fay", "email": "fay@example.org", "tier": "tier-contact", "keywords": []}
+    writeJson("person-fay.json", fayData)
+    writeParts(dim="shown", oil="shown")
+
+    def ownRequests(socketClient, **askArguments):
+        return [[rowData[fieldName] for fieldName in ("kind", "title", "state", "outcome")] for rowData in socketClient.ask("asks-read", askArguments)["arguments"].get("requests", [])]
+
+    def asksTold(socketClient, waitSeconds):
+        return [noticeData["command"] for noticeData in socketClient.readNotices(waitSeconds) if noticeData["command"] == "notify-asks"]
+
+    fayClient, otherClient = signIn(portNumber, "fay")[0], signIn(portNumber, "fay")[0]
+    danClient = signIn(portNumber, "dan")[0]
+    check("one who asked for nothing has none", ownRequests(fayClient), [])
+    fayClient.ask("feature-request", {"feature": "dim", "note": "For the hall"})
+    fayClient.ask("feature-request", {"feature": "oil"})
+    check("a feature that waits stands with the asks of the person", sorted(ownRequests(fayClient)), [["feature", "Dim", "open", "waiting"], ["feature", "Oil", "open", "waiting"]])
+    dimRow = next((rowData for rowData in fayClient.ask("asks-read")["arguments"].get("requests", []) if rowData["title"] == "Dim"), {})
+    check("with the fields of an ask, and what the person wrote", ([dimRow.get(fieldName) for fieldName in ("text", "answer", "answered", "by", "isSeen")], sorted(dimRow)), (["For the hall", "", "", "", True], ["answer", "answered", "asked", "by", "id", "isSeen", "kind", "outcome", "state", "text", "title"]))
+    check("with no other person, and not again on a later page", (ownRequests(danClient), ownRequests(fayClient, after="inquiry-1")), ([], []))
+    check("the other window of the person is told", set(asksTold(otherClient, 8)), {"notify-asks"})
+    ivyClient.ask("feature-request-drop", {"request": next((rowData["id"] for rowData in featuresFor("ivy") if rowData["keyword"] == "feature:dim"), "")})
+    check("a dismissal is told, and stands as the answer", (asksTold(otherClient, 8), sorted(ownRequests(fayClient))), (["notify-asks"], [["feature", "Dim", "answered", "dismissed"], ["feature", "Oil", "open", "waiting"]]))
+    danClient.readNotices(1)
+    ivyClient.ask("person-keyword", {"id": "fay", "keyword": "feature:oil", "act": "give"})
+    check("so is a feature that was given, and nobody else is told", (asksTold(otherClient, 8), sorted(ownRequests(fayClient)), asksTold(danClient, 4)), (["notify-asks"], [["feature", "Dim", "answered", "dismissed"], ["feature", "Oil", "answered", "given"]], []))
+    writeParts(dim="open", oil="shown")
+    fayClient.ask("parts-read")
+    check("one that opened another way is given, and one that was taken away can be asked for again", (ownRequests(fayClient), fayClient.ask("feature-request", {"feature": "oil"})["command"], sorted(ownRequests(fayClient))), ([["feature", "Dim", "answered", "given"]], "command-done", [["feature", "Dim", "answered", "given"], ["feature", "Oil", "open", "waiting"]]))
+    kayClient = signIn(portNumber, "kay")[0]
+    kayClient.ask("person-drop", {"id": "p7"})
+    check("an act on a person that waits stands there too, with the act", [[rowData[fieldName] for fieldName in ("kind", "title", "state", "outcome", "action")] for rowData in kayClient.ask("asks-read")["arguments"].get("requests", []) if rowData["title"] == "p7"], [["person", "p7", "open", "open", "person-drop"]])
+    kayClient.ask("act-as", {"role": "tier-admin:product-p1"})
+    check("and not in a role that has no such act", [rowData for rowData in kayClient.ask("asks-read")["arguments"].get("requests", []) if rowData["kind"] == "person"], [])
+    signIn(portNumber, "kay")[0].ask("person-request-drop", {"request": requestId("kay")})
+
+    consoleRun = subprocess.run([sys.executable, os.path.join(codeFolder, "AgentsRigPortalConsole.py"), scratchPath("state"), "fay", "asked"], capture_output=True, text=True, timeout=60)
+    check("a console of the person gives them too", [[rowLine.split("\t")[fieldIndex] for fieldIndex in (0, 2, 3, 6, 10, 11)] for rowLine in sorted(consoleRun.stdout.splitlines(), key=lambda rowLine: rowLine.split("\t")[3])], [["row", "feature", "Dim", "answered", "yes", "given"], ["row", "feature", "Oil", "open", "yes", "waiting"]])
 
     print("-- 13. the Hub looked at as another --")
     modelData["members"].append({"account": "ada", "group": "g1", "role": "admin"})

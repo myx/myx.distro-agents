@@ -9,9 +9,9 @@
 ## worktime and ends at its TTL or, if that is later or there is none, when normal worktime starts, and `--days <n>`, overtime's alone, ends it
 ## n worktime starts ahead instead, the earlier end winning; holidays is set with a TTL or, with none, until
 ## it is cleared, at any hour, and makes worktime read `no (holiday)` while it holds; learning, supervised and idle-tasks are on or off and take no
-## TTL. --no clears the override. Prints the flag's line as --current-flags would.
+## TTL. --no clears the override. Who set it is kept beside it, as MDAT_SCHEDULE_SET_BY_<FLAG>[_<MEMBER>]. Prints the flag's line as --current-flags would.
 AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments...
-	local overOp="$1" overNo="" overFlag="" overTtl="" overDays="" overCount overEpoch overOffset overDay overSeconds overName overNext overEnd overKey overMember="" overLeft
+	local overOp="$1" overNo="" overFlag="" overTtl="" overDays="" overCount overEpoch overOffset overDay overSeconds overName overNext overEnd overKey overMember="" overLeft overBy="${overrideBy:-${MDAT_SPAWN_AGENT:-${USER:-the console}}}"
 	shift
 	[ "${1:-}" != "--no" ] || { overNo="no" ; shift ; }
 	overFlag="${1:-}"
@@ -82,6 +82,7 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 	if [ -n "$overNo" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		AgentsToolsConfigOption magic-team --delete "$overKey" > /dev/null 2>&1 || :
+		AgentsToolsConfigOption magic-team --delete "MDAT_SCHEDULE_SET_BY_${overKey#MDAT_SCHEDULE_}" > /dev/null 2>&1 || :
 		[ "$overFlag" != holding ] || rm -f "$MMDAPP/.local/agents/schedule/holding"
 	else
 		case "${overMember:+member-}$overFlag" in
@@ -132,6 +133,11 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 		AgentsToolsConfigOption magic-team --upsert "$overKey" "$overEnd" > /dev/null || {
 			echo "⛔ ERROR: $MDSC_CMD $overOp: $overKey could not be stored" >&2 ; return 1
 		}
+		## the flag holds with or without its author, and an older author is never left beside it
+		AgentsToolsConfigOption magic-team --upsert "MDAT_SCHEDULE_SET_BY_${overKey#MDAT_SCHEDULE_}" "$overBy" > /dev/null || {
+			AgentsToolsConfigOption magic-team --delete "MDAT_SCHEDULE_SET_BY_${overKey#MDAT_SCHEDULE_}" > /dev/null 2>&1 || :
+			echo "⚠️ WARNING: $MDSC_CMD $overOp: $overFlag is set, and who set it could not be stored" >&2
+		}
 		## The moment a hold began is kept beside the flag, for the wait of the held duty; a hold set again keeps its first moment.
 		if [ "$overFlag" = holding ] && [ ! -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
 			{ [ -d "$MMDAPP/.local/agents/schedule" ] || mkdir -p "$MMDAPP/.local/agents/schedule" ; } && printf '%s\n' "$overEpoch" > "$MMDAPP/.local/agents/schedule/holding" || {
@@ -140,12 +146,12 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 		fi
 	fi
 	## PLANNED MAINTENANCE IS NEVER SILENT: its setting and its clearing go to event-track, as a note of magic-devops, queued
-	## and never waited for. A post that cannot be made changes nothing of the flag.
+	## and never waited for. A post that cannot be made changes nothing of the flag. A caller that acts for a person names that person in its own `overrideBy`, and the place in `overrideFrom`.
 	if [ "$overFlag" = planned-maintenance ] && declare -F DistroAgentsTools > /dev/null 2>&1 ; then
 		if [ -n "$overNo" ] ; then
-			printf 'planned-maintenance cleared by %s\n' "${MDAT_SPAWN_AGENT:-${USER:-the console}}"
+			printf 'planned-maintenance cleared by %s%s\n' "$overBy" "${overrideFrom:-}"
 		else
-			printf 'planned-maintenance set %s by %s: alarms of the monitoring print as muted until then\n' "$overEnd" "${MDAT_SPAWN_AGENT:-${USER:-the console}}"
+			printf 'planned-maintenance set %s by %s%s: alarms of the monitoring print as muted until then\n' "$overEnd" "$overBy" "${overrideFrom:-}"
 		fi | MDAT_EVENT_TRACK_POST_NOWAIT=1 DistroAgentsTools --intern-op-event-track-post magic-devops event-track --kind maintenance --from-stdin > /dev/null 2>&1 || :
 	fi
 	if [ -n "$overMember" ] ; then

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalRoutingApply.exec.include -- the command `routing-apply` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"name", "plan"} applies the structure file to one router under the name of the person, whose page took the typed name, where the plan that `routing-read` gave still stands. Answers the frame `routing-task` {"task"}.
+local routingAnswer routingName startTrigger=hub startPerson
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
+startPerson="$( AgentsToolsRigPortalField person.account )"
+[ -n "$startPerson" ] || { echo "⛔ ERROR: $MDSC_CMD: the apply names no person" >&2 ; return 2 ; }
+## the tooling reads names that may be unset
+set +u
+routingName="$( AgentsToolsRigPortalField arguments.name )"
+routingAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-route-apply "$routingName" "$routingName" "$( AgentsToolsRigPortalField arguments.plan )" 2>&1 )" || {
+	case "$routingAnswer" in
+		*" -- nothing is applied"|*" -- nothing is read") routingAnswer="${routingAnswer#*--manager-deploy-route-*: }" ; echo "${routingAnswer% -- nothing is *}" >&2 ; return 1 ;;
+	esac
+	echo "$routingAnswer" >&2
+	return 2
+}
+printf '{"command":"routing-task","arguments":{"task":"%s"}}\n' "${routingAnswer##*route-task$'\t'}"

@@ -513,6 +513,47 @@ EOF
 )"
 rigAssert "a read that fails says so in a box, whole" "[$( LC_ALL=C sed -n "/^f.dialogTitle=/{s///p;q;}" <<< "$rigOut" )] [$( LC_ALL=C sed -n "/^f.failed=/{s///p;q;}" <<< "$rigOut" )] $( LC_ALL=C sed -n "/^f.dialogHolds=/{s///p;q;}" <<< "$rigOut" | grep -c -F -- 'operation: --manager-dashboard-read' )" "[A read failed] [list:dashboard] 1"
 
+echo "-- a stopped service is started from the panel Services"
+rigServices(){ ## value of the schedule thread, value of the reader
+	printf 'block\tservices\tServices\t3\nfigure\tservices\tschedule-thread\tSchedule_Thread\t%s\t-\t-\t-\nfigure\tservices\tcomms-reader\tMessages_Reader\t%s\t-\t-\t-\nfigure\tservices\tcomms-outbox\tMessages_Waiting\t0\tcount\t-\t-\n' "$1" "$2" > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
+}
+rigCase service
+rigServices stopped runs
+printf 'service\tschedule-thread\tstarted\n' > "$MANAGER_SCREEN_RIG/rows.--manager-service-start"
+rigOut="$( rigScript <<'EOF'
+turn
+wait list 5
+keys ENTER
+turn
+select services
+keys T
+turn
+show ask
+keys ENTER
+turn
+wait action 5
+turn
+show done
+EOF
+)"
+rigAssert "the box offers the service that is stopped, and not the one that runs" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^ask|' | grep -c -F 'Start a stopped service' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^ask|' | sed -n '/Start a stopped service/,$p' | grep -c -F '( ) Messages Reader' || : )" "1 0"
+rigAssert "it is started by one call that names it" "$( grep -c -x -F -- '--manager-service-start schedule-thread' "$MANAGER_SCREEN_RIG/calls" || : )" "1"
+rigAssert "and the screen says so" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^done|' | grep -c -F 'Schedule Thread: started' | sed 's/^[1-9][0-9]*$/said/' )" "said"
+rigCase serviceruns
+rigServices runs runs
+rigOut="$( rigScript <<'EOF'
+turn
+wait list 5
+keys ENTER
+turn
+select services
+keys T
+turn
+show none
+EOF
+)"
+rigAssert "with none stopped no call is made, and the notice says why" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^none|' | grep -c -F 'no service is stopped here' || : ) $( grep -c -- '--manager-service-start' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN DASHBOARD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

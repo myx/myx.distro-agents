@@ -42,16 +42,18 @@ rigNew set "MDAT_SCHEDULE_TIMEZONE=UTC
 MDAT_SCHEDULE_WORKTIME=09:00 18:00 mon,tue,wed,thu,fri
 MDAT_SCHEDULE_WEEKEND=sat,sun
 MDAT_SCHEDULE_EMERGENCY=until $(( rigNow + 90 ))
+MDAT_SCHEDULE_SET_BY_EMERGENCY=ivy
+MDAT_SCHEDULE_SET_BY_HOLDING=bert
 MDAT_SCHEDULE_OVERTIME=until $(( rigNow + 3600 ))
 "
 rigBefore="$( find "$rigTmp/set" -type f ! -path '*/common-options/index' | LC_ALL=C sort | xargs cksum )"
 rigRead set
-rigAssert "it ends 0, and its stdout is rows only" "$rigRc:$( grep -c -v -E '^(now|flag|flag-end|switch|plan|cell)	' "$rigTmp/set.out" )" "0:0"
-rigAssert "168 cells and ten flag rows, the vacation entry row among them" \
-	"$( awk -F'\t' '{ kindCount[$1]++ ; } END { print kindCount["cell"] ":" kindCount["flag"] ; }' "$rigTmp/set.out" )" "168:10"
+rigAssert "it ends 0, and its stdout is rows only" "$rigRc:$( grep -c -v -E '^(now|flag|flag-by|flag-end|switch|plan|cell)	' "$rigTmp/set.out" )" "0:0"
+rigAssert "168 cells and a row for each flag, the vacation entry row among them" \
+	"$( awk -F'\t' '{ kindCount[$1]++ ; } END { print kindCount["cell"] ":" kindCount["flag"] ; }' "$rigTmp/set.out" )" "168:11"
 rigAssert "a flag-end row for each timed flag, and for no other" \
 	"$( awk -F'\t' '$1 == "flag" && $4 ~ /seconds left/ { timedCount++ ; } $1 == "flag-end" { endCount++ ; } END { print ( timedCount == endCount && endCount > 0 ) ? "matched" : "mismatch " timedCount "/" endCount ; }' "$rigTmp/set.out" )" "matched"
-rigAssert "the flags are worktime, weekend, holidays, holding, emergency, overtime, learning, supervised, idle-tasks, then the vacation entry row" "$( awk -F'\t' '$1 == "flag" { printf "%s ", $2 ; }' "$rigTmp/set.out" )" "worktime weekend holidays holding emergency overtime learning supervised idle-tasks vacation "
+rigAssert "the flags are worktime, weekend, holidays, holding, emergency, overtime, learning, supervised, idle-tasks, planned-maintenance, then the vacation entry row" "$( awk -F'\t' '$1 == "flag" { printf "%s ", $2 ; }' "$rigTmp/set.out" )" "worktime weekend holidays holding emergency overtime learning supervised idle-tasks planned-maintenance vacation "
 rigAssert "the plan gives the work time and the weekend as they are set" "$( rigRow set plan worktime ) $( rigRow set plan weekend )" "$( printf 'plan\tworktime\t09:00\t18:00\tmon,tue,wed,thu,fri plan\tweekend\tsat,sun' )"
 rigAssert "now names the zone the settings give" "$( rigRow set now | LC_ALL=C cut -f5 )" "UTC"
 rigAssert "an override with a TTL reads yes with its seconds left" \
@@ -64,6 +66,7 @@ rigAssert "a work day: nothing before 09, worktime from 09 to 17, nothing from 1
 rigAssert "a weekend day holds weekend in every hour" "$( rigCell set sat 00 ):$( rigCell set sun 23 )" "weekend:weekend"
 rigNew mem "MDAT_SCHEDULE_TIMEZONE=UTC
 MDAT_SCHEDULE_VACATION_MAGIC_TESTER=on
+MDAT_SCHEDULE_SET_BY_VACATION_MAGIC_TESTER=ivy
 MDAT_SCHEDULE_OVERTIME_MAGIC_TESTER=until $(( rigNow + 120 ))
 "
 rigRead mem
@@ -71,6 +74,8 @@ rigAssert "the vacation entry row says it is set per member" "$( rigRow mem flag
 rigAssert "a member whose vacation is set has a row of its own, yes with no end" "$( rigRow mem flag vacation:magic-tester | LC_ALL=C cut -f3,4 | LC_ALL=C tr '\t' ' ' )" "yes -"
 rigAssert "a member whose overtime has an end reads yes with its seconds left" \
 	"$( rigRow mem flag overtime:magic-tester | LC_ALL=C cut -f3 ):$( rigRow mem flag overtime:magic-tester | LC_ALL=C cut -f4 | grep -c 'seconds left' )" "yes:1"
+rigAssert "who set a flag that holds stands in a row before it, a member flag too, and of one that holds no more nothing is said" \
+	"$( awk -F'\t' '$1 == "flag-by" { setBy = $2 " " $3 ; next ; } setBy != "" { print setBy, $1, $2 ; setBy = "" ; }' "$rigTmp/set.out" "$rigTmp/mem.out" | LC_ALL=C tr '\n' ';' )" "emergency ivy flag emergency;vacation:magic-tester ivy flag vacation:magic-tester;"
 rigAssert "a member with no flag set has no row" "$( awk -F'\t' '$1 == "flag" && $2 ~ /:magic-developer$/ { flagCount++ ; } END { print flagCount + 0 ; }' "$rigTmp/mem.out" )" "0"
 rigNew ot "MDAT_SCHEDULE_TIMEZONE=UTC
 MDAT_SCHEDULE_OVERTIME=on

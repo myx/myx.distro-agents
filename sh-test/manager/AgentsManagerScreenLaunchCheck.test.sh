@@ -381,6 +381,7 @@ rigMembersCase(){ ## name -- a fresh rig in which the list says of the discussio
 		rigRow member keeper-myx 📐 Sage Bourne cronjob keeper ws-rig here active running 🔏
 		rigRow member keeper-gone - - - - - - not-present - no-process
 		rigRow member magic-tester 🧪 Tess Quill prober magic ws-rig here active no-process 🤖
+		rigRow away magic-tester vacation
 	} > "$MANAGER_SCREEN_RIG/rows.--manager-team-member-list"
 }
 rigDiscuss=magic-team.discuss.routine.md
@@ -419,6 +420,7 @@ rigAssert "the left pane says that its members are asked for, and it and the sta
 rigAssert "Enter opens the dialog of its members, and starts nothing" "$( rigVal opened.dialog ) [$( rigVal opened.dialogTitle )] $( rigVal opened.calls )" "members:members| [Start the routine with members] 0"
 rigAssert "the members are read by the operation that lists the team, once" "$( rigCalled --manager-team-member-list )" "1"
 rigAssert "the dialog names the routine, and has a box for each member that can be started from here, and for no other" "$( rigBoxHas m '║   routine   magic-team.discuss.routine.md ' ) $( rigBoxHas m '║   [ ] magic-coordinator ' ) $( rigBoxHas m '║   [ ] keeper-myx ' ) $( rigBoxHas m '║   [ ] magic-tester ' ) $( rigBoxHas m 'human-owner' ) $( rigBoxHas m 'keeper-gone' )" "1 1 1 1 0 0"
+rigAssert "a member on vacation is marked there, and can still be checked" "$( rigBoxHas m '║   [ ] magic-tester (on vacation) ' )" "1"
 rigAssert "under them the field for what the session is to work on, and OK and Cancel" "$( rigBoxHas m '║   Comments/Scope ' ) $( rigBoxHas m ' OK  ▅  »Cancel« ▅' ) [$( rigVal mStatus )]" "1 1 [ Space Toggle  UP/DN Move  ENTER Cancel  TAB Next  ESC Cancel]"
 rigAssert "OK with no member checked is refused inside the dialog, and starts nothing" "$( rigVal none.dialog ) [$( rigVal none.dialogSays )] $( rigVal none.calls )" "members:members| [no member is checked: check one at least, with Space] 0"
 rigAssert "Space checks a member, and Tab goes on to the field"      "$( rigVal typed.dialog )" "members:task|the plan for Monday"
@@ -612,6 +614,7 @@ rigSlotsCase(){ ## name -- a fresh rig whose list holds one routine that asks `k
 		rigRow slot executors "partner-?" choose partner-c
 		rigRow slot participants "magic-*" all magic-x magic-y
 		rigRow slot participants "magic-?" choose magic-x magic-y
+		rigRow away keeper-a vacation
 	} > "$MANAGER_SCREEN_RIG/rows.--manager-routine-slots magic-team.gap.routine.md"
 }
 rigSlotsCase slots
@@ -631,12 +634,14 @@ get none
 keys UP UP UP UP DOWN TAB TAB TAB TAB TAB SPACE
 turn
 get one
+box o
 RIGSCRIPT
 rigAssert "Enter reads the slots of the routine from the tooling, once, before any form opens" "$( rigCalled '--manager-routine-slots magic-team.gap.routine.md' )" "1"
 rigAssert "the form has a select for each entry that asks which member, and the read-only members of an entry that takes all" "[$( rigVal form.dialog )] $( rigBoxHas f 'keeper-?: choose one' ) $( rigBoxHas f 'partner-?: choose one' ) $( rigBoxHas f 'magic-x, magic-y' ) $( rigBoxHas f 'choose one' )" "[routine-slots:choose0|] 1 1 1 6"
 rigAssert "a participants entry that asks which member is a required select too, the other participants stay read-only, and nothing says it is left to the session" "$( rigBoxHas f 'participants magic-?: choose one' ) $( rigBoxHas f 'chosen in the session' ) $( rigBoxHas f 'participants magic-* (all)' )" "1 0 1"
 rigAssert "page two of a routine session has the Comments/Scope box, and no prompt" "$( rigBoxHas f '║   Comments/Scope ' ) $( rigBoxHas f 'What the session is to work on' )" "1 0"
 rigAssert "Start with nothing chosen starts nothing: the form says which entry asks, and the operation is not called" "[$( rigVal none.dialogSays )] $( rigStarts )" "[nothing is started: executors keeper-? asks which member, and none is chosen] 0"
+rigAssert "a member on vacation is marked in the select, and can still be chosen" "$( rigBoxHas o 'keeper-a (on vacation)' )" "1"
 rigAssert "one chosen is not enough: the entry that has a single candidate is chosen too" "[$( rigVal one.dialogSays )] $( rigStarts )" "[nothing is started: executors partner-? asks which member, and none is chosen] 0"
 rigSlotsCase slotsrun
 rigScript <<RIGSCRIPT

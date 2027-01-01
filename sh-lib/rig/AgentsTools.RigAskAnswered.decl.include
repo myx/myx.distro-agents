@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.RigAskAnswered.decl.include -- leaves the mark that an answer for a person of the rig portal was filed: the running service tells the windows of that person (`notify-asks`).
+if ! type AgentsToolsRigAskAnswered > /dev/null 2>&1 ; then
+	AgentsToolsRigAskAnswered(){ ## the account of the person
+		case "$1" in ''|.*|*/*) return 1 ;; esac
+		mkdir -p "$MMDAPP/.local/agents/rig-portal/asks-answered" && touch "$MMDAPP/.local/agents/rig-portal/asks-answered/$1"
+	}
+fi

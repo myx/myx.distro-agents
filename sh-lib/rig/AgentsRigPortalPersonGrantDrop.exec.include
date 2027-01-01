@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalPersonGrantDrop.exec.include -- the command `person-grant-drop` {id, tool, target} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: tier-owner takes back the standing permission of a contact for one tool and target.
+## The next call that needs it is refused. The log of the record names who took it back. Nothing is printed for what is done.
+local grantsId grantsFault
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+grantsId="$( AgentsToolsRigPortalField arguments.id )"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
+type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+AgentsToolsContactsRecord "$1" || return 2
+## the tier on record counts, and not the one in the frame
+AgentsToolsContactsRecordSlug "$contactsTiersGiver" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$contactsTiersGiver.md" && [ "$( AgentsToolsContactsTiersTierFor "" )" = tier-owner ] \
+	|| { echo "the permissions of a person are for the owner" >&2 ; return 1 ; }
+AgentsToolsContactsRecordSlug "$grantsId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$grantsId.md" || { echo "no such person" >&2 ; return 1 ; }
+type AgentsToolsContactsAccessAllowRemove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
+## the owner of the record is silent for a permission that is not held, and says what else went wrong
+grantsFault="$( AgentsToolsContactsAccessAllowRemove "$grantsId" "$( AgentsToolsRigPortalField arguments.tool )" "$( AgentsToolsRigPortalField arguments.target )" 2>&1 )" || {
+	[ -n "$grantsFault" ] || { echo "the person does not hold this permission" >&2 ; return 1 ; }
+	printf '%s\n' "$grantsFault" "the contact could not be changed: nothing is taken back" >&2
+	return 1
+}

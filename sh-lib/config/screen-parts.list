@@ -24,6 +24,7 @@ AgentsManagerScreen.Tools.py
 AgentsManagerScreen.ToolPlaces.py
 AgentsManagerScreen.Routines.py
 AgentsManagerScreen.Planning.py
+AgentsManagerScreen.Services.py
 AgentsManagerScreen.Schedule.py
 AgentsManagerScreen.Tokens.py before LocalManagerScreen.Places.py
 AgentsManagerScreen.Talk.py before LocalManagerScreen.Consoles.py LocalManagerScreen.Workspace.py LocalManagerScreen.Machine.py LocalManagerScreen.Settings.py

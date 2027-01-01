@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalPersonGrants.exec.include -- the command `person-grants` {id} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the standing permissions on the record of a contact, for tier-owner alone.
+## AgentsRigPortalPersonGrants.awk says the frame.
+local grantsId grantsRows
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+grantsId="$( AgentsToolsRigPortalField arguments.id )"
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+contactsTiersGiver="$( AgentsToolsRigPortalField person.account )"
+type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+AgentsToolsContactsRecord "$1" || return 2
+## the tier on record counts, and not the one in the frame
+AgentsToolsContactsRecordSlug "$contactsTiersGiver" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$contactsTiersGiver.md" && [ "$( AgentsToolsContactsTiersTierFor "" )" = tier-owner ] \
+	|| { echo "the permissions of a person are for the owner" >&2 ; return 1 ; }
+AgentsToolsContactsRecordSlug "$grantsId" && AgentsToolsContactsRecordPersonRead "$contactsPersons/$grantsId.md" || { echo "no such person" >&2 ; return 1 ; }
+type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+grantsRows="$( AgentsToolsPermissionContactAllowsList "contact:$grantsId" )" || return 2
+printf '%s\n' "$grantsId" "$crName" "$grantsRows" \
+	| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPersonGrants.awk"

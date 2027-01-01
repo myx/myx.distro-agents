@@ -36,7 +36,7 @@ check("one project is the frame deploy-facts, by its name", (isinstance(appFrame
 check("its hosts", appFacts.get("hosts"), [{"target": "one.example:2222"}, {"target": "two.example:22"}])
 check("what it uploads, and where to", appFacts.get("folders"), [{"folder": "data/web", "place": "/usr/local/www", "by": "rigrepo/bb-app"}])
 check("its install steps in the order they run, each with the project it is from", appFacts.get("steps"), [{"script": "host/install/base.1.txt", "by": "rigrepo/aa-base"}, {"script": "host/install/app.1.txt", "by": "rigrepo/bb-app"}, {"script": "host/install/app.9.txt", "by": "rigrepo/bb-app"}])
-check("a setting by its name alone", appFacts.get("settings"), [{"name": "RIG_PASS", "does": "create", "by": "rigrepo/aa-base"}])
+check("a setting by its name alone", appFacts.get("settings"), [{"name": "RIG_PASS", "does": "create", "by": "rigrepo/aa-base", "isFree": True}])
 check("and its value nowhere in the answer", isinstance(appFrame, dict) and "never-shown" not in json.dumps(appFrame), True)
 check("the script made here, with its time", [(scriptData["kind"], 0 <= time.time() - scriptData["made"] < 600) for scriptData in appFacts.get("scripts", [])], [("full", True)])
 
@@ -153,8 +153,21 @@ check("which then stands among the files not taken in yet", {"file": "newer.txt"
 runGit(appFolder, "remote", "set-url", "origin", originFolder + ".gone")
 check("a sync the repository does not answer says that it did not complete", runTool("deploy-sync", {"name": "rigrepo/bb-app", "uncommitted": "added own.txt"}), (1, "the sync of rigrepo/bb-app did not complete"))
 
+settingFacts = runTool("deploy-read", {"name": "rigrepo/bb-app"})["arguments"]
+settingAsked = {"name": "rigrepo/bb-app", "setting": "RIG_PASS", "value": "typed-never-shown", "file": settingFacts.get("settingFile")}
+check("a setting is refused for a project there is not, by a path or by no name", [runTool("deploy-setting-set", dict(settingAsked, name=projectName)) for projectName in ("rigrepo/none", "../ws/source/rigrepo/bb-app", "")], [(1, "no such project")] * 3)
+check("one that the project does not have is refused with its reason", runTool("deploy-setting-set", dict(settingAsked, setting="RIG_NONE")), (1, "rigrepo/bb-app has no setting RIG_NONE"))
+check("so is one for another file than the person was shown", runTool("deploy-setting-set", dict(settingAsked, file="1-1")), (1, "the project.inf of rigrepo/bb-app is not the one that was shown, read it again"))
+check("a refused value is not repeated", "two words" in str(runTool("deploy-setting-set", dict(settingAsked, value="two words"))), False)
+check("a value that holds a line break is refused, and never cut", runTool("deploy-setting-set", dict(settingAsked, value="one\ntwo"))[0:1], (1,))
+check("a setting takes the value, as the frame deploy-setting-changed", runTool("deploy-setting-set", settingAsked), {"command": "deploy-setting-changed", "arguments": {}})
+check("which stands in the file of that project alone", ["RIG_PASS:define:typed-never-shown" in open(os.path.join(os.environ["MMDAPP"], "source/rigrepo", projectName, "project.inf"), encoding="utf-8").read() for projectName in ("bb-app", "aa-base")], [True, False])
+check("the next read has the file as not taken in yet, and shows no value", (lambda nextFacts: ({"file": "project.inf"} in nextFacts["uningested"], nextFacts["settingFile"] != settingFacts["settingFile"], "never-shown" in json.dumps(nextFacts)))(runTool("deploy-read", {"name": "rigrepo/bb-app"})["arguments"]), (True, True, False))
+logTexts = [open(os.path.join(folderPath, fileName), encoding="utf-8", errors="replace").read() for folderPath, _, fileNames in os.walk(os.path.join(os.environ["MMDAPP"], ".local/parts")) for fileName in fileNames]
+check("the log says who changed which setting, and no value", (any("deploy-setting-set" in logText and "ivy" in logText and "RIG_PASS" in logText for logText in logTexts), any("typed-never-shown" in logText for logText in logTexts)), (True, False))
+
 commandRows = dict((rowText.split("\t")[0], rowText.rstrip("\n").split("\t")[1:]) for rowText in open(os.path.join(rigPackage, "sh-lib/rig/rig-portal-commands.list"), encoding="utf-8") if rowText.startswith(("deploy-", "build-")))
-check("all are for who administers the rig, and have a feature of their own, and only an own window starts one", commandRows, dict((commandName, ["tool", "tier-admin", "rig", windowKind, "hub-deploy"]) for commandName, windowKind in (("deploy-list", "look"), ("deploy-read", "look"), ("deploy-start", "own"), ("deploy-host-check", "own"), ("deploy-sync", "own"), ("build-start", "own"))))
+check("all are for who administers the rig, a setting for the owner, and have a feature of their own, and only an own window starts one", commandRows, dict((commandName, ["tool", "tier-owner" if commandName == "deploy-setting-set" else "tier-admin", "rig", windowKind, "hub-deploy"]) for commandName, windowKind in (("deploy-setting-set", "own"), ("deploy-list", "look"), ("deploy-read", "look"), ("deploy-start", "own"), ("deploy-host-check", "own"), ("deploy-sync", "own"), ("build-start", "own"))))
 check("the feature is declared", [rowText.split("\t")[2:4] for rowText in open(os.path.join(rigPackage, "sh-lib/rig/rig-portal-features.list"), encoding="utf-8") if rowText.startswith("feature\thub-deploy\t")], [["everyone", "tier-admin"]])
 
 if failCount:

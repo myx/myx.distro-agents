@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsRigPortalScheduleFlag.exec.include -- the command `schedule-flag` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"flag", "member", "act", "until"} sets or ends the vacation of one member, or the overtime of one member or of the team, up to a moment in epoch seconds, 0 for none. Answers the frame `schedule-set`.
-local flagName flagMember flagAct flagUntil flagArgs=() flagAnswer
+## AgentsRigPortalScheduleFlag.exec.include -- the command `schedule-flag` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"flag", "member", "act", "until"} sets or ends the vacation of one member, the overtime of one member or of the team, or the planned maintenance of the rig, up to a moment in epoch seconds, 0 for none. A maintenance always has an end. Answers the frame `schedule-set`.
+local flagName flagMember flagAct flagUntil flagArgs=() flagAnswer overrideBy="" overrideFrom=" in the Hub"
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include" || return 2
 flagName="$( AgentsToolsRigPortalField arguments.flag )"
-case "$flagName" in vacation|overtime) ;; *) echo "no such flag" >&2 ; return 1 ;; esac
+case "$flagName" in vacation|overtime|planned-maintenance) ;; *) echo "no such flag" >&2 ; return 1 ;; esac
 flagMember="$( AgentsToolsRigPortalField arguments.member )"
-case "$flagName:$flagMember" in vacation:|*:[-.]*|*:*[!A-Za-z0-9._-]*) echo "no such member" >&2 ; return 1 ;; esac
+case "$flagName:$flagMember" in vacation:|planned-maintenance:?*|*:[-.]*|*:*[!A-Za-z0-9._-]*) echo "no such member" >&2 ; return 1 ;; esac
 flagAct="$( AgentsToolsRigPortalField arguments.act )"
 case "$flagAct" in
 	set)
@@ -18,6 +18,8 @@ case "$flagAct" in
 			flagUntil=$(( 10#$flagUntil - $( date +%s ) ))
 			[ "$flagUntil" -gt 0 ] || { echo "the end has passed" >&2 ; return 1 ; }
 			flagArgs+=( "$flagUntil" )
+		elif [ "$flagName" = planned-maintenance ] ; then
+			echo "a planned maintenance needs an end" >&2 ; return 1
 		fi
 	;;
 	end) flagArgs=( --no "$flagName" ) ;;
@@ -30,6 +32,12 @@ if [ -n "$flagMember" ] ; then
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 2
 	case $'\n'"$( AgentsToolsTeamRegistryDirectoryText )" in *$'\n'"$flagMember"$'\t'*) ;; *) echo "no such member" >&2 ; return 1 ;; esac
 	flagArgs+=( --member "$flagMember" )
+fi
+## the override keeps who set it
+overrideBy="$( AgentsToolsRigPortalField person.account )"
+if [ "$flagName" = planned-maintenance ] ; then
+	## and tells the event track, through the tools as they are loaded
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" || return 2
 fi
 flagAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSchedule.exec.include" --manager-schedule-override-flag "${flagArgs[@]}" 2>&1 )" || { echo "$flagAnswer" >&2 ; return 2 ; }
 printf '{"command":"schedule-set","arguments":{}}\n'

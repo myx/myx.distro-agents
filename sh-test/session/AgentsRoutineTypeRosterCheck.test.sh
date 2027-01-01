@@ -223,6 +223,13 @@ rigAssert "facts-only: client-* is startable, as the spawner partitions it; clie
 rigLeft=90
 while grep -l -x 'status: spawn-started' "$rigWs"/.local/agents/spawned/*/*.spawn.md > /dev/null 2>&1 && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 
+echo "-- the slots say who is on vacation --"
+rigRun --manager-routine-slots magic-coordinator.clients.routine.md
+rigAssert "with nobody on vacation the slots have no row of one" "$( awk '$1 == "away"' "$rigTmp/out" )" ""
+rigRun --manager-schedule-override-flag vacation --member client-acme
+rigRun --manager-routine-slots magic-coordinator.clients.routine.md
+rigAssert "a member of a slot who is on vacation has one row that says so" "$( awk '$1 == "away"' "$rigTmp/out" | tr '\t' '|' )" "away|client-acme|vacation"
+
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ ROUTINE TYPE ROSTER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

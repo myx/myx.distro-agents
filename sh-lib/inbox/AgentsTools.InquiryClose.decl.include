@@ -64,6 +64,11 @@ AgentsToolsInquiryCloseAnswerWrite(){ ## answering member, inquiry item name, as
 		return 1
 	fi
 	printf '%s\n' "$writeOut" | LC_ALL=C grep -v '^# ' >&2 || :
+	case "$3" in user-portal-*)
+		type AgentsToolsRigAskAnswered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskAnswered.decl.include"
+		## the answer is filed all the same, and the person finds it when the list is read again
+		AgentsToolsRigAskAnswered "${3#user-portal-}" || echo "# ⚠️ the open windows of ${3#user-portal-} are not told of the answer" >&2
+	;; esac
 	return 0
 }
 

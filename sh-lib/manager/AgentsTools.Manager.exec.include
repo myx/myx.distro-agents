@@ -144,6 +144,9 @@ case "$1" in
 		type AgentsToolsRigAskRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigAskRows.decl.include" || return 1
 		managerAskedRows="$( AgentsToolsRigAskRows "$managerAskedContact" )" || { set +e ; return 1 ; }
 		[ -z "$managerAskedRows" ] || printf '%s\n' "$managerAskedRows"
+		## with no Hub on this host nobody decides on such a request, so there is none
+		managerAskedRows="$( python3 -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalConsole.py" "$MMDAPP/.local/agents/rig-portal/state" "$managerAskedAccount" asked 2> /dev/null )" || managerAskedRows=""
+		[ -z "$managerAskedRows" ] || printf '%s\n' "$managerAskedRows"
 		return 0
 	;;
 
@@ -293,6 +296,12 @@ case "$1" in
 	## The scheduler's flags, now and as a week: the console's Schedule view.
 	--manager-schedule-*)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSchedule.exec.include"
+		return $?
+	;;
+
+	## Starts a stopped service of the panel Services.
+	--manager-service-start)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerServiceStart.exec.include"
 		return $?
 	;;
 

@@ -23,6 +23,9 @@ done
 printf 'ws\t%s\n' "$rigWs" > "$rigTmp/home/.agents/magic-team/directories.registry"
 cd "$rigWs" || exit 1
 
+## the notice of a planned maintenance goes to a file in place of the event track
+printf 'DistroAgentsTools(){ { printf "%%s " "$@" ; cat ; } >> "%s" ; }\n' "$rigTmp/notices" > "$rigTmp/bash.env"
+
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
@@ -34,7 +37,7 @@ rigAssert(){ ## what is asserted, got, want
 rigAsk(){ ## command, its arguments as JSON
 	rigStatus=0
 	rigAnswer="$( printf '{"person": {"account": "ada", "tier": "tier-admin"}, "role": "", "arguments": %s}\n' "$2" \
-		| env -i TZ=UTC MDAT_SCHEDULE_THREAD=off MDAT_COMMS_READER=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+		| env -i BASH_ENV="$rigTmp/bash.env" TZ=UTC MDAT_SCHEDULE_THREAD=off MDAT_COMMS_READER=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 			MDAT_DATA_ROOT="$rigTmp/data" bash "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" "$1" 2> "$rigTmp/err" )" || rigStatus=$?
 }
 rigPick(){ ## a Python expression over `frameData`, the answer as it was parsed
@@ -44,6 +47,7 @@ rigPick(){ ## a Python expression over `frameData`, the answer as it was parsed
 rigFlag(){ ## name -- whether it holds, and whether its end is known
 	rigPick "[(flagData['holds'], flagData['left'] > 0) for flagData in recordData['flags'] if flagData['name'] == '$1']"
 }
+rigBy(){ rigPick "[flagData['by'] for flagData in recordData['flags'] + recordData['away'] if flagData['by']]" ; } ## who set what holds
 rigAway(){ rigPick "[(awayData['member'], awayData['flag'], awayData['left'] > 0) for awayData in recordData['away']]" ; }
 rigUntil(){ echo "$(( $( date +%s ) + $1 ))" ; } ## seconds from now
 
@@ -54,16 +58,24 @@ rigAssert "nobody is away, and nothing is said of a flag that belongs to one mem
 
 rigAsk schedule-flag "{\"flag\": \"vacation\", \"member\": \"keeper-x\", \"act\": \"set\", \"until\": $( rigUntil 7200 )}"
 rigAssert "a vacation is set for one member" "$rigStatus $rigAnswer" '0 {"command":"schedule-set","arguments":{}}'
-rigAsk schedule-read '{}' ; rigAssert "and it is away until then" "$( rigAway )" "[('keeper-x', 'vacation', True)]"
+rigAsk schedule-read '{}' ; rigAssert "and it is away until then, and the schedule says who set it" "$( rigAway ) $( rigBy )" "[('keeper-x', 'vacation', True)] ['ada']"
 rigAsk schedule-flag '{"flag": "vacation", "member": "keeper-x", "act": "set", "until": 0}'
 rigAsk schedule-read '{}' ; rigAssert "with no end it is away until it is ended" "$( rigAway )" "[('keeper-x', 'vacation', False)]"
 rigAsk schedule-flag '{"flag": "vacation", "member": "keeper-x", "act": "end", "until": 0}'
-rigAsk schedule-read '{}' ; rigAssert "and is back when it is ended" "$rigStatus $( rigAway )" "0 []"
+rigAsk schedule-read '{}' ; rigAssert "and is back when it is ended, with nothing kept of who set it" "$rigStatus $( rigAway ) $( grep -r -c -h 'SET_BY' "$rigWs/.local/.agents" | sort -u )" "0 [] 0"
 rigAsk schedule-flag "{\"flag\": \"overtime\", \"member\": \"\", \"act\": \"set\", \"until\": $( rigUntil 7200 )}"
 rigAssert "overtime is set for the team" "$rigStatus" "0"
 rigAsk schedule-read '{}' ; rigAssert "and holds" "$( rigFlag overtime | cut -c1-6 )" "[(True"
 rigAsk schedule-flag '{"flag": "overtime", "member": "", "act": "end", "until": 0}'
 rigAsk schedule-read '{}' ; rigAssert "and is ended" "$( rigFlag overtime )" "[(False, False)]"
+
+rigMaintenance="$( rigUntil 3600 )"
+rigAsk schedule-flag "{\"flag\": \"planned-maintenance\", \"member\": \"\", \"act\": \"set\", \"until\": $rigMaintenance}"
+rigAssert "a planned maintenance is set" "$rigStatus $rigAnswer" '0 {"command":"schedule-set","arguments":{}}'
+rigAsk schedule-read '{}' ; rigAssert "and holds until its end" "$( rigFlag planned-maintenance ) $( rigBy )" "[(True, True)] ['ada']"
+rigAssert "the event track is told who set it" "$( grep -c -- '--kind maintenance .*planned-maintenance set until [0-9]* by ada in the Hub:' "$rigTmp/notices" )" "1"
+rigAsk schedule-flag '{"flag": "planned-maintenance", "member": "", "act": "end", "until": 0}'
+rigAsk schedule-read '{}' ; rigAssert "and is ended, which is told too" "$( rigFlag planned-maintenance ) $( grep -c 'planned-maintenance cleared by ada in the Hub$' "$rigTmp/notices" )" "[(False, False)] 1"
 
 rigTimes(){ rigAsk schedule-times "{\"start\": \"$1\", \"until\": \"$2\", \"days\": \"$3\", \"weekend\": \"$4\"}" ; } ## from, until, days, weekend
 rigPlan(){ rigAsk schedule-read '{}' ; rigPick "[recordData['plan'][planField] for planField in ('start', 'until', 'days', 'weekend')]" ; }
@@ -86,6 +98,8 @@ rigRefused "a vacation is of somebody" '{"flag": "vacation", "member": "", "act"
 rigRefused "a member nobody has is refused" '{"flag": "vacation", "member": "nobody-here", "act": "set", "until": 0}' "no such member"
 rigRefused "and so is an option" '{"flag": "vacation", "member": "--no", "act": "set", "until": 0}' "no such member"
 rigRefused "a flag that is not of an admin is refused" '{"flag": "emergency", "member": "", "act": "set", "until": 0}' "no such flag"
+rigRefused "a maintenance with no end is refused" '{"flag": "planned-maintenance", "member": "", "act": "set", "until": 0}' "a planned maintenance needs an end"
+rigRefused "a maintenance is of no member" '{"flag": "planned-maintenance", "member": "keeper-x", "act": "set", "until": 0}' "no such member"
 rigRefused "an act nobody knows is refused" '{"flag": "overtime", "member": "", "act": "turn", "until": 0}' "no such act"
 rigRefused "an end that has passed is refused" '{"flag": "overtime", "member": "", "act": "set", "until": 1000}' "the end has passed"
 rigRefused "an end that is no moment is refused" '{"flag": "overtime", "member": "", "act": "set", "until": "2 days"}' "the end is no moment"

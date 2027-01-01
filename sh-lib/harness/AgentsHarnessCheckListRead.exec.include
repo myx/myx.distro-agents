@@ -2,6 +2,7 @@
 
 ## The CheckList read, sourced by AgentsHarnessCheckList: the caller's own list, one participant's by member, or with `*` every participant's. Writes nothing.
 local readWant="${harnessArgV_member:-$harnessCheckListMember}" readMembers readName readCount=0 readOut="" readFile readShown readOf
+local readQuestionFiles="" readQuestionFile readQuestionId readQuestionStatus readQuestionList="" readQuestionCount=0
 local readFolder="$harnessCheckListFolder"
 ## The one trailing line a reader of the list gets, computed from the stack, and the ask for every undone item through every depth.
 local readTrail="" readUndone="" readUndoneFile=""
@@ -69,5 +70,20 @@ if [ -s "$readOf/$readWant.checklist.md" ] ; then
 	readShown="$( AgentsToolsCheckListSourcesTagged "$readOf/$readWant.checklist.md" )"
 fi
 printf 'CHECKLIST of %s in session %s:\n%s\n' "$readWant" "$harnessCheckListSession" "$readShown"
+type AgentsHarnessWaitBackgroundLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
+AgentsHarnessWaitBackgroundLine
+type AgentsToolsPendingPathsKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+type AgentsToolsPendingReplyRecordsFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include"
+readQuestionFiles="$( AgentsToolsPendingPathsKeys files "session-id: $harnessCheckListSession" 2> /dev/null )" || :
+while IFS= read -r readQuestionFile ; do
+	[ -n "$readQuestionFile" ] || continue
+	readQuestionStatus=""
+	AgentsToolsPendingReplyRecordsFieldInto readQuestionStatus "$readQuestionFile" status || continue
+	[ "$readQuestionStatus" = reply-pending ] || continue
+	readQuestionId="${readQuestionFile##*/}" ; readQuestionId="${readQuestionId%.md}"
+	readQuestionCount=$(( readQuestionCount + 1 ))
+	readQuestionList="$readQuestionList${readQuestionList:+, }$readQuestionId"
+done <<< "$readQuestionFiles"
+[ "$readQuestionCount" -eq 0 ] || printf 'QUESTIONS: %s pending for this run: %s -- they stay here until settled\n' "$readQuestionCount" "$readQuestionList"
 [ -z "$readTrail" ] || printf '%s\n' "$readTrail"
 return 0

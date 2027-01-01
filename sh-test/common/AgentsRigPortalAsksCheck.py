@@ -245,6 +245,11 @@ try:
         return {itemData["id"]: itemData.get("isSeen") for itemData in socketClient.ask("asks-read")["arguments"]["items"] if itemData["state"] == "answered"}
 
     check("the answer is not read yet", seenOf(adaClient), {FIRST: False})
+    calmClient = signIn(portNumber, "ivy")
+    inboxOperation("--answer-inbox-inquiry", BLANKS + ".md", "--text", "It is known")
+    check("a new answer is told to its asker at once, and to nobody else", (adaClient.notice("notify-asks"), calmClient.notice("notify-asks")), ({}, None))
+    check("and it is there to read", itemOf("ada", BLANKS).get("answer"), "It is known")
+    adaClient.ask("ask-seen", {"ask": BLANKS})
     otherClient = signIn(portNumber, "ada")
     check("one who looks as another person cannot say it was read", refusalOf(ivyClient.ask("ask-seen", {"ask": FIRST})), ("notify-error", "you only look here"))
     check("what names no ask is refused", [refusalOf(adaClient.ask("ask-seen", askArguments))[1] for askArguments in ({}, {"ask": 7}, {"ask": "../gone"}, {"ask": "inquiry-" + "a" * 400})], ["no such ask"] * 4)
@@ -252,11 +257,11 @@ try:
     check("the ask of another person is refused like one that is not there", refusalOf(adaClient.ask("ask-seen", {"ask": OTHER}))[1], "no such ask")
     check("the asker says it was read, twice too", [refusalOf(adaClient.ask("ask-seen", {"ask": FIRST})) for _ in range(2)], [("command-done", None)] * 2)
     check("another window of the same person is told", otherClient.notice("notify-ask-seen"), {"ask": FIRST})
-    check("it is read in each window", [seenOf(adaClient), seenOf(otherClient)], [{FIRST: True}] * 2)
+    check("it is read in each window", [seenOf(adaClient), seenOf(otherClient)], [{FIRST: True, BLANKS: True}] * 2)
     serviceProcess.kill()
     serviceProcess.wait()
     serviceProcess = startService()
-    check("and stays read when the service starts again", seenOf(signIn(int(serviceProcess.stdout.readline().split()[1]), "ada")), {FIRST: True})
+    check("and stays read when the service starts again", seenOf(signIn(int(serviceProcess.stdout.readline().split()[1]), "ada")), {FIRST: True, BLANKS: True})
 finally:
     serviceProcess.kill()
 

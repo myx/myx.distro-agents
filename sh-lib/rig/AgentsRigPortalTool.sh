@@ -18,6 +18,7 @@
 ##   member-read        one team member: what it is for, what it may touch, and its files (AgentsRigPortalMemberRead.exec.include)
 ##   member-file-read   the text of one of those files (AgentsRigPortalMemberFileRead.exec.include)
 ##   schedule-read      when the team works, what holds now, and who is away (AgentsRigPortalScheduleRead.exec.include)
+##   service-start      a stopped service of the panel Services is started (AgentsRigPortalServiceStart.exec.include)
 ##   schedule-flag      a vacation of a member or an overtime, set up to a moment or ended (AgentsRigPortalScheduleFlag.exec.include)
 ##   schedule-times     the work time and the weekend of the team, set (AgentsRigPortalScheduleTimes.exec.include)
 ##   place-list         the workspaces and the folders of the machine that the tooling knows by name (AgentsRigPortalPlaceList.exec.include)
@@ -26,7 +27,10 @@
 ##   deploy-read        what a deploy of one such project stands on, its settings by name alone (AgentsRigPortalDeployRead.exec.include)
 ##   deploy-start       one deploy of such a project after the plan that was read, as a task under the name of the person (AgentsRigPortalDeployStart.exec.include)
 ##   deploy-sync        the source of one such project pulled from its repository, where the uncommitted work is what the person was shown (AgentsRigPortalDeploySync.exec.include)
+##   deploy-setting-set one setting of such a project given a new value in its source, where the file is the one that was read (AgentsRigPortalDeploySettingSet.exec.include)
 ##   deploy-host-check  whether one host that such a project names answers by ssh, asked now (AgentsRigPortalDeployHostCheck.exec.include)
+##   routing-read       the routers of the workspace, and of one what an apply of its structure file would change, by name alone (AgentsRigPortalRoutingRead.exec.include)
+##   routing-apply      that file applied to one router after the plan that was read, as a task under the name of the person (AgentsRigPortalRoutingApply.exec.include)
 ##   build-start        the ingest, the index or the whole build, as a task under the name of the person (AgentsRigPortalBuildStart.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
 ##   dispatch-open      the text of one board item, from tier-admin of the team or of its product (AgentsRigPortalDispatchOpen.exec.include)
@@ -47,6 +51,7 @@
 ##   person-read, person-save, person-drop   a contact for its box, added or changed, and its access taken away (AgentsRigPortalPersonRead, …PersonSave, …PersonDrop.exec.include)
 ##   person-keyword     one keyword given to a contact or a role, or taken away (AgentsRigPortalPersonKeyword.exec.include)
 ##   person-suspend     a contact kept out of every sign-in, or let in again (AgentsRigPortalPersonSuspend.exec.include)
+##   person-grants, person-grant-drop   the standing permissions of a contact, and one of them taken back (AgentsRigPortalPersonGrants, …PersonGrantDrop.exec.include)
 ##   person-access      what a contact has or a role brings, and the way each came, the own for anyone (AgentsRigPortalPersonAccess.exec.include)
 ##   access-holders     everyone who has one keyword, and each way it came (AgentsRigPortalAccessHolders.exec.include)
 ##   keyword-plan       what one keyword would change for a person or a role, given or taken, looked at and not done (AgentsRigPortalKeywordPlan.exec.include)
@@ -133,6 +138,7 @@ case "${1:-}" in
 	member-read) ToolInclude --member-read AgentsRigPortalMemberRead.exec.include ;;
 	member-file-read) ToolInclude --member-file-read AgentsRigPortalMemberFileRead.exec.include ;;
 	schedule-read) ToolInclude --schedule-read AgentsRigPortalScheduleRead.exec.include ;;
+	service-start) ToolWrite AgentsRigPortalServiceStart.exec.include "$1" service ;;
 	schedule-flag) ToolWrite AgentsRigPortalScheduleFlag.exec.include "$1" member flag act until ;;
 	schedule-times) ToolWrite AgentsRigPortalScheduleTimes.exec.include "$1" - start until days weekend ;;
 	place-list) ToolInclude --place-list AgentsRigPortalPlaceList.exec.include ;;
@@ -141,7 +147,10 @@ case "${1:-}" in
 	deploy-read) ToolInclude --deploy-read AgentsRigPortalDeployRead.exec.include ;;
 	deploy-start) ToolWrite AgentsRigPortalDeployStart.exec.include "$1" name way ;;
 	deploy-sync) ToolWrite AgentsRigPortalDeploySync.exec.include "$1" name ;;
+	deploy-setting-set) ToolWrite AgentsRigPortalDeploySettingSet.exec.include "$1" name setting ;;
 	deploy-host-check) ToolWrite AgentsRigPortalDeployHostCheck.exec.include "$1" name ;;
+	routing-read) ToolInclude --routing-read AgentsRigPortalRoutingRead.exec.include ;;
+	routing-apply) ToolWrite AgentsRigPortalRoutingApply.exec.include "$1" name ;;
 	subsystem-list) ToolInclude --subsystem-list AgentsRigPortalSubsystemList.exec.include ;;
 	subsystem-read) ToolInclude --subsystem-read AgentsRigPortalSubsystemRead.exec.include ;;
 	subsystem-run) ToolWrite AgentsRigPortalSubsystemRun.exec.include "$1" name act ;;
@@ -187,6 +196,8 @@ case "${1:-}" in
 	person-save) ToolWrite AgentsRigPortalPersonSave.exec.include "$1" id tier name ;;
 	person-keyword) ToolWrite AgentsRigPortalPersonKeyword.exec.include "$1" id act keyword ;;
 	person-drop) ToolWrite AgentsRigPortalPersonDrop.exec.include "$1" id ;;
+	person-grants) ToolInclude --person-grants AgentsRigPortalPersonGrants.exec.include ;;
+	person-grant-drop) ToolWrite AgentsRigPortalPersonGrantDrop.exec.include "$1" id tool target ;;
 	person-suspend) ToolWrite AgentsRigPortalPersonSuspend.exec.include "$1" id act ;;
 	drop-account) ToolWrite AgentsRigPortalPersonDrop.exec.include "$1" ;;
 	access-request-drop) ToolWrite - "$1" address ;;

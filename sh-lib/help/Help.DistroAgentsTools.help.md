@@ -196,8 +196,11 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-product-read <product-id>
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-project-read <project>
+📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-setting-set <project> <setting> <file digest>
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-host-check <host>...
 📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-start <project> files|steps|full <plan>
+📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-route-read [<router project>]
+📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-route-apply <router project> <router project typed again> <plan>
 📘 syntax: DistroAgentsTools.fn.sh --manager-build-start ingest|index|distro
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-read <place>
@@ -211,6 +214,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-schedule-override-flag [--no] <flag> [<ttl>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-schedule-set-worktime <start HH:MM> <until HH:MM> <days-of-week>
 📘 syntax: DistroAgentsTools.fn.sh --manager-schedule-set-weekend <days-of-week>
+📘 syntax: DistroAgentsTools.fn.sh --manager-service-start <schedule-thread|comms-reader>
 📘 syntax: DistroAgentsTools.fn.sh --manager-routine-text <selector>
 📘 syntax: DistroAgentsTools.fn.sh --manager-stats-tokens --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]
 📘 syntax: DistroAgentsTools.fn.sh --manager-stats-routines [<routine>]
@@ -4398,6 +4402,19 @@
 			each such file of the project.
 			No host is asked. Exit 1, nothing printed, for a name that is
 			no project and for a wrong count of words.
+		--manager-deploy-setting-set <project> <setting> <file digest>
+			One of the console's own operations (see Notes). Gives one
+			setting of a project the value on stdin, one line, in the
+			`project.inf` of that project. A setting that a required project
+			sets gets a line of its own there. A list, and a setting that
+			comes from a file, are refused, and so is a value with a blank, a
+			quote, a dollar sign or a backslash. <file digest> is the row
+			`deploy-setting-file` of `--manager-deploy-project-read`, and the
+			call is refused where the file is another by now. Prints
+			`deploy-setting-set <setting> <file digest>`, with the digest as
+			it is now. No value is printed. The change is neither ingested
+			nor committed.
+
 		--manager-deploy-host-check <host>...
 			One of the console's own operations (see Notes). Checks by ssh
 			that each named deploy host answers. Prints one TAB-separated
@@ -4434,6 +4451,24 @@
 			Exit 1, and nothing is started, for a name that is no
 			project, for one that names no host, for a host whose ssh
 			key is not found, and for another plan.
+
+		--manager-deploy-route-read [<router project>]
+			The routers of the workspace, one a line: `route-router <project>
+			<host> <file> <last apply|none> <added> <changed> <removed>`. The
+			counts compare the structure file with the one last applied from
+			here. For one router it also prints `route-plan <plan>`, a
+			`route-change removed|added|changed <section> <name> <fields>` for
+			each difference, and `route-entry <section> <name>` for each entry.
+			What is removed goes off the router with the next apply. It prints
+			names only, never a value, and asks no router.
+
+		--manager-deploy-route-apply <router project> <router project typed again> <plan>
+			Applies the structure file to one router, as a task on the line
+			`deploy`, by the workspace's own `DeployRouting.fn.sh`. The plan is
+			the one that `--manager-deploy-route-read` gave. It is refused where
+			the file is another by now, where no ssh key is found, or where no
+			project brings that command. Prints `route-task <task>`. An error
+			that the command tells ends the task as failed.
 
 		--manager-build-start ingest|index|distro
 			One of the console's own operations (see Notes). Starts one
@@ -4652,6 +4687,9 @@
 			operation adds in brackets: `(default)` for a setting that is
 			unset, `(holiday)` for worktime a holiday takes away,
 			`(<n> seconds left)` for an override with a TTL.
+			`flag-by <name> <who>`
+			Who set a flag that holds, right before its `flag` row. A flag
+			set by nobody known has no such row.
 			`switch <seconds> <what>`
 			One row: the nearest change of a flag that is planned or has a
 			TTL. <what> is `worktime-starts`, `worktime-ends`, or
@@ -4677,7 +4715,8 @@
 			One of the console's own operations (see Notes). Sets or clears an
 			override of the scheduler's flags, for the console's Schedule view.
 			The flag is `emergency` (with a TTL), `overtime`, `holidays` (with a
-			TTL, or until it is cleared), `learning` or `supervised`; `--no` clears it. `worktime`
+			TTL, or until it is cleared), `planned-maintenance` (with a TTL),
+			`learning` or `supervised`; `--no` clears it. `worktime`
 			and `weekend` are derived from the settings and are refused here.
 			Prints the flag's line as `--current-flags` gives it, on stdout.
 			Exit 1 with one error line for a flag that is not overridable, for a
@@ -4722,7 +4761,9 @@
 			`slot <executors|participants> <entry> <choose|all|named|present> <member>...`
 			`choose` is a `<type>-?` with every candidate, even one; `all` a
 			`<type>-*`; `named` a member by name; `present` all-present-members.
-			An entry with no candidate reads `slot <side> <entry> none`. Exit 0;
+			An entry with no candidate reads `slot <side> <entry> none`. After
+			the entries comes a row `away <team-member> vacation` for each of
+			these members who is on vacation now. Exit 0;
 			exit 1 with one error line for no selector and for a routine that is
 			none or breaks the routine contract.
 
@@ -4733,6 +4774,14 @@
 			the `---` block that holds `key: value`, in the file's order, TAB-
 			separated. Exit 1 with one error line for an argument count other
 			than one, and for a selector that names no routine.
+
+		--manager-service-start <schedule-thread|comms-reader>
+			One of the console's own operations (see Notes). Starts a stopped
+			service of the panel Services: the schedule thread, or the reader
+			of the messages. One that runs is left alone. Prints one
+			TAB-separated row `service <name> <started|runs>`. Exit 1 with one
+			error line for another name, and for a service that is switched
+			off or cannot be started here; the line says why.
 
 		--manager-routine-text <selector>
 			One of the console's own operations (see Notes). Prints the
@@ -5851,7 +5900,13 @@
 			so a line break in it is `\n`. <kind> is `question`, `give`,
 			`order` or `withdraw`, and <state> is `open`, `taken` or
 			`answered`. <seen> is `yes` once the person said that the answer
-			was read, else `no`. The person is the one contact with the
+			was read, else `no`. While the Hub runs on this host, the rows
+			after them are what the person asked for there that admins
+			decide. <kind> is then `feature` or `person`, and three fields
+			follow <seen>: <outcome> <action> <act>. <outcome> is `waiting`,
+			`dismissed` or `given` for a feature, and `open`, `stuck`,
+			`agreed`, `refused` or `failed` for an act on a person, which
+			<action> and <act> name. The person is the one contact with the
 			keyword `login:<login account>`. Where no contact, or more than
 			one, has it, the one row is `nobody <login account>`.
 
@@ -6190,7 +6245,9 @@
 			default icon of its prefix group, whatever its <mark>, and
 			never absent. <folder> is the member's own folder, its link in
 			the member set of its workspace followed to where its skillset
-			lies in a source; `-` where it cannot be followed. With no
+			lies in a source; `-` where it cannot be followed. After the
+			members comes a row `away <team-member> vacation` for each
+			one who is on vacation now. With no
 			names registry the mark and the names
 			of this workspace's members read `-`, and one note on stderr
 			says so. Exit 1, nothing printed, where a registry cannot be

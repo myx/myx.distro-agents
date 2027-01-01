@@ -38,8 +38,9 @@ rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 ## the week the operation would print: worktime on weekdays from 09 to 17, the weekend on Saturday and Sunday; it is Tuesday 03:02 and worktime starts in 21438 seconds
 {
 	rigRow now 1793062935 tue 03:02 host
-	rigRow flag worktime no "(default)" ; rigRow flag weekend no "(default)" ; rigRow flag holidays no - ; rigRow flag emergency yes "(3600 seconds left)" ; rigRow flag overtime no - ; rigRow flag learning no - ; rigRow flag supervised no -
+	rigRow flag worktime no "(default)" ; rigRow flag weekend no "(default)" ; rigRow flag holidays no - ; rigRow flag-by emergency ivy ; rigRow flag emergency yes "(3600 seconds left)" ; rigRow flag overtime no - ; rigRow flag learning no - ; rigRow flag supervised no -
 	rigRow switch 21438 worktime-starts
+	rigRow flag planned-maintenance no -
 	rigRow plan worktime 09:00 18:00 workdays ; rigRow plan weekend sat,sun
 	for rigDay in mon tue wed thu fri sat sun ; do
 		for rigHour in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 ; do
@@ -97,9 +98,10 @@ show s
 roles r
 RIGSCRIPT
 rigAssert "Magic-Team holds Schedule after Routines" "$( rigVal team | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -x -e routines -e schedule | LC_ALL=C tr '\n' ' ' )" "routines schedule "
-rigAssert "a row for each flag, in the order of the operation" "$( rigVal ids )" ".. worktime weekend holidays emergency overtime learning supervised"
+rigAssert "a row for each flag, in the order of the operation" "$( rigVal ids )" ".. worktime weekend holidays emergency overtime learning supervised planned-maintenance"
 rigAssert "the schedule and the autorun are read once each, and nothing else is asked" "$( rigCalled '--manager-schedule-read' ) $( rigCalled '--manager-routine-list --facts-only' )" "1 1"
 rigAssert "the flags now: each with its answer and what it is from, an override with its time left" "$( rigHolds s 'worktime' ) $( rigHolds s 'yes (3600 seconds left)' ) $( rigHolds s 'no (default)' | awk '{ print ( $1 > 0 ) ; }' )" "3 1 1"
+rigAssert "a flag that was set says by whom, in the picture and in its row" "$( rigHolds s 'yes (3600 seconds left), set by ivy' | awk '{ print ( $1 > 0 ) ; }' ) $( rigHolds s 'set by' | awk '{ print ( $1 <= 2 ) ; }' )" "1 1"
 rigAssert "how long to the next switch and what changes: the seconds as they were given, in words" "$( rigHolds s 'next switch' ) $( rigHolds s 'worktime starts in 5h 57m' )" "1 1"
 rigAssert "the week: several columns an hour, the hours across the top of each block of hours the pane's width allows" "$( rigHolds s '00    01    02' ) $( rigHolds s '12    13    14' )" "1 1"
 rigAssert "each cell has the mark of its flag and its glyph: worktime W, the weekend E, a line a day in each block" "$( rigHolds s 'sat  E░░░░ E░░░░ E░░░░' ) $( rigHolds s 'mon  W████ W████ W████' ) $( rigHolds s 'mon  ····· ····· ·····' )" "2 1 1"
@@ -142,8 +144,16 @@ turn
 keys ENTER
 turn
 box rest
+keys ESC
+turn
+select planned-maintenance
+turn
+keys ENTER
+turn
+box maintenance
 RIGSCRIPT
 rigAssert "the work time: its start, its until and its days" "$( rigHolds work '09:00' ) $( rigHolds work '18:00' ) $( rigHolds work 'workdays ' )" "1 1 1"
+rigAssert "a planned maintenance is set in the box of the flags" "$( rigHolds maintenance 'planned-maintenance, now no' )" "1"
 rigAssert "the weekend: its days" "$( rigHolds rest '║   sat,sun ' )" "1"
 
 echo "-- overtime paints the hours outside worktime, and none of its own worktime --"

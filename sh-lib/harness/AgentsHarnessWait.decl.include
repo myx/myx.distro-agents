@@ -235,14 +235,19 @@ AgentsHarnessWaitCheckListLine(){
 
 ## This run's background jobs that still run, named on every Wait.
 AgentsHarnessWaitBackgroundLine(){
-	local bgSession bgList="" bgCount=0
+	local bgSession bgList="" bgCount=0 bgUnreadList="" bgUnreadCount=0
 	bgSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" || return 0
 	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 	[ -n "$bgSession" ] && AgentsHarnessSpawn "$bgSession" || return 0
 	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
 	AgentsHarnessProcessRunningInto bgList bgCount "$bgSession"
-	[ "$bgCount" -gt 0 ] || return 0
-	printf 'BACKGROUND: %s running:%s -- collect each with TaskOutput, or Wait sources=process:<handle>\n' "$bgCount" "$bgList"
+	if [ "$bgCount" -gt 0 ] ; then
+		printf 'BACKGROUND: %s running:%s -- collect each with TaskOutput, or Wait sources=process:<handle>\n' "$bgCount" "$bgList"
+	fi
+	AgentsHarnessProcessUnreadInto bgUnreadList bgUnreadCount "$bgSession"
+	if [ "$bgUnreadCount" -gt 0 ] ; then
+		printf 'BACKGROUND: %s finished and unread:%s -- collect each with TaskOutput\n' "$bgUnreadCount" "$bgUnreadList"
+	fi
 }
 
 ## Items past their due time are returned at once, ahead of every other source.

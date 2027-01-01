@@ -132,7 +132,7 @@ rigReadOff="$( rigReadSchedule )"
 rigDispatchFlag --override-flag supervised > /dev/null
 rigReadOn="$( rigReadSchedule )"
 rigAssert "a flag row for each flag, in the console's order" \
-	"$( printf '%s\n' "$rigReadOff" | awk -F'\t' '$1 == "flag" { printf "%s ", $2 ; }' )" "worktime weekend holidays holding emergency overtime learning supervised idle-tasks vacation "
+	"$( printf '%s\n' "$rigReadOff" | awk -F'\t' '$1 == "flag" { printf "%s ", $2 ; }' )" "worktime weekend holidays holding emergency overtime learning supervised idle-tasks planned-maintenance vacation "
 rigAssert "the row reads no with the flag off and yes with it on" \
 	"$( printf '%s\n' "$rigReadOff" | awk -F'\t' '$1 == "flag" && $2 == "supervised" { printf "%s", $3 ; }' ):$( printf '%s\n' "$rigReadOn" | awk -F'\t' '$1 == "flag" && $2 == "supervised" { printf "%s", $3 ; }' )" "no:yes"
 rigAssert "the grid holds it in the hours to come" \

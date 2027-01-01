@@ -1,5 +1,5 @@
 ##
-## AgentsManagerScreen.Asked.py -- the folder What I Asked of Activity: what the person at this console asked the team, here or in the rig portal, what came of it, and a new question; and on the Board of Team Data the asks for planned work.
+## AgentsManagerScreen.Asked.py -- the folder What I Asked of Activity: what the person at this console asked the team, here or in the rig portal, what came of it, what they asked for in the Hub that admins decide, and a new question; and on the Board of Team Data the asks for planned work.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself.
 ##
@@ -7,8 +7,11 @@
 import json
 
 ## Each kind and each state of an ask, in the words of the rig portal.
-ASKED_KINDS = {"question": "Question", "give": "Work asked for", "order": "Another order of work", "withdraw": "Work to take back"}
+ASKED_KINDS = {"question": "Question", "give": "Work asked for", "order": "Another order of work", "withdraw": "Work to take back", "feature": "New feature", "person": "Change of a person or a role"}
 ASKED_STATES = {"open": "Waiting to be taken up", "taken": "Taken up, no answer yet", "answered": "Answered"}
+## What came of what the admins decide, by the kind and the outcome.
+ASKED_OUTCOMES = {"feature": {"waiting": "An admin decides", "dismissed": "Dismissed", "given": "It was given to you"},
+                  "person": {"open": "The other admins and owners decide", "stuck": "The admins are divided, an owner decides", "agreed": "Agreed and done", "refused": "Refused, nothing is changed", "failed": "It could not be done"}}
 FOLDER_WORDS["asked"] = "what you asked the team in the Hub, where it stands, and the answers"
 
 
@@ -18,10 +21,12 @@ def askedUnread(askedHeld):
 
 
 def askedWhere(askedHeld):
+    if askedHeld.get("outcome"):
+        return ASKED_OUTCOMES[askedHeld["kind"]].get(askedHeld["outcome"], askedHeld["outcome"])
     return "Answered, not read" if askedUnread(askedHeld) else ASKED_STATES.get(askedHeld["state"], askedHeld["state"])
 
 
-## What `--manager-asked-list` printed, a row an ask, the newest first, or the one row that says that nobody is named for the account. Each field of an ask is the inside of a JSON string.
+## What `--manager-asked-list` printed, a row an ask, or the one row that says that nobody is named for the account. The newest stands first. Each field of an ask is the inside of a JSON string.
 def askedLevels(readKey, askedLevel, askedText):
     askedRows = []
     for askedLine in askedText.splitlines():
@@ -29,12 +34,15 @@ def askedLevels(readKey, askedLevel, askedText):
         if askedFields[0] == "nobody" and len(askedFields) >= 2:
             askedRows.append(newRow(askedFields[1], "Nobody is named here", "nobody", False, askedFields))
         elif askedFields[0] == "row" and len(askedFields) >= 11:
-            askedHeld = dict(zip(("id", "kind", "title", "text", "asked", "state", "answer", "answered", "by", "seen"), (json.loads('"%s"' % askedField) for askedField in askedFields[1:])))
+            askedHeld = dict(zip(("id", "kind", "title", "text", "asked", "state", "answer", "answered", "by", "seen", "outcome", "action", "act"), (json.loads('"%s"' % askedField) for askedField in askedFields[1:])))
             askedRow = newRow(askedHeld["id"], askedHeld["title"], "asked", False, list(askedHeld.values()))
             askedRow["asked"] = askedHeld
-            askedRow["tail"] = "not read" if askedUnread(askedHeld) else askedHeld["state"]
+            askedRow["tail"] = "not read" if askedUnread(askedHeld) else askedHeld.get("outcome") or askedHeld["state"]
+            if askedHeld["kind"] == "person":
+                ## a request of the folder Requests, so that its words and its act serve here too
+                askedRow["request"] = {"kind": "person-request", "name": askedHeld["title"], "note": "", "mine": "yes", "state": askedHeld["outcome"], "action": askedHeld["action"], "arguments": {"id": askedHeld["title"], "act": askedHeld["act"]}}
             askedRows.append(askedRow)
-    return {askedLevel: askedRows}
+    return {askedLevel: sorted(askedRows, key=lambda askedRow: askedRow["asked"]["asked"] if "asked" in askedRow else "", reverse=True)}
 
 
 ROW_FORMS["asked"] = {"parse": askedLevels}
@@ -53,12 +61,12 @@ def askedFocus(state, row):
         return None
     askedHeld = row["asked"]
     askedLines = factLines([(factName, factValue) for factName, factValue in (
-        ("kind", ASKED_KINDS.get(askedHeld["kind"], askedHeld["kind"])),
+        ("kind", requestWants(row["request"]) if "request" in row else ASKED_KINDS.get(askedHeld["kind"], askedHeld["kind"])),
         ("where it stands", askedWhere(askedHeld)),
         ("asked", askedHeld["asked"]),
         ("answered on", askedHeld["answered"]),
         ("answered by", askedHeld["by"]))], state.viewWidth)
-    for partTitle, partText in (("Your words", askedHeld["text"]), ("The answer", askedHeld["answer"])):
+    for partTitle, partText in (("Your words", askedHeld["text"]), ("The reason" if "request" in row else "The answer", askedHeld["answer"])):
         if partText:
             askedLines += headingLines(partTitle) + [cellLine for textLine in partText.splitlines() for cellLine in (wrapToCells(textLine, max(10, state.viewWidth - 1)) or [""])]
     return askedLines
@@ -83,6 +91,11 @@ def askedSeen(state, row):
     askCall(state, "asked-seen", row["id"], callWords("asked-seen", row["id"]), None)
     return "marked as read: %s" % row["label"]
 
+
+## `d` on a request about a person: the act of the folder Requests.
+ACTION_HANDLERS["asked-off"] = lambda state, row: askRequestAct(state, row, "request-drop")
+ACTION_FITS["asked-off"] = lambda state, row: bool(row and row.get("request"))
+ACTION_REFUSALS["asked-off"] = lambda state, row: "only a request about a person is taken off"
 
 CALLS["asked-seen"] = ["--manager-asked-seen", "{id}"]
 ACTION_HANDLERS["asked-seen"] = askedSeen
@@ -223,6 +236,8 @@ registerPlugin({
          "for": "the team", "does": ("action", "asked-ask"), "calls": ("asked-ask",)},
         {"name": "askedseen", "keys": ("v",), "menu": ("view", 3), "label": "~M~ark as read", "status": "Read", "window": "list", "views": ("@activity/asked",),
          "for": "a new answer", "on": ("@activity/asked:asked",), "does": ("action", "asked-seen"), "calls": ("asked-seen",)},
+        {"name": "askedoff", "keys": ("d",), "menu": ("view", 3), "label": "~T~ake the request off...", "status": "Take off", "window": "list", "views": ("@activity/asked",),
+         "for": "a request about a person", "on": ("@activity/asked:asked",), "does": ("action", "asked-off"), "calls": ("request-drop",)},
         {"name": "askedgive", "keys": ("n",), "menu": ("view", 3), "label": "Ask for ~n~ew work", "status": "Ask", "window": "list", "views": ("@teamdata/board", "@teamdata/board/*"),
          "for": "the plan of the team", "does": ("action", "asked-give"), "calls": ("asked-give",)},
         {"name": "askedorder", "keys": ("o",), "menu": ("view", 3), "label": "Ask for another ~o~rder", "status": "Order", "window": "list", "views": ("@teamdata/board/*",),
